@@ -6,11 +6,13 @@ import {
 } from '@/state/slices/types';
 import {
   saveAiAutostart, saveAllowMixedDayHour, saveAutoFitColumns, saveBarSplitMode, saveCompressNonWorkdays,
-  saveConstructionMode, saveDateMarkers, saveDateNotation, saveDebugTerminalEnabled, saveDissolveSummaryMode, saveDocumentChromeStyle, saveDurationDisplay,
+  saveConstructionMode, saveCurrency, saveDateMarkers, saveDateNotation, saveDebugTerminalEnabled, saveDissolveSummaryMode, saveDocumentChromeStyle, saveDurationDisplay,
   saveForeignChangesQuestion, saveFormatNoticeHidden, saveRibbonWheelSwitchesTabs, saveShowClassicViewControls, saveShowTaskTypes,
   saveTimeNotation, saveUIFontFamily, saveUIFontScale, saveZoomSettings, startTheme,
 } from '@/utils/settingsStore';
 import { profileCountsWorkdays } from '@/utils/taskDuration';
+import { CURRENCIES, formatMoney } from '@/utils/currency';
+import i18n from '@/i18n/config';
 import { applyAiModeLive } from '@/services/mcp/server';
 import { AI_MODE_AVAILABLE, DOWNLOAD_STATS_AVAILABLE } from '@/utils/buildFlags';
 import { displayDate } from '@/utils/displayDate';
@@ -38,7 +40,8 @@ function options<T>(entries: readonly (readonly [T, CommonKey])[]): ChoiceOption
   return entries.map(([value, labelKey]) => ({ value, labelKey }));
 }
 
-const DATE_NOTATION_KEYS = { dmy: 'settings.dateNotationDmy', mdy: 'settings.dateNotationMdy', ymd: 'settings.dateNotationYmd' } as const;
+const CURRENCY_KEYS = { BRL: 'settings.currencyBRL', USD: 'settings.currencyUSD', EUR: 'settings.currencyEUR' } as const;
+const DATE_NOTATION_KEYS = { dmySlash: 'settings.dateNotationDmySlash', dmy: 'settings.dateNotationDmy', mdy: 'settings.dateNotationMdy', ymd: 'settings.dateNotationYmd' } as const;
 const TIME_NOTATION_KEYS = { '24h': 'settings.timeNotation24h', '12h': 'settings.timeNotation12h' } as const;
 const DATE_MARKER_KEYS = { auto: 'settings.dateMarkersAuto', on: 'settings.dateMarkersOn', off: 'settings.dateMarkersOff' } as const;
 const DURATION_KEYS = { auto: 'settings.durationDisplayAuto', days: 'settings.durationDisplayDays', hours: 'settings.durationDisplayHours' } as const;
@@ -78,6 +81,12 @@ const ENTRIES: readonly SettingEntry[] = [
     keywordsKey: 'settings.keywords.dateNotation', binding: bind('dateNotation', saveDateNotation),
     options: options(DATE_NOTATIONS.map(n => [n, DATE_NOTATION_KEYS[n]] as const)),
     example: value => displayDate(localTodayIso(), value as UIState['dateNotation']),
+  },
+  {
+    kind: 'choice', id: 'currency', group: 'notation', labelKey: 'settings.currency', hintKey: 'settings.currencyHint',
+    keywordsKey: 'settings.keywords.currency', binding: bind('currency', saveCurrency),
+    options: options(CURRENCIES.map(c => [c, CURRENCY_KEYS[c]] as const)),
+    example: value => formatMoney(1234.5, i18n.language, value as UIState['currency']),
   },
   {
     kind: 'choice', id: 'timeNotation', group: 'notation', labelKey: 'settings.timeNotation', hintKey: 'settings.timeNotationHint',

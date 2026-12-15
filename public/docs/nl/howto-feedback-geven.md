@@ -21,7 +21,7 @@ De planning rekent iets door dat je niet begrijpt, een knop doet niet wat hij zo
 
 ## Waar je melding heen gaat
 
-De app verstuurt je melding naar Open Feedback Studio van OpenAEC. Je hebt daar geen account voor nodig, ook niet op GitHub. De makers zien je melding in hun overzicht. Is de app daar aan GitHub gekoppeld, dan maakt Open Feedback Studio er ook een openbaar issue op GitHub van. Bij *Iets werkt niet* krijgt het issue het label *bug*, bij *Idee* het label *enhancement*. Onder je omschrijving staat dan een regel met de versie van Open Planner Studio, je besturingssysteem en de taal van de app.
+De app verstuurt je melding naar Open Feedback Studio van OpenAEC. Je hebt daar geen account voor nodig, ook niet op GitHub. De makers zien je melding in hun overzicht. Is de app daar aan GitHub gekoppeld, dan maakt Open Feedback Studio er ook een openbaar issue op GitHub van. Bij *Iets werkt niet* krijgt het issue het label *bug*, bij *Idee* het label *enhancement*. Onder je omschrijving staat dan een regel met de versie van OpenPlanner, je besturingssysteem en de taal van de app.
 
 ## Valkuilen en wat de app dan doet
 

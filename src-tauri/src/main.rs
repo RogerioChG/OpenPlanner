@@ -191,5 +191,5 @@ fn main() {
             mcp_bridge::mcp_bridge_stop,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Open Planner Studio");
+        .expect("error while running OpenPlanner");
 }

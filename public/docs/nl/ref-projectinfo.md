@@ -36,7 +36,7 @@ De velden van het venster *Nieuw project* en van *Projectinstellingen*: wat elk 
 
 **Standaardmaat voor nieuwe taken** — Keuze uit *Dagenmaat* en *Urenmaat*. Standaard: *Dagenmaat*. Onder het profiel *Primavera P6* of *Microsoft Project* staat hij vast op *Urenmaat*. Effect: zie [Een taak in uren plannen](docs://howto-taak-in-uren-plannen).
 
-**Rekenprofiel en reken-opties** — in *Projectinstellingen* het hele blok, in *Nieuw project* alleen de keuzelijst *Rekenprofiel* met *Primavera P6*, *Microsoft Project* en *Open Planner Studio*. Standaard: *Open Planner Studio*. Een profiel kiezen zet ook de standaardopties van dat profiel. Zie [Rekenopties en conventies](docs://ref-rekenopties-en-conventies).
+**Rekenprofiel en reken-opties** — in *Projectinstellingen* het hele blok, in *Nieuw project* alleen de keuzelijst *Rekenprofiel* met *Primavera P6*, *Microsoft Project* en *OpenPlanner*. Standaard: *OpenPlanner*. Een profiel kiezen zet ook de standaardopties van dat profiel. Zie [Rekenopties en conventies](docs://ref-rekenopties-en-conventies).
 
 ## Alleen in Projectinstellingen
 

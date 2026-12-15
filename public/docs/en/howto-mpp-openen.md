@@ -40,7 +40,7 @@ A WBS code that you filled in yourself in MS Project is taken over; otherwise th
 
 **An invalid file structure.** If the MPP file’s CFB container cannot be read, the app reports an invalid file structure in your interface language, with a technical CFB diagnostic in English below it. Other unrecognised files may still show *Failed to open file*.
 
-**The XML route calculates differently.** If you open the MS Project XML export instead of the `.mpp`, the app calculates with the calculation profile *Open Planner Studio* and you do not see the message about *Microsoft Project*. The dates can then come out differently than with the `.mpp` file. With the XML export too, the app tells you what it does not take over; see *Not everything comes along*.
+**The XML route calculates differently.** If you open the MS Project XML export instead of the `.mpp`, the app calculates with the calculation profile *OpenPlanner* and you do not see the message about *Microsoft Project*. The dates can then come out differently than with the `.mpp` file. With the XML export too, the app tells you what it does not take over; see *Not everything comes along*.
 
 **An edit lets go of MS Project's steering.** If you edit a task whose planning was driven by MS Project's date window, the app reports once per project: *MS Project's date window no longer drives 2 tasks after this edit; the hour distribution itself still applies and stays in the file.* For one task the message is in the singular.
 

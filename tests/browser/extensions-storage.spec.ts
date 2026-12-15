@@ -409,8 +409,8 @@ test('mislukte lokale extensie-installatie meldt de fout; annuleren meldt niets'
     {
       id: 'language-min-version', minAppVersion: '9999.12.3',
       code: 'module.exports = { onLoad() {} };',
-      en: `Requires Open Planner Studio ≥ 9999.12.3 (current version: ${appVersion})`,
-      nl: `Vereist Open Planner Studio ≥ 9999.12.3 (huidige versie: ${appVersion})`,
+      en: `Requires OpenPlanner ≥ 9999.12.3 (current version: ${appVersion})`,
+      nl: `Vereist OpenPlanner ≥ 9999.12.3 (huidige versie: ${appVersion})`,
     },
     {
       id: 'language-permission', minAppVersion: '0.0.0',

@@ -7,6 +7,7 @@ import type { ResourceType } from '@/types/resource';
 import { localTodayIso } from '@/utils/dateUtils';
 import { makeMonthLabeler } from '@/utils/monthLabel';
 import { formatReportNumber, formatSignedReportNumber, localizeDecimalPoint } from '@/utils/reportNumber';
+import { formatMoney } from '@/utils/currency';
 import type { ReportType, TableReportOptions } from '@/utils/reportSettings';
 import type { ReportingPeriod } from '@/engine/reports';
 import { isTableReportType } from '@/utils/reportSettings';
@@ -39,6 +40,7 @@ import { REPORT_COLORS, section, type ReportColumn, type ReportSummaryItem, type
 type T = TFunction<'report'>;
 type DD = ReturnType<typeof useDisplayDate> & {
   num: (n: number) => string;
+  money: (n: number) => string;
   signed: (n: number) => string;
   lagText: (lag: HealthLag) => string;
   taskDate: (taskId: string, value: string | undefined, side: InstantSide, opts?: TaskDateLabelOptions) => string;
@@ -290,7 +292,7 @@ function buildProgressCurve(ctx: SolvedReportContext, o: TableReportOptions, t: 
   const missingKey = nearZero ? 'costNearZero' : notPositive ? 'costNotPositive' : 'noCost';
   if (r.costMissing) {
     notes.push(nearZero ? t(`${p}.costNearZeroNote`, { total: new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 }).format(nearZeroTotal) })
-      : notPositive ? t(`${p}.costNotPositiveNote`, { total: dd.num(notPositiveTotal) }) : t(`${p}.noCostNote`));
+      : notPositive ? t(`${p}.costNotPositiveNote`, { total: dd.money(notPositiveTotal) }) : t(`${p}.noCostNote`));
   } else {
     if (!r.hasBaseline) notes.push(t(`${p}.noBaselineNote`));
     if (!r.hasProgress) notes.push(t(`${p}.noProgressNote`));
@@ -313,8 +315,8 @@ function buildProgressCurve(ctx: SolvedReportContext, o: TableReportOptions, t: 
       },
     ...(r.cost ? [{
       label: t(`${p}.kpiEarnedCost`),
-      value: dd.num(r.cost.actual),
-      detail: t(`${p}.kpiCostDetail`, { planned: dd.num(r.cost.planned) }),
+      value: dd.money(r.cost.actual),
+      detail: t(`${p}.kpiCostDetail`, { planned: dd.money(r.cost.planned) }),
       color: behind ? REPORT_COLORS.error : REPORT_COLORS.ok,
     }] : []),
     {
@@ -359,7 +361,7 @@ function buildProgressCurve(ctx: SolvedReportContext, o: TableReportOptions, t: 
       footnotes: r.cost
         ? [
           t(`${p}.costActualFootnote`),
-          t(`${p}.costFootnote`, { total: dd.num(r.cost.total) }),
+          t(`${p}.costFootnote`, { total: dd.money(r.cost.total) }),
           ...(r.plannedCurve ? [t(r.plannedEstimate ? `${p}.costBaselineEstimateFootnote` : `${p}.costBaselineSavedFootnote`)] : []),
           ...(r.hasCredits && r.lateCurve ? [t(`${p}.creditBandFootnote`)] : []),
         ]
@@ -395,7 +397,7 @@ function buildProgressCurve(ctx: SolvedReportContext, o: TableReportOptions, t: 
     notes,
     summary: [
       { label: t('tableReports.statusDate'), value: dd.date(r.statusDate) },
-      ...(r.cost ? [{ label: t(`${p}.totalCost`), value: dd.num(r.cost.total) }] : []),
+      ...(r.cost ? [{ label: t(`${p}.totalCost`), value: dd.money(r.cost.total) }] : []),
       { label: t('tableReports.progress.baselineFinish'), value: dd.date(r.baselineFinish) || '—' },
       { label: t('tableReports.progress.forecastFinish'), value: dd.date(r.forecastFinish) || '—' },
       { label: t('tableReports.progress.finishVariance'), value: r.finishVarianceDays === undefined ? '—' : dd.signed(r.finishVarianceDays), color: varianceColor },
@@ -580,7 +582,7 @@ function buildResourceAssignments(ctx: ReportContext, o: TableReportOptions, t: 
     shownDateCol('finish', t('tableReports.common.finish'), r => r.finish, 'finish', dd),
     remainingCol(t, dd),
     { key: 'units', header: t(`${p}.units`), width: 75, align: 'right',
-      text: r => r.resourceType === 'COST' ? (r.costAmount !== undefined ? dd.num(r.costAmount) : '—') : dd.num(r.unitsPerDay) },
+      text: r => r.resourceType === 'COST' ? (r.costAmount !== undefined ? dd.money(r.costAmount) : '—') : dd.num(r.unitsPerDay) },
     completionCol(t),
     { key: 'critical', header: t('tableReports.common.critical'), width: 60, align: 'left', text: r => (r.isCritical ? t('tableReports.common.yes') : ''), color: r => (r.isCritical ? REPORT_COLORS.error : undefined), bold: r => r.isCritical },
     statusCol(t, r => t(`tableReports.progress.status_${r.state}`), r => PROGRESS_COLOR[r.state], 110),
@@ -637,6 +639,7 @@ export function useTableReportSpec(reportType: ReportType, options: TableReportO
   const dates = useDisplayDate();
   const { ctx, stale } = useReportContext();
   const locale = i18n.language;
+  const currency = useAppStore(s => s.ui.currency);
   const hourSuffix = parseableHourSuffix(tCommon('duration.suffixHour'));
   const durationDisplay = useEffectiveDurationDisplay();
   const markersShown = useDateMarkersShown();
@@ -649,6 +652,7 @@ export function useTableReportSpec(reportType: ReportType, options: TableReportO
     return {
       ...dates,
       num: n => formatReportNumber(n, locale),
+      money: n => formatMoney(n, locale, currency),
       signed: n => formatSignedReportNumber(n, locale),
       lagText: lag => localizeDecimalPoint(formatLagShort(
         lag.fields, hourSuffix, durationDisplay === 'auto' ? undefined : { display: durationDisplay, hoursPerDay: lag.hoursPerDay },
@@ -663,7 +667,7 @@ export function useTableReportSpec(reportType: ReportType, options: TableReportO
         return marker ? markerLabel(marker) : undefined;
       },
     };
-  }, [dates, locale, hourSuffix, ctx, tCommon, durationDisplay, markersShown, markerLabel]);
+  }, [dates, locale, currency, hourSuffix, ctx, tCommon, durationDisplay, markersShown, markerLabel]);
   const datesAsRecorded = useAppStore(s => s.datesAsRecorded);
   const scoped = useMemo(() => narrowReportContext(ctx, scope.filter, scope.viewCtx), [ctx, scope.filter, scope.viewCtx]);
   return useMemo(() => {

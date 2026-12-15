@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "자동 저장",
@@ -402,11 +402,11 @@
   "settings": {
     "title": "앱 설정",
     "statsSection": "통계",
-    "statsSectionHint": "Open Planner Studio가 운영체제별, 릴리스별로 다운로드된 횟수입니다.",
+    "statsSectionHint": "OpenPlanner가 운영체제별, 릴리스별로 다운로드된 횟수입니다.",
     "statsOpen": "통계…",
     "statsTitle": "다운로드 통계",
     "statsDownloadsSection": "운영체제별 다운로드",
-    "statsIntro": "Open Planner Studio가 다운로드된 횟수입니다. GitHub Releases의 공개 수치이며, 사용자에 대한 정보는 수집하지 않습니다.",
+    "statsIntro": "OpenPlanner가 다운로드된 횟수입니다. GitHub Releases의 공개 수치이며, 사용자에 대한 정보는 수집하지 않습니다.",
     "statsColOs": "시스템",
     "statsColDownloads": "다운로드",
     "statsColInstallers": "설치 파일",
@@ -678,7 +678,7 @@
   },
   "recovery": {
     "dialogTitle": "저장되지 않은 작업 복원",
-    "explanation": "Open Planner Studio가 정상적으로 종료되지 않았습니다. 다음 문서에는 복원할 수 있는 저장되지 않은 변경 사항이 있습니다:",
+    "explanation": "OpenPlanner가 정상적으로 종료되지 않았습니다. 다음 문서에는 복원할 수 있는 저장되지 않은 변경 사항이 있습니다:",
     "timeLabel": "저장 시각",
     "taskCount_other": "{{count}}개 작업",
     "restore": "복원",
@@ -1402,7 +1402,7 @@
     }
   },
   "welcome": {
-    "title": "Open Planner Studio에 오신 것을 환영합니다",
+    "title": "OpenPlanner에 오신 것을 환영합니다",
     "introBody": "시작하기 전에: 몇 가지 빠른 환경설정과 주요 영역을 둘러보는 선택적 투어입니다.",
     "settingsSectionTitle": "빠른 환경설정",
     "next": "다음",
@@ -1526,7 +1526,7 @@
     "verifiedNone": "카탈로그에 체크섬이 없습니다 — 이 다운로드는 검증되지 않았습니다.",
     "verifiedLocal": "이 파일은 직접 선택한 것으로, 대조할 외부 출처가 없습니다.",
     "riskHeading": "무엇에 동의하는지",
-    "riskBody": "확장은 Open Planner Studio 자체와 동일한 권한으로 실행되는 코드이며, 이를 제한하는 장치는 없습니다. 작성자를 신뢰할 수 있는 확장만 설치하세요.",
+    "riskBody": "확장은 OpenPlanner 자체와 동일한 권한으로 실행되는 코드이며, 이를 제한하는 장치는 없습니다. 작성자를 신뢰할 수 있는 확장만 설치하세요.",
     "riskDesktop": "데스크톱 앱에서는 사용자 폴더 전체의 파일 읽기와 쓰기, 그리고 프로젝트·설정·클립보드 접근이 포함됩니다.",
     "riskBrowser": "브라우저에서는 저장된 프로젝트와 설정, 접근을 허용한 파일, 그리고 네트워크에 대한 접근을 뜻합니다.",
     "declaredHeading": "이 확장이 사용한다고 밝힌 항목",
@@ -1740,7 +1740,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (수정됨)",
     "copyOf": "{{name}} 사본"
@@ -1885,7 +1885,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "앱은 구조가 있는 작업을 관계, 제약 조건, 달력, 리소스, 할당, 진행률, 상태 날짜 및 기준선 0과 함께 가져왔습니다.",
-        "limited": "메모, 활동 코드, 사용자 지정 필드는 포함되지 않습니다. 이 프로젝트는 Microsoft Project가 아닌 Open Planner Studio 프로필로 계산합니다.",
+        "limited": "메모, 활동 코드, 사용자 지정 필드는 포함되지 않습니다. 이 프로젝트는 Microsoft Project가 아닌 OpenPlanner 프로필로 계산합니다.",
         "save": "저장하면 새 IFC 파일이 만들어집니다. XML 파일은 바뀌지 않습니다. 다시 기록하려면 내보내기 › MS Project XML을 사용하세요."
       },
       "p6xml": {
@@ -1983,7 +1983,7 @@
   },
   "fatalError": {
     "title": "문제가 발생했습니다",
-    "body": "Open Planner Studio를 계속 사용할 수 없습니다. 앱을 다시 불러오세요. 계속 이런 문제가 생기면 신고해 주시고 아래 세부 정보를 함께 보내 주세요.",
+    "body": "OpenPlanner를 계속 사용할 수 없습니다. 앱을 다시 불러오세요. 계속 이런 문제가 생기면 신고해 주시고 아래 세부 정보를 함께 보내 주세요.",
     "reload": "다시 불러오기",
     "details": "세부 정보"
   },
@@ -2002,7 +2002,7 @@
   "ifcx": {
     "open": {
       "foreign": "앱이 이 IFCX 파일을 일정이나 건물 모델로 열 수 없습니다.",
-      "newer": "이 IFCX 파일은 이 앱이 알고 있는 것보다 새로운 버전입니다. 더 새로운 버전의 Open Planner Studio로 여세요.",
+      "newer": "이 IFCX 파일은 이 앱이 알고 있는 것보다 새로운 버전입니다. 더 새로운 버전의 OpenPlanner로 여세요.",
       "unsupportedVersion": "이 IFCX 파일은 이 앱이 지원하지 않는 IFCX 버전이라 열리지 않습니다.",
       "invalid": "IFCX 파일에 잘못된 데이터가 있어 열 수 없습니다.",
       "notIfcx": "이 파일은 IFCX 파일이 아닙니다.",

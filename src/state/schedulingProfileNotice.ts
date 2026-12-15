@@ -5,7 +5,7 @@ import { builtInProfile, isBuiltInProfileId } from '@/engine/scheduler/conventio
 import { SCHEDULING_PROFILE_HELP_ARTICLE_ID } from '@/state/helpArticles';
 
 export const BUILT_IN_PROFILE_BRANDS: Readonly<Record<BuiltInProfileId, string>> = {
-  p6: 'Primavera P6', msproject: 'Microsoft Project', ops: 'Open Planner Studio',
+  p6: 'Primavera P6', msproject: 'Microsoft Project', ops: 'OpenPlanner',
 };
 
 export const OPEN_PROJECT_INFO_ACTION: NotificationAction = {

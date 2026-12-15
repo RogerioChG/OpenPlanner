@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "自动保存",
@@ -402,11 +402,11 @@
   "settings": {
     "title": "应用设置",
     "statsSection": "统计",
-    "statsSectionHint": "Open Planner Studio 按操作系统和版本的下载次数。",
+    "statsSectionHint": "OpenPlanner 按操作系统和版本的下载次数。",
     "statsOpen": "统计…",
     "statsTitle": "下载统计",
     "statsDownloadsSection": "按操作系统的下载量",
-    "statsIntro": "Open Planner Studio 的下载次数。数据来自 GitHub Releases 的公开统计；不会收集您的任何信息。",
+    "statsIntro": "OpenPlanner 的下载次数。数据来自 GitHub Releases 的公开统计；不会收集您的任何信息。",
     "statsColOs": "系统",
     "statsColDownloads": "下载",
     "statsColInstallers": "安装包",
@@ -678,7 +678,7 @@
   },
   "recovery": {
     "dialogTitle": "恢复未保存的工作",
-    "explanation": "Open Planner Studio 未正常关闭。以下文档存在可恢复的未保存更改：",
+    "explanation": "OpenPlanner 未正常关闭。以下文档存在可恢复的未保存更改：",
     "timeLabel": "保存时间",
     "taskCount_other": "{{count}} 个任务",
     "restore": "恢复",
@@ -1402,7 +1402,7 @@
     }
   },
   "welcome": {
-    "title": "欢迎使用 Open Planner Studio",
+    "title": "欢迎使用 OpenPlanner",
     "introBody": "开始之前：几项快速偏好设置，以及一个可选的主要功能导览。",
     "settingsSectionTitle": "快速偏好设置",
     "next": "下一步",
@@ -1526,7 +1526,7 @@
     "verifiedNone": "目录未提供校验和——本次下载未经验证。",
     "verifiedLocal": "此文件由你自行选择；没有外部来源可供校验。",
     "riskHeading": "你同意的内容",
-    "riskBody": "扩展是与 Open Planner Studio 本身拥有相同权限运行的程序代码，没有任何机制加以限制。请只安装你信任其作者的扩展。",
+    "riskBody": "扩展是与 OpenPlanner 本身拥有相同权限运行的程序代码，没有任何机制加以限制。请只安装你信任其作者的扩展。",
     "riskDesktop": "在桌面应用中，这包括：读写你用户目录下任意位置的文件，以及访问你的项目、设置和剪贴板。",
     "riskBrowser": "在浏览器中，这意味着：访问你已保存的项目和设置、你已授权的文件，以及网络。",
     "declaredHeading": "此扩展声明会使用的功能",
@@ -1740,7 +1740,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}}（已修改）",
     "copyOf": "{{name}} 的副本"
@@ -1885,7 +1885,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "应用保留了带结构的任务，以及关系、约束、日历、资源、分配、进度、状态日期和基线 0。",
-        "limited": "备注、活动代码和自定义字段不会被导入。项目使用 Open Planner Studio 配置文件计算，而不是 Microsoft Project。",
+        "limited": "备注、活动代码和自定义字段不会被导入。项目使用 OpenPlanner 配置文件计算，而不是 Microsoft Project。",
         "save": "保存会写入一个新的 IFC 文件，你的 XML 文件不会改变。可以通过 导出 › MS Project XML 写回。"
       },
       "p6xml": {
@@ -1983,7 +1983,7 @@
   },
   "fatalError": {
     "title": "出错了",
-    "body": "Open Planner Studio 无法继续运行。请重新加载应用。如果问题持续出现，请报告并附上下方的详细信息。",
+    "body": "OpenPlanner 无法继续运行。请重新加载应用。如果问题持续出现，请报告并附上下方的详细信息。",
     "reload": "重新加载",
     "details": "详细信息"
   },
@@ -2002,7 +2002,7 @@
   "ifcx": {
     "open": {
       "foreign": "应用无法将此 IFCX 文件作为计划或建筑模型打开。",
-      "newer": "此 IFCX 文件的版本比此应用所知的版本更新。请使用更新版本的 Open Planner Studio 打开它。",
+      "newer": "此 IFCX 文件的版本比此应用所知的版本更新。请使用更新版本的 OpenPlanner 打开它。",
       "unsupportedVersion": "此 IFCX 文件的 IFCX 版本不受此应用支持，因此无法打开。",
       "invalid": "IFCX 文件包含无效数据，无法打开。",
       "notIfcx": "此文件不是 IFCX 文件。",

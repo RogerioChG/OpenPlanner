@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatyczny zapis",
@@ -744,11 +744,11 @@
   "settings": {
     "title": "Ustawienia aplikacji",
     "statsSection": "Statystyki",
-    "statsSectionHint": "Ile razy pobrano Open Planner Studio, według systemu operacyjnego i wydania.",
+    "statsSectionHint": "Ile razy pobrano OpenPlanner, według systemu operacyjnego i wydania.",
     "statsOpen": "Statystyki…",
     "statsTitle": "Statystyki pobrań",
     "statsDownloadsSection": "Pobrania według systemu operacyjnego",
-    "statsIntro": "Ile razy pobrano Open Planner Studio. Publiczne dane z GitHub Releases; nic o Tobie nie jest zbierane.",
+    "statsIntro": "Ile razy pobrano OpenPlanner. Publiczne dane z GitHub Releases; nic o Tobie nie jest zbierane.",
     "statsColOs": "System",
     "statsColDownloads": "Pobrania",
     "statsColInstallers": "Instalatory",
@@ -1020,7 +1020,7 @@
   },
   "recovery": {
     "dialogTitle": "Przywróć niezapisaną pracę",
-    "explanation": "Open Planner Studio nie zostało zamknięte poprawnie. Poniższe dokumenty miały niezapisane zmiany, które można przywrócić:",
+    "explanation": "OpenPlanner nie zostało zamknięte poprawnie. Poniższe dokumenty miały niezapisane zmiany, które można przywrócić:",
     "timeLabel": "Zapisano",
     "taskCount_one": "{{count}} zadanie",
     "taskCount_few": "{{count}} zadania",
@@ -1777,7 +1777,7 @@
     }
   },
   "welcome": {
-    "title": "Witamy w Open Planner Studio",
+    "title": "Witamy w OpenPlanner",
     "introBody": "Zanim zaczniesz: kilka szybkich preferencji oraz opcjonalna wycieczka po najważniejszych obszarach.",
     "settingsSectionTitle": "Szybkie preferencje",
     "next": "Dalej",
@@ -1916,7 +1916,7 @@
     "verifiedNone": "Katalog nie podaje sumy kontrolnej — tego pobrania nie zweryfikowano.",
     "verifiedLocal": "Ten plik wybrałeś samodzielnie; nie ma zewnętrznego źródła do weryfikacji.",
     "riskHeading": "Na co się zgadzasz",
-    "riskBody": "Rozszerzenie to kod, który działa z tymi samymi uprawnieniami co sam Open Planner Studio. Nic go nie ogranicza. Instaluj tylko rozszerzenia, których autorowi ufasz.",
+    "riskBody": "Rozszerzenie to kod, który działa z tymi samymi uprawnieniami co sam OpenPlanner. Nic go nie ogranicza. Instaluj tylko rozszerzenia, których autorowi ufasz.",
     "riskDesktop": "W aplikacji desktopowej obejmuje to: odczyt i zapis plików w całym folderze użytkownika oraz dostęp do projektów, ustawień i schowka.",
     "riskBrowser": "W przeglądarce oznacza to: dostęp do zapisanych projektów i ustawień, do plików, na które udzielono dostępu, oraz do sieci.",
     "declaredHeading": "Co to rozszerzenie deklaruje",
@@ -2130,7 +2130,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (zmieniony)",
     "copyOf": "Kopia {{name}}"
@@ -2281,7 +2281,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Aplikacja przejęła zadania ze strukturą, a także relacje, ograniczenia, kalendarze, zasoby, przydziały, postęp, datę statusu i plan bazowy 0.",
-        "limited": "Notatki, kody czynności i pola niestandardowe nie są uwzględniane. Projekt oblicza według profilu Open Planner Studio, a nie jak Microsoft Project.",
+        "limited": "Notatki, kody czynności i pola niestandardowe nie są uwzględniane. Projekt oblicza według profilu OpenPlanner, a nie jak Microsoft Project.",
         "save": "Zapis tworzy nowy plik IFC: twój plik XML się nie zmienia. Zapisać z powrotem możesz przez Eksport › MS Project XML."
       },
       "p6xml": {
@@ -2409,7 +2409,7 @@
   },
   "fatalError": {
     "title": "Coś poszło nie tak",
-    "body": "Open Planner Studio nie może działać dalej. Załaduj aplikację ponownie. Jeśli to się powtarza, zgłoś to i wyślij szczegóły poniżej.",
+    "body": "OpenPlanner nie może działać dalej. Załaduj aplikację ponownie. Jeśli to się powtarza, zgłoś to i wyślij szczegóły poniżej.",
     "reload": "Załaduj ponownie",
     "details": "Szczegóły"
   },
@@ -2428,7 +2428,7 @@
   "ifcx": {
     "open": {
       "foreign": "Aplikacja nie może otworzyć tego pliku IFCX jako harmonogramu ani modelu budynku.",
-      "newer": "Ten plik IFCX ma nowszą wersję, niż ta aplikacja zna. Otwórz go w nowszej wersji Open Planner Studio.",
+      "newer": "Ten plik IFCX ma nowszą wersję, niż ta aplikacja zna. Otwórz go w nowszej wersji OpenPlanner.",
       "unsupportedVersion": "Ten plik IFCX ma wersję IFCX, której ta aplikacja nie obsługuje, więc się nie otworzy.",
       "invalid": "Plik IFCX zawiera nieprawidłowe dane i nie może zostać otwarty.",
       "notIfcx": "Ten plik nie jest plikiem IFCX.",

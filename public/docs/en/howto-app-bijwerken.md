@@ -4,7 +4,7 @@ Goal: know whether you have the latest version, update the app and read what is 
 
 ## When you need this
 
-A new version of Open Planner Studio comes out regularly. You want to know whether you already have it, for example before you report an error or because an extension asks for a newer version. Or you have just updated and want to see what has changed.
+A new version of OpenPlanner comes out regularly. You want to know whether you already have it, for example before you report an error or because an extension asks for a newer version. Or you have just updated and want to see what has changed.
 
 New releases use `YYYY.W.N`: ISO week-year, ISO week number without a leading zero and a sequence starting at 0. For example, `2026.43.0` and `2026.43.1` are consecutive releases in the same week. At New Year the ISO week-year applies: 1 January 2027 still belongs to `2026.53`, while 4 January starts `2027.1`. Older releases use a month number in the middle segment.
 
@@ -49,7 +49,7 @@ If you want to see this window once more later, choose *Settings › Project ›
 
 **You have the app through the Snap Store.** The app then does not update itself and does not check at startup either. The Snap Store does that. In the window it says *This version is updated automatically via the Snap Store — you don't need to do anything.*
 
-**You use the AppImage (Linux).** The AppImage updates itself in the same place. At every start the app also puts *Open Planner Studio* with its logo in your computer's start menu. If you move the AppImage file, the menu entry points to the new place after the next start. If you already made a menu entry with the same name yourself, the app leaves it alone.
+**You use the AppImage (Linux).** The AppImage updates itself in the same place. At every start the app also puts *OpenPlanner* with its logo in your computer's start menu. If you move the AppImage file, the menu entry points to the new place after the next start. If you already made a menu entry with the same name yourself, the app leaves it alone.
 
 **Nothing shows up at startup.** That is normal if you already have the latest version. The startup check does not report errors. If you want to be sure you are up to date, check yourself, as above.
 

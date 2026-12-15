@@ -128,12 +128,15 @@ export async function initLocale(): Promise<void> {
     return;
   }
 
-  const browserLang = localeFromBrowserLanguage(navigator.language);
-  if (browserLang) {
-    await loadLocale(browserLang);
-    await i18n.changeLanguage(browserLang);
-    return;
+  const startLang = defaultStartLocale(navigator.language);
+  if (startLang !== i18n.language) {
+    await loadLocale(startLang);
+    await i18n.changeLanguage(startLang);
   }
+}
+
+export function defaultStartLocale(browserLanguage: string | undefined): Locale {
+  return localeFromBrowserLanguage(browserLanguage) === 'en' ? 'en' : 'pt-BR';
 }
 
 export default i18n;

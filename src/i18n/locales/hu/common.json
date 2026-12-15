@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatikus mentés",
@@ -516,11 +516,11 @@
   "settings": {
     "title": "Alkalmazásbeállítások",
     "statsSection": "Statisztika",
-    "statsSectionHint": "Hányszor töltötték le az Open Planner Studio alkalmazást, operációs rendszerenként és kiadásonként.",
+    "statsSectionHint": "Hányszor töltötték le az OpenPlanner alkalmazást, operációs rendszerenként és kiadásonként.",
     "statsOpen": "Statisztika megnyitása…",
     "statsTitle": "Letöltési statisztika",
     "statsDownloadsSection": "Letöltések operációs rendszerenként",
-    "statsIntro": "Hányszor töltötték le az Open Planner Studio alkalmazást. Nyilvános adatok a GitHub Releases oldalról; Öntől nem gyűjtünk adatot.",
+    "statsIntro": "Hányszor töltötték le az OpenPlanner alkalmazást. Nyilvános adatok a GitHub Releases oldalról; Öntől nem gyűjtünk adatot.",
     "statsColOs": "Rendszer",
     "statsColDownloads": "Letöltések",
     "statsColInstallers": "Telepítők",
@@ -792,7 +792,7 @@
   },
   "recovery": {
     "dialogTitle": "Nem mentett munka visszaállítása",
-    "explanation": "Az Open Planner Studio nem zárult le rendesen. Az alábbi dokumentumokban nem mentett módosítások voltak, amelyek visszaállíthatók:",
+    "explanation": "Az OpenPlanner nem zárult le rendesen. Az alábbi dokumentumokban nem mentett módosítások voltak, amelyek visszaállíthatók:",
     "timeLabel": "Mentve",
     "taskCount_one": "{{count}} tevékenység",
     "taskCount_other": "{{count}} tevékenység",
@@ -1656,7 +1656,7 @@
     "verifiedNone": "A katalógus nem ad ellenőrzőösszeget — ez a letöltés nincs ellenőrizve.",
     "verifiedLocal": "Ön maga választotta ezt a fájlt; nincs külső forrás, amellyel ellenőrizni lehetne.",
     "riskHeading": "Amibe beleegyezik",
-    "riskBody": "A bővítmény olyan programkód, amely ugyanazokkal a jogokkal fut, mint maga az Open Planner Studio. Semmi sem korlátozza. Csak olyan bővítményt telepítsen, amelynek szerzőjében megbízik.",
+    "riskBody": "A bővítmény olyan programkód, amely ugyanazokkal a jogokkal fut, mint maga az OpenPlanner. Semmi sem korlátozza. Csak olyan bővítményt telepítsen, amelynek szerzőjében megbízik.",
     "riskDesktop": "Az asztali alkalmazásban ez többek között azt jelenti: fájlok olvasása és írása a teljes felhasználói mappában, valamint hozzáférés a projektekhez, beállításokhoz és a vágólaphoz.",
     "riskBrowser": "A böngészőben ez azt jelenti: hozzáférés a mentett projektekhez és beállításokhoz, a fájlokhoz, amelyekhez hozzáférést adott, és a hálózathoz.",
     "declaredHeading": "Amit ez a bővítmény állít, hogy használ",
@@ -1870,7 +1870,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (módosítva)",
     "copyOf": "{{name}} másolata"
@@ -2017,7 +2017,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Az alkalmazás átvette a tevékenységeket szerkezetükkel, valamint a kapcsolatokat, korlátozásokat, naptárakat, erőforrásokat, hozzárendeléseket, előrehaladást, az állapotdátumot és a 0. alaptervet.",
-        "limited": "Megjegyzések, tevékenységkódok és egyéni mezők nem kerülnek át. A projekt az Open Planner Studio profil szerint számol, nem a Microsoft Project szerint.",
+        "limited": "Megjegyzések, tevékenységkódok és egyéni mezők nem kerülnek át. A projekt az OpenPlanner profil szerint számol, nem a Microsoft Project szerint.",
         "save": "A Mentés új IFC-fájlt ír: az XML-fájl nem változik. Visszaírás az Exportálás › MS Project XML menüponttal lehetséges."
       },
       "p6xml": {
@@ -2125,7 +2125,7 @@
   },
   "fatalError": {
     "title": "Valami hiba történt",
-    "body": "Az Open Planner Studio nem tud tovább működni. Töltse újra az alkalmazást. Ha ez újra előfordul, jelentse be, és küldje el az alábbi részleteket.",
+    "body": "Az OpenPlanner nem tud tovább működni. Töltse újra az alkalmazást. Ha ez újra előfordul, jelentse be, és küldje el az alábbi részleteket.",
     "reload": "Újratöltés",
     "details": "Részletek"
   },
@@ -2144,7 +2144,7 @@
   "ifcx": {
     "open": {
       "foreign": "Az alkalmazás nem tudja ezt az IFCX-fájlt ütemezésként vagy épületmodellként megnyitni.",
-      "newer": "Ez az IFCX-fájl újabb verziójú, mint amelyet ez az alkalmazás ismer. Nyissa meg az Open Planner Studio újabb verziójával.",
+      "newer": "Ez az IFCX-fájl újabb verziójú, mint amelyet ez az alkalmazás ismer. Nyissa meg az OpenPlanner újabb verziójával.",
       "unsupportedVersion": "Ez az IFCX-fájl olyan IFCX-verziót használ, amelyet ez az alkalmazás nem támogat, ezért nem nyílik meg.",
       "invalid": "Az IFCX-fájl érvénytelen adatokat tartalmaz, ezért nem nyitható meg.",
       "notIfcx": "Ez a fájl nem IFCX-fájl.",

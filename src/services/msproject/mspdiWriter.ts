@@ -42,6 +42,8 @@ import { flattenOrder, taskDepths } from '@/utils/wbs';
 import { invertRecord } from '@/utils/collections';
 import { computedStart, shownStart, shownFinish } from '@/utils/taskDates';
 import { MSPDI_TASK_TYPE_CODE, mspFromWorkRule } from '@/engine/work/workRuleMapping';
+import { CURRENCY_INFO, type CurrencyCode } from '@/utils/currency';
+import type { WeekStartDay } from '@/utils/datePickerMonth';
 
 export const OPS_DURATION_UNIT_FIELD_ID = '188744016';
 export const OPS_DURATION_UNIT_LEGACY_FIELD_ID = '188743760';
@@ -292,6 +294,11 @@ function writeCalendarBlock(
   return lost;
 }
 
+export interface MspdiRegionalOptions {
+  currency?: CurrencyCode;
+  weekStartDay?: WeekStartDay;
+}
+
 export function writeMSPDI(...args: Parameters<typeof writeMSPDIWithReport>): string {
   return writeMSPDIWithReport(...args).xml;
 }
@@ -307,6 +314,7 @@ export function writeMSPDIWithReport(
   baselines: Baseline[] = [],
   activeBaselineId: string | null = null,
   customTaskTypes: readonly CustomTaskType[] = [],
+  regional: MspdiRegionalOptions = {},
 ): { xml: string; invalidXmlChars: number; datedWorkTimesLost: number; contourWorkLost: number } {
   const costIds = new Set(resources.filter(r => r.type === 'COST').map(r => r.id));
   if (costIds.size > 0) {
@@ -382,10 +390,20 @@ export function writeMSPDIWithReport(
     lines.push(`${indent(1)}<StatusDate>${dateTimeXmlText(project.statusDate)}</StatusDate>`);
   }
   lines.push(`${indent(1)}<ScheduleFromStart>1</ScheduleFromStart>`);
+  if (regional.currency) {
+    const info = CURRENCY_INFO[regional.currency];
+    lines.push(`${indent(1)}<CurrencyDigits>2</CurrencyDigits>`);
+    lines.push(`${indent(1)}<CurrencySymbol>${escapeXml(info.symbol)}</CurrencySymbol>`);
+    lines.push(`${indent(1)}<CurrencyCode>${regional.currency}</CurrencyCode>`);
+    lines.push(`${indent(1)}<CurrencySymbolPosition>${info.mspdiSymbolPosition}</CurrencySymbolPosition>`);
+  }
   lines.push(`${indent(1)}<CalendarUID>1</CalendarUID>`);
   lines.push(`${indent(1)}<MinutesPerDay>${calendar.hoursPerDay * 60}</MinutesPerDay>`);
   lines.push(`${indent(1)}<MinutesPerWeek>${calendar.hoursPerDay * calendar.workDays.length * 60}</MinutesPerWeek>`);
   lines.push(`${indent(1)}<DaysPerMonth>20</DaysPerMonth>`);
+  if (regional.weekStartDay) {
+    lines.push(`${indent(1)}<WeekStartDay>${regional.weekStartDay === 'sunday' ? 0 : 1}</WeekStartDay>`);
+  }
 
   lines.push(`${indent(1)}<ExtendedAttributes>`);
   lines.push(`${indent(2)}<ExtendedAttribute>`);

@@ -218,6 +218,8 @@ export const test = base.extend<{ ops: OpsHarness }>({
       if (localStorage.getItem('ops-formatNoticeHidden') === null) {
         localStorage.setItem('ops-formatNoticeHidden', JSON.stringify(kinds));
       }
+      if (localStorage.getItem('ops-dateNotation') === null) localStorage.setItem('ops-dateNotation', 'dmy');
+      if (localStorage.getItem('ops-weekStartDay') === null) localStorage.setItem('ops-weekStartDay', 'monday');
     }, [...FORMAT_NOTICE_KINDS]);
     await page.goto('/');
     await waitForOps(page);

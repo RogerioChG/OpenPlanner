@@ -1451,7 +1451,7 @@ function drawProjectHeader(
   d2d.lineWidth = 1;
   d2d.strokeRect(0.5, 0.5, canvasWidth - 1, hh - 1);
 
-  const brandText = 'Open Planner Studio';
+  const brandText = 'OpenPlanner';
   d2d.fillStyle = PRINT_COLORS.textSecondary;
   d2d.font = m.font(8);
   d2d.textBaseline = 'middle';
@@ -2005,7 +2005,7 @@ function drawFooter(
   d2d.fillText(dateText, pad, midY + m.s(8));
   const leftBlockRight = pad + Math.max(leftNameW, d2d.measureText(dateText).width);
 
-  const brandText = 'Open Planner Studio';
+  const brandText = 'OpenPlanner';
   d2d.font = m.font(8);
   const brandW = d2d.measureText(brandText).width;
   const rightBlockLeft = layoutWidth - pad - brandW;

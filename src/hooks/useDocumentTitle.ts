@@ -15,6 +15,6 @@ export function useDocumentTitle(): void {
     const dirtyMark = isDirty ? '* ' : '';
     const fileInfo = filePath ? ` — ${basename(filePath)}` : '';
     const shownName = nameWithProjectCode(projectName, projectCode) || t('project.untitled');
-    document.title = `${dirtyMark}${shownName}${fileInfo} — Open Planner Studio`;
+    document.title = `${dirtyMark}${shownName}${fileInfo} — OpenPlanner`;
   }, [projectName, projectCode, isDirty, filePath, t]);
 }

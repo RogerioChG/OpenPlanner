@@ -2,11 +2,11 @@
 
 You open a schedule from Primavera or MS Project, and the dates differ from what you saw in that package. Did the import go wrong? Usually not. In this article you read why the app recalculates by itself, when it shows the dates from the file, what stays empty then and how you return to its own calculation. The example at the end follows two tasks through the whole cycle.
 
-A file from an older version of Open Planner Studio is recalculated when you open it. If tasks move, the app reports how many tasks have a different start or finish and the largest shift. Undo restores the recorded dates. They stay in place until you calculate or edit the schedule, including when automatic calculation is enabled. Changing only a name keeps the recorded dates, also through the MCP client.
+A file from an older version of OpenPlanner is recalculated when you open it. If tasks move, the app reports how many tasks have a different start or finish and the largest shift. Undo restores the recorded dates. They stay in place until you calculate or edit the schedule, including when automatic calculation is enabled. Changing only a name keeps the recorded dates, also through the MCP client.
 
 ## The concept
 
-A schedule file contains two kinds of data. First the logic: tasks, durations, relations, calendars and constraints. Second the dates that the package itself calculated from that. When opening, Open Planner Studio uses the logic and calculates by itself. So the dates in the file are not input.
+A schedule file contains two kinds of data. First the logic: tasks, durations, relations, calendars and constraints. Second the dates that the package itself calculated from that. When opening, OpenPlanner uses the logic and calculates by itself. So the dates in the file are not input.
 
 If its own calculation ends up on other dates than the file states, you do not know which side is right. The file may lack logic that the package did use. The package may also calculate differently from the app on some point. That is why the app can show the dates **as recorded**: the dates the other package put in the file. That way you compare with what you saw in that package.
 
@@ -14,7 +14,7 @@ If its own calculation ends up on other dates than the file states, you do not k
 
 ### Which calculation profile the app uses
 
-The app calculates with a **calculation profile**: a set of calculation rules (conventions) that decides, for example, how it treats the planned start of a task and constraints. See [Calculation profiles and conventions](docs://uitleg-rekenprofielen). There are three built-in profiles: *Primavera P6*, *Microsoft Project* and *Open Planner Studio*. An `.xer` opens with *Primavera P6* and an `.mpp` with *Microsoft Project*. CSV, MS Project XML and Primavera P6 XML open with *Open Planner Studio*. The profile of a project is under *File › Project settings*, at *Calculation profile and options*. An IFC file from the app keeps its profile.
+The app calculates with a **calculation profile**: a set of calculation rules (conventions) that decides, for example, how it treats the planned start of a task and constraints. See [Calculation profiles and conventions](docs://uitleg-rekenprofielen). There are three built-in profiles: *Primavera P6*, *Microsoft Project* and *OpenPlanner*. An `.xer` opens with *Primavera P6* and an `.mpp` with *Microsoft Project*. CSV, MS Project XML and Primavera P6 XML open with *OpenPlanner*. The profile of a project is under *File › Project settings*, at *Calculation profile and options*. An IFC file from the app keeps its profile.
 
 ### When the app compares
 
@@ -92,7 +92,7 @@ What if it is different?
 
 ## Consequences and misunderstandings
 
-**A difference is not an import error.** The app calculates with its own rules: with an `.xer` and Primavera P6 XML with the calculation profile *Primavera P6*, with an `.mpp` with *Microsoft Project*, with CSV and MS Project XML with *Open Planner Studio*. Why the dates in the source package came out differently can lie with the file or with the package. The view shows you *that* they differ.
+**A difference is not an import error.** The app calculates with its own rules: with an `.xer` and Primavera P6 XML with the calculation profile *Primavera P6*, with an `.mpp` with *Microsoft Project*, with CSV and MS Project XML with *OpenPlanner*. Why the dates in the source package came out differently can lie with the file or with the package. The view shows you *that* they differ.
 
 **The view is not a calculation result.** The app did not calculate the dates. Do not simply take them over as the outcome of your own schedule.
 

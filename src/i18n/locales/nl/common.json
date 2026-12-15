@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatisch opslaan",
@@ -518,11 +518,11 @@
   "settings": {
     "title": "App-instellingen",
     "statsSection": "Statistieken",
-    "statsSectionHint": "Hoe vaak Open Planner Studio is gedownload, per besturingssysteem en per release.",
+    "statsSectionHint": "Hoe vaak OpenPlanner is gedownload, per besturingssysteem en per release.",
     "statsOpen": "Statistieken…",
     "statsTitle": "Downloadstatistieken",
     "statsDownloadsSection": "Downloads per besturingssysteem",
-    "statsIntro": "Hoe vaak Open Planner Studio is gedownload. Openbare cijfers van GitHub Releases; er wordt niets van jou verzameld.",
+    "statsIntro": "Hoe vaak OpenPlanner is gedownload. Openbare cijfers van GitHub Releases; er wordt niets van jou verzameld.",
     "statsColOs": "Systeem",
     "statsColDownloads": "Downloads",
     "statsColInstallers": "Installers",
@@ -631,9 +631,15 @@
     "documentChromeSwitcher": "Pil",
     "dateNotation": "Datumnotatie",
     "dateNotationHint": "Hoe datums overal in de app staan; bestanden en berekeningen veranderen niet.",
+    "dateNotationDmySlash": "dd/mm/jjjj",
     "dateNotationDmy": "dd-mm-jjjj",
     "dateNotationMdy": "mm-dd-jjjj",
     "dateNotationYmd": "jjjj-mm-dd",
+    "currency": "Valuta",
+    "currencyHint": "Hoe bedragen worden getoond in rapporten en bij resources; de bedragen zelf veranderen niet.",
+    "currencyBRL": "Braziliaanse real (R$)",
+    "currencyUSD": "Amerikaanse dollar ($)",
+    "currencyEUR": "Euro (€)",
     "timeNotation": "Tijdnotatie",
     "timeNotationHint": "Hoe kloktijden worden getoond en ingevoerd; bestanden blijven 24 uur.",
     "timeNotation24h": "24 uur (13:00)",
@@ -696,6 +702,7 @@
       "fontFamily": "lettertype, font, schreef, monospace",
       "fontScale": "tekengrootte, grootte, schaal, groter, kleiner, zoom, leesbaarheid, toegankelijkheid",
       "dateNotation": "datum, datumformaat, dag, maand, jaar",
+      "currency": "valuta, geld, kosten, bedrag, real, dollar, euro",
       "timeNotation": "tijd, klok, uur, 12 uur, 24 uur, AM, PM",
       "dateMarkers": "A, *, werkelijk, actual, constraint, beperking, P6, Primavera, OPC, indicator, teken, sterretje",
       "durationDisplay": "duur, dagen, uren, eenheid, duureenheid",
@@ -794,7 +801,7 @@
   },
   "recovery": {
     "dialogTitle": "Niet-opgeslagen werk herstellen",
-    "explanation": "Open Planner Studio is niet normaal afgesloten. De volgende documenten hadden niet-opgeslagen wijzigingen die hersteld kunnen worden:",
+    "explanation": "OpenPlanner is niet normaal afgesloten. De volgende documenten hadden niet-opgeslagen wijzigingen die hersteld kunnen worden:",
     "timeLabel": "Opgeslagen",
     "taskCount_one": "{{count}} taak",
     "taskCount_other": "{{count}} taken",
@@ -1530,7 +1537,7 @@
     }
   },
   "welcome": {
-    "title": "Welkom bij Open Planner Studio",
+    "title": "Welkom bij OpenPlanner",
     "introBody": "Voor je begint: een paar snelle voorkeuren, en een optionele rondleiding langs de belangrijkste onderdelen.",
     "settingsSectionTitle": "Snelle voorkeuren",
     "next": "Volgende",
@@ -1659,7 +1666,7 @@
     "verifiedNone": "De catalogus geeft geen checksum — deze download is niet geverifieerd.",
     "verifiedLocal": "Je koos dit bestand zelf; er is geen externe bron om tegen te verifiëren.",
     "riskHeading": "Waar je ja tegen zegt",
-    "riskBody": "Een extensie is programmacode die draait met dezelfde rechten als Open Planner Studio zelf. Er is geen afscherming die dat inperkt. Installeer alleen extensies waarvan je de maker vertrouwt.",
+    "riskBody": "Een extensie is programmacode die draait met dezelfde rechten als OpenPlanner zelf. Er is geen afscherming die dat inperkt. Installeer alleen extensies waarvan je de maker vertrouwt.",
     "riskDesktop": "In de desktop-app betekent dat onder meer: bestanden lezen en schrijven in je hele gebruikersmap, plus toegang tot je projecten, instellingen en klembord.",
     "riskBrowser": "In de browser betekent dat: toegang tot je opgeslagen projecten en instellingen, tot de bestanden waarvoor je toegang gaf, en tot het netwerk.",
     "declaredHeading": "Wat deze extensie zegt te gebruiken",
@@ -1873,7 +1880,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (aangepast)",
     "copyOf": "Kopie van {{name}}"
@@ -2020,7 +2027,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "De app nam taken met structuur over, plus relaties, constraints, kalenders, resources, toewijzingen, voortgang, de statusdatum en baseline 0.",
-        "limited": "Aantekeningen, activiteitcodes en eigen velden komen niet mee. Het project rekent met het profiel Open Planner Studio, niet als Microsoft Project.",
+        "limited": "Aantekeningen, activiteitcodes en eigen velden komen niet mee. Het project rekent met het profiel OpenPlanner, niet als Microsoft Project.",
         "save": "Opslaan schrijft een nieuw IFC-bestand: je XML-bestand verandert niet. Terugschrijven kan met Exporteren › MS Project XML."
       },
       "p6xml": {
@@ -2128,7 +2135,7 @@
   },
   "fatalError": {
     "title": "Er ging iets mis",
-    "body": "Open Planner Studio kan niet verder. Laad de app opnieuw. Gebeurt dit steeds, meld het dan en stuur de details hieronder mee.",
+    "body": "OpenPlanner kan niet verder. Laad de app opnieuw. Gebeurt dit steeds, meld het dan en stuur de details hieronder mee.",
     "reload": "Opnieuw laden",
     "details": "Details"
   },
@@ -2147,7 +2154,7 @@
   "ifcx": {
     "open": {
       "foreign": "De app kan dit IFCX-bestand niet als planning of bouwmodel openen.",
-      "newer": "Dit IFCX-bestand heeft een nieuwere versie dan deze app kent. Open het met een nieuwere versie van Open Planner Studio.",
+      "newer": "Dit IFCX-bestand heeft een nieuwere versie dan deze app kent. Open het met een nieuwere versie van OpenPlanner.",
       "unsupportedVersion": "Dit IFCX-bestand heeft een IFCX-versie die deze app niet ondersteunt, dus het opent niet.",
       "invalid": "Het IFCX-bestand bevat ongeldige gegevens en kan niet worden geopend.",
       "notIfcx": "Dit bestand is geen IFCX-bestand.",

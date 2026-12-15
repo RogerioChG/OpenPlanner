@@ -4,7 +4,7 @@ Doel: weten of je de nieuwste versie hebt, de app bijwerken en lezen wat er in e
 
 ## Wanneer je dit nodig hebt
 
-Er komt regelmatig een nieuwe versie van Open Planner Studio uit. Je wilt weten of je die al hebt, bijvoorbeeld voordat je een fout meldt of omdat een extensie een nieuwere versie vraagt. Of je bent net bijgewerkt en wilt zien wat er veranderd is.
+Er komt regelmatig een nieuwe versie van OpenPlanner uit. Je wilt weten of je die al hebt, bijvoorbeeld voordat je een fout meldt of omdat een extensie een nieuwere versie vraagt. Of je bent net bijgewerkt en wilt zien wat er veranderd is.
 
 Nieuwe releases gebruiken `JJJJ.W.N`: ISO-weekjaar, ISO-weeknummer zonder voorloopnul en een volgnummer vanaf 0. Zo volgen `2026.43.0` en `2026.43.1` elkaar in dezelfde week op. Rond nieuwjaar telt het ISO-weekjaar: 1 januari 2027 valt nog in `2026.53`, 4 januari begint `2027.1`. Oudere releases gebruiken een maandnummer in het middelste deel.
 
@@ -49,7 +49,7 @@ Wil je dit venster later nog een keer zien, dan kies je *Instellingen › Projec
 
 **Je hebt de app via de Snap Store.** De app werkt zichzelf dan niet bij en controleert bij het opstarten ook niet. De Snap Store doet dat. In het venster staat *Deze versie wordt automatisch via de Snap Store bijgewerkt — je hoeft niets te doen.*
 
-**Je gebruikt de AppImage (Linux).** De AppImage werkt zichzelf bij op dezelfde plek. Bij elke start zet de app ook zelf *Open Planner Studio* met het logo in het startmenu van je computer. Verplaats je het AppImage-bestand, dan wijst het menu-item na de volgende start naar de nieuwe plek. Heb je zelf al een menu-item met dezelfde naam gemaakt, dan laat de app dat staan.
+**Je gebruikt de AppImage (Linux).** De AppImage werkt zichzelf bij op dezelfde plek. Bij elke start zet de app ook zelf *OpenPlanner* met het logo in het startmenu van je computer. Verplaats je het AppImage-bestand, dan wijst het menu-item na de volgende start naar de nieuwe plek. Heb je zelf al een menu-item met dezelfde naam gemaakt, dan laat de app dat staan.
 
 **Er komt niets bij het opstarten.** Dat is normaal als je al de nieuwste versie hebt. De opstartcontrole meldt geen fouten. Wil je zeker weten of je actueel bent, dan controleer je zelf, zoals hierboven.
 

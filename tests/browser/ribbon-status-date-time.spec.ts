@@ -11,7 +11,7 @@ async function openStatusDateField(page: Page): Promise<{ group: Locator; order:
   const order = await page.evaluate((value) => {
     const s = window.__OPS__!.store.getState();
     s.setProject({ statusDate: value });
-    return { dmy: ['day', 'month', 'year'], mdy: ['month', 'day', 'year'], ymd: ['year', 'month', 'day'] }[s.ui.dateNotation];
+    return { dmySlash: ['day', 'month', 'year'], dmy: ['day', 'month', 'year'], mdy: ['month', 'day', 'year'], ymd: ['year', 'month', 'day'] }[s.ui.dateNotation];
   }, STATUS);
   expect(await statusDate(page)).toBe(STATUS);
   await page.locator('.ribbon-tab').filter({ hasText: /^Planning$/ }).click();

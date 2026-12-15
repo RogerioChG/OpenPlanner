@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Otomatik kaydet",
@@ -516,11 +516,11 @@
   "settings": {
     "title": "Uygulama ayarları",
     "statsSection": "İstatistikler",
-    "statsSectionHint": "Open Planner Studio’nun işletim sistemine ve sürüme göre kaç kez indirildiği.",
+    "statsSectionHint": "OpenPlanner’nun işletim sistemine ve sürüme göre kaç kez indirildiği.",
     "statsOpen": "İstatistikler…",
     "statsTitle": "İndirme istatistikleri",
     "statsDownloadsSection": "İşletim sistemine göre indirmeler",
-    "statsIntro": "Open Planner Studio’nun kaç kez indirildiği. GitHub Releases’ın herkese açık rakamları; sizden hiçbir veri toplanmaz.",
+    "statsIntro": "OpenPlanner’nun kaç kez indirildiği. GitHub Releases’ın herkese açık rakamları; sizden hiçbir veri toplanmaz.",
     "statsColOs": "Sistem",
     "statsColDownloads": "İndirme",
     "statsColInstallers": "Yükleyiciler",
@@ -792,7 +792,7 @@
   },
   "recovery": {
     "dialogTitle": "Kaydedilmemiş çalışmayı geri yükle",
-    "explanation": "Open Planner Studio normal şekilde kapanmadı. Aşağıdaki belgelerde geri yüklenebilecek kaydedilmemiş değişiklikler vardı:",
+    "explanation": "OpenPlanner normal şekilde kapanmadı. Aşağıdaki belgelerde geri yüklenebilecek kaydedilmemiş değişiklikler vardı:",
     "timeLabel": "Kaydedildi",
     "taskCount_one": "{{count}} görev",
     "taskCount_other": "{{count}} görev",
@@ -1527,7 +1527,7 @@
     }
   },
   "welcome": {
-    "title": "Open Planner Studio'ya hoş geldiniz",
+    "title": "OpenPlanner'ya hoş geldiniz",
     "introBody": "Başlamadan önce: birkaç hızlı tercih ve ana bölümlerde isteğe bağlı bir tur.",
     "settingsSectionTitle": "Hızlı tercihler",
     "next": "İleri",
@@ -1656,7 +1656,7 @@
     "verifiedNone": "Katalog sağlama toplamı vermiyor — bu indirme doğrulanmadı.",
     "verifiedLocal": "Bu dosyayı kendiniz seçtiniz; karşılaştırılacak harici bir kaynak yok.",
     "riskHeading": "Neye evet diyorsunuz",
-    "riskBody": "Uzantı, Open Planner Studio'nun kendisiyle aynı haklarla çalışan program kodudur. Onu sınırlayan bir şey yok. Yalnızca yazarına güvendiğiniz uzantıları kurun.",
+    "riskBody": "Uzantı, OpenPlanner'nun kendisiyle aynı haklarla çalışan program kodudur. Onu sınırlayan bir şey yok. Yalnızca yazarına güvendiğiniz uzantıları kurun.",
     "riskDesktop": "Masaüstü uygulamasında bu şunları içerir: kullanıcı klasörünüzün her yerinde dosya okuma ve yazma, ayrıca projelerinize, ayarlarınıza ve panonuza erişim.",
     "riskBrowser": "Tarayıcıda bu şu anlama gelir: kayıtlı projelerinize ve ayarlarınıza, erişim verdiğiniz dosyalara ve ağa erişim.",
     "declaredHeading": "Bu uzantının kullandığını belirttikleri",
@@ -1870,7 +1870,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (değiştirildi)",
     "copyOf": "{{name}} kopyası"
@@ -2017,7 +2017,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Uygulama yapısıyla birlikte görevleri; ayrıca ilişkileri, kısıtlamaları, takvimleri, kaynakları, atamaları, ilerlemeyi, durum tarihini ve temel plan 0’ı aktardı.",
-        "limited": "Notlar, etkinlik kodları ve özel alanlar aktarılmaz. Proje, Open Planner Studio profiliyle hesaplanır, Microsoft Project gibi değil.",
+        "limited": "Notlar, etkinlik kodları ve özel alanlar aktarılmaz. Proje, OpenPlanner profiliyle hesaplanır, Microsoft Project gibi değil.",
         "save": "Kaydet yeni bir IFC dosyası yazar: XML dosyanız değişmez. Geri yazmak için Dışa aktar › MS Project XML seçeneğini kullanın."
       },
       "p6xml": {
@@ -2125,7 +2125,7 @@
   },
   "fatalError": {
     "title": "Bir şeyler ters gitti",
-    "body": "Open Planner Studio devam edemiyor. Uygulamayı yeniden yükleyin. Bu sürekli olursa, lütfen bildirin ve aşağıdaki ayrıntıları ekleyin.",
+    "body": "OpenPlanner devam edemiyor. Uygulamayı yeniden yükleyin. Bu sürekli olursa, lütfen bildirin ve aşağıdaki ayrıntıları ekleyin.",
     "reload": "Yeniden yükle",
     "details": "Ayrıntılar"
   },
@@ -2144,7 +2144,7 @@
   "ifcx": {
     "open": {
       "foreign": "Uygulama bu IFCX dosyasını planlama veya yapı modeli olarak açamaz.",
-      "newer": "Bu IFCX dosyasının sürümü, bu uygulamanın bildiğinden daha yeni. Açmak için Open Planner Studio'nun daha yeni bir sürümünü kullanın.",
+      "newer": "Bu IFCX dosyasının sürümü, bu uygulamanın bildiğinden daha yeni. Açmak için OpenPlanner'nun daha yeni bir sürümünü kullanın.",
       "unsupportedVersion": "Bu IFCX dosyası, bu uygulamanın desteklemediği bir IFCX sürümüne sahip; bu yüzden açılmıyor.",
       "invalid": "IFCX dosyası geçersiz veri içeriyor ve açılamıyor.",
       "notIfcx": "Bu dosya bir IFCX dosyası değil.",

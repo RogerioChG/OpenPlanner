@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/ops';
 
 const P6XML_MULTI = readFileSync(join(process.cwd(), 'tests/planning/fixtures/p6xml-genest-meerdere-projecten.xml'));
-const APP = 'Open Planner Studio';
+const APP = 'OpenPlanner';
 
 async function openMulti(page: Page): Promise<void> {
   const openButton = page.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ });
@@ -70,7 +70,7 @@ test('P6 XML: tabblad, titelbalk, venstertitel en sluitdialoog "Naam (code)"; Pr
 
     await tabC.click();
     await expect(tabC).toHaveAttribute('aria-selected', 'true');
-    await expect(page).toHaveTitle(/^(\* )?Project C \(C-AFBOUW\) — Open Planner Studio$/);
+    await expect(page).toHaveTitle(/^(\* )?Project C \(C-AFBOUW\) — OpenPlanner$/);
     await closeB.click();
     await expect(closeDialog).toBeVisible();
     await expect(closeDialog).toContainText("'Nieuwe naam (B-BOUW)'");

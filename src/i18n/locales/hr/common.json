@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatsko spremanje",
@@ -630,11 +630,11 @@
   "settings": {
     "title": "Postavke aplikacije",
     "statsSection": "Statistika",
-    "statsSectionHint": "Koliko je puta Open Planner Studio preuzet, po operacijskom sustavu i po izdanju.",
+    "statsSectionHint": "Koliko je puta OpenPlanner preuzet, po operacijskom sustavu i po izdanju.",
     "statsOpen": "Statistika…",
     "statsTitle": "Statistika preuzimanja",
     "statsDownloadsSection": "Preuzimanja po operacijskom sustavu",
-    "statsIntro": "Koliko je puta Open Planner Studio preuzet. Javne brojke s GitHub Releases; ništa se o vama ne prikuplja.",
+    "statsIntro": "Koliko je puta OpenPlanner preuzet. Javne brojke s GitHub Releases; ništa se o vama ne prikuplja.",
     "statsColOs": "Sustav",
     "statsColDownloads": "Preuzimanja",
     "statsColInstallers": "Instalatori",
@@ -906,7 +906,7 @@
   },
   "recovery": {
     "dialogTitle": "Vraćanje nespremljenog rada",
-    "explanation": "Aplikacija Open Planner Studio nije se ispravno zatvorila. Sljedeći dokumenti imali su nespremljene promjene koje se mogu vratiti:",
+    "explanation": "Aplikacija OpenPlanner nije se ispravno zatvorila. Sljedeći dokumenti imali su nespremljene promjene koje se mogu vratiti:",
     "timeLabel": "Spremljeno",
     "taskCount_one": "{{count}} zadatak",
     "taskCount_few": "{{count}} zadatka",
@@ -1652,7 +1652,7 @@
     }
   },
   "welcome": {
-    "title": "Dobrodošli u Open Planner Studio",
+    "title": "Dobrodošli u OpenPlanner",
     "introBody": "Prije nego počnete: nekoliko brzih postavki i izborni obilazak glavnih dijelova.",
     "settingsSectionTitle": "Brze postavke",
     "next": "Dalje",
@@ -1786,7 +1786,7 @@
     "verifiedNone": "Katalog ne navodi kontrolni zbroj; ovo preuzimanje nije provjereno.",
     "verifiedLocal": "Odabrali ste ovu datoteku sami; nema vanjskog izvora za provjeru.",
     "riskHeading": "Na što pristajete",
-    "riskBody": "Proširenje je programski kod koji radi s istim pravima kao sam Open Planner Studio. Ništa ga ne ograničava. Instalirajte samo proširenja čijem autoru vjerujete.",
+    "riskBody": "Proširenje je programski kod koji radi s istim pravima kao sam OpenPlanner. Ništa ga ne ograničava. Instalirajte samo proširenja čijem autoru vjerujete.",
     "riskDesktop": "U desktop-aplikaciji to uključuje: čitanje i pisanje datoteka bilo gdje u vašoj korisničkoj mapi te pristup projektima, postavkama i međuspremniku.",
     "riskBrowser": "U pregledniku to znači: pristup spremljenim projektima i postavkama, datotekama kojima ste dali pristup te mreži.",
     "declaredHeading": "Što ovo proširenje navodno koristi",
@@ -2000,7 +2000,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (izmijenjen)",
     "copyOf": "Kopija od {{name}}"
@@ -2149,7 +2149,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Aplikacija je preuzela zadatke sa strukturom, a uz to ovisnosti, ograničenja, kalendare, resurse, dodjele, napredak, datum stanja i temeljni plan 0.",
-        "limited": "Bilješke, šifre zadatka i prilagođena polja nisu uključeni. Projekt računa s profilom Open Planner Studio, a ne kao Microsoft Project.",
+        "limited": "Bilješke, šifre zadatka i prilagođena polja nisu uključeni. Projekt računa s profilom OpenPlanner, a ne kao Microsoft Project.",
         "save": "Spremi zapisuje novu IFC datoteku: vaša XML datoteka se ne mijenja. Zapisivanje natrag moguće je u izborniku Izvoz › MS Project XML."
       },
       "p6xml": {
@@ -2267,7 +2267,7 @@
   },
   "fatalError": {
     "title": "Nešto nije u redu",
-    "body": "Open Planner Studio ne može nastaviti. Ponovo učitajte aplikaciju. Ako se to stalno događa, prijavite to i pošaljite pojedinosti u nastavku.",
+    "body": "OpenPlanner ne može nastaviti. Ponovo učitajte aplikaciju. Ako se to stalno događa, prijavite to i pošaljite pojedinosti u nastavku.",
     "reload": "Ponovo učitaj",
     "details": "Pojedinosti"
   },
@@ -2286,7 +2286,7 @@
   "ifcx": {
     "open": {
       "foreign": "Aplikacija ne može otvoriti ovu IFCX-datoteku kao raspored ili model zgrade.",
-      "newer": "Ova IFCX-datoteka ima noviju verziju nego što ova aplikacija poznaje. Otvorite je s novijom verzijom Open Planner Studio.",
+      "newer": "Ova IFCX-datoteka ima noviju verziju nego što ova aplikacija poznaje. Otvorite je s novijom verzijom OpenPlanner.",
       "unsupportedVersion": "Ova IFCX-datoteka ima IFCX-verziju koju ova aplikacija ne podržava, pa se ne otvara.",
       "invalid": "IFCX-datoteka sadrži neispravne podatke i ne može se otvoriti.",
       "notIfcx": "Ova datoteka nije IFCX-datoteka.",

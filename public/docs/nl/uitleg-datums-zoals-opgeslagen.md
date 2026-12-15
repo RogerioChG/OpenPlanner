@@ -2,11 +2,11 @@
 
 Je opent een planning uit Primavera of MS Project, en de datums zijn anders dan je in dat pakket zag. Is de import mislukt? Meestal niet. In dit artikel lees je waarom de app zelf doorrekent, wanneer ze de datums uit het bestand laat zien, wat er dan leeg blijft en hoe je terugkeert naar de eigen berekening. Het voorbeeld aan het eind volgt twee taken door de hele cyclus.
 
-Een bestand uit een oudere versie van Open Planner Studio wordt bij het openen opnieuw berekend. Verschuiven taken, dan meldt de app hoeveel taken een ander begin of einde krijgen en wat de grootste verschuiving is. Met Ctrl+Z zie je de opgeslagen datums terug. Die blijven staan tot je Bereken kiest of een planningsbewerking doet, ook als Automatisch berekenen aan staat. Alleen een naam wijzigen laat de opgeslagen datums staan, ook via de MCP-client.
+Een bestand uit een oudere versie van OpenPlanner wordt bij het openen opnieuw berekend. Verschuiven taken, dan meldt de app hoeveel taken een ander begin of einde krijgen en wat de grootste verschuiving is. Met Ctrl+Z zie je de opgeslagen datums terug. Die blijven staan tot je Bereken kiest of een planningsbewerking doet, ook als Automatisch berekenen aan staat. Alleen een naam wijzigen laat de opgeslagen datums staan, ook via de MCP-client.
 
 ## Het begrip
 
-Een planningsbestand bevat twee soorten gegevens. Ten eerste de logica: taken, duren, relaties, kalenders en constraints. Ten tweede de datums die het pakket daar zelf uit uitrekende. Open Planner Studio gebruikt bij het openen de logica en rekent zelf door. De datums uit het bestand zijn dus geen invoer.
+Een planningsbestand bevat twee soorten gegevens. Ten eerste de logica: taken, duren, relaties, kalenders en constraints. Ten tweede de datums die het pakket daar zelf uit uitrekende. OpenPlanner gebruikt bij het openen de logica en rekent zelf door. De datums uit het bestand zijn dus geen invoer.
 
 Komt de eigen berekening op andere datums uit dan het bestand noemt, dan weet je niet welke kant gelijk heeft. Het bestand kan logica missen die het pakket wel gebruikte. Het pakket kan ook op een punt anders rekenen dan de app. Daarom kan de app de datums laten zien **zoals opgeslagen**: de datums die het andere pakket in het bestand zette. Zo vergelijk je met wat je in dat pakket zag.
 
@@ -14,7 +14,7 @@ Komt de eigen berekening op andere datums uit dan het bestand noemt, dan weet je
 
 ### Met welk rekenprofiel de app rekent
 
-De app rekent met een **rekenprofiel**: een set rekenregels (conventies) die bepaalt hoe ze bijvoorbeeld omgaat met de geplande start van een taak en met constraints. Zie [Rekenprofielen en conventies](docs://uitleg-rekenprofielen). Er zijn drie ingebouwde profielen: *Primavera P6*, *Microsoft Project* en *Open Planner Studio*. Een `.xer` opent met *Primavera P6* en een `.mpp` met *Microsoft Project*. CSV, MS Project XML en Primavera P6 XML openen met *Open Planner Studio*. Het profiel van een project staat onder *Bestand › Projectinstellingen*, bij *Rekenprofiel en reken-opties*. Een IFC-bestand van de app bewaart zijn profiel.
+De app rekent met een **rekenprofiel**: een set rekenregels (conventies) die bepaalt hoe ze bijvoorbeeld omgaat met de geplande start van een taak en met constraints. Zie [Rekenprofielen en conventies](docs://uitleg-rekenprofielen). Er zijn drie ingebouwde profielen: *Primavera P6*, *Microsoft Project* en *OpenPlanner*. Een `.xer` opent met *Primavera P6* en een `.mpp` met *Microsoft Project*. CSV, MS Project XML en Primavera P6 XML openen met *OpenPlanner*. Het profiel van een project staat onder *Bestand › Projectinstellingen*, bij *Rekenprofiel en reken-opties*. Een IFC-bestand van de app bewaart zijn profiel.
 
 ### Wanneer de app vergelijkt
 
@@ -92,7 +92,7 @@ Wat als het anders is?
 
 ## Gevolgen en misverstanden
 
-**Een verschil is geen importfout.** De app rekent met haar eigen regels: bij een `.xer` en Primavera P6 XML met het rekenprofiel *Primavera P6*, bij een `.mpp` met *Microsoft Project*, bij CSV en MS Project XML met *Open Planner Studio*. Waarom de datums in het bronpakket anders uitkwamen, kan aan het bestand liggen of aan het pakket. De weergave laat je zien dát ze afwijken.
+**Een verschil is geen importfout.** De app rekent met haar eigen regels: bij een `.xer` en Primavera P6 XML met het rekenprofiel *Primavera P6*, bij een `.mpp` met *Microsoft Project*, bij CSV en MS Project XML met *OpenPlanner*. Waarom de datums in het bronpakket anders uitkwamen, kan aan het bestand liggen of aan het pakket. De weergave laat je zien dát ze afwijken.
 
 **De weergave is geen rekenuitkomst.** De app heeft de datums niet uitgerekend. Neem ze niet zonder meer over als uitkomst van je eigen planning.
 

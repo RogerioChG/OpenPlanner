@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatisk gem",
@@ -516,11 +516,11 @@
   "settings": {
     "title": "App-indstillinger",
     "statsSection": "Statistik",
-    "statsSectionHint": "Hvor ofte Open Planner Studio er downloadet, pr. operativsystem og pr. udgivelse.",
+    "statsSectionHint": "Hvor ofte OpenPlanner er downloadet, pr. operativsystem og pr. udgivelse.",
     "statsOpen": "Statistik…",
     "statsTitle": "Downloadstatistik",
     "statsDownloadsSection": "Downloads pr. operativsystem",
-    "statsIntro": "Hvor ofte Open Planner Studio er downloadet. Offentlige tal fra GitHub Releases. Der indsamles intet fra dig.",
+    "statsIntro": "Hvor ofte OpenPlanner er downloadet. Offentlige tal fra GitHub Releases. Der indsamles intet fra dig.",
     "statsColOs": "System",
     "statsColDownloads": "Downloads",
     "statsColInstallers": "Installationer",
@@ -792,7 +792,7 @@
   },
   "recovery": {
     "dialogTitle": "Gendan ikke-gemt arbejde",
-    "explanation": "Open Planner Studio lukkede ikke normalt. Følgende dokumenter havde ikke-gemte ændringer, som kan gendannes:",
+    "explanation": "OpenPlanner lukkede ikke normalt. Følgende dokumenter havde ikke-gemte ændringer, som kan gendannes:",
     "timeLabel": "Gemt",
     "taskCount_one": "{{count}} opgave",
     "taskCount_other": "{{count}} opgaver",
@@ -1527,7 +1527,7 @@
     }
   },
   "welcome": {
-    "title": "Velkommen til Open Planner Studio",
+    "title": "Velkommen til OpenPlanner",
     "introBody": "Før du går i gang: nogle hurtige præferencer og en valgfri rundvisning i de vigtigste dele.",
     "settingsSectionTitle": "Hurtige præferencer",
     "next": "Næste",
@@ -1656,7 +1656,7 @@
     "verifiedNone": "Kataloget har ingen checksum. Denne download er ikke verificeret.",
     "verifiedLocal": "Du valgte denne fil selv. Der er ingen ekstern kilde at verificere den mod.",
     "riskHeading": "Hvad du siger ja til",
-    "riskBody": "En udvidelse er programkode, som kører med de samme rettigheder som Open Planner Studio selv. Intet begrænser den. Installer kun udvidelser, hvis forfatter du stoler på.",
+    "riskBody": "En udvidelse er programkode, som kører med de samme rettigheder som OpenPlanner selv. Intet begrænser den. Installer kun udvidelser, hvis forfatter du stoler på.",
     "riskDesktop": "I desktop-appen betyder det blandt andet: læse og skrive filer i hele din brugermappe, samt adgang til dine projekter, indstillinger og udklipsholder.",
     "riskBrowser": "I browseren betyder det: adgang til dine gemte projekter og indstillinger, til de filer du gav adgang til, og til netværket.",
     "declaredHeading": "Hvad denne udvidelse siger at bruge",
@@ -1870,7 +1870,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (tilpasset)",
     "copyOf": "Kopi af {{name}}"
@@ -2017,7 +2017,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Appen overtog opgaver med struktur, samt afhængigheder, begrænsninger, kalendere, ressourcer, tildelinger, fremdrift, statusdatoen og den oprindelige plan 0.",
-        "limited": "Noter, opgavekoder og brugerdefinerede felter følger ikke med. Projektet beregner med profilen »Open Planner Studio«, ikke som »Microsoft Project«.",
+        "limited": "Noter, opgavekoder og brugerdefinerede felter følger ikke med. Projektet beregner med profilen »OpenPlanner«, ikke som »Microsoft Project«.",
         "save": "Gem skriver en ny IFC-fil: din XML-fil ændres ikke. Du kan skrive tilbage med Eksporter › »MS Project XML«."
       },
       "p6xml": {
@@ -2125,7 +2125,7 @@
   },
   "fatalError": {
     "title": "Noget gik galt",
-    "body": "Open Planner Studio kan ikke fortsætte. Genindlæs appen. Hvis det sker igen, så meld fejlen og send detaljerne nedenfor med.",
+    "body": "OpenPlanner kan ikke fortsætte. Genindlæs appen. Hvis det sker igen, så meld fejlen og send detaljerne nedenfor med.",
     "reload": "Genindlæs",
     "details": "Detaljer"
   },
@@ -2144,7 +2144,7 @@
   "ifcx": {
     "open": {
       "foreign": "Appen kan ikke åbne denne IFCX-fil som tidsplan eller bygningsmodel.",
-      "newer": "Denne IFCX-fil har en nyere version, end denne app kender. Åbn den med en nyere version af Open Planner Studio.",
+      "newer": "Denne IFCX-fil har en nyere version, end denne app kender. Åbn den med en nyere version af OpenPlanner.",
       "unsupportedVersion": "Denne IFCX-fil har en IFCX-version, som denne app ikke understøtter, så den åbnes ikke.",
       "invalid": "IFCX-filen indeholder ugyldige data og kan ikke åbnes.",
       "notIfcx": "Denne fil er ikke en IFCX-fil.",

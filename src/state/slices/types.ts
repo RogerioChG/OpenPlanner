@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@/utils/currency';
 import type { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import type { SettingId } from '@/utils/settingIds';
@@ -76,7 +77,7 @@ export interface ModifierMap {
 // Waarde-constanten bij de weergave-types uit `@/types/view`. De types worden
 // bovenaan her-geïmporteerd; deze arrays blijven in de state-laag (waarde-exports horen niet in
 // `src/types/`).
-export const DATE_NOTATIONS: DateNotation[] = ['dmy', 'mdy', 'ymd'];
+export const DATE_NOTATIONS: DateNotation[] = ['dmySlash', 'dmy', 'mdy', 'ymd'];
 
 export const TIME_NOTATIONS: TimeNotation[] = ['24h', '12h'];
 
@@ -970,6 +971,7 @@ export interface UIState {
   constructionMode: boolean;                 // persisted — bouwmodus (AAN=bouwgericht, default); UIT=bouw-agnostisch
 
   dateNotation: DateNotation;                // persisted — weergavenotatie voor datums; opslag blijft ISO
+  currency: CurrencyCode;
   timeNotation: TimeNotation;                // persisted — weergave/invoer van kloktijden (24 of 12 uur); opslag blijft ISO
   dateMarkers: DateMarkerMode;
   // --- Duurinstellingen; ontbrekende sleutel ⇒ default (geen reset) ---

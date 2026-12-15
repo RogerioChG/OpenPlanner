@@ -13,7 +13,7 @@ The menu bar at the top of the screen offers the same project actions as the rib
 - Window: minimise, maximise and bring windows to the front.
 - Help: the app's Help and keyboard shortcut overview.
 
-Settings is in the Open Planner Studio menu, also available with Cmd+comma. Quit uses the same unsaved-document confirmation as closing the window.
+Settings is in the OpenPlanner menu, also available with Cmd+comma. Quit uses the same unsaved-document confirmation as closing the window.
 
 The ribbon remains available below the title bar. Native fullscreen keeps the ribbon; Presentation hides the app controls for presenting a schedule. These are separate view choices.
 

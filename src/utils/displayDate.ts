@@ -20,7 +20,7 @@ export function parsePersonalDate(raw: string, notation: DateNotation): string |
     [year, month, day] = numbers;
   } else if (notation === 'mdy' && /^\d{2,4}$/.test(parts[2])) {
     [month, day, year] = numbers;
-  } else if (notation === 'dmy' && /^\d{2,4}$/.test(parts[2])) {
+  } else if ((notation === 'dmy' || notation === 'dmySlash') && /^\d{2,4}$/.test(parts[2])) {
     [day, month, year] = numbers;
   } else {
     return null;
@@ -38,6 +38,7 @@ export function displayDate(iso: string | undefined, notation: DateNotation): st
   switch (notation) {
     case 'mdy': return `${mo}-${d}-${y}`;
     case 'ymd': return `${y}-${mo}-${d}`;
+    case 'dmySlash': return `${d}/${mo}/${y}`;
     default:    return `${d}-${mo}-${y}`;
   }
 }

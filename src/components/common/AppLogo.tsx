@@ -8,7 +8,7 @@ export function AppLogo({ size, className }: { size: number; className?: string 
       width={size}
       height={size}
       className={className}
-      alt="Open Planner Studio"
+      alt="OpenPlanner"
       draggable={false}
     />
   );

@@ -1,6 +1,6 @@
 export type TimeScale = 'day' | 'week' | 'month' | 'quarter' | 'year' | 'hour';
 
-export type DateNotation = 'dmy' | 'mdy' | 'ymd';
+export type DateNotation = 'dmySlash' | 'dmy' | 'mdy' | 'ymd';
 
 export type TimeNotation = '24h' | '12h';
 

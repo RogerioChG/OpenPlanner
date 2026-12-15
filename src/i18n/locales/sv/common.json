@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatisk sparning",
@@ -516,11 +516,11 @@
   "settings": {
     "title": "Appinställningar",
     "statsSection": "Statistik",
-    "statsSectionHint": "Hur ofta Open Planner Studio har laddats ner, per operativsystem och per release.",
+    "statsSectionHint": "Hur ofta OpenPlanner har laddats ner, per operativsystem och per release.",
     "statsOpen": "Statistik…",
     "statsTitle": "Nedladdningsstatistik",
     "statsDownloadsSection": "Nedladdningar per operativsystem",
-    "statsIntro": "Hur ofta Open Planner Studio har laddats ner. Offentliga siffror från GitHub Releases. Ingenting om dig samlas in.",
+    "statsIntro": "Hur ofta OpenPlanner har laddats ner. Offentliga siffror från GitHub Releases. Ingenting om dig samlas in.",
     "statsColOs": "System",
     "statsColDownloads": "Nedladdningar",
     "statsColInstallers": "Installationsfiler",
@@ -792,7 +792,7 @@
   },
   "recovery": {
     "dialogTitle": "Återställ osparat arbete",
-    "explanation": "Open Planner Studio stängdes inte av på rätt sätt. Följande dokument hade osparade ändringar som kan återställas:",
+    "explanation": "OpenPlanner stängdes inte av på rätt sätt. Följande dokument hade osparade ändringar som kan återställas:",
     "timeLabel": "Sparad",
     "taskCount_one": "{{count}} uppgift",
     "taskCount_other": "{{count}} uppgifter",
@@ -1527,7 +1527,7 @@
     }
   },
   "welcome": {
-    "title": "Välkommen till Open Planner Studio",
+    "title": "Välkommen till OpenPlanner",
     "introBody": "Innan du börjar: några snabba inställningar och en valfri rundtur längs de viktigaste delarna.",
     "settingsSectionTitle": "Snabba inställningar",
     "next": "Nästa",
@@ -1656,7 +1656,7 @@
     "verifiedNone": "Katalogen anger ingen kontrollsumma — den här nedladdningen är inte verifierad.",
     "verifiedLocal": "Du valde den här filen själv; det finns ingen extern källa att verifiera den mot.",
     "riskHeading": "Vad du går med på",
-    "riskBody": "Ett tillägg är programkod som körs med samma rättigheter som Open Planner Studio själv. Inget begränsar det. Installera bara tillägg vars utvecklare du litar på.",
+    "riskBody": "Ett tillägg är programkod som körs med samma rättigheter som OpenPlanner själv. Inget begränsar det. Installera bara tillägg vars utvecklare du litar på.",
     "riskDesktop": "I skrivbordsappen betyder det bland annat: att läsa och skriva filer i hela din användarmapp, och åtkomst till dina projekt, inställningar och urklipp.",
     "riskBrowser": "I webbläsaren betyder det: åtkomst till dina sparade projekt och inställningar, till de filer du gav åtkomst, och till nätverket.",
     "declaredHeading": "Vad det här tillägget säger att det använder",
@@ -1870,7 +1870,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (ändrad)",
     "copyOf": "Kopia av {{name}}"
@@ -2017,7 +2017,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Appen tog över uppgifter med struktur, samt samband, restriktioner, kalendrar, resurser, tilldelningar, framdrift, rapportdatumet och baslinje 0.",
-        "limited": "Anteckningar, uppgiftskoder och egna fält följer inte med. Projektet beräknar med profilen ”Open Planner Studio”, inte som ”Microsoft Project”.",
+        "limited": "Anteckningar, uppgiftskoder och egna fält följer inte med. Projektet beräknar med profilen ”OpenPlanner”, inte som ”Microsoft Project”.",
         "save": "Spara skriver en ny IFC-fil: din XML-fil ändras inte. Du kan skriva tillbaka med Exportera › ”MS Project XML”."
       },
       "p6xml": {
@@ -2125,7 +2125,7 @@
   },
   "fatalError": {
     "title": "Något gick fel",
-    "body": "Open Planner Studio kan inte fortsätta. Ladda om appen. Händer detta hela tiden, anmäl det och skicka med detaljerna nedan.",
+    "body": "OpenPlanner kan inte fortsätta. Ladda om appen. Händer detta hela tiden, anmäl det och skicka med detaljerna nedan.",
     "reload": "Ladda om",
     "details": "Detaljer"
   },
@@ -2144,7 +2144,7 @@
   "ifcx": {
     "open": {
       "foreign": "Appen kan inte öppna den här IFCX-filen som tidsplan eller byggnadsmodell.",
-      "newer": "Den här IFCX-filen har en nyare version än den här appen känner till. Öppna den med en nyare version av Open Planner Studio.",
+      "newer": "Den här IFCX-filen har en nyare version än den här appen känner till. Öppna den med en nyare version av OpenPlanner.",
       "unsupportedVersion": "Den här IFCX-filen har en IFCX-version som appen inte stöder, så den öppnas inte.",
       "invalid": "IFCX-filen innehåller ogiltiga data och kan inte öppnas.",
       "notIfcx": "Den här filen är ingen IFCX-fil.",

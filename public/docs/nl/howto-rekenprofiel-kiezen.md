@@ -11,7 +11,7 @@ Je opent een project dat als Primavera P6 of Microsoft Project moet rekenen, of 
 ### Een profiel kiezen voor een nieuw project
 
 1. Kies *Start › Bestand › Nieuw*. Het venster *Nieuw project* opent.
-2. Kies in de keuzelijst *Rekenprofiel* het profiel: *Open Planner Studio*, *Primavera P6* of *Microsoft Project*.
+2. Kies in de keuzelijst *Rekenprofiel* het profiel: *OpenPlanner*, *Primavera P6* of *Microsoft Project*.
 3. Maak het project. De app vervangt de reken-opties die je al had ingevuld door de standaard van het profiel.
 
 ### Het profiel van een bestaand project wisselen
@@ -25,7 +25,7 @@ Tot je op *Toepassen* drukt, staat de wijziging alleen in het formulier. De hele
 ### Een eigen profiel samenstellen
 
 1. Klik in het blok *Rekenprofiel en reken-opties* op *Nieuw profiel*, naast de keuzelijst.
-2. Vul een naam in. De app stelt *Kopie van* het gekozen profiel voor, bijvoorbeeld *Kopie van Open Planner Studio*.
+2. Vul een naam in. De app stelt *Kopie van* het gekozen profiel voor, bijvoorbeeld *Kopie van OpenPlanner*.
 3. Klik op *Maken*. Het deel *Conventies van dit profiel* klapt open.
 4. Zet de conventies aan of uit met de keuzevakjes. Het i-icoon achter een regel toont de uitleg van die conventie. Een conventie die afwijkt van de basis krijgt het label *terug naar basis*.
 5. Klik op **Toepassen**. Pas dan rekent het project met het nieuwe profiel.

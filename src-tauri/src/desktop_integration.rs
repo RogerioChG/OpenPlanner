@@ -103,7 +103,7 @@ fn desktop_entry(appimage: &Path) -> Option<String> {
     Some(format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=Open Planner Studio\n\
+         Name=OpenPlanner\n\
          Comment=Construction scheduling\n\
          Comment[nl]=Bouwplanning\n\
          Exec={exec}\n\

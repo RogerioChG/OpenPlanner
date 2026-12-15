@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "AutoSave",
@@ -518,11 +518,11 @@
   "settings": {
     "title": "App settings",
     "statsSection": "Statistics",
-    "statsSectionHint": "How often Open Planner Studio has been downloaded, per operating system and per release.",
+    "statsSectionHint": "How often OpenPlanner has been downloaded, per operating system and per release.",
     "statsOpen": "Statistics…",
     "statsTitle": "Download statistics",
     "statsDownloadsSection": "Downloads per operating system",
-    "statsIntro": "How often Open Planner Studio has been downloaded. Public figures from GitHub Releases; nothing is collected from you.",
+    "statsIntro": "How often OpenPlanner has been downloaded. Public figures from GitHub Releases; nothing is collected from you.",
     "statsColOs": "System",
     "statsColDownloads": "Downloads",
     "statsColInstallers": "Installers",
@@ -631,9 +631,15 @@
     "documentChromeSwitcher": "Pill",
     "dateNotation": "Date format",
     "dateNotationHint": "How dates appear everywhere in the app; files and calculations don't change.",
+    "dateNotationDmySlash": "dd/mm/yyyy",
     "dateNotationDmy": "dd-mm-yyyy",
     "dateNotationMdy": "mm-dd-yyyy",
     "dateNotationYmd": "yyyy-mm-dd",
+    "currency": "Currency",
+    "currencyHint": "How amounts appear in reports and on resources; the amounts themselves don't change.",
+    "currencyBRL": "Brazilian real (R$)",
+    "currencyUSD": "US dollar ($)",
+    "currencyEUR": "Euro (€)",
     "timeNotation": "Time format",
     "timeNotationHint": "How clock times are shown and entered; files stay 24-hour.",
     "timeNotation24h": "24-hour (13:00)",
@@ -696,6 +702,7 @@
       "fontFamily": "font, typeface, serif, monospace",
       "fontScale": "font size, size, scale, larger, smaller, zoom, readability, accessibility",
       "dateNotation": "date, date format, day, month, year",
+      "currency": "currency, money, cost, amount, real, dollar, euro",
       "timeNotation": "time, clock, hour, 12-hour, 24-hour, AM, PM",
       "dateMarkers": "A, *, actual, constraint, P6, Primavera, OPC, indicator, marker, asterisk, flag",
       "durationDisplay": "duration, days, hours, unit, duration unit",
@@ -794,7 +801,7 @@
   },
   "recovery": {
     "dialogTitle": "Restore unsaved work",
-    "explanation": "Open Planner Studio did not close normally. The following documents had unsaved changes that can be restored:",
+    "explanation": "OpenPlanner did not close normally. The following documents had unsaved changes that can be restored:",
     "timeLabel": "Saved",
     "taskCount_one": "{{count}} task",
     "taskCount_other": "{{count}} tasks",
@@ -1530,7 +1537,7 @@
     }
   },
   "welcome": {
-    "title": "Welcome to Open Planner Studio",
+    "title": "Welcome to OpenPlanner",
     "introBody": "Before you start: a few quick preferences, and an optional tour of the main areas.",
     "settingsSectionTitle": "Quick preferences",
     "next": "Next",
@@ -1659,7 +1666,7 @@
     "verifiedNone": "The catalogue provides no checksum — this download has not been verified.",
     "verifiedLocal": "You picked this file yourself; there is no external source to verify it against.",
     "riskHeading": "What you are agreeing to",
-    "riskBody": "An extension is program code that runs with the same rights as Open Planner Studio itself. Nothing confines it. Only install extensions whose author you trust.",
+    "riskBody": "An extension is program code that runs with the same rights as OpenPlanner itself. Nothing confines it. Only install extensions whose author you trust.",
     "riskDesktop": "In the desktop app that includes: reading and writing files anywhere in your user folder, plus access to your projects, settings and clipboard.",
     "riskBrowser": "In the browser that means: access to your stored projects and settings, to the files you granted access to, and to the network.",
     "declaredHeading": "What this extension says it uses",
@@ -1873,7 +1880,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (modified)",
     "copyOf": "Copy of {{name}}"
@@ -2020,7 +2027,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "The app took over tasks with their structure, plus relationships, constraints, calendars, resources, assignments, progress, the status date and baseline 0.",
-        "limited": "Notes, activity codes and custom fields are not included. The project calculates with the Open Planner Studio profile, not as Microsoft Project.",
+        "limited": "Notes, activity codes and custom fields are not included. The project calculates with the OpenPlanner profile, not as Microsoft Project.",
         "save": "Save writes a new IFC file: your XML file does not change. You can write back with Export › MS Project XML."
       },
       "p6xml": {
@@ -2128,7 +2135,7 @@
   },
   "fatalError": {
     "title": "Something went wrong",
-    "body": "Open Planner Studio cannot continue. Reload the app. If this keeps happening, please report it and include the details below.",
+    "body": "OpenPlanner cannot continue. Reload the app. If this keeps happening, please report it and include the details below.",
     "reload": "Reload",
     "details": "Details"
   },
@@ -2147,7 +2154,7 @@
   "ifcx": {
     "open": {
       "foreign": "The app cannot open this IFCX file as a schedule or building model.",
-      "newer": "This IFCX file has a newer version than this app knows. Open it with a newer version of Open Planner Studio.",
+      "newer": "This IFCX file has a newer version than this app knows. Open it with a newer version of OpenPlanner.",
       "unsupportedVersion": "This IFCX file has an IFCX version this app does not support, so it does not open.",
       "invalid": "The IFCX file contains invalid data and cannot be opened.",
       "notIfcx": "This file is not an IFCX file.",

@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Salvataggio automatico",
@@ -630,11 +630,11 @@
   "settings": {
     "title": "Impostazioni app",
     "statsSection": "Statistiche",
-    "statsSectionHint": "Quante volte Open Planner Studio è stato scaricato, per sistema operativo e per release.",
+    "statsSectionHint": "Quante volte OpenPlanner è stato scaricato, per sistema operativo e per release.",
     "statsOpen": "Statistiche…",
     "statsTitle": "Statistiche dei download",
     "statsDownloadsSection": "Download per sistema operativo",
-    "statsIntro": "Quante volte Open Planner Studio è stato scaricato. Cifre pubbliche da GitHub Releases; non viene raccolto nulla su di te.",
+    "statsIntro": "Quante volte OpenPlanner è stato scaricato. Cifre pubbliche da GitHub Releases; non viene raccolto nulla su di te.",
     "statsColOs": "Sistema",
     "statsColDownloads": "Download",
     "statsColInstallers": "Installer",
@@ -906,7 +906,7 @@
   },
   "recovery": {
     "dialogTitle": "Ripristina lavoro non salvato",
-    "explanation": "Open Planner Studio non si è chiuso normalmente. I seguenti documenti presentavano modifiche non salvate che possono essere ripristinate:",
+    "explanation": "OpenPlanner non si è chiuso normalmente. I seguenti documenti presentavano modifiche non salvate che possono essere ripristinate:",
     "timeLabel": "Salvato",
     "taskCount_one": "{{count}} attività",
     "taskCount_many": "{{count}} attività",
@@ -1653,7 +1653,7 @@
     }
   },
   "welcome": {
-    "title": "Benvenuto in Open Planner Studio",
+    "title": "Benvenuto in OpenPlanner",
     "introBody": "Prima di iniziare: alcune preferenze rapide e un tour opzionale delle aree principali.",
     "settingsSectionTitle": "Preferenze rapide",
     "next": "Avanti",
@@ -1787,7 +1787,7 @@
     "verifiedNone": "Il catalogo non fornisce un checksum: questo download non è stato verificato.",
     "verifiedLocal": "Hai scelto tu questo file; non esiste una fonte esterna con cui verificarlo.",
     "riskHeading": "A cosa stai dicendo di sì",
-    "riskBody": "Un'estensione è codice che viene eseguito con gli stessi diritti di Open Planner Studio. Nulla lo delimita. Installa solo estensioni di cui ti fidi dell'autore.",
+    "riskBody": "Un'estensione è codice che viene eseguito con gli stessi diritti di OpenPlanner. Nulla lo delimita. Installa solo estensioni di cui ti fidi dell'autore.",
     "riskDesktop": "Nell'app desktop ciò comprende: leggere e scrivere file ovunque nella tua cartella utente, oltre all'accesso a progetti, impostazioni e appunti.",
     "riskBrowser": "Nel browser significa: accesso ai progetti e alle impostazioni salvate, ai file per cui hai concesso l'accesso e alla rete.",
     "declaredHeading": "Ciò che questa estensione dichiara di usare",
@@ -2001,7 +2001,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (modificato)",
     "copyOf": "Copia di {{name}}"
@@ -2150,7 +2150,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "L'app ha importato le attività con la loro struttura, più relazioni, vincoli, calendari, risorse, assegnazioni, avanzamento, la data di stato e la baseline 0.",
-        "limited": "Le note, i codici attività e i campi personalizzati non vengono inclusi. Il progetto calcola con il profilo Open Planner Studio, non come Microsoft Project.",
+        "limited": "Le note, i codici attività e i campi personalizzati non vengono inclusi. Il progetto calcola con il profilo OpenPlanner, non come Microsoft Project.",
         "save": "Salvando viene scritto un nuovo file IFC: il tuo file XML non cambia. Per riscriverlo in XML usa Esporta › MS Project XML."
       },
       "p6xml": {
@@ -2268,7 +2268,7 @@
   },
   "fatalError": {
     "title": "Qualcosa è andato storto",
-    "body": "Open Planner Studio non può continuare. Ricarica l'app. Se succede di continuo, segnalalo e includi i dettagli qui sotto.",
+    "body": "OpenPlanner non può continuare. Ricarica l'app. Se succede di continuo, segnalalo e includi i dettagli qui sotto.",
     "reload": "Ricarica",
     "details": "Dettagli"
   },
@@ -2287,7 +2287,7 @@
   "ifcx": {
     "open": {
       "foreign": "L'app non può aprire questo file IFCX come pianificazione o modello edilizio.",
-      "newer": "Questo file IFCX ha una versione più recente di quella che questa app conosce. Aprilo con una versione più recente di Open Planner Studio.",
+      "newer": "Questo file IFCX ha una versione più recente di quella che questa app conosce. Aprilo con una versione più recente di OpenPlanner.",
       "unsupportedVersion": "Questo file IFCX ha una versione IFCX che questa app non supporta, quindi non si apre.",
       "invalid": "Il file IFCX contiene dati non validi e non può essere aperto.",
       "notIfcx": "Questo file non è un file IFCX.",

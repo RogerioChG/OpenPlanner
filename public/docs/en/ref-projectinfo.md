@@ -36,7 +36,7 @@ The fields of the *New project* window and of *Project settings*: what each fiel
 
 **Default measure for new tasks** — Choose from *Day measure* and *Hour measure*. Default: *Day measure*. With the profile *Primavera P6* or *Microsoft Project* it is fixed on *Hour measure*. Effect: see [Plan a task in hours](docs://howto-taak-in-uren-plannen).
 
-**Calculation profile and options** — in *Project settings* the whole block, in *New project* only the drop-down *Calculation profile* with *Primavera P6*, *Microsoft Project* and *Open Planner Studio*. Default: *Open Planner Studio*. Choosing a profile also sets the default options of that profile. See [Calculation options and conventions](docs://ref-rekenopties-en-conventies).
+**Calculation profile and options** — in *Project settings* the whole block, in *New project* only the drop-down *Calculation profile* with *Primavera P6*, *Microsoft Project* and *OpenPlanner*. Default: *OpenPlanner*. Choosing a profile also sets the default options of that profile. See [Calculation options and conventions](docs://ref-rekenopties-en-conventies).
 
 ## Only in Project settings
 

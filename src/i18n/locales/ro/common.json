@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Salvare automată",
@@ -630,11 +630,11 @@
   "settings": {
     "title": "Setări aplicație",
     "statsSection": "Statistici",
-    "statsSectionHint": "Cât de des a fost descărcată Open Planner Studio, pe sistem de operare și pe versiune.",
+    "statsSectionHint": "Cât de des a fost descărcată OpenPlanner, pe sistem de operare și pe versiune.",
     "statsOpen": "Deschidere statistici…",
     "statsTitle": "Statistici de descărcare",
     "statsDownloadsSection": "Descărcări pe sistem de operare",
-    "statsIntro": "Cât de des a fost descărcată Open Planner Studio. Cifre publice de la GitHub Releases; nu se colectează nimic de la dumneavoastră.",
+    "statsIntro": "Cât de des a fost descărcată OpenPlanner. Cifre publice de la GitHub Releases; nu se colectează nimic de la dumneavoastră.",
     "statsColOs": "Sistem",
     "statsColDownloads": "Descărcări",
     "statsColInstallers": "Programe de instalare",
@@ -906,7 +906,7 @@
   },
   "recovery": {
     "dialogTitle": "Restaurare lucru nesalvat",
-    "explanation": "Open Planner Studio nu s-a închis normal. Următoarele documente aveau modificări nesalvate care pot fi restaurate:",
+    "explanation": "OpenPlanner nu s-a închis normal. Următoarele documente aveau modificări nesalvate care pot fi restaurate:",
     "timeLabel": "Salvat",
     "taskCount_one": "{{count}} activitate",
     "taskCount_few": "{{count}} activități",
@@ -1652,7 +1652,7 @@
     }
   },
   "welcome": {
-    "title": "Bun venit la Open Planner Studio",
+    "title": "Bun venit la OpenPlanner",
     "introBody": "Înainte de a începe: setați câteva preferințe și, dacă doriți, faceți un tur ghidat al zonelor principale.",
     "settingsSectionTitle": "Preferințe rapide",
     "next": "Următorul",
@@ -1786,7 +1786,7 @@
     "verifiedNone": "Catalogul nu oferă o sumă de control; această descărcare nu a fost verificată.",
     "verifiedLocal": "Dumneavoastră ați ales acest fișier; nu există o sursă externă pentru verificare.",
     "riskHeading": "Ce acceptați",
-    "riskBody": "O extensie este cod de program care rulează cu aceleași drepturi ca Open Planner Studio. Nimic nu o limitează. Instalați doar extensii ale cărui autor îl considerați de încredere.",
+    "riskBody": "O extensie este cod de program care rulează cu aceleași drepturi ca OpenPlanner. Nimic nu o limitează. Instalați doar extensii ale cărui autor îl considerați de încredere.",
     "riskDesktop": "În aplicația desktop înseamnă, printre altele: citirea și scrierea fișierelor din tot folderul de utilizator, plus acces la proiectele, setările și clipboardul dumneavoastră.",
     "riskBrowser": "În browser înseamnă: acces la proiectele și setările salvate, la fișierele la care ați acordat acces și la rețea.",
     "declaredHeading": "Ce spune această extensie că folosește",
@@ -2000,7 +2000,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (modificat)",
     "copyOf": "Copie a {{name}}"
@@ -2149,7 +2149,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Aplicația a preluat activitățile cu structură, plus dependențe, restricții, calendare, resurse, atribuiri, progres, data raportului de stare și referința 0.",
-        "limited": "Notele, coduri de activitate și câmpuri particularizate nu sunt incluse. Proiectul calculează cu profilul Open Planner Studio, nu ca Microsoft Project.",
+        "limited": "Notele, coduri de activitate și câmpuri particularizate nu sunt incluse. Proiectul calculează cu profilul OpenPlanner, nu ca Microsoft Project.",
         "save": "Salvarea scrie un fișier IFC nou: fișierul XML nu se modifică. Scrierea înapoi este posibilă cu „Export › MS Project XML”."
       },
       "p6xml": {
@@ -2267,7 +2267,7 @@
   },
   "fatalError": {
     "title": "A apărut o eroare",
-    "body": "Open Planner Studio nu poate continua. Reîncărcați aplicația. Dacă se repetă, raportați problema și trimiteți detaliile de mai jos.",
+    "body": "OpenPlanner nu poate continua. Reîncărcați aplicația. Dacă se repetă, raportați problema și trimiteți detaliile de mai jos.",
     "reload": "Reîncărcare",
     "details": "Detalii"
   },
@@ -2286,7 +2286,7 @@
   "ifcx": {
     "open": {
       "foreign": "Aplicația nu poate deschide acest fișier IFCX ca planificare sau model de clădire.",
-      "newer": "Acest fișier IFCX are o versiune mai nouă decât cea pe care o cunoaște această aplicație. Deschideți-l cu o versiune mai nouă a Open Planner Studio.",
+      "newer": "Acest fișier IFCX are o versiune mai nouă decât cea pe care o cunoaște această aplicație. Deschideți-l cu o versiune mai nouă a OpenPlanner.",
       "unsupportedVersion": "Acest fișier IFCX are o versiune IFCX pe care aplicația nu o acceptă, deci nu se deschide.",
       "invalid": "Fișierul IFCX conține date nevalide și nu poate fi deschis.",
       "notIfcx": "Acest fișier nu este un fișier IFCX.",

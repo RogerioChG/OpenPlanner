@@ -11,7 +11,7 @@ You open a project that must calculate as Primavera P6 or Microsoft Project, or 
 ### Choosing a profile for a new project
 
 1. Choose *Home › File › New*. The *New project* window opens.
-2. In the drop-down list *Calculation profile*, choose the profile: *Open Planner Studio*, *Primavera P6* or *Microsoft Project*.
+2. In the drop-down list *Calculation profile*, choose the profile: *OpenPlanner*, *Primavera P6* or *Microsoft Project*.
 3. Create the project. The app replaces the calculation options you had already filled in with the defaults of the profile.
 
 ### Switching the profile of an existing project
@@ -25,7 +25,7 @@ Until you click *Apply*, the change exists only in the form. The whole switch is
 ### Building a custom profile
 
 1. In the block *Calculation profile and options*, click *New profile*, next to the drop-down list.
-2. Enter a name. The app suggests *Copy of* the chosen profile, for example *Copy of Open Planner Studio*.
+2. Enter a name. The app suggests *Copy of* the chosen profile, for example *Copy of OpenPlanner*.
 3. Click *Create*. The part *Conventions of this profile* expands.
 4. Switch the conventions on or off with the checkboxes. The i icon after a line shows the explanation of that convention. A convention that differs from the base gets the label *back to base*.
 5. Click **Apply**. Only then does the project calculate with the new profile.

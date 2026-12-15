@@ -139,12 +139,12 @@ const appVersion = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.
 for (const { lng, versionMessage, permissionMessage } of [
   {
     lng: 'nl',
-    versionMessage: `Vereist Open Planner Studio ≥ 9999.12.3 (huidige versie: ${appVersion})`,
+    versionMessage: `Vereist OpenPlanner ≥ 9999.12.3 (huidige versie: ${appVersion})`,
     permissionMessage: 'Extensie "geen-events-nl" mist permissie: events',
   },
   {
     lng: 'en',
-    versionMessage: `Requires Open Planner Studio ≥ 9999.12.3 (current version: ${appVersion})`,
+    versionMessage: `Requires OpenPlanner ≥ 9999.12.3 (current version: ${appVersion})`,
     permissionMessage: 'Extension "geen-events-en" is missing permission: events',
   },
 ]) {

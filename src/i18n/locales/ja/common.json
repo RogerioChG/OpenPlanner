@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "自動保存",
@@ -402,11 +402,11 @@
   "settings": {
     "title": "アプリ設定",
     "statsSection": "統計",
-    "statsSectionHint": "Open Planner Studio の OS 別・リリース別ダウンロード回数。",
+    "statsSectionHint": "OpenPlanner の OS 別・リリース別ダウンロード回数。",
     "statsOpen": "統計…",
     "statsTitle": "ダウンロード統計",
     "statsDownloadsSection": "OS 別ダウンロード数",
-    "statsIntro": "Open Planner Studio がダウンロードされた回数。GitHub Releases の公開データで、あなたの情報は一切収集しません。",
+    "statsIntro": "OpenPlanner がダウンロードされた回数。GitHub Releases の公開データで、あなたの情報は一切収集しません。",
     "statsColOs": "システム",
     "statsColDownloads": "ダウンロード",
     "statsColInstallers": "インストーラー",
@@ -678,7 +678,7 @@
   },
   "recovery": {
     "dialogTitle": "未保存の作業を復元",
-    "explanation": "Open Planner Studio が正常に終了しませんでした。以下のドキュメントには復元可能な未保存の変更があります：",
+    "explanation": "OpenPlanner が正常に終了しませんでした。以下のドキュメントには復元可能な未保存の変更があります：",
     "timeLabel": "保存日時",
     "taskCount_other": "{{count}} 件のタスク",
     "restore": "復元",
@@ -1402,7 +1402,7 @@
     }
   },
   "welcome": {
-    "title": "Open Planner Studio へようこそ",
+    "title": "OpenPlanner へようこそ",
     "introBody": "始める前に：いくつかのクイック設定と、主な機能を紹介する任意のツアーです。",
     "settingsSectionTitle": "クイック設定",
     "next": "次へ",
@@ -1526,7 +1526,7 @@
     "verifiedNone": "カタログにチェックサムがありません。このダウンロードは検証されていません。",
     "verifiedLocal": "このファイルはご自身で選択したもので、照合できる外部の情報源はありません。",
     "riskHeading": "同意する内容",
-    "riskBody": "拡張機能は Open Planner Studio 自身と同じ権限で動作するプログラムコードで、それを制限する仕組みはありません。作成者を信頼できる拡張機能だけをインストールしてください。",
+    "riskBody": "拡張機能は OpenPlanner 自身と同じ権限で動作するプログラムコードで、それを制限する仕組みはありません。作成者を信頼できる拡張機能だけをインストールしてください。",
     "riskDesktop": "デスクトップアプリでは、ユーザーフォルダー内のあらゆる場所のファイルの読み書きに加え、プロジェクト・設定・クリップボードへのアクセスが含まれます。",
     "riskBrowser": "ブラウザーでは、保存済みのプロジェクトと設定、アクセスを許可したファイル、およびネットワークへのアクセスを意味します。",
     "declaredHeading": "この拡張機能が使用すると申告している項目",
@@ -1740,7 +1740,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}}（変更済み）",
     "copyOf": "{{name}} のコピー"
@@ -1885,7 +1885,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "アプリは、構造を持つタスクを、関係、制約、カレンダー、リソース、割り当て、進捗、状態日、ベースライン 0 とともに取り込みました。",
-        "limited": "メモ、アクティビティコード、カスタムフィールドは取り込まれません。プロジェクトは Open Planner Studio プロファイルで計算されます。Microsoft Project としては計算されません。",
+        "limited": "メモ、アクティビティコード、カスタムフィールドは取り込まれません。プロジェクトは OpenPlanner プロファイルで計算されます。Microsoft Project としては計算されません。",
         "save": "保存すると新しい IFC ファイルが書き込まれます。XML ファイルは変更されません。書き戻しは「エクスポート › MS Project XML」から行えます。"
       },
       "p6xml": {
@@ -1983,7 +1983,7 @@
   },
   "fatalError": {
     "title": "問題が発生しました",
-    "body": "Open Planner Studio を続行できません。アプリを再読み込みしてください。繰り返し発生する場合は、報告の際に下の詳細をお送りください。",
+    "body": "OpenPlanner を続行できません。アプリを再読み込みしてください。繰り返し発生する場合は、報告の際に下の詳細をお送りください。",
     "reload": "再読み込み",
     "details": "詳細"
   },
@@ -2002,7 +2002,7 @@
   "ifcx": {
     "open": {
       "foreign": "このアプリは、この IFCX ファイルをスケジュールまたは建物モデルとして開けません。",
-      "newer": "この IFCX ファイルは、このアプリが知っているものより新しいバージョンです。新しいバージョンの Open Planner Studio で開いてください。",
+      "newer": "この IFCX ファイルは、このアプリが知っているものより新しいバージョンです。新しいバージョンの OpenPlanner で開いてください。",
       "unsupportedVersion": "この IFCX ファイルは、このアプリが対応していない IFCX バージョンのため、開けません。",
       "invalid": "IFCX ファイルに無効なデータが含まれているため、開けません。",
       "notIfcx": "このファイルは IFCX ファイルではありません。",

@@ -1305,6 +1305,7 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
               state.project, state.calendar, state.tasks,
               state.sequences, state.resources, state.assignments, state.calendars,
               state.baselines, state.activeBaselineId, state.customTaskTypes,
+              { currency: state.ui.currency, weekStartDay: state.ui.weekStartDay },
             );
             payload = written.xml;
             invalidXmlChars = written.invalidXmlChars;

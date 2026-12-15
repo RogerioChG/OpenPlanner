@@ -19,6 +19,7 @@ import type { PersistedTaskGridPreferencesV1 } from '@/types/taskGrid';
 import type { FormatNoticeKind } from '@/services/formatNoticeKinds';
 import type { LayoutOverlays } from '@/types/view';
 import type { DateMarkerMode } from '@/types/display';
+import type { CurrencyCode } from '@/utils/currency';
 import { parseFeatureFlagValues, type FeatureFlagValues } from '@/utils/featureFlags';
 import { sameValue } from '@/utils/sameValue';
 import { migrateSavedFilters } from '@/engine/view/layoutPresets';
@@ -528,6 +529,10 @@ export function saveConstructionMode(value: boolean): void {
 
 export async function saveDateNotation(value: DateNotation): Promise<void> {
   await setSetting('dateNotation', value);
+}
+
+export async function saveCurrency(value: CurrencyCode): Promise<void> {
+  await setSetting('currency', value);
 }
 
 export async function saveTimeNotation(value: TimeNotation): Promise<void> {

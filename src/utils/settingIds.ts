@@ -17,6 +17,7 @@ export const SETTING_IDS = [
   'fontFamily',
   'fontScale',
   'dateNotation',
+  'currency',
   'timeNotation',
   'dateMarkers',
   'durationDisplay',

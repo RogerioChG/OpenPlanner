@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Salvamento automático",
@@ -632,11 +632,11 @@
   "settings": {
     "title": "Configurações do aplicativo",
     "statsSection": "Estatísticas",
-    "statsSectionHint": "Quantas vezes o Open Planner Studio foi baixado, por sistema operacional e por versão.",
+    "statsSectionHint": "Quantas vezes o OpenPlanner foi baixado, por sistema operacional e por versão.",
     "statsOpen": "Estatísticas…",
     "statsTitle": "Estatísticas de downloads",
     "statsDownloadsSection": "Downloads por sistema operacional",
-    "statsIntro": "Quantas vezes o Open Planner Studio foi baixado. Números públicos do GitHub Releases; nada é coletado sobre você.",
+    "statsIntro": "Quantas vezes o OpenPlanner foi baixado. Números públicos do GitHub Releases; nada é coletado sobre você.",
     "statsColOs": "Sistema",
     "statsColDownloads": "Downloads",
     "statsColInstallers": "Instaladores",
@@ -745,9 +745,15 @@
     "documentChromeSwitcher": "Pílula",
     "dateNotation": "Formato de data",
     "dateNotationHint": "Como as datas aparecem em todo o aplicativo; os arquivos e os cálculos não mudam.",
+    "dateNotationDmySlash": "dd/mm/aaaa",
     "dateNotationDmy": "dd-mm-aaaa",
     "dateNotationMdy": "mm-dd-aaaa",
     "dateNotationYmd": "aaaa-mm-dd",
+    "currency": "Moeda",
+    "currencyHint": "Como os valores aparecem nos relatórios e nos recursos; os valores em si não mudam.",
+    "currencyBRL": "Real brasileiro (R$)",
+    "currencyUSD": "Dólar americano (US$)",
+    "currencyEUR": "Euro (€)",
     "timeNotation": "Formato de hora",
     "timeNotationHint": "Como os horários são exibidos e digitados; os arquivos continuam em 24 horas.",
     "timeNotation24h": "24 horas (13:00)",
@@ -810,6 +816,7 @@
       "fontFamily": "fonte, tipo de letra, serifa, monoespaçada",
       "fontScale": "tamanho do texto, tamanho, escala, maior, menor, zoom, legibilidade, acessibilidade",
       "dateNotation": "data, formato de data, dia, mês, ano",
+      "currency": "moeda, dinheiro, custo, valor, real, dólar, euro",
       "timeNotation": "hora, horário, relógio, 12 horas, 24 horas, AM, PM",
       "dateMarkers": "A, *, real, actual, restrição, constraint, P6, Primavera, OPC, indicador, marcador, asterisco, sinalizador",
       "durationDisplay": "duração, dias, horas, unidade, unidade de duração",
@@ -908,7 +915,7 @@
   },
   "recovery": {
     "dialogTitle": "Restaurar trabalho não salvo",
-    "explanation": "O Open Planner Studio não foi fechado normalmente. Os seguintes documentos tinham alterações não salvas que podem ser restauradas:",
+    "explanation": "O OpenPlanner não foi fechado normalmente. Os seguintes documentos tinham alterações não salvas que podem ser restauradas:",
     "timeLabel": "Salvo",
     "taskCount_one": "{{count}} tarefa",
     "taskCount_many": "{{count}} tarefas",
@@ -1655,7 +1662,7 @@
     }
   },
   "welcome": {
-    "title": "Bem-vindo ao Open Planner Studio",
+    "title": "Bem-vindo ao OpenPlanner",
     "introBody": "Antes de começar: algumas preferências rápidas e um tour opcional pelas principais áreas.",
     "settingsSectionTitle": "Preferências rápidas",
     "next": "Próximo",
@@ -1789,7 +1796,7 @@
     "verifiedNone": "O catálogo não fornece soma de verificação — este download não foi verificado.",
     "verifiedLocal": "Você mesmo escolheu este arquivo; não há fonte externa com a qual verificá-lo.",
     "riskHeading": "Com o que você está concordando",
-    "riskBody": "Uma extensão é código que roda com os mesmos direitos que o próprio Open Planner Studio. Nada a restringe. Instale apenas extensões de autores em quem você confia.",
+    "riskBody": "Uma extensão é código que roda com os mesmos direitos que o próprio OpenPlanner. Nada a restringe. Instale apenas extensões de autores em quem você confia.",
     "riskDesktop": "No aplicativo para desktop, isso inclui: ler e gravar arquivos em toda a sua pasta de usuário, além de acesso a projetos, configurações e área de transferência.",
     "riskBrowser": "No navegador, significa: acesso aos seus projetos e configurações salvos, aos arquivos aos quais você deu acesso e à rede.",
     "declaredHeading": "O que esta extensão declara usar",
@@ -2003,7 +2010,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (modificado)",
     "copyOf": "Cópia de {{name}}"
@@ -2152,7 +2159,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "O aplicativo importou as tarefas com estrutura, além de relações, restrições, calendários, recursos, atribuições, progresso, a data de status e a linha de base 0.",
-        "limited": "As anotações, os códigos de atividade e os campos personalizados não são incluídos. O projeto é calculado com o perfil Open Planner Studio, e não como no Microsoft Project.",
+        "limited": "As anotações, os códigos de atividade e os campos personalizados não são incluídos. O projeto é calculado com o perfil OpenPlanner, e não como no Microsoft Project.",
         "save": "Salvar grava um novo arquivo IFC: seu arquivo XML não é alterado. Você pode gravar de volta com Exportar › MS Project XML."
       },
       "p6xml": {
@@ -2270,7 +2277,7 @@
   },
   "fatalError": {
     "title": "Algo deu errado",
-    "body": "O Open Planner Studio não pode continuar. Recarregue o aplicativo. Se isso continuar acontecendo, relate o problema e envie os detalhes abaixo.",
+    "body": "O OpenPlanner não pode continuar. Recarregue o aplicativo. Se isso continuar acontecendo, relate o problema e envie os detalhes abaixo.",
     "reload": "Recarregar",
     "details": "Detalhes"
   },
@@ -2289,7 +2296,7 @@
   "ifcx": {
     "open": {
       "foreign": "O aplicativo não pode abrir este arquivo IFCX como planejamento ou modelo da edificação.",
-      "newer": "Este arquivo IFCX tem uma versão mais recente do que a que este aplicativo conhece. Abra-o com uma versão mais recente do Open Planner Studio.",
+      "newer": "Este arquivo IFCX tem uma versão mais recente do que a que este aplicativo conhece. Abra-o com uma versão mais recente do OpenPlanner.",
       "unsupportedVersion": "Este arquivo IFCX tem uma versão IFCX que este aplicativo não suporta, por isso ele não é aberto.",
       "invalid": "O arquivo IFCX contém dados inválidos e não pode ser aberto.",
       "notIfcx": "Este arquivo não é um arquivo IFCX.",

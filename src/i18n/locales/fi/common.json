@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automaattitallennus",
@@ -516,11 +516,11 @@
   "settings": {
     "title": "Asetukset",
     "statsSection": "Tilastot",
-    "statsSectionHint": "Kuinka usein Open Planner Studio on ladattu, käyttöjärjestelmittäin ja julkaisuittain.",
+    "statsSectionHint": "Kuinka usein OpenPlanner on ladattu, käyttöjärjestelmittäin ja julkaisuittain.",
     "statsOpen": "Tilastot…",
     "statsTitle": "Lataustilastot",
     "statsDownloadsSection": "Lataukset käyttöjärjestelmittäin",
-    "statsIntro": "Kuinka usein Open Planner Studio on ladattu. Julkiset luvut GitHub Releasesista; käyttäjästä ei kerätä mitään tietoja.",
+    "statsIntro": "Kuinka usein OpenPlanner on ladattu. Julkiset luvut GitHub Releasesista; käyttäjästä ei kerätä mitään tietoja.",
     "statsColOs": "Järjestelmä",
     "statsColDownloads": "Lataukset",
     "statsColInstallers": "Asennusohjelmat",
@@ -792,7 +792,7 @@
   },
   "recovery": {
     "dialogTitle": "Palauta tallentamaton työ",
-    "explanation": "Open Planner Studio ei sulkeutunut normaalisti. Seuraavissa asiakirjoissa oli tallentamattomia muutoksia, jotka voidaan palauttaa:",
+    "explanation": "OpenPlanner ei sulkeutunut normaalisti. Seuraavissa asiakirjoissa oli tallentamattomia muutoksia, jotka voidaan palauttaa:",
     "timeLabel": "Tallennettu",
     "taskCount_one": "{{count}} tehtävä",
     "taskCount_other": "{{count}} tehtävää",
@@ -1527,7 +1527,7 @@
     }
   },
   "welcome": {
-    "title": "Tervetuloa Open Planner Studioon",
+    "title": "Tervetuloa OpenPlanneron",
     "introBody": "Ennen aloittamista: muutama nopea asetus ja valinnainen kierros tärkeimpiin osiin.",
     "settingsSectionTitle": "Pikaasetukset",
     "next": "Jatka",
@@ -1656,7 +1656,7 @@
     "verifiedNone": "Luettelo ei anna tarkistesummaa. Tätä latausta ei ole vahvistettu.",
     "verifiedLocal": "Tämän tiedoston valitsit itse; vahvistamiseen ei ole ulkoista lähdettä.",
     "riskHeading": "Mihin suostutaan",
-    "riskBody": "Laajennus on ohjelmakoodia, joka toimii samoilla oikeuksilla kuin Open Planner Studio itse. Mikään ei rajoita sitä. Asennetaan vain laajennuksia, joiden tekijään luotetaan.",
+    "riskBody": "Laajennus on ohjelmakoodia, joka toimii samoilla oikeuksilla kuin OpenPlanner itse. Mikään ei rajoita sitä. Asennetaan vain laajennuksia, joiden tekijään luotetaan.",
     "riskDesktop": "Työpöytäsovelluksessa tämä tarkoittaa muun muassa: tiedostojen lukemista ja kirjoittamista koko käyttäjäkansiossa sekä pääsyä projekteihin, asetuksiin ja leikepöydälle.",
     "riskBrowser": "Selaimessa tämä tarkoittaa: pääsyä tallennettuihin projekteihin ja asetuksiin, tiedostoihin, joihin annettiin pääsy, sekä verkkoon.",
     "declaredHeading": "Mitä laajennus sanoo käyttävänsä",
@@ -1870,7 +1870,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (muokattu)",
     "copyOf": "Kopio profiilista {{name}}"
@@ -2017,7 +2017,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Mukaan otettiin tehtävät rakenteineen sekä riippuvuudet, rajoitteet, kalenterit, resurssit, resurssikohdistukset, edistyminen, raportointipäivä ja perustaso 0.",
-        "limited": "Huomautuksia, tehtäväkoodeja ja mukautettuja kenttiä ei oteta mukaan. Projektia lasketaan profiililla ”Open Planner Studio”, ei profiililla ”Microsoft Project”.",
+        "limited": "Huomautuksia, tehtäväkoodeja ja mukautettuja kenttiä ei oteta mukaan. Projektia lasketaan profiililla ”OpenPlanner”, ei profiililla ”Microsoft Project”.",
         "save": "Tallennus kirjoittaa uuden IFC-tiedoston: XML-tiedosto ei muutu. Takaisin kirjoittaminen onnistuu komennolla Vie › MS Project XML."
       },
       "p6xml": {
@@ -2125,7 +2125,7 @@
   },
   "fatalError": {
     "title": "Jotain meni pieleen",
-    "body": "Open Planner Studio ei voi jatkaa. Lataa sovellus uudelleen. Jos tämä toistuu, ilmoita siitä ja lähetä alla olevat tiedot.",
+    "body": "OpenPlanner ei voi jatkaa. Lataa sovellus uudelleen. Jos tämä toistuu, ilmoita siitä ja lähetä alla olevat tiedot.",
     "reload": "Lataa uudelleen",
     "details": "Tiedot"
   },
@@ -2144,7 +2144,7 @@
   "ifcx": {
     "open": {
       "foreign": "Sovellus ei voi avata tätä IFCX-tiedostoa aikataulun tai rakennusmallin muodossa.",
-      "newer": "Tämän IFCX-tiedoston versio on uudempi kuin tämä sovellus tuntee. Avaa se ohjelman Open Planner Studio uudemmalla versiolla.",
+      "newer": "Tämän IFCX-tiedoston versio on uudempi kuin tämä sovellus tuntee. Avaa se ohjelman OpenPlanner uudemmalla versiolla.",
       "unsupportedVersion": "Tämän IFCX-tiedoston IFCX-versiota ei tueta tässä sovelluksessa, joten sitä ei avata.",
       "invalid": "IFCX-tiedosto sisältää virheellisiä tietoja, eikä sitä voi avata.",
       "notIfcx": "Tämä tiedosto ei ole IFCX-tiedosto.",

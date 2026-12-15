@@ -346,7 +346,7 @@ const OPS_ON: ReadonlySet<ConventionKey> = new Set<ConventionKey>(['milestoneWit
       ok(`i18n ${locale} melding noemt de bloknaam`, typeof title === 'string'
         && typeof applied === 'string' && applied.includes(title));
     }
-    const brands: Record<string, string> = { p6: 'Primavera P6', msproject: 'Microsoft Project', ops: 'Open Planner Studio' };
+    const brands: Record<string, string> = { p6: 'Primavera P6', msproject: 'Microsoft Project', ops: 'OpenPlanner' };
     if (optional) {
       for (const [id, name] of Object.entries(common.profiles?.builtIn ?? {})) eq(`i18n ${locale} merknaam ${id}`, name, brands[id]);
     } else {

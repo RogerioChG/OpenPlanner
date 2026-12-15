@@ -30,6 +30,7 @@ interface DateFormat {
 const SEG_BY_KIND: Record<SegKind, SegmentDef> = { day: DAY_SEG, month: MONTH_SEG, year: YEAR_SEG };
 
 const ORDER_BY_NOTATION: Record<DateNotation, SegKind[]> = {
+  dmySlash: ['day', 'month', 'year'],
   dmy: ['day', 'month', 'year'],
   mdy: ['month', 'day', 'year'],
   ymd: ['year', 'month', 'day'],
@@ -149,7 +150,7 @@ export function DateTextInput({
   const { t } = useTranslation('common');
   const notation = useAppStore(s => s.ui.dateNotation);
   const format = useMemo<DateFormat>(
-    () => ({ order: ORDER_BY_NOTATION[notation].map(k => SEG_BY_KIND[k]), separator: '-' }),
+    () => ({ order: ORDER_BY_NOTATION[notation].map(k => SEG_BY_KIND[k]), separator: notation === 'dmySlash' ? '/' : '-' }),
     [notation],
   );
   const { order } = format;

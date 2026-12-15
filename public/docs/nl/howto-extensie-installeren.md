@@ -62,7 +62,7 @@ Wat elk label betekent en de letterlijke teksten van het venster staan in [Exten
 
 **Er staat *Overgeslagen catalogusitems: 1* boven de lijst.** De catalogus bevatte een item dat de app niet kan gebruiken. De andere extensies kun je gewoon installeren.
 
-**Een extensie start niet.** De kaart toont dan een foutmelding, bijvoorbeeld dat de extensie een nieuwere versie van Open Planner Studio nodig heeft, met je huidige versie erbij, of de fout die de extensie zelf gaf. De extensie is dan niet actief. Werk de app bij, of verwijder de extensie.
+**Een extensie start niet.** De kaart toont dan een foutmelding, bijvoorbeeld dat de extensie een nieuwere versie van OpenPlanner nodig heeft, met je huidige versie erbij, of de fout die de extensie zelf gaf. De extensie is dan niet actief. Werk de app bij, of verwijder de extensie.
 
 **Een kaart met *Quarantaine*.** De app kon de opgeslagen extensie niet gebruiken. Onder de naam staat *Reden:* met de oorzaak. Met *Uit opslag verwijderen* ruim je hem op.
 

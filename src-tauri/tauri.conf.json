@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-config-schema/schema.json",
-  "productName": "Open Planner Studio",
+  "productName": "OpenPlanner",
   "version": "2026.50.0",
   "identifier": "org.openaec.planner",
   "build": {
@@ -42,7 +42,7 @@
   "app": {
     "windows": [
       {
-        "title": "Open Planner Studio",
+        "title": "OpenPlanner",
         "width": 1400,
         "height": 900,
         "minWidth": 1024,

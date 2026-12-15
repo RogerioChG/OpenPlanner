@@ -40,7 +40,7 @@ Een WBS-code die je zelf in MS Project invulde, neemt de app wel over; anders nu
 
 **Een ongeldige bestandsstructuur.** Kan de CFB-container van het MPP-bestand niet worden gelezen, dan meldt de app dat de bestandsstructuur ongeldig is. De uitleg staat in de gekozen interfacetaal, met daaronder een technische CFB-diagnose in het Engels. Andere onherkenbare bestanden kunnen nog *Bestand openen mislukt* geven.
 
-**De XML-route rekent anders.** Open je de MS Project XML-export in plaats van het `.mpp`, dan rekent de app met het rekenprofiel *Open Planner Studio* en zie je de melding over *Microsoft Project* niet. De datums kunnen dan anders uitkomen dan bij het `.mpp`-bestand. Ook bij de XML-export zegt de app wat ze niet overneemt; zie *Niet alles komt mee*.
+**De XML-route rekent anders.** Open je de MS Project XML-export in plaats van het `.mpp`, dan rekent de app met het rekenprofiel *OpenPlanner* en zie je de melding over *Microsoft Project* niet. De datums kunnen dan anders uitkomen dan bij het `.mpp`-bestand. Ook bij de XML-export zegt de app wat ze niet overneemt; zie *Niet alles komt mee*.
 
 **Een bewerking laat MS Project's sturing los.** Bewerk je een taak waarvan het datumvenster uit MS Project de planning stuurde, dan meldt de app eenmalig per project: *Het datumvenster uit MS Project stuurt 2 taken niet meer na deze bewerking; de urenverdeling zelf blijft gelden en in het bestand bewaard.* Bij één taak staat de melding in het enkelvoud.
 

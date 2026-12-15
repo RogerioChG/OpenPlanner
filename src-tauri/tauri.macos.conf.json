@@ -3,7 +3,7 @@
   "app": {
     "windows": [
       {
-        "title": "Open Planner Studio",
+        "title": "OpenPlanner",
         "width": 1400,
         "height": 900,
         "minWidth": 1024,

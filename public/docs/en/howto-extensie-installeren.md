@@ -62,7 +62,7 @@ What each label means and the exact texts of the window are in [Extension permis
 
 **It says *Skipped catalog entries: 1* above the list.** The catalog contained an item that the app cannot use. You can install the other extensions as usual.
 
-**An extension does not start.** The card then shows an error message, for example that the extension needs a newer version of Open Planner Studio, with your current version shown, or the error that the extension itself gave. The extension is not active then. Update the app, or remove the extension.
+**An extension does not start.** The card then shows an error message, for example that the extension needs a newer version of OpenPlanner, with your current version shown, or the error that the extension itself gave. The extension is not active then. Update the app, or remove the extension.
 
 **A card with *Quarantine*.** The app could not use the stored extension. Under the name it says *Reason:* with the cause. With *Remove from storage* you clean it up.
 

@@ -198,7 +198,7 @@ export function TitleBar() {
           <SwitcherPill />
         ) : (
           <>
-            <span className="title-bar-app-name" data-ops-title-app-name>Open Planner Studio v{__APP_VERSION__}</span>
+            <span className="title-bar-app-name" data-ops-title-app-name>OpenPlanner v{__APP_VERSION__}</span>
             <span className="title-bar-file-name" data-ops-title-file-name>
               {isDirty ? '* ' : ''}{nameWithProjectCode(project.name, activeCode) || tCommon('project.untitled')}
             </span>

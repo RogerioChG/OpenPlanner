@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from '@/utils/currency';
 import type { UIState, AppSlice, AppNotification, NotifyInput } from './types';
 import type { FeedbackDraft } from '@/services/feedback/feedbackDraft';
 import type { McpServerStatus } from '@/services/mcp/contracts';
@@ -112,7 +113,7 @@ export function createDefaultUI(): UIState {
     uiFontFamily: 'default',
     uiFontScale: 100,
     enableQuarterHourZoom: false,
-    weekStartDay: 'monday',
+    weekStartDay: 'sunday',
     // 'drag' (zoom + slepen, map-style) is de standaard: het is de meest
     // intuïtieve navigatie en werkt zonder modifier-toetsen. Wie eerder al een voorkeur opsloeg
     // houdt die — settingsRegistry patcht dit veld alleen bij een aanwezige localStorage-sleutel,
@@ -179,7 +180,8 @@ export function createDefaultUI(): UIState {
     // Bouwmodus: default AAN = bouwgerichte defaults/framing.
     // App.tsx hydrateert bij opstart uit localStorage (loadConstructionMode).
     constructionMode: true,
-    dateNotation: 'dmy',
+    dateNotation: 'dmySlash',
+    currency: DEFAULT_CURRENCY,
     timeNotation: '24h',
     dateMarkers: 'auto',
     // Duurinstellingen — gemengd toegestaan,

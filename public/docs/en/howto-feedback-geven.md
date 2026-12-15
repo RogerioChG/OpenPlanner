@@ -21,7 +21,7 @@ The schedule calculates something you do not understand, a button does not do wh
 
 ## Where your report goes
 
-The app sends your report to Open Feedback Studio by OpenAEC. You do not need an account for that, also not on GitHub. The makers see your report in their overview. If the app is linked to GitHub there, Open Feedback Studio also turns it into a public issue on GitHub. With *Something's not working* the issue gets the label *bug*, with *Idea* the label *enhancement*. Under your description there is then a line with the version of Open Planner Studio, your operating system and the language of the app.
+The app sends your report to Open Feedback Studio by OpenAEC. You do not need an account for that, also not on GitHub. The makers see your report in their overview. If the app is linked to GitHub there, Open Feedback Studio also turns it into a public issue on GitHub. With *Something's not working* the issue gets the label *bug*, with *Idea* the label *enhancement*. Under your description there is then a line with the version of OpenPlanner, your operating system and the language of the app.
 
 ## Pitfalls and what the app does then
 

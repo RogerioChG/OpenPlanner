@@ -1,6 +1,6 @@
 {
-  "name": "Open Planner Studio",
-  "short_name": "Planner Studio",
+  "name": "OpenPlanner",
+  "short_name": "OpenPlanner",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

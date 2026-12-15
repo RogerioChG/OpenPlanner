@@ -1,4 +1,5 @@
 import { snapToChoice } from '@/utils/numberChoice';
+import { CURRENCIES } from '@/utils/currency';
 import { clampedIntParser as parseClampedInt, enumParser as parseEnum, parseBoolean } from '@/utils/settingParsers';
 import { loadBarColorSelection } from '@/utils/barColorSettings';
 import { parseFormatNoticeHidden } from '@/services/formatNoticeKinds';
@@ -122,6 +123,7 @@ export const SETTINGS: SettingDescriptor[] = [
   setting({ key: 'autoFitColumns', field: 'autoFitColumns', parse: parseBoolean }),
 
   setting({ key: 'dateNotation', field: 'dateNotation', parse: parseEnum(DATE_NOTATIONS) }),
+  setting({ key: 'currency', field: 'currency', parse: parseEnum(CURRENCIES) }),
   setting({ key: 'timeNotation', field: 'timeNotation', parse: parseEnum(TIME_NOTATIONS) }),
   setting({ key: 'dateMarkers', field: 'dateMarkers', parse: parseEnum(DATE_MARKER_MODES) }),
 

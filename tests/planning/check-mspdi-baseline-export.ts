@@ -92,6 +92,10 @@ const xml = capturedXml ?? '';
 truthy('05 export bevat <Baseline>-blokken', xml.includes('<Baseline>'));
 eq('06 export bevat één Baseline-blok per leaf-taak', (xml.match(/<Baseline>/g) ?? []).length, 3);
 truthy('07 export gebruikt baseline-slot 0', xml.includes('<Number>0</Number>'));
+truthy('07a export draagt de standaardmoeda real mee voor MS Project',
+  xml.includes('<CurrencySymbol>R$</CurrencySymbol>') && xml.includes('<CurrencyCode>BRL</CurrencyCode>')
+  && xml.includes('<CurrencySymbolPosition>2</CurrencySymbolPosition>'));
+truthy('07b export laat de week op zondag beginnen, zoals de standaardinstelling', xml.includes('<WeekStartDay>0</WeekStartDay>'));
 
 const back = readMSPDI(xml);
 const backBaselines = back.baselines ?? [];

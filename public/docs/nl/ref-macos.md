@@ -13,7 +13,7 @@ De menubalk bovenaan het scherm biedt dezelfde projectacties als het lint en de 
 - Venster: minimaliseren, maximaliseren en vensters naar voren halen.
 - Help: de Help van de app en het sneltoetsenoverzicht.
 
-Instellingen staat in het menu Open Planner Studio, ook bereikbaar met Cmd+komma. Stop gebruikt dezelfde bevestiging voor niet-opgeslagen documenten als het sluiten van het venster.
+Instellingen staat in het menu OpenPlanner, ook bereikbaar met Cmd+komma. Stop gebruikt dezelfde bevestiging voor niet-opgeslagen documenten als het sluiten van het venster.
 
 Het lint blijft beschikbaar onder de titelbalk. Native volledig scherm behoudt het lint; Presentatie verbergt de appbediening om een planning te presenteren. Dit zijn afzonderlijke weergavekeuzes.
 

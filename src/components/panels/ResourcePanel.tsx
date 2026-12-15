@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, type KeyboardEvent } from 'react';
 import { useAppStore } from '@/state/appStore';
+import { CURRENCY_INFO } from '@/utils/currency';
 import { useTranslation } from 'react-i18next';
 import { resourceCostTotals } from '@/utils/resourceCostTotals';
 import { Icon } from '@/components/icons';
@@ -103,6 +104,7 @@ const TOTAL_INDEX = PROJECT_COLUMNS.indexOf('total');
 
 function ResourceTableHead({ columns }: { columns: ResourceColumn[] }) {
   const { t } = useTranslation('common');
+  const currencySymbol = useAppStore(s => CURRENCY_INFO[s.ui.currency].symbol);
   const cell = (col: ResourceColumn) => {
     switch (col) {
       case 'color':
@@ -115,7 +117,7 @@ function ResourceTableHead({ columns }: { columns: ResourceColumn[] }) {
       case 'type': return <th key={col} className={TH} style={{ width: 130 }}>{t('resource.typeLabel')}</th>;
       case 'maxUnits': return <th key={col} className={TH_RIGHT} style={{ width: 110 }}>{t('resource.maxUnits')}</th>;
       case 'calendar': return <th key={col} className={TH} style={{ width: 160 }}>{t('resource.calendarId')}</th>;
-      case 'costPerHour': return <th key={col} className={TH_RIGHT} style={{ width: 90 }}>{t('resource.costPerHour')}</th>;
+      case 'costPerHour': return <th key={col} className={TH_RIGHT} style={{ width: 100 }}>{`${t('resource.costPerHour')} (${currencySymbol})`}</th>;
       case 'total': return <th key={col} className={TH_RIGHT} style={{ width: 100 }} title={t('resource.totalHint')} data-ops-resource-total-head>{t('resource.total')}</th>;
       case 'unit': return <th key={col} className={TH} style={{ width: 90 }}>{t('resource.unitOfMeasure')}</th>;
       case 'parent': return <th key={col} className={TH} style={{ width: 120 }}>{t('resource.parent')}</th>;

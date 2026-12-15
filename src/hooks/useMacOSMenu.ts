@@ -20,8 +20,8 @@ export function useMacOSMenu(): void {
       const { Menu, Submenu } = await import('@tauri-apps/api/menu');
       if (disposed) return;
       const items: SubmenuOptions[] = [
-        { text: 'Open Planner Studio', items: [
-          { item: { About: { name: 'Open Planner Studio', version: __APP_VERSION__ } }, text: t('menu:native.about') },
+        { text: 'OpenPlanner', items: [
+          { item: { About: { name: 'OpenPlanner', version: __APP_VERSION__ } }, text: t('menu:native.about') },
           { item: 'Separator' },
           { id: 'ops.settings', text: t('menu:ribbon.settings'), accelerator: 'Cmd+,',
             action: () => { if (!disposed) openNativeSettings(); } },

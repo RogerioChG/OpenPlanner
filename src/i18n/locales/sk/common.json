@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Open Planner Studio"
+    "title": "OpenPlanner"
   },
   "autosave": {
     "label": "Automatické ukladanie",
@@ -744,11 +744,11 @@
   "settings": {
     "title": "Nastavenia aplikácie",
     "statsSection": "Štatistiky",
-    "statsSectionHint": "Ako často bol Open Planner Studio stiahnutý, podľa operačného systému a podľa vydania.",
+    "statsSectionHint": "Ako často bol OpenPlanner stiahnutý, podľa operačného systému a podľa vydania.",
     "statsOpen": "Otvoriť štatistiky…",
     "statsTitle": "Štatistiky sťahovania",
     "statsDownloadsSection": "Sťahovania podľa operačného systému",
-    "statsIntro": "Ako často bol Open Planner Studio stiahnutý. Verejné údaje z GitHub Releases; o vás sa nič nezbiera.",
+    "statsIntro": "Ako často bol OpenPlanner stiahnutý. Verejné údaje z GitHub Releases; o vás sa nič nezbiera.",
     "statsColOs": "Systém",
     "statsColDownloads": "Sťahovania",
     "statsColInstallers": "Inštalátory",
@@ -1020,7 +1020,7 @@
   },
   "recovery": {
     "dialogTitle": "Obnoviť neuloženú prácu",
-    "explanation": "Open Planner Studio sa neukončil správne. Nasledujúce dokumenty mali neuložené zmeny, ktoré je možné obnoviť:",
+    "explanation": "OpenPlanner sa neukončil správne. Nasledujúce dokumenty mali neuložené zmeny, ktoré je možné obnoviť:",
     "timeLabel": "Uložené",
     "taskCount_one": "{{count}} úloha",
     "taskCount_few": "{{count}} úlohy",
@@ -1777,7 +1777,7 @@
     }
   },
   "welcome": {
-    "title": "Vitajte v Open Planner Studio",
+    "title": "Vitajte v OpenPlanner",
     "introBody": "Skôr než začnete, nastavte niekoľko rýchlych preferencií. Môžete tiež absolvovať voliteľnú prehliadku hlavných častí.",
     "settingsSectionTitle": "Rýchle nastavenia",
     "next": "Pokračovať",
@@ -1916,7 +1916,7 @@
     "verifiedNone": "Katalóg neposkytuje kontrolný súčet. Toto stiahnutie nebolo overené.",
     "verifiedLocal": "Tento súbor ste vybrali sami. Nie je k dispozícii žiadny externý zdroj na overenie.",
     "riskHeading": "Na čo súhlasíte",
-    "riskBody": "Rozšírenie je programový kód, ktorý beží s rovnakými právami ako samotná aplikácia Open Planner Studio. Nič ho neobmedzuje. Inštalujte iba rozšírenia, ktorých autorovi dôverujete.",
+    "riskBody": "Rozšírenie je programový kód, ktorý beží s rovnakými právami ako samotná aplikácia OpenPlanner. Nič ho neobmedzuje. Inštalujte iba rozšírenia, ktorých autorovi dôverujete.",
     "riskDesktop": "V desktopovej aplikácii to znamená najmä: čítanie a zápis súborov v celom používateľskom priečinku a prístup k vašim projektom, nastaveniam a schránke.",
     "riskBrowser": "V prehliadači to znamená: prístup k uloženým projektom a nastaveniam, k súborom, ku ktorým ste udelili prístup, a k sieti.",
     "declaredHeading": "Čo toto rozšírenie uvádza, že používa",
@@ -2130,7 +2130,7 @@
     "builtIn": {
       "p6": "Primavera P6",
       "msproject": "Microsoft Project",
-      "ops": "Open Planner Studio"
+      "ops": "OpenPlanner"
     },
     "modified": "{{name}} (upravený)",
     "copyOf": "Kópia {{name}}"
@@ -2281,7 +2281,7 @@
       "mspdi": {
         "name": "MS Project XML",
         "kept": "Aplikácia prevzala úlohy vrátane ich štruktúry, ďalej závislosti, obmedzenia, kalendáre, zdroje, priradenia, postup, dátum kontroly stavu a pôvodný plán 0.",
-        "limited": "Poznámky, kódy aktivít a vlastné polia sa neprenesú. Projekt počíta s profilom Open Planner Studio, nie ako Microsoft Project.",
+        "limited": "Poznámky, kódy aktivít a vlastné polia sa neprenesú. Projekt počíta s profilom OpenPlanner, nie ako Microsoft Project.",
         "save": "Uložiť zapíše nový súbor IFC: váš súbor XML sa nezmení. Zápis späť je možný pomocou Exportovať › MS Project XML."
       },
       "p6xml": {
@@ -2409,7 +2409,7 @@
   },
   "fatalError": {
     "title": "Niečo sa pokazilo",
-    "body": "Open Planner Studio nemôže pokračovať. Načítajte aplikáciu znova. Ak sa to opakuje, nahláste to a pošlite podrobnosti uvedené nižšie.",
+    "body": "OpenPlanner nemôže pokračovať. Načítajte aplikáciu znova. Ak sa to opakuje, nahláste to a pošlite podrobnosti uvedené nižšie.",
     "reload": "Znova načítať",
     "details": "Podrobnosti"
   },
@@ -2428,7 +2428,7 @@
   "ifcx": {
     "open": {
       "foreign": "Aplikácia nedokáže tento súbor IFCX otvoriť ako plán ani ako model budovy.",
-      "newer": "Tento súbor IFCX má novšiu verziu, než aplikácia pozná. Otvorte ho novšou verziou programu Open Planner Studio.",
+      "newer": "Tento súbor IFCX má novšiu verziu, než aplikácia pozná. Otvorte ho novšou verziou programu OpenPlanner.",
       "unsupportedVersion": "Tento súbor IFCX má verziu IFCX, ktorú táto aplikácia nepodporuje, preto sa neotvorí.",
       "invalid": "Súbor IFCX obsahuje neplatné údaje a nedá sa otvoriť.",
       "notIfcx": "Tento súbor nie je súbor IFCX.",
