@@ -107,7 +107,7 @@ export const DMY_ORDER: SegmentDef[] = [DAY_SEG, MONTH_SEG, YEAR_SEG];
 
 const FOCUS_STYLE: React.CSSProperties = {
   border: '1.5px solid var(--theme-accent)',
-  boxShadow: '0 0 0 3px rgba(217, 119, 6, 0.20)',
+  boxShadow: '0 0 0 3px rgba(8, 145, 178, 0.20)',
 };
 const ERROR_STYLE: React.CSSProperties = {
   border: '1.5px solid var(--error)',

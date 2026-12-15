@@ -14,7 +14,7 @@ export function TourSpotlight({ rect, dimOpacity, zIndex }: {
         width: rect.width + 12,
         height: rect.height + 12,
         borderRadius: 10,
-        boxShadow: `0 0 0 9999px rgba(0,0,0,${dimOpacity}), 0 0 0 2px var(--accent, #D97706)`,
+        boxShadow: `0 0 0 9999px rgba(0,0,0,${dimOpacity}), 0 0 0 2px var(--accent, #0891B2)`,
         pointerEvents: 'none',
         zIndex,
         transition: 'left 0.15s ease, top 0.15s ease, width 0.15s ease, height 0.15s ease',

@@ -36,7 +36,7 @@ export function sizeCanvasToContainer(
 }
 
 export function readAccentColor(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue('--theme-accent').trim() || '#F59E0B';
+  return getComputedStyle(document.documentElement).getPropertyValue('--theme-accent').trim() || '#06B6D4';
 }
 
 interface UseCanvasLayerOptions {

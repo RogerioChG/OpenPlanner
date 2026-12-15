@@ -286,7 +286,7 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
     useImperativeHandle(ref, () => ({ submit: handleSubmit, discard: resetDraftFromProject }));
 
     const inputCls =
-      'px-2 py-1.5 bg-surface border-[1.5px] border-[var(--theme-control-border)] rounded-[8px] text-text-primary focus:outline-none focus:border-accent focus:shadow-[0_0_0_3px_rgba(217,119,6,0.2)] transition-[border-color,box-shadow]';
+      'px-2 py-1.5 bg-surface border-[1.5px] border-[var(--theme-control-border)] rounded-[8px] text-text-primary focus:outline-none focus:border-accent focus:shadow-[0_0_0_3px_rgba(8,145,178,0.2)] transition-[border-color,box-shadow]';
 
     const templateLabel: Record<TemplateKey, string> = {
       empty: tMenu('newProject.tmplEmpty'),

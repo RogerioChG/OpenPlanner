@@ -2,7 +2,7 @@
   {
     "name": "Open Planner Studio",
     "source": "docs/branding/open-planner-studio.png",
-    "sha256": "6d4081021a78084c68535ee39ff58697c17838a3adad04cb884e553db6bed148",
+    "sha256": "0decaad2390676edf89f5a9d62489b2c552beedb49b1c8b9a244adc513ce2a75",
     "source_url": "https://dashboard.snapcraft.io/site_media/appmedia/2026/11/open-planner-studio-logo-mijlpaal-snapstore.png",
     "outputs": [
       {

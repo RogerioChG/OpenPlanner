@@ -27,7 +27,7 @@ export function NoticeStrip({
       style={{
         background: error
           ? 'color-mix(in srgb, var(--error) 14%, transparent)'
-          : 'var(--theme-accent-soft, rgba(217,119,6,0.12))',
+          : 'var(--theme-accent-soft, rgba(8,145,178,0.12))',
         color: 'var(--theme-text)',
         ...(error ? { borderInlineStart: '3px solid var(--error)' } : {}),
       }}

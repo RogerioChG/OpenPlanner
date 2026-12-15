@@ -214,7 +214,7 @@ export function LayoutsDialog() {
             {!overlaysStored && (
               <div
                 className="rounded-[8px] px-3 py-2"
-                style={{ background: 'color-mix(in srgb, var(--theme-accent, #d97706) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--theme-accent, #d97706) 45%, transparent)' }}
+                style={{ background: 'color-mix(in srgb, var(--theme-accent, #0891B2) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--theme-accent, #0891B2) 45%, transparent)' }}
                 data-ops-layout-overlays-not-stored="true"
               >
                 {t('common:view.layout.overlaysNotStored')}
@@ -323,7 +323,7 @@ export function LayoutsDialog() {
           </div>
           <div
             className="rounded-[8px] px-3 py-2"
-            style={{ background: 'color-mix(in srgb, var(--theme-accent, #d97706) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--theme-accent, #d97706) 45%, transparent)' }}
+            style={{ background: 'color-mix(in srgb, var(--theme-accent, #0891B2) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--theme-accent, #0891B2) 45%, transparent)' }}
           >
             {t('common:view.layout.partsHint')}
           </div>
