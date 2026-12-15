@@ -67,14 +67,14 @@
   --oa-border-subtle: #EAEAEA;
   --oa-hover: #F2F2F3;
   --oa-pressed: #E5E5E6;
-  --oa-accent: #0891B2;
-  --oa-accent-hover: #0AA5C7;
-  --oa-accent-pressed: #077A94;
-  --oa-accent-text: #155E75;
+  --oa-accent: #06B6D4;
+  --oa-accent-hover: #22C9E4;
+  --oa-accent-pressed: #0AA5C7;
+  --oa-accent-text: #0E7490;
   --oa-text-on-accent: #1C1917;
-  --oa-focus: #0E7490;
-  --oa-selected: #E3F5F9;
-  --oa-selected-bar: #0E7490;
+  --oa-focus: #0891B2;
+  --oa-selected: #E6F8FB;
+  --oa-selected-bar: #06B6D4;
   --oa-error: #B91C1C;
   --oa-success: #166534;
   --oa-warning: #854D0E;
@@ -83,7 +83,7 @@
   --oa-success-tint: #E8F0EB;
   --oa-warning-tint: #F3EDE7;
   --oa-info-tint: #E8EDFB;
-  --oa-workspace-accent-text: #155E75;
+  --oa-workspace-accent-text: #0E7490;
   --oa-shadow-panel: 0 1px 3px rgba(42,42,50,0.10);
   --oa-shadow-popup: 0 6px 16px rgba(42,42,50,0.16), 0 0 0 1px rgba(42,42,50,0.06);
   --oa-shadow-dialog: 0 16px 40px rgba(42,42,50,0.24), 0 0 0 1px rgba(42,42,50,0.06);
@@ -258,7 +258,7 @@
   --oa-overlay: rgba(255,255,255,0.70);
 }
 /* Werkruimte and Statusbalk settings; High contrast ignores them. */
-[data-oa-theme="light"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #155E75; }
+[data-oa-theme="light"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #0E7490; }
 [data-oa-theme="light"][data-oa-workspace="dark"] { --oa-workspace: #26262D; --oa-workspace-text: #EDEBE8; --oa-workspace-accent-text: #22D3EE; }
 [data-oa-theme="light"][data-oa-statusbar="dark"] { --oa-statusbar: #2A2A32; --oa-statusbar-text: #D4D1CC; }
 [data-oa-theme="dark"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #155E75; }
