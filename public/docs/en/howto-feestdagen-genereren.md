@@ -4,9 +4,9 @@ Goal: have the holidays of a country, and possibly the construction holiday, fil
 
 ## When you need this
 
-Without holidays the app simply plans work on Christmas or King's Day. A new project already gets the Dutch holidays, as long as *Construction mode* is on. You generate again if you need another country or region, if you want to include the construction holiday, or if your project falls outside the years for which holidays were created. Those years matter: to the app a day outside them is simply a work day. How the app takes a holiday into account when counting, you can read in [Calendar windows](docs://ref-kalenders).
+Without holidays the app simply plans work on Christmas or Tiradentes. A new project already gets the Brazilian national holidays, as long as *Construction mode* is on. You generate again if you need another country or region, if you want to include the construction holiday, or if your project falls outside the years for which holidays were created. Those years matter: to the app a day outside them is simply a work day. How the app takes a holiday into account when counting, you can read in [Calendar windows](docs://ref-kalenders).
 
-The **construction holiday** (*bouwvak*) is the collective holiday in the Dutch building industry, three weeks in summer. In the app it is off by default.
+The **construction holiday** (*bouwvak*) is the collective holiday in the Dutch building industry, three weeks in summer. You only get it for a calendar whose holidays were generated for the Netherlands, for example in a file from Open Planner Studio. In the app it is off by default.
 
 ## Steps
 
@@ -14,11 +14,13 @@ The **construction holiday** (*bouwvak*) is the collective holiday in the Dutch 
 
 1. Choose *Planning › Calendar › Calendar* and pick on the left the calendar the holidays must go into.
 2. Click *Generate holidays…*. Under the button a block with the choices opens.
-3. Choose the *Country*: Netherlands, Germany, Belgium, France, United Kingdom, Austria, Switzerland, United States, Canada, Bolivia, Spain, Italy, Poland, Portugal, Czechia, Sweden, Denmark, Norway, Finland, or *No holidays*. For a number of countries a *Region* list appears as well, for example a federal state in Germany. *National* leaves only the holidays that apply everywhere.
+3. Choose the *Country*: Brazil (at the top), Germany, Belgium, France, United Kingdom, Austria, Switzerland, United States, Canada, Bolivia, Spain, Italy, Poland, Portugal, Czechia, Sweden, Denmark, Norway, Finland, or *No holidays*. The Netherlands is only in the list for a calendar whose holidays were generated for the Netherlands before. For a number of countries a *Region* list appears as well, for example a federal state in Germany. *National* leaves only the holidays that apply everywhere.
 4. For the Netherlands, choose the *Construction holiday*: *None* (default), *North*, *Central* or *South*. The construction holiday appears as one period in the list, for example *Bouwvak (Noord)*, three weeks from Monday to Friday. You only see this choice if *Construction mode* is on.
 5. Under the choices is a summary, such as *21 holidays, 2026–2028*. Click it to see the dates.
 6. Click *Generate*. The *Holidays* list is now filled.
 7. Click *Apply*. The app recalculates the schedule right away.
+
+For Brazil the app puts the national public holidays by law in the list each year: Confraternização Universal (1 January), Paixão de Cristo (Good Friday), Tiradentes (21 April), Dia Mundial do Trabalho (1 May), Independência do Brasil (7 September), Nossa Senhora Aparecida (12 October), Finados (2 November), Proclamação da República (15 November), Dia Nacional de Zumbi e da Consciência Negra (20 November, from 2024) and Natal (25 December). Optional days off, such as Carnival, Ash Wednesday and Corpus Christi, are not included, nor are state and municipal holidays. Add them yourself as a day off if your project takes them off.
 
 For the Netherlands the app puts Nieuwjaar, Goede Vrijdag, Pasen (two days), Koningsdag, Hemelvaart, Pinksteren (two days) and Kerst (25 and 26 December) in the list each year (New Year's Day, Good Friday, Easter, King's Day, Ascension Day, Whitsun and Christmas). If King's Day falls on a Sunday, it is on 26 April. Bevrijdingsdag (Liberation Day) is only in the list in lustrum years, such as 2025 and 2030.
 
@@ -58,7 +60,7 @@ Choose *No holidays* under *Country* and click *Generate*. The list is then empt
 
 **Generating replaces the whole list.** The days you added yourself disappear too. Add them again afterwards.
 
-**Goede Vrijdag is included.** If your company works on Good Friday, or on Liberation Day in a lustrum year, remove that row with the bin.
+**Good Friday is included.** If your company works on Paixão de Cristo (Good Friday), remove that row with the bin.
 
 **The construction holiday dates are advisory dates.** The app knows them for 2025 up to and including 2028; for other years it makes a rough estimate. With a construction holiday chosen it therefore says *Advisory dates — verify with Bouwend Nederland*. Adjust the period in the list if needed.
 

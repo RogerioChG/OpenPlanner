@@ -86,12 +86,13 @@ async function main(): Promise<void> {
   //     taal of de tekst er is, anders Engels met een melding.
   eq('26 nl-UI: nl, geen melding', resolveHelpDocLang('nl', null), { lang: 'nl', override: null, fallback: false });
   eq('27 en-GB-UI: en, geen melding', resolveHelpDocLang('en-GB', null), { lang: 'en', override: null, fallback: false });
-  eq('28 pt-BR-UI: en mét melding (geen docs in pt-BR)', resolveHelpDocLang('pt-BR', null), { lang: 'en', override: null, fallback: true });
+  eq('28 pt-BR-UI: pt-BR, geen melding', resolveHelpDocLang('pt-BR', null), { lang: 'pt-BR', override: null, fallback: false });
+  eq('28b de-UI: en mét melding (geen docs in de)', resolveHelpDocLang('de', null), { lang: 'en', override: null, fallback: true });
   eq('29 pt-BR-UI met keuze nl: nl', resolveHelpDocLang('pt-BR', 'nl'), { lang: 'nl', override: 'nl', fallback: false });
   eq('29c onbekende UI-taal: en mét melding', resolveHelpDocLang('xx', null), { lang: 'en', override: null, fallback: true });
-  eq('29d onzin als bewaarde keuze valt terug op Auto', resolveHelpDocLang('pt-BR', 'klingon'), { lang: 'en', override: null, fallback: true });
-  eq('29e alleen nl en en zijn docstaal', [...HELP_DOC_LANGS], ['nl', 'en']);
-  ok('29f de is geen docstaal meer', isHelpDocLang('nl') && isHelpDocLang('en') && !isHelpDocLang('de') && !isHelpDocLang('xx'));
+  eq('29d onzin als bewaarde keuze valt terug op Auto', resolveHelpDocLang('pt-BR', 'klingon'), { lang: 'pt-BR', override: null, fallback: false });
+  eq('29e nl, en en pt-BR zijn docstaal', [...HELP_DOC_LANGS], ['nl', 'en', 'pt-BR']);
+  ok('29f de is geen docstaal meer', isHelpDocLang('nl') && isHelpDocLang('en') && isHelpDocLang('pt-BR') && !isHelpDocLang('de') && !isHelpDocLang('xx'));
   eq('29j nl heeft geen index nodig', articleLang('howto-start', 'nl', null), { lang: 'nl', fallback: false });
   eq('29k en heeft geen index nodig', articleLang('howto-start', 'en', undefined), { lang: 'en', fallback: false });
 
@@ -200,6 +201,8 @@ async function main(): Promise<void> {
     const files: Record<string, string> = {
       '/b/docs/nl/x.md': '# X\n\n```prompt\nNL\n```\n',
       '/b/docs/en/x.md': '# X\n\n```prompt\nEN\nregel 2\n```\n',
+      '/b/docs/pt-BR/index.json': '{"x":{"title":"X"}}',
+      '/b/docs/pt-BR/x.md': '# X\n\n```prompt\nPT\n```\n',
       '/b/docs/de/index.json': '{"x":{"title":"X"}}',
       '/b/docs/de/x.md': '# X\n\n```prompt\nDE\n```\n',
       '/b/docs/fr/index.json': '{}',
@@ -220,7 +223,7 @@ async function main(): Promise<void> {
         : { ok: true, status: 200, text: async () => body, json: async () => JSON.parse(body) as unknown });
     };
     const load = (ui: string) => loadHelpArticlePrompt('x', ui, '/b/');
-    const got = [await load('nl'), await load('en'), await load('de'), await load('fr'), await load('sv'), await load('xx')];
+    const got = [await load('nl'), await load('en'), await load('pt-BR'), await load('de'), await load('fr'), await load('sv'), await load('xx')];
     store.set(HELP_DOCS_LANG_KEY, 'nl');
     got.push(await load('de'));
     store.set(HELP_DOCS_LANG_KEY, 'geen-taal');
@@ -229,8 +232,8 @@ async function main(): Promise<void> {
     got.push(await loadHelpArticlePrompt('y', 'nl', '/b/'));
     got.push(await loadHelpArticlePrompt('bestaat-niet', 'nl', '/b/').catch(() => 'fout'));
     g.fetch = realFetch;
-    eq('69 setup-prompt in de taal van Help (nl, en, de→en, fr→en, sv→en, xx→en, vast nl, ongeldig vast, zonder prompt, ontbreekt)', got,
-      ['NL', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'NL', 'EN\nregel 2', null, 'fout']);
+    eq('69 setup-prompt in de taal van Help (nl, en, pt-BR, de→en, fr→en, sv→en, xx→en, vast nl, ongeldig vast, zonder prompt, ontbreekt)', got,
+      ['NL', 'EN\nregel 2', 'PT', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'NL', 'EN\nregel 2', null, 'fout']);
   }
 
   // 9. De viewer gebruikt deze regels echt, met drafts alleen in dev.

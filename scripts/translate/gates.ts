@@ -323,7 +323,8 @@ function checkDocsSection(pkg: DocsPackage, idx: number, src: DocSection, out: D
     }
   }
 
-  for (const t of pkg.tokens) if (countToken(s, t) > 0 && countToken(o, t) === 0) errors.push(`${at}: token "${t}" ontbreekt (nooit vertalen)`);
+  const sourceOutsideLabels = withoutLabelSpans(s, sectionLabelsHere, 'src');
+  for (const t of pkg.tokens) if (countToken(sourceOutsideLabels, t) > 0 && countToken(o, t) === 0) errors.push(`${at}: token "${t}" ontbreekt (nooit vertalen)`);
   for (const k of pkg.keep) if (countToken(s, k) > 0 && countToken(o, k) === 0) errors.push(`${at}: naam "${k}" ontbreekt (niet vertalen)`);
   for (const k of pkg.keepSoft ?? []) if (countToken(s, k) > 0 && countToken(o, k) === 0) warnings.push(`${at}: naam "${k}" niet letterlijk (mag in deze taal)`);
 

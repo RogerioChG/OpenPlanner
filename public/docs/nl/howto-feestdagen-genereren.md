@@ -4,9 +4,9 @@ Doel: de feestdagen van een land, en eventueel de bouwvak, in een kalender laten
 
 ## Wanneer je dit nodig hebt
 
-Zonder feestdagen plant de app gewoon werk op Kerst of Koningsdag. Een nieuw project krijgt de Nederlandse feestdagen al mee, zolang *Bouwmodus* aan staat. Je genereert opnieuw als je een ander land of een andere regio nodig hebt, als je de bouwvak wilt meenemen, of als je project buiten de jaren valt waarvoor feestdagen zijn aangemaakt. Die jaren zijn belangrijk: een dag buiten die jaren is voor de app gewoon een werkdag. Hoe de app een feestdag meeneemt bij het tellen, lees je in [Kalendervensters](docs://ref-kalenders).
+Zonder feestdagen plant de app gewoon werk op Kerst of Tiradentes. Een nieuw project krijgt de Braziliaanse nationale feestdagen al mee, zolang *Bouwmodus* aan staat. Je genereert opnieuw als je een ander land of een andere regio nodig hebt, als je de bouwvak wilt meenemen, of als je project buiten de jaren valt waarvoor feestdagen zijn aangemaakt. Die jaren zijn belangrijk: een dag buiten die jaren is voor de app gewoon een werkdag. Hoe de app een feestdag meeneemt bij het tellen, lees je in [Kalendervensters](docs://ref-kalenders).
 
-De **bouwvak** is de collectieve vakantie in de bouw, drie weken in de zomer. In de app staat hij standaard uit.
+De **bouwvak** is de collectieve vakantie in de Nederlandse bouw, drie weken in de zomer. Je krijgt hem alleen bij een kalender waarvan de feestdagen voor Nederland zijn gegenereerd, bijvoorbeeld in een bestand uit Open Planner Studio. In de app staat hij standaard uit.
 
 ## Stappen
 
@@ -14,11 +14,13 @@ De **bouwvak** is de collectieve vakantie in de bouw, drie weken in de zomer. In
 
 1. Kies *Planning › Kalender › Kalender* en kies links de kalender waar de feestdagen in moeten.
 2. Klik op *Feestdagen genereren…*. Onder de knop opent een blok met de keuzes.
-3. Kies het *Land*: Nederland, Duitsland, België, Frankrijk, Verenigd Koninkrijk, Oostenrijk, Zwitserland, Verenigde Staten, Canada, Bolivia, Spanje, Italië, Polen, Portugal, Tsjechië, Zweden, Denemarken, Noorwegen, Finland of *Geen feestdagen*. Bij een aantal landen komt er een keuzelijst *Regio* bij, bijvoorbeeld een deelstaat in Duitsland. *Landelijk* laat alleen de feestdagen over die overal gelden.
+3. Kies het *Land*: Brazilië (bovenaan), Duitsland, België, Frankrijk, Verenigd Koninkrijk, Oostenrijk, Zwitserland, Verenigde Staten, Canada, Bolivia, Spanje, Italië, Polen, Portugal, Tsjechië, Zweden, Denemarken, Noorwegen, Finland of *Geen feestdagen*. Nederland staat alleen in de lijst bij een kalender waarvan de feestdagen eerder voor Nederland zijn gegenereerd. Bij een aantal landen komt er een keuzelijst *Regio* bij, bijvoorbeeld een deelstaat in Duitsland. *Landelijk* laat alleen de feestdagen over die overal gelden.
 4. Kies bij Nederland de *Bouwvak*: *Geen* (standaard), *Noord*, *Midden* of *Zuid*. De bouwvak komt als één periode in de lijst, bijvoorbeeld *Bouwvak (Noord)*, drie weken van maandag tot en met vrijdag. Deze keuze zie je alleen als *Bouwmodus* aan staat.
 5. Onder de keuzes staat een samenvatting, zoals *21 feestdagen, 2026–2028*. Klik erop om de datums te zien.
 6. Klik op *Genereren*. De lijst *Feestdagen* is nu gevuld.
 7. Klik op *Toepassen*. De app rekent de planning meteen opnieuw door.
+
+Bij Brazilië zet de app per jaar de wettelijke nationale feestdagen in de lijst: Confraternização Universal (1 januari), Paixão de Cristo (Goede Vrijdag), Tiradentes (21 april), Dia Mundial do Trabalho (1 mei), Independência do Brasil (7 september), Nossa Senhora Aparecida (12 oktober), Finados (2 november), Proclamação da República (15 november), Dia Nacional de Zumbi e da Consciência Negra (20 november, vanaf 2024) en Natal (25 december). Facultatieve vrije dagen, zoals Carnaval, Aswoensdag en Sacramentsdag, staan er niet bij, en feestdagen van een deelstaat of gemeente ook niet. Voeg ze zelf toe als vrije dag als je project ze vrij is.
 
 Bij Nederland zet de app per jaar Nieuwjaar, Goede Vrijdag, Pasen (twee dagen), Koningsdag, Hemelvaart, Pinksteren (twee dagen) en Kerst (25 en 26 december) in de lijst. Valt Koningsdag op een zondag, dan staat hij op 26 april. Bevrijdingsdag staat er alleen in lustrumjaren, zoals 2025 en 2030.
 
@@ -58,7 +60,7 @@ Kies bij *Land* de keuze *Geen feestdagen* en klik op *Genereren*. De lijst is d
 
 **Genereren vervangt de hele lijst.** Ook de dagen die je zelf toevoegde, verdwijnen. Voeg ze daarna opnieuw toe.
 
-**Goede Vrijdag staat erbij.** Werkt jouw bedrijf op Goede Vrijdag, of op Bevrijdingsdag in een lustrumjaar, verwijder die regel dan met de prullenbak.
+**Goede Vrijdag staat erbij.** Werkt jouw bedrijf op Paixão de Cristo (Goede Vrijdag), verwijder die regel dan met de prullenbak.
 
 **De bouwvakdatums zijn adviesdatums.** De app kent ze voor 2025 tot en met 2028; voor andere jaren maakt hij een grove schatting. Bij een gekozen bouwvak staat er daarom *Adviesdatums — controleer bij Bouwend Nederland*. Pas de periode zo nodig aan in de lijst.
 

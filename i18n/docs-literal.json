@@ -781,7 +781,10 @@
       "CSV Import"
     ]
   },
-  "manual": [],
+  "manual": [
+    "Calendário Brasil",
+    "Calendário padrão"
+  ],
   "keepTranslated": {},
   "display": {
     "howto-relaties-leggen": [

@@ -5,7 +5,7 @@ type HelpKind = 'tutorial' | 'howto' | 'uitleg' | 'referentie';
 export const HELP_KINDS: readonly HelpKind[] = ['tutorial', 'howto', 'uitleg', 'referentie'];
 export const MANIFEST_HELP_KINDS: readonly HelpKind[] = ['howto', 'uitleg', 'referentie'];
 
-export const HELP_DOC_LANGS: readonly Locale[] = LOCALES.filter(l => l !== 'pt-BR');
+export const HELP_DOC_LANGS: readonly Locale[] = LOCALES;
 export type HelpDocLang = Locale;
 
 export const HELP_SOURCE_LANGS = ['nl', 'en'] as const;
@@ -26,6 +26,7 @@ export function resolveHelpDocLang(
   const base = uiLang.split('-')[0];
   const override = isHelpDocLang(saved) ? saved : null;
   if (override) return { lang: override, override, fallback: false };
+  if (isHelpDocLang(uiLang)) return { lang: uiLang, override: null, fallback: false };
   return isHelpDocLang(base) ? { lang: base, override: null, fallback: false } : { lang: 'en', override: null, fallback: true };
 }
 

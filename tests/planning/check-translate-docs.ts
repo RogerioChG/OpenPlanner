@@ -228,6 +228,14 @@ const run = (out: string) => checkDocs(PKG.pkg, PKG.src, out);
   bad('10g getal weg', CS_OK.replace(' 2027', ''), /getal 2027/);
   bad('10h regel begint met getal + punt', CS_OK.replace('Následník začíná 18. června 2027.', 'Následník začíná\n18. června 2027.'), /begint met een getal en een punt/);
   bad('10i token weg', CS_OK.replace('pomocí FS', 'pomocí KS'), /token "FS"/);
+  {
+    const labelNs: NsInput[] = [{ ns: 'common', nl: { col: 'FS (wd)' }, en: { col: 'FS (wd)' }, target: { col: 'KS (pd)' } }];
+    const labelIndex = buildEnLabelIndex(labelNs, 'cs', { common: { col: 'x' } });
+    const md = '# Columns\n\nThe column *FS (wd)* shows the lag.\n';
+    const [lp] = buildDocsPackages({ lang: 'cs', articles: [{ id: 'col', md }], mode: 'missing', sources: {}, index: labelIndex, literal, concepts });
+    eq('10i\' token alleen in een vertaald label is niet verplicht', checkDocs(lp.pkg, lp.src, '# Sloupce\n\nSloupec *KS (pd)* ukazuje prodlevu.\n').errors, []);
+    has('10i" token naast het label blijft verplicht', checkDocs(lp.pkg, lp.src.replace('the lag', 'the FS lag'), '# Sloupce\n\nSloupec *KS (pd)* ukazuje prodlevu.\n').errors, /token "FS"/);
+  }
   bad('10j keep-naam weg', CS_OK.replace('jako IFC', 'jako soubor'), /naam "IFC"/);
   bad('10k buiten de subset', CS_OK.replace('- [Závislosti]', '| a | b |\n\n- [Závislosti]'), /buiten de Markdown-subset/);
   bad('10l dubbele kop', CS_OK.replace('## Viz také', '## Postup'), /kop "Postup"/);
