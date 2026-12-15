@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Open Planner Studio headless API on ECS Fargate behind an Application Load Balancer (HTTPS).
+  OpenPlanner headless API on ECS Fargate behind an Application Load Balancer (HTTPS).
   Image from ECR, API token from Secrets Manager, logs in CloudWatch. See docs/headless-api.md.
 
 Metadata:

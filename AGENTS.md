@@ -35,7 +35,7 @@ npm run build        # tsc && vite build → dist/
 npm run build:platform -- --base /pad/   # platform build for the OpenAEC app on Frappe → dist-platform/
 npm run build:core   # headless core package @openaec/open-planner-core → dist-core/ (not published)
 npm run build:mcp-server   # headless MCP server (planner_* tools without the app) → dist-mcp-server/server.mjs (not published)
-npm run build:mcpb   # Claude Desktop extension (MCP Bundle) → dist-mcpb/open-planner-studio-<version>.mcpb
+npm run build:mcpb   # Claude Desktop extension (MCP Bundle) → dist-mcpb/openplanner-<version>.mcpb
 npm run verify       # THE gate; CI runs the same steps in parallel, the browser suite only on occasion (see Testing pitfalls)
 npm run typecheck    # tsc over src/ AND scripts/+tests/ — use this, not just build (incremental)
 npm run lint         # deliberately minimal ESLint (promises, control-regex, React hooks)

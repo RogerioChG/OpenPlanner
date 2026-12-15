@@ -79,7 +79,7 @@ test('AI-verbindingsgegevens maskeren de UI maar kopiëren elke bruikbare echte 
   expect(copied![2]).not.toContain(MASK);
   expect(copied![3]).toBe(JSON.stringify({
     mcpServers: {
-      'open-planner-studio': {
+      'openplanner': {
         type: 'http',
         url: ENDPOINT,
         headers: { Authorization: `Bearer ${SYNTHETIC_TOKEN}` },
@@ -121,7 +121,7 @@ test('AI-verbindingsgegevens maskeren de UI maar kopiëren elke bruikbare echte 
   await expect(dialog).toBeVisible();
   const setup = dialog.locator('[data-ops-ai-setup-prompt]');
   const setupText = await setup.locator('[data-help-prompt] pre').textContent();
-  expect(setupText).toContain('Open Planner Studio');
+  expect(setupText).toContain('OpenPlanner');
   expect(setupText).not.toContain(SYNTHETIC_TOKEN);
   await setup.getByRole('button', { name: /^(Copy prompt|Prompt kopiëren)$/ }).click();
   await expect(setup.getByRole('status')).toHaveText(/^(Copied|Gekopieerd)\./);

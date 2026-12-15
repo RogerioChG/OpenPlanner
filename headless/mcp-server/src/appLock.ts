@@ -84,30 +84,30 @@ async function missingKey(p: string): Promise<Ident> {
 }
 
 export function openInAppText(realPath: string): string {
-  return `'${realPath}' is open in the Open Planner Studio desktop app. The server does not write a file that is ` +
+  return `'${realPath}' is open in the OpenPlanner desktop app. The server does not write a file that is ` +
     'open in the app: two programs writing one file lose each other\'s changes. Reading it still works. Save under ' +
     'a different name, or ask the user to close the file in the app or to start the MCP bridge there.';
 }
 
 export function appRunningText(realPath: string): string {
-  return `Open Planner Studio is running, so the server does not replace the existing file '${realPath}': the app may ` +
+  return `OpenPlanner is running, so the server does not replace the existing file '${realPath}': the app may ` +
     'have it open, also when it opened it just now. Two programs writing one file lose each other\'s changes. Reading ' +
     'it still works. Save under a new file name, or ask the user to start the MCP bridge in the app or to close the app.';
 }
 
 export function registerUnusableText(where: string, detail: string): string {
-  return `Open Planner Studio may be running, but its list of open files '${where}' cannot be used (${detail}). ` +
+  return `OpenPlanner may be running, but its list of open files '${where}' cannot be used (${detail}). ` +
     'Until that is solved, the server writes no file at all; reading still works. ' +
-    'Ask the user to close Open Planner Studio or to start the MCP bridge there. If the app is newer than this ' +
+    'Ask the user to close OpenPlanner or to start the MCP bridge there. If the app is newer than this ' +
     'server, update the server.';
 }
 
 export function identityUncertainText(realPath: string, side: 'target' | 'open-file', code: string): string {
   return side === 'target'
     ? `The server cannot establish the identity of '${realPath}' (${code}), so it cannot rule out that this file ` +
-      'is open in the Open Planner Studio desktop app. It does not write there. Save under a different name, or ' +
+      'is open in the OpenPlanner desktop app. It does not write there. Save under a different name, or ' +
       'ask the user to close the file in the app or to start the MCP bridge there.'
-    : `The server cannot establish the identity of a file that is open in the Open Planner Studio desktop app ` +
+    : `The server cannot establish the identity of a file that is open in the OpenPlanner desktop app ` +
       `(${code}), so it cannot rule out that '${realPath}' is that file. It does not write while that is uncertain. ` +
       'Ask the user to close that file in the app or to start the MCP bridge there.';
 }

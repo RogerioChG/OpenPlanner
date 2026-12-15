@@ -102,9 +102,9 @@ ${notices.sections}`);
 const pkg = {
   name: MCP_SERVER_PACKAGE_NAME,
   version: appPkg.version,
-  description: 'Headless MCP server of Open Planner Studio: the planner_* tools of the desktop app, on an IFC schedule on disk, without the app.',
+  description: 'Headless MCP server of OpenPlanner: the planner_* tools of the desktop app, on an IFC schedule on disk, without the app.',
   license: appPkg.license,
-  repository: { type: 'git', url: 'https://github.com/OpenAEC-Foundation/open-planner-studio' },
+  repository: { type: 'git', url: 'https://github.com/RogerioChG/OpenPlanner' },
   type: 'module',
   bin: { [BIN_NAME]: './server.mjs' },
   main: './server.mjs',
@@ -116,10 +116,10 @@ copyFileSync(join(root, 'LICENSE'), join(outDir, 'LICENSE'));
 copyFileSync(join(root, 'LICENSE.GPL'), join(outDir, 'LICENSE.GPL'));
 writeFileSync(join(outDir, 'README.md'), `# ${MCP_SERVER_PACKAGE_NAME}
 
-Headless MCP server of [Open Planner Studio](https://github.com/OpenAEC-Foundation/open-planner-studio), version ${appPkg.version}.
+Headless MCP server of [OpenPlanner](https://github.com/RogerioChG/OpenPlanner), version ${appPkg.version}.
 The same \`planner_*\` tools as the MCP bridge in the desktop app, on a schedule in memory, with the files
 in one working folder. No desktop app, no browser. Node ${pkg.engines.node}, one file, no dependencies.
-While the Open Planner Studio desktop app runs, it does not replace an existing file (see \`--discovery-dir\`).
+While the OpenPlanner desktop app runs, it does not replace an existing file (see \`--discovery-dir\`).
 
 \`\`\`bash
 node server.mjs --root /path/to/schedules                 # stdio (default)

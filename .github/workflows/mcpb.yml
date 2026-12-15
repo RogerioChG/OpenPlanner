@@ -59,10 +59,10 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
-          npx --yes "$MCPB_CLI" info "dist-mcpb/open-planner-studio-${version}.mcpb"
+          npx --yes "$MCPB_CLI" info "dist-mcpb/openplanner-${version}.mcpb"
       - name: Bundel bewaren als artifact
         uses: actions/upload-artifact@v4
         with:
-          name: open-planner-studio-mcpb
+          name: openplanner-mcpb
           path: dist-mcpb/*.mcpb
           retention-days: 7

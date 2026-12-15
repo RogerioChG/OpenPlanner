@@ -9,7 +9,7 @@ import { createHeadlessStarter } from './headlessChild';
 
 declare const __OPS_MCPB_VERSION__: string;
 
-const log = (line: string) => process.stderr.write(`[open-planner-studio] ${line}\n`);
+const log = (line: string) => process.stderr.write(`[openplanner] ${line}\n`);
 
 const config = readBundleConfig(process.env);
 for (const note of config.notes) log(note);

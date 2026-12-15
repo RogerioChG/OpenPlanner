@@ -211,7 +211,7 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
     assert(String((caught as Error).message).includes(text), `${label}: tekst ${String((caught as Error).message)}`);
   };
   const running = 'does not replace the existing file';
-  const isOpen = 'is open in the Open Planner Studio desktop app';
+  const isOpen = 'is open in the OpenPlanner desktop app';
   const noneAtAll = 'the server writes no file at all';
 
   // Geen register: vrij.

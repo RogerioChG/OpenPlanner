@@ -44,19 +44,19 @@ export function appFailureMessage(failure: ProxyFailure, port: number | null): s
   const where = port === null ? 'the port in its runtime file' : `http://127.0.0.1:${port}/mcp`;
   switch (failure.kind) {
     case 'no-app':
-      return 'The Open Planner Studio desktop app is not running, or its MCP bridge is off.';
+      return 'The OpenPlanner desktop app is not running, or its MCP bridge is off.';
     case 'token':
-      return `Open Planner Studio refused the token from its runtime file (HTTP 401) on ${where}.`;
+      return `OpenPlanner refused the token from its runtime file (HTTP 401) on ${where}.`;
     case 'unreachable':
-      return `Open Planner Studio does not answer on ${where} (${failure.detail}).`;
+      return `OpenPlanner does not answer on ${where} (${failure.detail}).`;
     case 'timeout':
-      return `Open Planner Studio did not answer within ${Math.round(DEFAULT_REQUEST_TIMEOUT_MS / 1000)} seconds. `
+      return `OpenPlanner did not answer within ${Math.round(DEFAULT_REQUEST_TIMEOUT_MS / 1000)} seconds. `
         + 'It is not known whether the request was carried out. Ask the user to check the app '
         + '(an open dialog blocks the MCP client) and read the plan again before you retry a change.';
     case 'refused':
-      return `Open Planner Studio refused the connection: ${failure.message}`;
+      return `OpenPlanner refused the connection: ${failure.message}`;
     case 'http':
-      return `Something answers on ${where}, but it is not the Open Planner Studio MCP bridge (HTTP ${failure.status}).`;
+      return `Something answers on ${where}, but it is not the OpenPlanner MCP bridge (HTTP ${failure.status}).`;
     case 'headless':
       return failure.message;
   }
@@ -64,7 +64,7 @@ export function appFailureMessage(failure: ProxyFailure, port: number | null): s
 
 export function offlineMessage(headless: ProxyFailure, app: ProxyFailure, port: number | null): string {
   return `${appFailureMessage(app, port)} ${appFailureMessage(headless, null)} `
-    + 'To use the app, ask the user to open the Open Planner Studio desktop app, go to the MCP tab and click "Start bridge".';
+    + 'To use the app, ask the user to open the OpenPlanner desktop app, go to the MCP tab and click "Start bridge".';
 }
 
 export const DOCUMENT_CHOICE_TOOL = 'planner_switch_document';
@@ -72,7 +72,7 @@ const DOCUMENT_RECOVERY_TOOLS = new Set([DOCUMENT_CHOICE_TOOL, 'planner_new_docu
 export const EXPORT_TOOL = 'planner_export_ifc';
 
 export const SESSION_RESET_MESSAGE =
-  'The connection to Open Planner Studio was reset (the app or its MCP bridge restarted), so this change was NOT carried out. '
+  'The connection to OpenPlanner was reset (the app or its MCP bridge restarted), so this change was NOT carried out. '
   + 'Another document may be active now. Changes stay blocked until you choose the document explicitly: call '
   + `planner_list_documents, pick the document you mean, confirm it with ${DOCUMENT_CHOICE_TOOL}, then send the change again. `
   + 'Alternatively, explicitly create a new plan with planner_new_document or import a file with planner_import_schedule.';
@@ -80,12 +80,12 @@ export const SESSION_RESET_MESSAGE =
 const inFolder = (root: string | null) => (root === null ? 'the working folder' : `the working folder '${root}'`);
 
 export const SWITCH_TO_APP_MESSAGE =
-  'The Open Planner Studio app is open now with its MCP bridge, so requests go to the app again. This change was NOT carried out: '
+  'The OpenPlanner app is open now with its MCP bridge, so requests go to the app again. This change was NOT carried out: '
   + 'the documents in the app are not the ones you had open without the app. Call planner_list_documents, choose the document '
   + `with ${DOCUMENT_CHOICE_TOOL} (or open a file with planner_import_schedule), then send the change again.`;
 
 export function switchToHeadlessMessage(root: string | null): string {
-  return 'The Open Planner Studio app closed (or its MCP bridge stopped), so requests now go to the planner without the app, '
+  return 'The OpenPlanner app closed (or its MCP bridge stopped), so requests now go to the planner without the app, '
     + `which works on files in ${inFolder(root)}. This change was NOT carried out: the documents from the app are not open here. `
     + 'Open a file with planner_import_schedule (a path like ~/plan.ifc is a file in that folder) or start a new plan with '
     + 'planner_new_document, then send the change again. Changes here are only kept when you write them with planner_export_ifc.';
@@ -97,28 +97,28 @@ export function headlessLostMessage(root: string | null, detail: string): string
     + 'until you open a file again with planner_import_schedule (or start a new plan with planner_new_document).';
 }
 
-const NOTE_PREFIX = 'Note from the Open Planner Studio extension: ';
-export const SWITCH_TO_APP_NOTE = `${NOTE_PREFIX}the Open Planner Studio app is open now, so this answer comes from the app. `
+const NOTE_PREFIX = 'Note from the OpenPlanner extension: ';
+export const SWITCH_TO_APP_NOTE = `${NOTE_PREFIX}the OpenPlanner app is open now, so this answer comes from the app. `
   + 'Choose the document again before you change anything.';
 export function switchToHeadlessNote(root: string | null): string {
-  return `${NOTE_PREFIX}the Open Planner Studio app closed, so this answer comes from the planner without the app, in `
+  return `${NOTE_PREFIX}the OpenPlanner app closed, so this answer comes from the planner without the app, in `
     + `${inFolder(root)}. Documents from the app are not open here.`;
 }
 export const HEADLESS_RESTART_NOTE = `${NOTE_PREFIX}the planner without the app stopped unexpectedly and started again, `
   + 'so this answer comes from a new, empty planner. Changes that were not written with planner_export_ifc are lost.';
-export const UNSAVED_STAY_NOTE = `${NOTE_PREFIX}the Open Planner Studio app is open now, but the planner without the app `
+export const UNSAVED_STAY_NOTE = `${NOTE_PREFIX}the OpenPlanner app is open now, but the planner without the app `
   + 'still has changes that are not written to a file. Requests stay with the planner without the app until you write them '
   + 'with planner_export_ifc. While the app runs, that planner does not replace an existing file, so choose a new file name. '
   + 'After that, requests go to the app.';
 export const HEADLESS_BUSY_MESSAGE = 'The planner without the app did not answer an earlier change in time, and it does '
   + 'not answer yet. This request was NOT carried out, so that the earlier change stays with the right document. Try '
   + 'again in a moment; read-only tools still work.';
-export const UNKNOWN_OUTCOME_MESSAGE = 'The connection to the Open Planner Studio app broke before its answer came, so it is '
+export const UNKNOWN_OUTCOME_MESSAGE = 'The connection to the OpenPlanner app broke before its answer came, so it is '
   + 'not known whether this change was carried out. The extension does not send it again. Read the plan again before you '
   + 'retry the change.';
 
 export function bundleInstructions(root: string | null): string {
-  return '\n\nThis extension uses the Open Planner Studio app while its MCP bridge runs; otherwise a planner without the app on '
+  return '\n\nThis extension uses the OpenPlanner app while its MCP bridge runs; otherwise a planner without the app on '
     + `files in ${inFolder(root)} (~/plan.ifc is a file there; no auto-save: keep changes with planner_export_ifc). It `
     + 'switches by itself when the app opens or closes and says so in the next tool answer; then choose the document again '
     + 'before you change anything.';
@@ -158,8 +158,8 @@ function describeError(error: unknown): string {
 
 const STATUS_TOOL = {
   name: STATUS_TOOL_NAME,
-  title: 'Open Planner Studio connection status',
-  description: 'Checks the connection of the Open Planner Studio extension. The planner_ tools appear while the desktop app '
+  title: 'OpenPlanner connection status',
+  description: 'Checks the connection of the OpenPlanner extension. The planner_ tools appear while the desktop app '
     + 'runs with its MCP bridge started, or while the extension can start the planner without the app in its working folder. '
     + 'Call this tool when they are missing: it connects if it can, and otherwise explains what the user must do.',
   inputSchema: { type: 'object', properties: {} },
@@ -245,7 +245,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
     return clientInitParams ?? {
       protocolVersion: FALLBACK_PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: 'open-planner-studio-mcpb', version: opts.version },
+      clientInfo: { name: 'openplanner-mcpb', version: opts.version },
     };
   }
 
@@ -288,7 +288,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
     if (failure) return failure;
     resumeSession = null;
     await postApp({ jsonrpc: '2.0', method: 'notifications/initialized' }, true);
-    log(`connected to the app: ${endpoint()} (Open Planner Studio ${app?.appVersion}, pid ${app?.pid})${sessionId ? ', new session' : ''}`);
+    log(`connected to the app: ${endpoint()} (OpenPlanner ${app?.appVersion}, pid ${app?.pid})${sessionId ? ', new session' : ''}`);
     if (mode === 'app' && blocked === null) {
       blocked = SESSION_RESET_MESSAGE;
       log('new session with the app; changes are blocked until a document is chosen again');
@@ -479,7 +479,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
       return;
     }
     if (!isObject(json)) {
-      await replyError(id, `Open Planner Studio gave an empty answer (HTTP ${status}).`, -32603);
+      await replyError(id, `OpenPlanner gave an empty answer (HTTP ${status}).`, -32603);
       return;
     }
     if (json.id === null || json.id === undefined) json.id = id;
@@ -528,7 +528,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
       return;
     }
     const where = selected === 'app'
-      ? `the Open Planner Studio app (version ${app?.appVersion}) on port ${app?.port}`
+      ? `the OpenPlanner app (version ${app?.appVersion}) on port ${app?.port}`
       : `the planner without the app, in ${inFolder(root)}`;
     await reply(id, {
       content: [{ type: 'text', text: `Connected to ${where}. The planner_ tools are available; ask for the tool list again if you do not see them.` }],
@@ -576,8 +576,8 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
     await reply(id, {
       protocolVersion: typeof params.protocolVersion === 'string' ? params.protocolVersion : FALLBACK_PROTOCOL_VERSION,
       capabilities: { tools: { listChanged: true } },
-      serverInfo: { name: 'open-planner-studio', version: opts.version },
-      instructions: `Open Planner Studio is not available yet. ${message} `
+      serverInfo: { name: 'openplanner', version: opts.version },
+      instructions: `OpenPlanner is not available yet. ${message} `
         + `When the user has fixed this, call ${STATUS_TOOL_NAME}; the planner_ tools then appear.`,
     });
   }
@@ -748,7 +748,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
       const next = queue.then(() => processMessage(message)).catch(async (error: unknown) => {
         log(`error while handling a message: ${describeError(error)}`);
         if (isId(raw.id) && typeof raw.method === 'string' && !cancelledIds.has(raw.id)) {
-          await replyError(raw.id, `Internal error in the Open Planner Studio extension: ${describeError(error)}`, -32603)
+          await replyError(raw.id, `Internal error in the OpenPlanner extension: ${describeError(error)}`, -32603)
             .catch(() => {});
         }
       });

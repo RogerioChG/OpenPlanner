@@ -3,7 +3,7 @@ import { getTools, getTool } from './toolRegistry';
 import { ATOMIC_ITEM_TOOLS, validateToolArgs } from './schemaValidate';
 import { toolListEntry } from './toolListing';
 
-export const MCP_SERVER_NAME = 'open-planner-studio';
+export const MCP_SERVER_NAME = 'openplanner';
 export const MCP_SERVER_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
 export const DEFAULT_PROTOCOL_VERSION = '2025-06-18';
 

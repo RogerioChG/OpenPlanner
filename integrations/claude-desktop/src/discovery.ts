@@ -67,7 +67,7 @@ export function createAppFinder(opts: AppFinderOptions): () => AppTarget | null 
         skipped.push(`${file} is left over: process ${pid} is not running`);
         continue;
       }
-      note(`found the app: ${file} (Open Planner Studio ${appVersion}, pid ${pid}, port ${port})`);
+      note(`found the app: ${file} (OpenPlanner ${appVersion}, pid ${pid}, port ${port})`);
       return { port, token, appVersion, pid, key: `${pid}|${port}|${token}` };
     }
     note(skipped.length > 0 ? `no running app: ${skipped.join('; ')}` : `no running app: no ${name} in ${dirs.join(' or ')}`);

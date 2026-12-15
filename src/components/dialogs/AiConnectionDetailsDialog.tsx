@@ -16,7 +16,7 @@ interface AiConnectionDetailsDialogProps {
 
 const MASK = '••••••••••••••••';
 
-const SERVER_KEY = 'open-planner-studio';
+const SERVER_KEY = 'openplanner';
 
 function buildSnippet(endpoint: string, token: string): string {
   return JSON.stringify(

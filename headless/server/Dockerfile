@@ -25,8 +25,8 @@ COPY src/ src/
 RUN node scripts/build-core.mjs --out /out/core
 
 FROM ${NODE_IMAGE} AS runtime
-LABEL org.opencontainers.image.title="Open Planner Studio headless API" \
-      org.opencontainers.image.source="https://github.com/OpenAEC-Foundation/open-planner-studio" \
+LABEL org.opencontainers.image.title="OpenPlanner headless API" \
+      org.opencontainers.image.source="https://github.com/RogerioChG/OpenPlanner" \
       org.opencontainers.image.licenses="LGPL-3.0-or-later"
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \

@@ -183,7 +183,7 @@ test('build:mcpb bouwt de bundel (exit 0)', () => {
 });
 
 test('de .mcpb is een geldige ZIP met precies de verwachte bestanden', async () => {
-  const bytes = readFileSync(join(outDir, `open-planner-studio-${appPkg.version}.mcpb`));
+  const bytes = readFileSync(join(outDir, `openplanner-${appPkg.version}.mcpb`));
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   const list = await parseZipEntries(buffer);
   entries = new Map(list.map((e) => [e.name, e.data]));
@@ -215,7 +215,7 @@ test('manifest.json: de velden waar de bundel op leunt', () => {
   const unknown = Object.keys(manifest).filter((k) => !allowed.has(k));
   assertEq(unknown, [], 'onbekende topvelden (tikfout?)');
   assertEq(manifest.manifest_version, '0.3', 'manifest_version');
-  assertEq(manifest.name, 'open-planner-studio', 'name');
+  assertEq(manifest.name, 'openplanner', 'name');
   assertEq(manifest.version, appPkg.version, 'versie = appversie');
   assertEq(manifest.license, appPkg.license, 'licentie = repolicentie');
   assert(typeof manifest.description === 'string' && manifest.description.length > 0, 'description');
@@ -923,7 +923,7 @@ test('bridge Stop/Start zonder werkmap, sessie behouden: statustool en terug, el
 
     await bridge.close();
     const off = await call(s, 'planner_get_project_info');
-    assert(off.isError && off.text.startsWith(`Open Planner Studio does not answer on http://127.0.0.1:${port}/mcp`), `bridge gestopt: ${off.text}`);
+    assert(off.isError && off.text.startsWith(`OpenPlanner does not answer on http://127.0.0.1:${port}/mcp`), `bridge gestopt: ${off.text}`);
     assert(off.text.includes('No working folder is set'), `de fout noemt de ontbrekende werkmap: ${off.text}`);
     await waitFor(() => s.listChanged() >= 1);
     assertEq(s.listChanged(), 1, 'list_changed bij de overgang naar de statustool');
@@ -931,7 +931,7 @@ test('bridge Stop/Start zonder werkmap, sessie behouden: statustool en terug, el
 
     bridge = await startMirror(port, { sessions });
     const status = await call(s, STATUS_TOOL_NAME);
-    assert(!status.isError && status.text.startsWith('Connected to the Open Planner Studio app'), `statustool: ${status.text}`);
+    assert(!status.isError && status.text.startsWith('Connected to the OpenPlanner app'), `statustool: ${status.text}`);
     await waitFor(() => s.listChanged() >= 2);
     assertEq(s.listChanged(), 2, 'list_changed bij de overgang terug naar de plannertools');
     const names = await toolNames(s);
@@ -952,10 +952,10 @@ test('geen app en geen werkmap: alleen de statustool met een heldere fout; daarn
   const discovery = newDiscoveryDir();
   const s = await startExtension({ discovery });
   try {
-    assertEq(s.client.getServerVersion()?.name, 'open-planner-studio', 'lokale serverInfo');
+    assertEq(s.client.getServerVersion()?.name, 'openplanner', 'lokale serverInfo');
     assertEq(await toolNames(s), [STATUS_TOOL_NAME], 'toollijst zonder planner');
     const res = await call(s, 'planner_get_project_info');
-    assert(res.isError && res.text.startsWith('The Open Planner Studio desktop app is not running, or its MCP bridge is off.'),
+    assert(res.isError && res.text.startsWith('The OpenPlanner desktop app is not running, or its MCP bridge is off.'),
       `geen app: ${res.text}`);
     assert(res.text.includes('No working folder is set') && res.text.includes('"Start bridge"'), `beide uitwegen: ${res.text}`);
 
@@ -963,7 +963,7 @@ test('geen app en geen werkmap: alleen de statustool met een heldere fout; daarn
     writeRuntime(discovery, late.port);
     try {
       const status = await call(s, STATUS_TOOL_NAME);
-      assert(!status.isError && status.text.startsWith('Connected to the Open Planner Studio app'), `statustool: ${status.text}`);
+      assert(!status.isError && status.text.startsWith('Connected to the OpenPlanner app'), `statustool: ${status.text}`);
       await waitFor(() => s.listChanged() >= 1);
       assertEq(s.listChanged(), 1, 'notifications/tools/list_changed na verbinden');
       const names = await toolNames(s);

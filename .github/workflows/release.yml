@@ -635,7 +635,7 @@ jobs:
           set -euo pipefail
           node scripts/build-mcpb.mjs --out "$RUNNER_TEMP/mcpb"
           npx --yes "$MCPB_CLI" validate "$RUNNER_TEMP/mcpb/bundle/manifest.json"
-          ASSET="$RUNNER_TEMP/mcpb/open-planner-studio-${VERSION#v}.mcpb"
+          ASSET="$RUNNER_TEMP/mcpb/openplanner-${VERSION#v}.mcpb"
           test -f "$ASSET"
           gh release upload "$VERSION" "$ASSET" --clobber --repo "$REPO"
 

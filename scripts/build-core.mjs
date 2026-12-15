@@ -88,9 +88,9 @@ ${notices.sections}`);
 const pkg = {
   name: CORE_PACKAGE_NAME,
   version: appPkg.version,
-  description: 'Headless core of Open Planner Studio: open an IFC schedule (as text, or as bytes with a building model), calculate it like the app, summarise it as JSON and write it back to IFC.',
+  description: 'Headless core of OpenPlanner: open an IFC schedule (as text, or as bytes with a building model), calculate it like the app, summarise it as JSON and write it back to IFC.',
   license: appPkg.license,
-  repository: { type: 'git', url: 'https://github.com/OpenAEC-Foundation/open-planner-studio' },
+  repository: { type: 'git', url: 'https://github.com/RogerioChG/OpenPlanner' },
   type: 'module',
   main: './index.mjs',
   types: './index.d.ts',
@@ -107,7 +107,7 @@ copyFileSync(join(root, 'LICENSE'), join(outDir, 'LICENSE'));
 copyFileSync(join(root, 'LICENSE.GPL'), join(outDir, 'LICENSE.GPL'));
 writeFileSync(join(outDir, 'README.md'), `# ${CORE_PACKAGE_NAME}
 
-Headless core of [Open Planner Studio](https://github.com/OpenAEC-Foundation/open-planner-studio), version ${appPkg.version}.
+Headless core of [OpenPlanner](https://github.com/RogerioChG/OpenPlanner), version ${appPkg.version}.
 No React, no DOM, no desktop shell. Node ${pkg.engines.node}, ESM only.
 
 \`\`\`js

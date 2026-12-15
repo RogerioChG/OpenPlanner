@@ -21,7 +21,7 @@ export interface ServerOptions {
 
 export const DEFAULT_HTTP_PORT = 3878;
 
-export const OPTION_HELP = `Open Planner Studio — headless MCP server
+export const OPTION_HELP = `OpenPlanner — headless MCP server
 
 Usage: node server.mjs [options]
 

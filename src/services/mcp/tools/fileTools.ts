@@ -84,7 +84,7 @@ const UNKEPT_SOURCE_REFUSAL = 'The file this document was opened from has, or ma
   'file it could not read completely. An IFC written now could lose that data, so nothing was written. Reading and ' +
   'changing the schedule still work, but the changes made through this server stay in its memory only: neither route ' +
   'below includes them, so make them again after the new import. What the user can do: if the file holds only a schedule ' +
-  '(for example one with an unusual header, or one saved by an older version), open it in the Open Planner Studio app with ' +
+  '(for example one with an unusual header, or one saved by an older version), open it in the OpenPlanner app with ' +
   'the experimental setting "Open IFC with a building model" off and save it there. That setting is in Settings > ' +
   'Advanced > Experimental; if that block is hidden, the setting keeps its last choice, and clicking the version number ' +
   'there at least twice a second for 5 seconds (or holding Enter on it) shows the block. If the file does hold data from other ' +

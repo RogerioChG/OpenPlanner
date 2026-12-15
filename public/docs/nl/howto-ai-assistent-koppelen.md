@@ -9,33 +9,33 @@ Werk je met Claude Desktop of Claude Code? Dan kan Claude de koppeling zelf inst
 1. Klik hieronder op *Prompt kopiëren*.
 2. Plak de prompt in een nieuw gesprek met Claude en verstuur hem.
 
-Claude installeert dan de extensie voor Open Planner Studio en legt onderweg uit wat hij doet. Moet jij zelf iets doen, zoals op *Install* klikken in Claude Desktop, dan zegt Claude precies welke klik. Een token heb je er niet voor nodig.
+Claude installeert dan de extensie voor OpenPlanner en legt onderweg uit wat hij doet. Moet jij zelf iets doen, zoals op *Install* klikken in Claude Desktop, dan zegt Claude precies welke klik. Een token heb je er niet voor nodig.
 
 ```prompt
-Installeer voor mij de extensie van Open Planner Studio, zodat jij mijn bouwplanningen in Open Planner Studio kunt lezen en wijzigen. Doe zoveel mogelijk zelf. Zeg vóór elke stap in één gewone zin wat je gaat doen en waarom. Heb je mij nodig, vraag dan één ding tegelijk en wacht op mijn antwoord. Moet ik zelf iets doen, zeg dan precies welke ene klik of handeling, en waar.
+Installeer voor mij de extensie van OpenPlanner, zodat jij mijn bouwplanningen in OpenPlanner kunt lezen en wijzigen. Doe zoveel mogelijk zelf. Zeg vóór elke stap in één gewone zin wat je gaat doen en waarom. Heb je mij nodig, vraag dan één ding tegelijk en wacht op mijn antwoord. Moet ik zelf iets doen, zeg dan precies welke ene klik of handeling, en waar.
 
 Wat je moet weten:
-- De extensie is één bestand, open-planner-studio-<versie>.mcpb, bij de nieuwste release: https://github.com/OpenAEC-Foundation/open-planner-studio/releases/latest. De directe link staat in https://api.github.com/repos/OpenAEC-Foundation/open-planner-studio/releases/latest (het bestand waarvan de naam eindigt op .mcpb). Het bestand is een ZIP-bestand.
-- De extensie werkt met de desktop-app van Open Planner Studio en zonder de app. Staat de app open en draait de MCP-bridge, dan werk je in het plan dat open is in de app. Staat de app dicht, dan werk je op planningsbestanden in een werkmap die ik kies.
+- De extensie is één bestand, openplanner-<versie>.mcpb, bij de nieuwste release: https://github.com/RogerioChG/OpenPlanner/releases/latest. De directe link staat in https://api.github.com/repos/OpenAEC-Foundation/open-planner-studio/releases/latest (het bestand waarvan de naam eindigt op .mcpb). Het bestand is een ZIP-bestand.
+- De extensie werkt met de desktop-app van OpenPlanner en zonder de app. Staat de app open en draait de MCP-bridge, dan werk je in het plan dat open is in de app. Staat de app dicht, dan werk je op planningsbestanden in een werkmap die ik kies.
 - De installatie heeft geen token en geen wachtwoord nodig. Vraag mij er niet om, en lees of toon er geen.
 
 Draai je in Claude Desktop:
 1. Kun je een bestand downloaden en openen op mijn computer, doe dat dan met het .mcpb-bestand. Kan dat niet, geef mij dan de directe downloadlink en zeg dat ik op het bestand dubbelklik als de download klaar is.
-2. Claude Desktop toont dan de extensie Open Planner Studio. Zeg dat ik op Install klik. Zeg daarna dat ik bij Working folder de map met mijn planningsbestanden kies.
-3. Zeg dat ik een nieuw gesprek begin en je daar vraag welke tools van Open Planner Studio je ziet.
+2. Claude Desktop toont dan de extensie OpenPlanner. Zeg dat ik op Install klik. Zeg daarna dat ik bij Working folder de map met mijn planningsbestanden kies.
+3. Zeg dat ik een nieuw gesprek begin en je daar vraag welke tools van OpenPlanner je ziet.
 
 Draai je in Claude Code:
 1. Controleer of Node.js 22 of nieuwer geïnstalleerd is. Is dat niet zo, zeg dan hoe ik het installeer, en stop.
 2. Vraag mij in welke map mijn planningsbestanden staan. Dat is de werkmap.
 3. Download het .mcpb-bestand en pak het uit in een nieuwe, eigen map in mijn gebruikersmap. Lees daar manifest.json: server.mcp_config zegt hoe de server start. Vervang ${__dirname} door de uitgepakte map en ${user_config.workdir} door de werkmap.
-4. Voer claude mcp list uit. Staat er al een server met de naam open-planner-studio, vraag dan of je hem mag vervangen. Toon zijn instellingen niet, want daar kan een token in staan.
-5. Voeg de server toe voor mijn gebruikersaccount, bijvoorbeeld: claude mcp add open-planner-studio --scope user -e OPS_MCP_ROOT=<werkmap> -- node <uitgepakte map>/server/index.mjs
-6. Zeg dat ik een nieuwe sessie van Claude Code start, en dat /mcp daar laat zien of open-planner-studio verbonden is.
+4. Voer claude mcp list uit. Staat er al een server met de naam openplanner, vraag dan of je hem mag vervangen. Toon zijn instellingen niet, want daar kan een token in staan.
+5. Voeg de server toe voor mijn gebruikersaccount, bijvoorbeeld: claude mcp add openplanner --scope user -e OPS_MCP_ROOT=<werkmap> -- node <uitgepakte map>/server/index.mjs
+6. Zeg dat ik een nieuwe sessie van Claude Code start, en dat /mcp daar laat zien of openplanner verbonden is.
 
 Draai je ergens anders, zoals claude.ai in de browser, zeg dan dat dit Claude Desktop of Claude Code nodig heeft. Weet je niet waar je draait, vraag het mij.
 
 Is de installatie klaar, leg dan in een paar zinnen uit:
-- hoe ik je in de open app laat werken: kies in Open Planner Studio Instellingen › Project › App-instellingen, groep Geavanceerd, en zet MCP-koppeling toestaan aan. Klik daarna op het tabblad MCP op Bridge starten.
+- hoe ik je in de open app laat werken: kies in OpenPlanner Instellingen › Project › App-instellingen, groep Geavanceerd, en zet MCP-koppeling toestaan aan. Klik daarna op het tabblad MCP op Bridge starten.
 - dat zonder de app een wijziging pas in het bestand staat als je het opslaat, en dat je geen bestaand bestand overschrijft zolang de app open staat.
 Mislukt een stap, zeg dan in één zin wat er misging en wat ik kan doen. Gok niet.
 ```
@@ -44,7 +44,7 @@ Doe je het liever zelf, of gebruik je een andere MCP-client? Volg dan de stappen
 
 ## Wanneer je dit nodig hebt
 
-Je wilt dat een MCP-client je planning leest, analyseert of aanpast. Bijvoorbeeld een eerste opzet van een WBS laten maken, taken corrigeren of het kritieke pad laten uitleggen. Dat werkt via het **Model Context Protocol** (MCP): een standaard waarmee een AI-programma, de **MCP-client**, gereedschappen van een ander programma kan gebruiken. Open Planner Studio draait daarvoor een kleine server op je eigen computer, de **bridge**. Die biedt een reeks gereedschappen (tools) aan, allemaal met een naam die begint met `planner_`: taken lezen en wijzigen, relaties, resources, kalenders, baselines, documenten en bestanden. Welke dat zijn en wat ze weigeren, staat in [MCP-tools](docs://ref-ai-tools). De MCP-client werkt in het project dat je open hebt, niet in een kopie: een taak die hij toevoegt, zie je meteen in de Gantt. Hij gebruikt dezelfde berekening en dezelfde *Ongedaan*-geschiedenis als jij.
+Je wilt dat een MCP-client je planning leest, analyseert of aanpast. Bijvoorbeeld een eerste opzet van een WBS laten maken, taken corrigeren of het kritieke pad laten uitleggen. Dat werkt via het **Model Context Protocol** (MCP): een standaard waarmee een AI-programma, de **MCP-client**, gereedschappen van een ander programma kan gebruiken. OpenPlanner draait daarvoor een kleine server op je eigen computer, de **bridge**. Die biedt een reeks gereedschappen (tools) aan, allemaal met een naam die begint met `planner_`: taken lezen en wijzigen, relaties, resources, kalenders, baselines, documenten en bestanden. Welke dat zijn en wat ze weigeren, staat in [MCP-tools](docs://ref-ai-tools). De MCP-client werkt in het project dat je open hebt, niet in een kopie: een taak die hij toevoegt, zie je meteen in de Gantt. Hij gebruikt dezelfde berekening en dezelfde *Ongedaan*-geschiedenis als jij.
 
 De bridge werkt alleen in de desktop-app. Sta je de MCP-koppeling in de browser toe, dan zie je het tabblad *MCP* wel, maar de knop *Bridge starten* is grijs met de tekst *De bridge werkt alleen in de desktop-app.* De rest van dit artikel gaat over de desktop-app. In de browser zijn ook *Nu backup maken* en *Backup-map openen* grijs.
 
@@ -84,17 +84,17 @@ Het venster biedt vier manieren om te koppelen:
 **Claude Code.** Het configuratiefragment past direct in Claude Code. Geef in een terminal deze opdracht, met je eigen token in plaats van `<token>`:
 
 ```
-claude mcp add --transport http open-planner-studio http://localhost:3877/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http openplanner http://localhost:3877/mcp --header "Authorization: Bearer <token>"
 ```
 
 Je kunt het fragment ook in het bestand `.mcp.json` in je projectmap zetten. Zet dat bestand dan niet in git, want het token geeft toegang tot je plan. Een server uit `.mcp.json` moet je de eerste keer goedkeuren in Claude Code.
 
-**Claude Desktop.** Voor Claude Desktop is er een extensie: het bestand `open-planner-studio-<versie>.mcpb`. Claude Desktop installeert het met een dubbelklik. Je hebt er geen Node.js voor nodig. De extensie werkt met de app en zonder de app. Sneller gaat het met de prompt bovenaan dit artikel; hieronder staan de stappen met de hand.
+**Claude Desktop.** Voor Claude Desktop is er een extensie: het bestand `openplanner-<versie>.mcpb`. Claude Desktop installeert het met een dubbelklik. Je hebt er geen Node.js voor nodig. De extensie werkt met de app en zonder de app. Sneller gaat het met de prompt bovenaan dit artikel; hieronder staan de stappen met de hand.
 
-1. Download het `.mcpb`-bestand bij de nieuwste release: `https://github.com/OpenAEC-Foundation/open-planner-studio/releases/latest`.
-2. Dubbelklik op het bestand. Claude Desktop opent en toont de extensie *Open Planner Studio*. Installeer hem. Werkt dubbelklikken niet, open dan in Claude Desktop *Settings › Extensions* en installeer het bestand daar.
+1. Download het `.mcpb`-bestand bij de nieuwste release: `https://github.com/RogerioChG/OpenPlanner/releases/latest`.
+2. Dubbelklik op het bestand. Claude Desktop opent en toont de extensie *OpenPlanner*. Installeer hem. Werkt dubbelklikken niet, open dan in Claude Desktop *Settings › Extensions* en installeer het bestand daar.
 3. Kies bij *Working folder* de map met je planningsbestanden. Die map gebruikt Claude alleen als de app dicht is. Claude leest en schrijft dan alleen in die map.
-4. Zet de extensie aan en begin een nieuw gesprek. Vraag Claude welke tools van Open Planner Studio hij ziet.
+4. Zet de extensie aan en begin een nieuw gesprek. Vraag Claude welke tools van OpenPlanner hij ziet.
 
 Een token of een poort vul je niet in: zolang de bridge draait, vindt de extensie de app zelf. Bij elke vraag van Claude kiest de extensie opnieuw:
 
@@ -108,7 +108,7 @@ Gaat de app open of dicht terwijl Claude werkt, dan wisselt de extensie en meldt
 ```
 {
   "mcpServers": {
-    "open-planner-studio": {
+    "openplanner": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://localhost:3877/mcp", "--header", "Authorization:${AUTH_HEADER}"],
       "env": { "AUTH_HEADER": "Bearer <token>" }
@@ -148,10 +148,10 @@ De backups staan in de map `ai-backups` in de gegevensmap van de app. De app hou
 Een MCP-client plant pas goed als hij de planningsregels kent. Dit doe je zelf:
 
 1. **Niets doen voor de kernregels.** Ze komen vanzelf mee bij het verbinden: de bridge stuurt ze in het veld `instructions` van de MCP-handdruk. Of je client ze in de systeemprompt zet, hangt van de client af.
-2. **De gids laten lezen.** De koppelprompt uit het venster *Verbindingsgegevens* vraagt de MCP-client de gids te lezen met de tool `planner_get_planning_guide`. Gebruik je de prompt niet, vraag het dan zelf: *Lees eerst de planningsgids met planner_get_planning_guide, voordat je iets wijzigt.* Je kunt de gids zelf lezen op `https://open-planner-studio.open-aec.com/agent/planning-guide.md`.
+2. **De gids laten lezen.** De koppelprompt uit het venster *Verbindingsgegevens* vraagt de MCP-client de gids te lezen met de tool `planner_get_planning_guide`. Gebruik je de prompt niet, vraag het dan zelf: *Lees eerst de planningsgids met planner_get_planning_guide, voordat je iets wijzigt.* Je kunt de gids zelf lezen op `https://github.com/RogerioChG/OpenPlanner/agent/planning-guide.md`.
 3. **Optioneel: de skills installeren.** Dit werkt alleen met een MCP-client die skills ondersteunt. Zet `SKILL.md` van *goed-plannen* en *progress-update* in `.claude/skills/goed-plannen/SKILL.md` en `.claude/skills/progress-update/SKILL.md` in de projectmap waarin de MCP-client werkt, of onder `~/.claude/skills/` voor elk project.
 
-De bestanden haal je op twee manieren op. Vraag de MCP-client de tool `planner_get_planning_guide` aan te roepen met `part` op `skill`: het antwoord bevat beide teksten en per skill de plekken waar hij hoort. Of download ze van `https://open-planner-studio.open-aec.com/skills/goed-plannen/SKILL.md` en `https://open-planner-studio.open-aec.com/skills/progress-update/SKILL.md`. Staat *goed-plannen* er nog van een oudere versie van de app, vervang hem dan: die oude tekst is Nederlands en verwijst naar het Help-artikel in plaats van naar de gids voor MCP-clients.
+De bestanden haal je op twee manieren op. Vraag de MCP-client de tool `planner_get_planning_guide` aan te roepen met `part` op `skill`: het antwoord bevat beide teksten en per skill de plekken waar hij hoort. Of download ze van `https://github.com/RogerioChG/OpenPlanner/skills/goed-plannen/SKILL.md` en `https://github.com/RogerioChG/OpenPlanner/skills/progress-update/SKILL.md`. Staat *goed-plannen* er nog van een oudere versie van de app, vervang hem dan: die oude tekst is Nederlands en verwijst naar het Help-artikel in plaats van naar de gids voor MCP-clients.
 
 Of de MCP-client de gids echt heeft gelezen, zie je in het *Activiteitenpaneel*: er staat dan een aanroep van `planner_get_planning_guide`. Het antwoord dat hij op het laatst geeft, hoort een lijst aannames te bevatten: geschatte duren, gekozen opdeling, relaties die hij zelf legde en elke constraint die hij zette. Mist die lijst, vraag erom. Na een voortgangsupdate volgens *progress-update* hoort het antwoord de statusdatum, de nieuwe einddatum en de afwijking ten opzichte van de baseline te noemen.
 
