@@ -87,24 +87,24 @@ try {
   ok('3e nogmaals: klopt al, niets gewijzigd', r.status === 0 && r.out.includes('klopt per sleutel al'), r.out);
 
   git('checkout', '-q', '-b', 'x1', 'basis');
-  write('de', 'common', { ...read('de'), a: 'A1' });
+  write('pt-BR', 'common', { ...read('pt-BR'), a: 'A1' });
   git('commit', '-q', '-am', 'x1');
   git('checkout', '-q', '-b', 'x2', 'basis');
-  write('de', 'common', { ...read('de'), a: 'A2' });
+  write('pt-BR', 'common', { ...read('pt-BR'), a: 'A2' });
   git('commit', '-q', '-am', 'x2');
   const x2 = git('rev-parse', 'HEAD').out.trim();
   git('merge', '--no-commit', 'x1');
   r = resolveRun();
-  ok('4a botsing: exit 1 en de sleutel genoemd', r.status === 1 && r.out.includes('de/common.json a'), r.out);
-  ok('4b botsend bestand niet ge-`git add`', unmerged().includes('src/i18n/locales/de/common.json'), unmerged().join(', '));
-  ok('4c botsend bestand is geldige JSON met de waarde van HEAD', read('de').a === 'A2');
+  ok('4a botsing: exit 1 en de sleutel genoemd', r.status === 1 && r.out.includes('pt-BR/common.json a'), r.out);
+  ok('4b botsend bestand niet ge-`git add`', unmerged().includes('src/i18n/locales/pt-BR/common.json'), unmerged().join(', '));
+  ok('4c botsend bestand is geldige JSON met de waarde van HEAD', read('pt-BR').a === 'A2');
   ok('4d git weigert te committen zolang het open staat', git('commit', '-q', '-m', 'x').status !== 0);
-  write('de', 'common', { ...read('de'), a: 'A1' });
+  write('pt-BR', 'common', { ...read('pt-BR'), a: 'A1' });
   git('add', '-A');
   git('commit', '-q', '-m', 'merge x1');
   r = resolveRun();
-  ok('4e achteraf: exit 0, de sleutel ter controle genoemd', r.status === 0 && r.out.includes('de/common.json a'), r.out);
-  ok('4f achteraf: de gekozen waarde blijft staan, niets gewijzigd', read('de').a === 'A1'
+  ok('4e achteraf: exit 0, de sleutel ter controle genoemd', r.status === 0 && r.out.includes('pt-BR/common.json a'), r.out);
+  ok('4f achteraf: de gekozen waarde blijft staan, niets gewijzigd', read('pt-BR').a === 'A1'
     && r.out.includes('klopt per sleutel al') && git('status', '--porcelain', '--', 'src').out.trim() === '', r.out);
   git('reset', '-q', '--hard', x2);
 
@@ -114,10 +114,10 @@ try {
   ok('5b geen merge ⇒ niets geschreven', readFileSync(file('en', 'common'), 'utf8') === before);
 
   git('checkout', '-q', '-b', 'oud', 'basis');
-  git('rm', '-q', '-r', 'src/i18n/locales/lo');
+  git('rm', '-q', '-r', 'src/i18n/locales/pt-BR');
   git('commit', '-q', '-m', 'zonder lo');
   git('checkout', '-q', '-b', 'metlo', 'oud');
-  git('checkout', 'basis', '--', 'src/i18n/locales/lo');
+  git('checkout', 'basis', '--', 'src/i18n/locales/pt-BR');
   git('commit', '-q', '-m', 'lo erbij');
   git('checkout', '-q', '-b', 'ander', 'oud');
   for (const ns of NAMESPACES) write('nl', ns, { ...read('nl', ns), z: 'Z nl' });
@@ -125,11 +125,11 @@ try {
   git('merge', '--no-commit', '--no-ff', 'metlo');
   r = resolveRun();
   ok('6a nieuwe taal aan één kant ⇒ exit 0', r.status === 0, r.out);
-  ok('6b de nieuwe taal blijft zoals hij binnenkwam', read('lo').a === 'A lo', JSON.stringify(read('lo')));
+  ok('6b de nieuwe taal blijft zoals hij binnenkwam', read('pt-BR').a === 'A pt-BR', JSON.stringify(read('pt-BR')));
   ok('6c de andere kant blijft ook staan', read('nl').z === 'Z nl');
   git('merge', '--abort');
 
-  const src = join(repo, 'i18n', 'ui-sources', 'de.json');
+  const src = join(repo, 'i18n', 'ui-sources', 'pt-BR.json');
   const readSrc = () => JSON.parse(readFileSync(src, 'utf8')) as { common: Record<string, string> };
   const writeSrc = (h: string) => writeFileSync(src, serialize({ common: { a: h, c: 'c0' } }));
   git('checkout', '-q', '-b', 'h0', 'basis');
@@ -146,7 +146,7 @@ try {
   git('merge', '--no-commit', 'h1');
   r = resolveRun();
   ok('7a botsende hash tijdens de merge: exit 0, weggelaten en genoemd', r.status === 0 && !('a' in readSrc().common)
-    && readSrc().common.c === 'c0' && r.out.includes('de common.a'), r.out);
+    && readSrc().common.c === 'c0' && r.out.includes('pt-BR common.a'), r.out);
   writeSrc('h1');
   git('add', '-A');
   git('commit', '-q', '-m', 'merge h1, hash met de hand gekozen');

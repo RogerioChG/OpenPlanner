@@ -4,10 +4,7 @@ import { hasUiBaseline } from '../../scripts/translate/common';
 import { REQUIRED_LOCALES } from '../../scripts/i18n-tools';
 import { checkVoltooid } from './checkKit';
 
-const LOCALES = [
-  'ar', 'bg', 'cs', 'da', 'de', 'en', 'es', 'fa', 'fi', 'fr', 'hr', 'hu', 'it', 'ja', 'ko', 'lo', 'nb', 'nl', 'pl', 'pt',
-  'ro', 'ru', 'sk', 'sr', 'sv', 'tr', 'uk', 'zh', 'pt-BR',
-] as const;
+const LOCALES = ['en', 'nl', 'pt-BR'] as const;
 
 const TASK_GRID_KEYS = [
   'table.addColumn',
@@ -214,35 +211,9 @@ for (const key of COUNTED_TASK_GRID_KEYS) {
 
 const commonByLocale = new Map(LOCALES.map(locale => [locale, readJson(locale, 'common')] as const));
 const relationColumnWords: Record<(typeof LOCALES)[number], readonly [string, string]> = {
-  ar: ['السابقة', 'اللاحقة'],
-  de: ['Vorgänger', 'Nachfolger'],
   en: ['Predecessors', 'Successors'],
-  es: ['Predecesores', 'Sucesores'],
-  fa: ['پیش‌نیازها', 'پس‌نیازها'],
-  fr: ['Prédécesseurs', 'Successeurs'],
-  it: ['Predecessori', 'Successori'],
-  ja: ['先行タスク', '後続タスク'],
-  ko: ['선행 작업', '후속 작업'],
-  lo: ['ວຽກກ່ອນໜ້າ', 'ວຽກຖັດໄປ'],
   nl: ['voorganger', 'opvolger'],
-  pl: ['Poprzedniki', 'Następniki'],
-  pt: ['Predecessoras', 'Sucessoras'],
   'pt-BR': ['Predecessoras', 'Sucessoras'],
-  tr: ['Öncüller', 'Ardıllar'],
-  zh: ['前置任务', '后续任务'],
-  cs: ['Předchůdci', 'Následníci'],
-  ru: ['Предшественники', 'Последователи'],
-  sv: ['Föregående', 'Efterföljande'],
-  sr: ['Претходници', 'Наследници'],
-  uk: ['Попередники', 'Наступники'],
-  sk: ['Predchádzajúce úlohy', 'Nasledujúce úlohy'],
-  hr: ['Prethodnici', 'Nasljednici'],
-  bg: ['Предшественици', 'Последователи'],
-  hu: ['Elődök', 'Utódok'],
-  ro: ['Predecesori', 'Succesori'],
-  nb: ['Forgjengere', 'Etterfølgere'],
-  da: ['Foregående opgaver', 'Efterfølgende opgaver'],
-  fi: ['Edeltäjät', 'Seuraajat'],
 };
 for (const locale of LOCALES) {
   const value = at(commonByLocale.get(locale), 'notifications.summaryRelationsDropped');

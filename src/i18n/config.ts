@@ -2,48 +2,22 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { readLocal, syncSettingToLocalStorage } from '@/utils/settingsStore';
 import { runsEmbedded, siteLanguageHints } from '@/services/fileAccess/siteHost';
-import { LOCALES, RTL_LOCALES, localeDirection, type Locale } from './locales';
+import { LOCALES, USER_LOCALES, RTL_LOCALES, localeDirection, type Locale } from './locales';
 
 import enCommon from './locales/en/common.json';
 import enTask from './locales/en/task.json';
 import enReport from './locales/en/report.json';
 import enMenu from './locales/en/menu.json';
 
-export { LOCALES, RTL_LOCALES, localeDirection, type Locale };
+export { LOCALES, USER_LOCALES, RTL_LOCALES, localeDirection, type Locale };
 
 export const LANGUAGE_LABELS: Record<Locale, [string, string]> = {
   nl: ['NL', 'Nederlands'],
   en: ['EN', 'English'],
-  fr: ['FR', 'Français'],
-  de: ['DE', 'Deutsch'],
-  es: ['ES', 'Español'],
-  zh: ['ZH', '中文'],
-  it: ['IT', 'Italiano'],
-  pt: ['PT', 'Português (Portugal)'],
   'pt-BR': ['PT-BR', 'Português (Brasil)'],
-  pl: ['PL', 'Polski'],
-  tr: ['TR', 'Türkçe'],
-  ar: ['AR', 'العربية'],
-  ja: ['JA', '日本語'],
-  ko: ['KO', '한국어'],
-  lo: ['LO', 'ລາວ'],
-  fa: ['FA', 'فارسی'],
-  ru: ['RU', 'Русский'],
-  uk: ['UK', 'Українська'],
-  cs: ['CS', 'Čeština'],
-  sk: ['SK', 'Slovenčina'],
-  sr: ['SR', 'Српски'],
-  hr: ['HR', 'Hrvatski'],
-  bg: ['BG', 'Български'],
-  hu: ['HU', 'Magyar'],
-  ro: ['RO', 'Română'],
-  sv: ['SV', 'Svenska'],
-  nb: ['NB', 'Norsk bokmål'],
-  da: ['DA', 'Dansk'],
-  fi: ['FI', 'Suomi'],
 };
 
-const BROWSER_LANGUAGE_ALIASES: Record<string, Locale> = { no: 'nb', nn: 'nb' };
+const BROWSER_LANGUAGE_ALIASES: Record<string, Locale> = { pt: 'pt-BR' };
 
 export function localeFromBrowserLanguage(tag: string | undefined): Locale | null {
   const exact = supportedLanguages.find(l => l.toLowerCase() === tag?.toLowerCase());
@@ -54,7 +28,7 @@ export function localeFromBrowserLanguage(tag: string | undefined): Locale | nul
   return supportedLanguages.includes(lng as Locale) ? (lng as Locale) : null;
 }
 
-export const supportedLanguages: Locale[] = [...LOCALES];
+export const supportedLanguages: Locale[] = [...USER_LOCALES];
 
 const resources = {
   en: { common: enCommon, task: enTask, report: enReport, menu: enMenu },
@@ -66,7 +40,7 @@ void i18n
     resources,
     lng: 'en',
     fallbackLng: 'en',
-    supportedLngs: supportedLanguages,
+    supportedLngs: [...LOCALES],
     load: 'currentOnly',
     ns: ['common', 'task', 'report', 'menu'],
     defaultNS: 'common',

@@ -782,11 +782,7 @@
     ]
   },
   "manual": [],
-  "keepTranslated": {
-    "ru": [
-      "Gantt"
-    ]
-  },
+  "keepTranslated": {},
   "display": {
     "howto-relaties-leggen": [
       "+3d",
@@ -825,14 +821,5 @@
       "<project name>-<timestamp>.ifc"
     ]
   },
-  "avoidSoft": {
-    "cs": [
-      "konec",
-      "důležitý",
-      "přestávka"
-    ],
-    "ar": [
-      "وظيفة"
-    ]
-  }
+  "avoidSoft": {}
 }

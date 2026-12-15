@@ -1,11 +1,12 @@
-export const LOCALES = [
-  'nl', 'en', 'fr', 'de', 'es', 'zh', 'it', 'pt', 'pl', 'tr', 'ar', 'ja', 'ko', 'fa',
-  'ru', 'uk', 'cs', 'sk', 'sr', 'hr', 'bg', 'hu', 'ro', 'sv', 'nb', 'da', 'fi', 'lo', 'pt-BR',
-] as const;
+export const LOCALES = ['nl', 'en', 'pt-BR'] as const;
 export type Locale = typeof LOCALES[number];
 
-export const RTL_LOCALES: Locale[] = ['ar', 'fa'];
+export const USER_LOCALES: readonly Locale[] = ['en', 'pt-BR'];
+
+export const RTL_LOCALES: Locale[] = [];
+
+const RTL_LANGUAGES = ['ar', 'fa'];
 
 export function localeDirection(lng: string): 'ltr' | 'rtl' {
-  return RTL_LOCALES.includes(lng.split('-')[0] as Locale) ? 'rtl' : 'ltr';
+  return RTL_LANGUAGES.includes(lng.split('-')[0]) ? 'rtl' : 'ltr';
 }

@@ -10,35 +10,9 @@
 //   2. elke code heeft in alle talen een niet-lege tekst met de juiste placeholder;
 //   3. de melding en het waarschuwingenpaneel dragen de code, en vertalen naar de gekozen taal.
 import i18next from 'i18next';
-import ar from '@/i18n/locales/ar/common.json';
-import de from '@/i18n/locales/de/common.json';
 import en from '@/i18n/locales/en/common.json';
-import es from '@/i18n/locales/es/common.json';
-import fa from '@/i18n/locales/fa/common.json';
-import fr from '@/i18n/locales/fr/common.json';
-import it from '@/i18n/locales/it/common.json';
-import ja from '@/i18n/locales/ja/common.json';
-import ko from '@/i18n/locales/ko/common.json';
 import nl from '@/i18n/locales/nl/common.json';
-import pl from '@/i18n/locales/pl/common.json';
-import pt from '@/i18n/locales/pt/common.json';
-import tr from '@/i18n/locales/tr/common.json';
-import zh from '@/i18n/locales/zh/common.json';
 import { LOCALES } from '../../scripts/i18n-tools';
-import ru_ from '@/i18n/locales/ru/common.json';
-import uk_ from '@/i18n/locales/uk/common.json';
-import cs_ from '@/i18n/locales/cs/common.json';
-import sk_ from '@/i18n/locales/sk/common.json';
-import sr_ from '@/i18n/locales/sr/common.json';
-import hr_ from '@/i18n/locales/hr/common.json';
-import bg_ from '@/i18n/locales/bg/common.json';
-import hu_ from '@/i18n/locales/hu/common.json';
-import ro_ from '@/i18n/locales/ro/common.json';
-import sv_ from '@/i18n/locales/sv/common.json';
-import nb_ from '@/i18n/locales/nb/common.json';
-import da_ from '@/i18n/locales/da/common.json';
-import fi_ from '@/i18n/locales/fi/common.json';
-import lo from '@/i18n/locales/lo/common.json';
 import ptBR_ from '@/i18n/locales/pt-BR/common.json';
 import { createAppStoreContext } from '@/state/appStore';
 import { solveProject } from '@/engine/scheduler/solveProject';
@@ -122,9 +96,7 @@ eq('1 geen fout ⇒ geen errorInfo', solve([task('a', 'Fundering')]).errorInfo, 
 
 // ── 2. Elke code heeft in alle talen een tekst met de juiste placeholder ──────────────
 const COMMON: Record<string, { scheduleErrors?: Record<string, unknown> }> = {
-  nl, en, fr, de, es, zh, it, pt, pl, tr, ar, ja, ko, fa,
-  ru: ru_, uk: uk_, cs: cs_, sk: sk_, sr: sr_, hr: hr_, bg: bg_,
-  hu: hu_, ro: ro_, sv: sv_, nb: nb_, da: da_, fi: fi_, lo, 'pt-BR': ptBR_,
+  nl, en, 'pt-BR': ptBR_,
 };
 const locales = Object.keys(COMMON);
 eq('2.0 alle talen uit LOCALES', [...locales].sort(), [...LOCALES].sort());
@@ -144,8 +116,8 @@ for (const l of locales) {
 // ── 3. Melding, waarschuwingenpaneel en vertaling ───────────────────────────────────────────────
 const translator = i18next.createInstance();
 await translator.init({
-  lng: 'de', fallbackLng: 'en', ns: ['common'], defaultNS: 'common', interpolation: { escapeValue: false },
-  resources: { nl: { common: nl }, en: { common: en }, de: { common: de } },
+  lng: 'pt-BR', fallbackLng: 'en', ns: ['common'], defaultNS: 'common', interpolation: { escapeValue: false },
+  resources: { nl: { common: nl }, en: { common: en }, 'pt-BR': { common: ptBR_ } },
 });
 const t = (lng: string) => translator.getFixedT(lng, 'common') as unknown as (key: string, opts?: object) => string;
 
@@ -163,11 +135,11 @@ eq('3a de melding draagt de sleutel', notice?.detailKey, 'scheduleErrors.invalid
 eq('3b en de taak als parameter', notice?.detailParams, { task: 'Grondwerk', path: '' });
 eq('3c geen rauwe (Nederlandse) tekst meer in de melding', notice?.detail, undefined);
 eq('3d Engels', t('en')(notice!.detailKey!, notice!.detailParams), "Invalid start date for task 'Grondwerk'");
-eq('3e Duits', t('de')(notice!.detailKey!, notice!.detailParams), "Ungültiges Startdatum für Vorgang 'Grondwerk'");
+eq('3e Braziliaans-Portugees', t('pt-BR')(notice!.detailKey!, notice!.detailParams), "Data de início inválida para a tarefa 'Grondwerk'");
 eq('3f Nederlands', t('nl')(notice!.detailKey!, notice!.detailParams), "Ongeldige startdatum voor taak 'Grondwerk'");
 
 eq('3g kring in het Engels', scheduleErrorText(cyc, t('en')), `Circular dependency between tasks: ${names.join(' → ')}`);
-eq('3h kring in het Duits', scheduleErrorText(cyc, t('de')), `Zirkelbezug zwischen Vorgängen: ${names.join(' → ')}`);
+eq('3h kring in het Braziliaans-Portugees', scheduleErrorText(cyc, t('pt-BR')), `Dependência circular entre tarefas: ${names.join(' → ')}`);
 eq('3i een resultaat zonder code valt terug op de vaste tekst', scheduleErrorText({ error: 'Circular dependency detected: A → B → A' }, t('en')), 'Circular dependency detected: A → B → A');
 eq('3j geen fout ⇒ lege tekst', scheduleErrorText(null, t('en')), '');
 eq('3k resultaat zonder code ⇒ melding met rauwe tekst', scheduleFailedNotice({ error: 'x' })?.detail, 'x');

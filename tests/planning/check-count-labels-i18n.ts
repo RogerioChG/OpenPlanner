@@ -1,61 +1,9 @@
 import i18next from 'i18next';
 
-import arCommon from '@/i18n/locales/ar/common.json';
-import deCommon from '@/i18n/locales/de/common.json';
 import enCommon from '@/i18n/locales/en/common.json';
-import esCommon from '@/i18n/locales/es/common.json';
-import faCommon from '@/i18n/locales/fa/common.json';
-import frCommon from '@/i18n/locales/fr/common.json';
-import itCommon from '@/i18n/locales/it/common.json';
-import jaCommon from '@/i18n/locales/ja/common.json';
-import koCommon from '@/i18n/locales/ko/common.json';
 import nlCommon from '@/i18n/locales/nl/common.json';
-import plCommon from '@/i18n/locales/pl/common.json';
-import ptCommon from '@/i18n/locales/pt/common.json';
-import trCommon from '@/i18n/locales/tr/common.json';
-import zhCommon from '@/i18n/locales/zh/common.json';
-import ruCommon from '@/i18n/locales/ru/common.json';
-import ukCommon from '@/i18n/locales/uk/common.json';
-import csCommon from '@/i18n/locales/cs/common.json';
-import skCommon from '@/i18n/locales/sk/common.json';
-import srCommon from '@/i18n/locales/sr/common.json';
-import hrCommon from '@/i18n/locales/hr/common.json';
-import bgCommon from '@/i18n/locales/bg/common.json';
-import huCommon from '@/i18n/locales/hu/common.json';
-import roCommon from '@/i18n/locales/ro/common.json';
-import svCommon from '@/i18n/locales/sv/common.json';
-import nbCommon from '@/i18n/locales/nb/common.json';
-import daCommon from '@/i18n/locales/da/common.json';
-import fiCommon from '@/i18n/locales/fi/common.json';
-import loCommon from '@/i18n/locales/lo/common.json';
-import arMenu from '@/i18n/locales/ar/menu.json';
-import deMenu from '@/i18n/locales/de/menu.json';
 import enMenu from '@/i18n/locales/en/menu.json';
-import esMenu from '@/i18n/locales/es/menu.json';
-import faMenu from '@/i18n/locales/fa/menu.json';
-import frMenu from '@/i18n/locales/fr/menu.json';
-import itMenu from '@/i18n/locales/it/menu.json';
-import jaMenu from '@/i18n/locales/ja/menu.json';
-import koMenu from '@/i18n/locales/ko/menu.json';
 import nlMenu from '@/i18n/locales/nl/menu.json';
-import plMenu from '@/i18n/locales/pl/menu.json';
-import ptMenu from '@/i18n/locales/pt/menu.json';
-import trMenu from '@/i18n/locales/tr/menu.json';
-import zhMenu from '@/i18n/locales/zh/menu.json';
-import ruMenu from '@/i18n/locales/ru/menu.json';
-import ukMenu from '@/i18n/locales/uk/menu.json';
-import csMenu from '@/i18n/locales/cs/menu.json';
-import skMenu from '@/i18n/locales/sk/menu.json';
-import srMenu from '@/i18n/locales/sr/menu.json';
-import hrMenu from '@/i18n/locales/hr/menu.json';
-import bgMenu from '@/i18n/locales/bg/menu.json';
-import huMenu from '@/i18n/locales/hu/menu.json';
-import roMenu from '@/i18n/locales/ro/menu.json';
-import svMenu from '@/i18n/locales/sv/menu.json';
-import nbMenu from '@/i18n/locales/nb/menu.json';
-import daMenu from '@/i18n/locales/da/menu.json';
-import fiMenu from '@/i18n/locales/fi/menu.json';
-import loMenu from '@/i18n/locales/lo/menu.json';
 import ptBRCommon from '@/i18n/locales/pt-BR/common.json';
 import ptBRMenu from '@/i18n/locales/pt-BR/menu.json';
 import { LOCALES as UI_LOCALES } from '@/i18n/locales';
@@ -64,19 +12,6 @@ import { checkVoltooid } from './checkKit';
 type Bundle = Record<string, unknown>;
 const LOCALES: Record<string, { common: Bundle; menu: Bundle }> = {
   nl: { common: nlCommon, menu: nlMenu }, en: { common: enCommon, menu: enMenu },
-  fr: { common: frCommon, menu: frMenu }, de: { common: deCommon, menu: deMenu },
-  es: { common: esCommon, menu: esMenu }, zh: { common: zhCommon, menu: zhMenu },
-  it: { common: itCommon, menu: itMenu }, pt: { common: ptCommon, menu: ptMenu },
-  pl: { common: plCommon, menu: plMenu }, tr: { common: trCommon, menu: trMenu },
-  ar: { common: arCommon, menu: arMenu }, ja: { common: jaCommon, menu: jaMenu },
-  ko: { common: koCommon, menu: koMenu }, fa: { common: faCommon, menu: faMenu },
-  ru: { common: ruCommon, menu: ruMenu }, uk: { common: ukCommon, menu: ukMenu },
-  cs: { common: csCommon, menu: csMenu }, sk: { common: skCommon, menu: skMenu },
-  sr: { common: srCommon, menu: srMenu }, hr: { common: hrCommon, menu: hrMenu },
-  bg: { common: bgCommon, menu: bgMenu }, hu: { common: huCommon, menu: huMenu },
-  ro: { common: roCommon, menu: roMenu }, sv: { common: svCommon, menu: svMenu },
-  nb: { common: nbCommon, menu: nbMenu }, da: { common: daCommon, menu: daMenu },
-  fi: { common: fiCommon, menu: fiMenu }, lo: { common: loCommon, menu: loMenu },
   'pt-BR': { common: ptBRCommon, menu: ptBRMenu },
 };
 

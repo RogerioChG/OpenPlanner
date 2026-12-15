@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import zhCommon from '@/i18n/locales/zh/common.json' with { type: 'json' };
+import ptBRCommon from '@/i18n/locales/pt-BR/common.json' with { type: 'json' };
 import { barPoint, expect, state, test, waitForOps, waitForWelcomeDialog } from './fixtures/ops';
 
 async function seedAssignedLeaf(page: Page): Promise<{ L: string; N: string; R: string }> {
@@ -40,17 +40,17 @@ test('mijlpaalvinkje op een taak met toewijzing wordt geweigerd met melding', as
   await page.locator('.ops-toast [data-ops-toast-close]').click();
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showSettingsDialog: true }));
   await page.getByRole('button', { name: 'Language', exact: true }).click();
-  await page.getByRole('option', { name: /中文/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
+  await page.getByRole('option', { name: /Português \(Brasil\)/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  const zhCheckbox = page.locator('[data-ops-rail] label', { hasText: /^里程碑$/ }).first().locator('input[type=checkbox]');
-  await zhCheckbox.click();
+  const ptBRCheckbox = page.locator('[data-ops-rail] label', { hasText: /^Marco$/ }).first().locator('input[type=checkbox]');
+  await ptBRCheckbox.click();
   const named = page.locator('.ops-toast.toast-error');
   await expect(named).toContainText('Metselen');
   await expect(named).not.toContainText('{{');
   await expect(named).toHaveAttribute('role', 'alert');
-  await expect(zhCheckbox).not.toBeChecked();
+  await expect(ptBRCheckbox).not.toBeChecked();
   expect(await assignmentSnapshot(page)).toEqual(beforeSingle);
   await named.locator('[data-ops-toast-close]').click();
 
@@ -69,13 +69,13 @@ test('mijlpaalvinkje op een taak met toewijzing wordt geweigerd met melding', as
   expect(new Set(beforeBulk.map(a => a.resourceId)).size).toBe(2);
   expect(beforeBulk.map(a => a.unitsPerDay)).toEqual([1, 0.375]);
   await nameCell(page, L).click({ button: 'right' });
-  await page.getByText('切换里程碑', { exact: true }).click();
+  await page.getByText('Alternar marco', { exact: true }).click();
   const bulk = page.locator('.ops-toast.toast-error');
   await expect(bulk).toHaveCount(1);
   await expect(bulk.locator('.ops-toast-message')).toHaveText(
-    zhCommon.notifications.milestoneRefusedAssignmentsMany_other.replace('{{count}}', '2'));
+    ptBRCommon.notifications.milestoneRefusedAssignmentsMany_other.replace('{{count}}', '2'));
   await expect(bulk.locator('.ops-toast-detail')).toHaveText(
-    zhCommon.notifications.refusedTaskNames.replace('{{names}}', 'Metselen, Voegen'));
+    ptBRCommon.notifications.refusedTaskNames.replace('{{names}}', 'Metselen, Voegen'));
   await expect(bulk).toHaveAttribute('role', 'alert');
   expect(await page.evaluate(() => window.__OPS__!.store.getState().tasks.map(t => t.isMilestone))).toEqual([false, false]);
   expect(await assignmentSnapshot(page)).toEqual(beforeBulk);

@@ -181,13 +181,13 @@ const en: JsonObject = {
       });
     }
     writeJson(join(work, 'keys.json'), [fullKey, 'menu:otherHours']);
-    for (const [lang, want] of [['nl', '{{hours}}u'], ['en', '{{hours}}h'], ['ar', '{{hours}}h'], ['fa', '{{hours}}h']]) {
+    for (const [lang, want] of [['nl', '{{hours}}u'], ['en', '{{hours}}h']]) {
       const actual = unitMap(readObj(join(root, 'src/i18n/locales', lang, 'menu.json'))).get(key)!.text;
       eq(`172 echte bron/doel ${lang}`, actual, want);
       writeJson(locFile(lang), menu(want));
       if (lang !== 'nl') writeJson(srcFile(lang), { menu: { [key]: hashUnit('{{hours}}u'), otherHours: hashUnit('{{hours}} س') } });
     }
-    for (const lang of LOCALES.filter(lang => !['nl', 'en', 'ar', 'fa'].includes(lang))) {
+    for (const lang of LOCALES.filter(lang => !['nl', 'en'].includes(lang))) {
       const actual = unitMap(readObj(join(root, 'src/i18n/locales', lang, 'menu.json'))).get(key)!.text;
       if (typeof actual !== 'string') throw new Error(`172 ${lang}: uurtekst moet één tekstwaarde zijn`);
       writeJson(locFile(lang), menu(actual));
@@ -203,49 +203,6 @@ const en: JsonObject = {
       eq(`172 goedgekeurde bestaande tekst ${lang}`, checkPackage(p, { [key]: value }).errors, []);
     }
     expectExit('172 releasepoort aanvankelijk groen', run(cli, ['status', '--strict']), 0);
-    for (const lang of ['ar', 'fa']) {
-      expectExit(`172 ${lang} prepare --keys`, run(cli, ['prepare', 'ui', lang, '--keys', 'keys.json']), 0);
-      const pkgFile = join(work, 'build/translate', lang, 'ui-menu-01.json');
-      const outFile = pkgFile.replace('.json', '.out.json');
-      const pack = readObj(pkgFile) as unknown as UiPackage;
-      eq(`172 ${lang} prepare draagt vaste tekst en echte nl/en`,
-        pack.items.map(i => [i.key, i.nl, i.en, i.fixedText]),
-        [[key, '{{hours}}u', '{{hours}}h', '{{hours}}h'], ['otherHours', '{{hours}} س', '{{hours}} س', undefined]]);
-      const check = join(work, 'build/translate/check.mjs');
-      const beforeLocale = readFileSync(locFile(lang), 'utf8');
-      const beforeHash = readFileSync(srcFile(lang), 'utf8');
-      for (const wrong of ['{{hours}}س', '{{hours}} h', '{{uren}}h']) {
-        writeJson(outFile, { [key]: wrong, otherHours: '{{hours}} س' });
-        const checked = run(check, [pkgFile]);
-        expectExit(`172 ${lang} check weigert ${wrong}`, checked, 1);
-        ok(`172 ${lang} check meldt sleutel en contract`, checked.output.includes(fullKey) && checked.output.includes('"{{hours}}h"'));
-        expectExit(`172 ${lang} apply weigert ${wrong}`, run(cli, ['apply', 'ui', lang]), 1);
-        eq(`172 ${lang} rode uitvoer verandert locale/hash niet`,
-          [readFileSync(locFile(lang), 'utf8'), readFileSync(srcFile(lang), 'utf8')], [beforeLocale, beforeHash]);
-        writeJson(locFile(lang), menu(wrong));
-        const strict = run(cli, ['status', '--strict']);
-        expectExit(`172 ${lang} release weigert ${wrong} met actuele hash`, strict, 1);
-        ok(`172 ${lang} release noemt vaste tekst en sleutel`, strict.output.includes(fullKey) && strict.output.includes('vaste tekst wijkt af'));
-        writeFileSync(locFile(lang), beforeLocale);
-      }
-      writeJson(outFile, { [key]: '{{hours}}h', otherHours: '{{hours}} س' });
-      expectExit(`172 ${lang} check groen`, run(check, [pkgFile]), 0);
-      expectExit(`172 ${lang} apply groen`, run(cli, ['apply', 'ui', lang]), 0);
-      eq(`172 ${lang} apply bewaart vaste tekst en vrije andere eenheid`, readObj(locFile(lang)), menu('{{hours}}h'));
-      eq(`172 ${lang} apply bewaart bron-hash`, (readObj(srcFile(lang)).menu as JsonObject)[key], hashUnit('{{hours}}u'));
-      expectExit(`172 ${lang} release na apply groen`, run(cli, ['status', '--strict']), 0);
-      const findings = join(work, 'findings.json');
-      writeJson(findings, [{ key: fullKey, fix: '{{hours}}س' }]);
-      const beforeFinding = readFileSync(locFile(lang), 'utf8');
-      expectExit(`172 ${lang} apply-findings weigert andere letter`, run(cli, ['apply-findings', lang, findings]), 1);
-      eq(`172 ${lang} geweigerde finding verandert niets`, readFileSync(locFile(lang), 'utf8'), beforeFinding);
-      writeJson(findings, [{ key: fullKey, fix: '{{hours}}h' }, { key: 'menu:otherHours', fix: '{{hours}} ث' }]);
-      expectExit(`172 ${lang} apply-findings behoudt vaste tekst en laat andere sleutel vrij`,
-        run(cli, ['apply-findings', lang, findings]), 0);
-      eq(`172 ${lang} alleen ongerelateerde eenheid gewijzigd`,
-        readObj(locFile(lang)), { ...menu('{{hours}}h'), otherHours: '{{hours}} ث' });
-      expectExit(`172 ${lang} release na findings groen`, run(cli, ['status', '--strict']), 0);
-    }
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

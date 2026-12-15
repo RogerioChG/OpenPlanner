@@ -133,14 +133,14 @@ eq('4f parseLagInput "+2h" ⇒ 120 minuten', parseLagInput('+2h'), LAG_2H);
 eq('4g parseLagInput "+3eh" ⇒ 180 elapsed minuten', parseLagInput('+3eh'),
   { lagDays: 0, lagUnit: 'ELAPSEDTIME', lagPercent: undefined, lagMinutes: 180 });
 
-await setLocale('ru');
+await setLocale('pt-BR');
 const ruPred = adapter().getCell(rowKeyOf(B), PREDECESSORS)!;
-eq('5 ru: lag blijft parsebaar (+2u)', ruPred.text, `${wbsA} FS+2u`);
+eq('5 pt-BR: lag blijft parsebaar (+2h)', ruPred.text, `${wbsA} FS+2h`);
 S().updateSequence(seqAB(), { lagDays: 0, lagMinutes: undefined });
-eq('5b ru: terugplakken van "+2u" ⇒ lagMinutes 120', pasteRelation(ruPred.text), { lagDays: 0, lagMinutes: 120 });
+eq('5b pt-BR: terugplakken van "+2h" ⇒ lagMinutes 120', pasteRelation(ruPred.text), { lagDays: 0, lagMinutes: 120 });
 
 const csvByLang: Record<string, string> = {};
-for (const [lang, u] of [['nl', 'u'], ['en', 'h'], ['ru', 'u']] as const) {
+for (const [lang, u] of [['nl', 'u'], ['en', 'h'], ['pt-BR', 'h']] as const) {
   await setLocale(lang);
   const csv = exportCsv();
   csvByLang[lang] = csv;
@@ -154,7 +154,7 @@ const saved = { Blob: g.Blob, URL: g.URL, createElement: g.document.createElemen
 g.Blob = class { constructor(parts: unknown[]) { captured.push(parts.join('')); } };
 g.URL = { createObjectURL: () => 'blob:uren', revokeObjectURL: () => undefined };
 g.document.createElement = () => ({ href: '', download: '', click: () => undefined });
-for (const [lang, u] of [['nl', 'u'], ['en', 'h'], ['ru', 'u']] as const) {
+for (const [lang, u] of [['nl', 'u'], ['en', 'h'], ['pt-BR', 'h']] as const) {
   await setLocale(lang);
   const before = captured.length;
   const res = await S().exportAs('csv');
@@ -166,9 +166,9 @@ for (const [lang, u] of [['nl', 'u'], ['en', 'h'], ['ru', 'u']] as const) {
 }
 g.Blob = saved.Blob; g.URL = saved.URL; g.document.createElement = saved.createElement;
 
-for (const readLang of ['nl', 'en', 'ru'] as const) {
+for (const readLang of ['nl', 'en', 'pt-BR'] as const) {
   await setLocale(readLang);
-  for (const writeLang of ['nl', 'en', 'ru'] as const) {
+  for (const writeLang of ['nl', 'en', 'pt-BR'] as const) {
     eq(`6c CSV uit ${writeLang}, gelezen in ${readLang} ⇒ lagMinutes 120`, csvLag(csvByLang[writeLang]), { lagDays: 0, lagMinutes: 120 });
   }
 }

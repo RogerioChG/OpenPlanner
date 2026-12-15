@@ -300,40 +300,39 @@ const has = (errs: string[], part: string) => errs.some(e => e.includes(part));
     for (const args of commands) {
       const r = run(args);
       eq(`CLI ${args.join(' ')}: nieuw concept zonder termen is rood`, r.status, 1);
-      ok(`CLI ${args.join(' ')}: noemt concept in de en lo (${r.out})`,
-        r.out.includes('XX  de.work-category: term ontbreekt') && r.out.includes('XX  lo.work-category: term ontbreekt'));
+      ok(`CLI ${args.join(' ')}: noemt concept in pt-BR (${r.out})`,
+        r.out.includes('XX  pt-BR.work-category: term ontbreekt'));
     }
     for (const lang of targets) write(tbPath(lang), termbase());
     for (const term of ['', ' \t\n\u00a0', '\u200b\u200e\u2060']) {
-      write(tbPath('de'), termbase({ ...category, term }));
+      write(tbPath('pt-BR'), termbase({ ...category, term }));
       for (const args of commands) {
         const r = run(args);
         eq(`CLI ${args.join(' ')}: lege term ${JSON.stringify(term)} is rood`, r.status, 1);
-        ok(`CLI ${args.join(' ')}: lege term noemt taal en concept (${r.out})`, r.out.includes('XX  de.work-category: term ontbreekt'));
+        ok(`CLI ${args.join(' ')}: lege term noemt taal en concept (${r.out})`, r.out.includes('XX  pt-BR.work-category: term ontbreekt'));
       }
     }
-    write(tbPath('de'), termbase());
-    rmSync(tbPath('lo'));
-    rmSync(join(work, 'src/i18n/locales/lo'), { recursive: true });
+    write(tbPath('pt-BR'), termbase());
+    rmSync(tbPath('pt-BR'));
+    rmSync(join(work, 'src/i18n/locales/pt-BR'), { recursive: true });
     for (const args of commands) {
       const r = run(args);
       eq(`CLI ${args.join(' ')}: ontbrekend taalbestand is rood`, r.status, 1);
-      ok(`CLI ${args.join(' ')}: ontbrekend bestand noemt lo en concept (${r.out})`,
-        r.out.includes('lo: taalbestand ontbreekt') && r.out.includes('lo.work-category: term ontbreekt'));
+      ok(`CLI ${args.join(' ')}: ontbrekend bestand noemt pt-BR en concept (${r.out})`,
+        r.out.includes('pt-BR: taalbestand ontbreekt') && r.out.includes('pt-BR.work-category: term ontbreekt'));
     }
-    write(tbPath('lo'), termbase());
+    write(tbPath('pt-BR'), termbase());
     eq('200 termbase herstellen is genoeg voor de afzonderlijke termbasepoort', run(['validate-termbase']).status, 0);
     const missingUi = run(['status', '--strict']);
     eq('200 geldige termbase maskeert geen verdwenen UI-map', missingUi.status, 1);
-    ok(`200 release noemt lo en de ontbrekende UI-sleutel (${missingUi.out})`,
-      missingUi.out.includes('XX  lo:') && missingUi.out.includes('common:sample (ontbreekt)'));
-    eq('200 expliciete controle van andere taal behoudt eigen scope', run(['status', 'de', '--strict']).status, 0);
-    eq('200 expliciete verdwenen taal is eveneens rood', run(['status', 'lo', '--strict']).status, 1);
+    ok(`200 release noemt pt-BR en de ontbrekende UI-sleutel (${missingUi.out})`,
+      missingUi.out.includes('XX  pt-BR:') && missingUi.out.includes('common:sample (ontbreekt)'));
+    eq('200 expliciete verdwenen taal is eveneens rood', run(['status', 'pt-BR', '--strict']).status, 1);
     const report = run(['status']);
     eq(`200 gewone status blijft een rapport, geen harde poort (${report.out})`, report.status, 0);
-    ok('200 gewone status meldt ook verdwenen locale', /lo\s+common\s+1/.test(report.out));
-    for (const ns of NAMESPACES) write(join(work, 'src/i18n/locales/lo', `${ns}.json`),
-      ns === 'common' ? { sample: 'Voorbeeld lo' } : {});
+    ok('200 gewone status meldt ook verdwenen locale', /pt-BR\s+common\s+1/.test(report.out));
+    for (const ns of NAMESPACES) write(join(work, 'src/i18n/locales/pt-BR', `${ns}.json`),
+      ns === 'common' ? { sample: 'Voorbeeld pt-BR' } : {});
     for (const args of commands) {
       const r = run(args);
       eq(`CLI ${args.join(' ')}: doeltermen én UI herstellen groen (${r.out})`, r.status, 0);

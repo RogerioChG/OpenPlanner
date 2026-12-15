@@ -86,20 +86,14 @@ async function main(): Promise<void> {
   //     taal of de tekst er is, anders Engels met een melding.
   eq('26 nl-UI: nl, geen melding', resolveHelpDocLang('nl', null), { lang: 'nl', override: null, fallback: false });
   eq('27 en-GB-UI: en, geen melding', resolveHelpDocLang('en-GB', null), { lang: 'en', override: null, fallback: false });
-  eq('28 de-UI: de is een docstaal', resolveHelpDocLang('de', null), { lang: 'de', override: null, fallback: false });
-  eq('29 de-UI met keuze nl: nl', resolveHelpDocLang('de', 'nl'), { lang: 'nl', override: 'nl', fallback: false });
-  eq('29b bewaarde keuze de telt', resolveHelpDocLang('fr', 'de'), { lang: 'de', override: 'de', fallback: false });
+  eq('28 pt-BR-UI: en mét melding (geen docs in pt-BR)', resolveHelpDocLang('pt-BR', null), { lang: 'en', override: null, fallback: true });
+  eq('29 pt-BR-UI met keuze nl: nl', resolveHelpDocLang('pt-BR', 'nl'), { lang: 'nl', override: 'nl', fallback: false });
   eq('29c onbekende UI-taal: en mét melding', resolveHelpDocLang('xx', null), { lang: 'en', override: null, fallback: true });
-  eq('29d onzin als bewaarde keuze valt terug op Auto', resolveHelpDocLang('fr', 'klingon'), { lang: 'fr', override: null, fallback: false });
-  eq('29e alle 28 UI-talen zijn docstaal', HELP_DOC_LANGS.length, 28);
-  ok('29f ar en sr zijn docstaal', isHelpDocLang('ar') && isHelpDocLang('sr') && !isHelpDocLang('xx'));
-  const deIndex = { 'howto-start': { title: 'Erste Schritte' } };
-  eq('29g artikel in de index: in die taal', articleLang('howto-start', 'de', deIndex), { lang: 'de', fallback: false });
-  eq('29h artikel niet in de index: en mét melding', articleLang('howto-kalender', 'de', deIndex), { lang: 'en', fallback: true });
-  eq('29i taal zonder index: en mét melding', articleLang('howto-start', 'fr', null), { lang: 'en', fallback: true });
+  eq('29d onzin als bewaarde keuze valt terug op Auto', resolveHelpDocLang('pt-BR', 'klingon'), { lang: 'en', override: null, fallback: true });
+  eq('29e alleen nl en en zijn docstaal', [...HELP_DOC_LANGS], ['nl', 'en']);
+  ok('29f de is geen docstaal meer', isHelpDocLang('nl') && isHelpDocLang('en') && !isHelpDocLang('de') && !isHelpDocLang('xx'));
   eq('29j nl heeft geen index nodig', articleLang('howto-start', 'nl', null), { lang: 'nl', fallback: false });
   eq('29k en heeft geen index nodig', articleLang('howto-start', 'en', undefined), { lang: 'en', fallback: false });
-  eq('29l een id als "constructor" staat niet vanzelf in een index', articleLang('constructor', 'de', deIndex), { lang: 'en', fallback: true });
 
   // 6. Zoeken ook in de artikeltekst.
   const entry = { title: 'Kalender maken', headings: ['Feestdagen'], body: 'De bouwvak valt in de zomer.' };
@@ -198,7 +192,7 @@ async function main(): Promise<void> {
   eq('67 promptBlocksOf leest dezelfde prompts als Help toont (alle artikelen, alle talen)', promptDiffs, []);
   eq('68 het AI-artikel heeft in elke taal precies één promptblok',
     Object.entries(aiPromptCounts).filter(([, n]) => n !== 1).map(([l, n]) => `${l}: ${n}`), []);
-  ok('68b het AI-artikel bestaat in nl, en en de vertaalde talen', Object.keys(aiPromptCounts).length >= 28);
+  ok('68b het AI-artikel bestaat in nl en en', Object.keys(aiPromptCounts).length >= 2);
 
   // 69: de taalkeuze van `loadHelpArticlePrompt` is die van Help (vastgezette docstaal, anders de UI-taal; buiten
   // de index of zonder promptblok Engels), met een nagemaakte fetch en localStorage.
@@ -235,8 +229,8 @@ async function main(): Promise<void> {
     got.push(await loadHelpArticlePrompt('y', 'nl', '/b/'));
     got.push(await loadHelpArticlePrompt('bestaat-niet', 'nl', '/b/').catch(() => 'fout'));
     g.fetch = realFetch;
-    eq('69 setup-prompt in de taal van Help (nl, en, de, fr→en, sv→en, xx→en, vast nl, ongeldig vast, zonder prompt, ontbreekt)', got,
-      ['NL', 'EN\nregel 2', 'DE', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'NL', 'DE', null, 'fout']);
+    eq('69 setup-prompt in de taal van Help (nl, en, de→en, fr→en, sv→en, xx→en, vast nl, ongeldig vast, zonder prompt, ontbreekt)', got,
+      ['NL', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'EN\nregel 2', 'NL', 'EN\nregel 2', null, 'fout']);
   }
 
   // 9. De viewer gebruikt deze regels echt, met drafts alleen in dev.

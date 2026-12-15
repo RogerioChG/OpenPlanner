@@ -216,7 +216,7 @@ const CYRILLIC_TITLE = 'Фундамент — график';
 
 console.log('── C. elke letter uit het vaste setje');
 
-const OWN_SCRIPT_LOCALES = ['nl', 'en', 'fr', 'de', 'es', 'it', 'pt', 'pt-BR', 'pl', 'tr', 'ru', 'uk', 'cs', 'sk', 'sr', 'hr', 'bg', 'hu', 'ro', 'sv', 'nb', 'da', 'fi'];
+const OWN_SCRIPT_LOCALES = ['nl', 'en', 'pt-BR'];
 const appLetters = (() => {
   const letters = new Map<number, string>();
   const walk = (v: unknown, loc: string) => {
@@ -230,7 +230,7 @@ const appLetters = (() => {
   }
   return letters;
 })();
-ok(appLetters.size > 150, `C0 te weinig letters uit de taalbestanden gelezen (${appLetters.size})`);
+ok(appLetters.size > 60, `C0 te weinig letters uit de taalbestanden gelezen (${appLetters.size})`);
 
 ok(REPORT_FONT_IDS[0] === DEFAULT_REPORT_FONT_ID && DEFAULT_REPORT_FONT_ID === 'inter', `C0 standaardletter is niet Inter: ${DEFAULT_REPORT_FONT_ID}`);
 ok(reportFontStack('inter') === OLD_STACK, `C0 stack van 'inter' wijkt af van de oude stack: ${reportFontStack('inter')}`);

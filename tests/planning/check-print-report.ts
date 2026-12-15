@@ -17,10 +17,10 @@ import type { WorkCalendar } from '@/types/calendar';
 
 import nlReport from '@/i18n/locales/nl/report.json';
 import enReport from '@/i18n/locales/en/report.json';
-import frReport from '@/i18n/locales/fr/report.json';
+import ptBRReport from '@/i18n/locales/pt-BR/report.json';
 import nlCommon from '@/i18n/locales/nl/common.json';
 import enCommon from '@/i18n/locales/en/common.json';
-import frCommon from '@/i18n/locales/fr/common.json';
+import ptBRCommon from '@/i18n/locales/pt-BR/common.json';
 import { checkVoltooid } from './checkKit';
 
 let failures = 0;
@@ -943,9 +943,9 @@ const baseOptions = (over: Partial<PrintOptions> = {}): PrintOptions => ({
     `projectkop (en): Engelse labels uit de vertaling (got ${JSON.stringify(en)})`);
   ok(!/Eind:|Duur:/.test(en), `projectkop (en): geen Nederlands "Eind:"/"Duur:" meer (got ${JSON.stringify(en)})`);
 
-  const fr = row3({ labels: headerLabels(frReport, frCommon) });
-  ok(fr === 'Début : 01-01-2026  |  Fin : 01-05-2026  |  Durée : 120j',
-    `projectkop (fr): Franse labels en dag-afkorting (got ${JSON.stringify(fr)})`);
+  const ptBR = row3({ labels: headerLabels(ptBRReport, ptBRCommon) });
+  ok(ptBR === 'Início: 01-01-2026  |  Término: 01-05-2026  |  Duração: 120d',
+    `projectkop (pt-BR): Braziliaans-Portugese labels en dag-afkorting (got ${JSON.stringify(ptBR)})`);
 
   const nl = row3({ labels: headerLabels(nlReport, nlCommon) });
   ok(nl === 'Start: 01-01-2026  |  Eind: 01-05-2026  |  Duur: 120d',
@@ -958,8 +958,8 @@ const baseOptions = (over: Partial<PrintOptions> = {}): PrintOptions => ({
   const T_DUR = mkTask('t-duur', 'Duurtaak', { time: mkTime({ scheduleDuration: 5 }) });
   const durCells = (labels: PrintOptions['labels']) =>
     record([T_DUR], [], cal, baseOptions({ labels })).texts.map(t => t.text).filter(t => /^5(d|j)$/.test(t));
-  const frCells = durCells(headerLabels(frReport, frCommon));
-  ok(JSON.stringify(frCells) === '["5j"]', `duurcel (fr): eindigt op de Franse afkorting 'j' (got ${JSON.stringify(frCells)})`);
+  const ptBRCells = durCells(headerLabels(ptBRReport, ptBRCommon));
+  ok(JSON.stringify(ptBRCells) === '["5d"]', `duurcel (pt-BR): eindigt op de Braziliaans-Portugese afkorting 'd' (got ${JSON.stringify(ptBRCells)})`);
   const nlCells = durCells(headerLabels(nlReport, nlCommon));
   ok(JSON.stringify(nlCells) === '["5d"]', `duurcel (nl): ongewijzigd '5d' (got ${JSON.stringify(nlCells)})`);
   const bareCells = durCells(undefined);

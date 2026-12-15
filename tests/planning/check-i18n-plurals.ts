@@ -1,41 +1,13 @@
 import i18next from 'i18next';
 
-import ar from '@/i18n/locales/ar/common.json';
-import de from '@/i18n/locales/de/common.json';
 import en from '@/i18n/locales/en/common.json';
-import es from '@/i18n/locales/es/common.json';
-import fa from '@/i18n/locales/fa/common.json';
-import fr from '@/i18n/locales/fr/common.json';
-import it from '@/i18n/locales/it/common.json';
-import ja from '@/i18n/locales/ja/common.json';
-import ko from '@/i18n/locales/ko/common.json';
 import nl from '@/i18n/locales/nl/common.json';
-import pl from '@/i18n/locales/pl/common.json';
-import pt from '@/i18n/locales/pt/common.json';
-import tr from '@/i18n/locales/tr/common.json';
-import zh from '@/i18n/locales/zh/common.json';
-import ru_ from '@/i18n/locales/ru/common.json';
-import uk_ from '@/i18n/locales/uk/common.json';
-import cs_ from '@/i18n/locales/cs/common.json';
-import sk_ from '@/i18n/locales/sk/common.json';
-import sr_ from '@/i18n/locales/sr/common.json';
-import hr_ from '@/i18n/locales/hr/common.json';
-import bg_ from '@/i18n/locales/bg/common.json';
-import hu_ from '@/i18n/locales/hu/common.json';
-import ro_ from '@/i18n/locales/ro/common.json';
-import sv_ from '@/i18n/locales/sv/common.json';
-import nb_ from '@/i18n/locales/nb/common.json';
-import da_ from '@/i18n/locales/da/common.json';
-import fi_ from '@/i18n/locales/fi/common.json';
-import lo_ from '@/i18n/locales/lo/common.json';
 import ptBR_ from '@/i18n/locales/pt-BR/common.json';
 import { LOCALES as UI_LOCALES } from '@/i18n/locales';
 import { checkVoltooid } from './checkKit';
 
 const LOCALES: Record<string, Record<string, unknown>> = {
-  nl, en, fr, de, es, zh, it, pt, pl, tr, ar, ja, ko, fa,
-  ru: ru_, uk: uk_, cs: cs_, sk: sk_, sr: sr_, hr: hr_, bg: bg_,
-  hu: hu_, ro: ro_, sv: sv_, nb: nb_, da: da_, fi: fi_, lo: lo_, 'pt-BR': ptBR_,
+  nl, en, 'pt-BR': ptBR_,
 };
 
 const PLURAL_KEYS = [

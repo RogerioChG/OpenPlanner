@@ -56,44 +56,38 @@ const canon = (v: Json): Json => {
   eq('B5: en ontbreekt wordt gemeld', validateTranslations(noEn), ['en: ontbreekt (nl en en zijn verplicht)']);
   eq('B5: nl ontbreekt wordt gemeld', validateTranslations({ en: 'Y' }), ['nl: ontbreekt (nl en en zijn verplicht)']);
   ok('B5: een opgegeven locale moet kloppen (invulplek)',
-    validateTranslations({ nl: 'X {{naam}}', en: 'Y {{naam}}', fr: 'Z' }).some(e => e.startsWith('fr: invulplekken')));
+    validateTranslations({ nl: 'X {{naam}}', en: 'Y {{naam}}', 'pt-BR': 'Z' }).some(e => e.startsWith('pt-BR: invulplekken')));
   ok('onbekende locale wordt gemeld', validateTranslations({ nl: 'X', en: 'Y', xx: 'Z' }).includes('xx: onbekende locale'));
 
-  const badVar = plain('X'); badVar.de = 'X de {{name}}';
-  ok('afwijkende invulplek wordt gemeld', validateTranslations(badVar).some(e => e.startsWith('de: invulplekken')));
+  const badVar = plain('X'); badVar['pt-BR'] = 'X pt {{name}}';
+  ok('afwijkende invulplek wordt gemeld', validateTranslations(badVar).some(e => e.startsWith('pt-BR: invulplekken')));
 
   const family = (): Record<string, Translation> => Object.fromEntries(LOCALES.map(l => [l,
     Object.fromEntries(pluralCategories(l).map(c => [c, `{{count}} ${c}`]))]));
   eq('volledige meervoudsset is goed', validateTranslations(family()), []);
-  const noFew = family(); delete (noFew.pl as Record<string, string>).few;
-  ok('pl zonder few wordt geweigerd', validateTranslations(noFew).some(e => e.startsWith('pl: meervoudsvormen')));
-  const zhOne = family(); (zhOne.zh as Record<string, string>).one = '{{count}} x';
-  ok('zh met one wordt geweigerd', validateTranslations(zhOne).some(e => e.includes('overbodig one')));
-  const arWords = family(); (arWords.ar as Record<string, string>).one = 'مهمة واحدة';
-  eq('Arabisch mag count in woorden uitschrijven', validateTranslations(arWords), []);
+  const noMany = family(); delete (noMany['pt-BR'] as Record<string, string>).many;
+  ok('pt-BR zonder many wordt geweigerd', validateTranslations(noMany).some(e => e.startsWith('pt-BR: meervoudsvormen')));
+  const enFew = family(); (enFew.en as Record<string, string>).few = '{{count}} x';
+  ok('en met few wordt geweigerd', validateTranslations(enFew).some(e => e.includes('overbodig few')));
   const mixed = family(); mixed.en = '{{count}} tasks';
   ok('gewone tekst waar een familie hoort wordt geweigerd', validateTranslations(mixed).some(e => e.startsWith('en: verwacht meervoudsvormen')));
-  ok('B5: een opgegeven familie moet haar CLDR-categorieën hebben (pl zonder few)', validateTranslations({
+  ok('B5: een opgegeven familie moet haar CLDR-categorieën hebben (pt-BR zonder many)', validateTranslations({
     nl: { one: '{{count}} taak', other: '{{count}} taken' }, en: { one: '{{count}} task', other: '{{count}} tasks' },
-    pl: { one: '{{count}} a', many: '{{count}} c', other: '{{count}} d' },
-  }).some(e => e.startsWith('pl: meervoudsvormen')));
+    'pt-BR': { one: '{{count}} a', other: '{{count}} d' },
+  }).some(e => e.startsWith('pt-BR: meervoudsvormen')));
 
   const perForm = (): Record<string, Translation> => ({
     nl: { one: "'{{task}}' heeft een fout", other: '{{count}} taken hebben een fout' },
     en: { one: "'{{task}}' has an error", other: '{{count}} tasks have an error' },
-    fr: { one: "'{{task}}' a une erreur", many: "{{count}} tâches ont une erreur", other: '{{count}} tâches ont une erreur' },
-    zh: { other: '{{count}} 个任务有错误' },
+    'pt-BR': { one: "'{{task}}' tem um erro", many: '{{count}} tarefas têm um erro', other: '{{count}} tarefas têm um erro' },
   });
   eq('per vorm: one met {{task}}, other met {{count}} is goed', validateTranslations(perForm()), []);
   const enOtherTask = perForm(); (enOtherTask.en as Record<string, string>).other = "{{count}} tasks, like '{{task}}'";
   ok('per vorm: {{task}} in other (nl other heeft hem niet) wordt geweigerd',
     validateTranslations(enOtherTask).some(e => e.startsWith('en.other: invulplekken')));
-  const frOneNoTask = perForm(); (frOneNoTask.fr as Record<string, string>).one = 'une tâche a une erreur';
+  const ptOneNoTask = perForm(); (ptOneNoTask['pt-BR'] as Record<string, string>).one = 'uma tarefa tem um erro';
   ok('per vorm: one zonder {{task}} (nl one heeft hem wel) wordt geweigerd',
-    validateTranslations(frOneNoTask).some(e => e.startsWith('fr.one: invulplekken')));
-  const zhTask = perForm(); (zhTask.zh as Record<string, string>).other = "'{{task}}' 有错误";
-  ok('per vorm: zh kent alleen other en vergelijkt met nl other',
-    validateTranslations(zhTask).some(e => e.startsWith('zh.other: invulplekken')));
+    validateTranslations(ptOneNoTask).some(e => e.startsWith('pt-BR.one: invulplekken')));
 }
 
 {
@@ -223,49 +217,47 @@ const canon = (v: Json): Json => {
       }
     }
     mkdirSync(join(work, 'i18n/ui-sources'), { recursive: true });
-    for (const loc of ['en', 'fr', 'ru']) {
+    for (const loc of ['en', 'pt-BR']) {
       writeFileSync(srcFile(loc), serialize({ common: { a: hashUnit('A nl'), b: hashUnit('B nl') } }));
     }
-    const frBefore = readText(locFile('fr'));
-    const ruBefore = readText(locFile('ru'));
+    const ptBefore = readText(locFile('pt-BR'));
 
     const r1 = add(['common:nieuw'], { nl: 'Nieuw', en: 'New' });
     eq('7a nieuwe sleutel met alleen nl + en: exit 0', r1.status, 0);
     eq('7a nl en en hebben de sleutel', [readObj(locFile('nl')).nieuw, readObj(locFile('en')).nieuw], ['Nieuw', 'New']);
-    eq('7a fr en ru zijn byte-gelijk gebleven', [readText(locFile('fr')) === frBefore, readText(locFile('ru')) === ruBefore], [true, true]);
-    ok(`7a de uitvoer noemt de niet-opgegeven talen en de straat (${r1.out})`, /27 locale\(s\) niet opgegeven/.test(r1.out) && /prepare ui/.test(r1.out));
+    eq('7a pt-BR is byte-gelijk gebleven', readText(locFile('pt-BR')) === ptBefore, true);
+    ok(`7a de uitvoer noemt de niet-opgegeven talen en de straat (${r1.out})`, /1 locale\(s\) niet opgegeven/.test(r1.out) && /prepare ui/.test(r1.out));
     eq('7a en krijgt de hash van de nieuwe nl-tekst', (readObj(srcFile('en')).common as JsonObject).nieuw, hashUnit('Nieuw'));
-    eq('7a de straat ziet de sleutel als ontbrekend in fr', selectUnits({
-      ns: 'common', nl: readObj(locFile('nl')), en: readObj(locFile('en')), target: readObj(locFile('fr')),
-    }, 'fr', 'missing', readObj(srcFile('fr')) as never).map(u => u.unit.key), ['nieuw']);
+    eq('7a de straat ziet de sleutel als ontbrekend in pt-BR', selectUnits({
+      ns: 'common', nl: readObj(locFile('nl')), en: readObj(locFile('en')), target: readObj(locFile('pt-BR')),
+    }, 'pt-BR', 'missing', readObj(srcFile('pt-BR')) as never).map(u => u.unit.key), ['nieuw']);
 
     const r2 = add(['common:a', '--update'], { nl: 'A nl 2', en: 'A en 2' });
     eq('7b --update met alleen nl + en: exit 0', r2.status, 0);
-    eq('7b fr houdt zijn oude tekst', readObj(locFile('fr')).a, 'A fr');
-    eq('7b fr en ru verliezen de hash van a, b blijft', [readObj(srcFile('fr')).common, readObj(srcFile('ru')).common],
-      [{ b: hashUnit('B nl') }, { b: hashUnit('B nl') }]);
+    eq('7b pt-BR houdt zijn oude tekst', readObj(locFile('pt-BR')).a, 'A pt-BR');
+    eq('7b pt-BR verliest de hash van a, b blijft', readObj(srcFile('pt-BR')).common, { b: hashUnit('B nl') });
     eq('7b en krijgt de nieuwe hash', (readObj(srcFile('en')).common as JsonObject).a, hashUnit('A nl 2'));
     const stale = selectUnits({
-      ns: 'common', nl: readObj(locFile('nl')), en: readObj(locFile('en')), target: readObj(locFile('fr')),
-    }, 'fr', 'stale', readObj(srcFile('fr')) as never);
-    eq('7b prepare ui fr --stale pakt a op, met de oude tekst', stale.map(u => [u.unit.key, u.previous]), [['a', 'A fr']]);
+      ns: 'common', nl: readObj(locFile('nl')), en: readObj(locFile('en')), target: readObj(locFile('pt-BR')),
+    }, 'pt-BR', 'stale', readObj(srcFile('pt-BR')) as never);
+    eq('7b prepare ui pt-BR --stale pakt a op, met de oude tekst', stale.map(u => [u.unit.key, u.previous]), [['a', 'A pt-BR']]);
 
-    const r3 = add(['common:a', '--update'], { nl: 'A nl 3', en: 'A en 3', fr: 'A fr 3' });
-    eq('7c een opgegeven fr wordt geschreven en krijgt de hash', [r3.status, readObj(locFile('fr')).a,
-      (readObj(srcFile('fr')).common as JsonObject).a], [0, 'A fr 3', hashUnit('A nl 3')]);
+    const r3 = add(['common:a', '--update'], { nl: 'A nl 3', en: 'A en 3', 'pt-BR': 'A pt-BR 3' });
+    eq('7c een opgegeven pt-BR wordt geschreven en krijgt de hash', [r3.status, readObj(locFile('pt-BR')).a,
+      (readObj(srcFile('pt-BR')).common as JsonObject).a], [0, 'A pt-BR 3', hashUnit('A nl 3')]);
 
     const before = LOCALES.map(loc => readText(locFile(loc)));
-    const r4 = add(['common:c'], { nl: 'C', fr: 'C fr' });
+    const r4 = add(['common:c'], { nl: 'C', 'pt-BR': 'C pt-BR' });
     eq('7d zonder en: exit 1 en niets geschreven', [r4.status, LOCALES.every((loc, i) => readText(locFile(loc)) === before[i])], [1, true]);
     const r5 = add(['common:c'], { nl: { one: '{{count}} c', other: '{{count}} cs' }, en: { one: '{{count}} c', other: '{{count}} cs' },
-      pl: { one: '{{count}} c', other: '{{count}} c' } });
-    eq('7e een opgegeven pl zonder few/many: exit 1 en niets geschreven',
+      'pt-BR': { one: '{{count}} c', other: '{{count}} c' } });
+    eq('7e een opgegeven pt-BR zonder many: exit 1 en niets geschreven',
       [r5.status, LOCALES.every((loc, i) => readText(locFile(loc)) === before[i])], [1, true]);
 
     const r6 = add(['common:b', '--update'], { nl: { one: '{{count}} b', other: '{{count}} bs' }, en: { one: '{{count}} b', other: '{{count}} bs' } });
     eq('7f tekst wordt familie: exit 0', r6.status, 0);
     eq('7f de oude kale tekst verdwijnt in een niet-opgegeven taal (de app valt terug op en)',
-      [readObj(locFile('fr')).b, readObj(locFile('ru')).b], [undefined, undefined]);
+      readObj(locFile('pt-BR')).b, undefined);
     eq('7f nl en en dragen de familie', [readObj(locFile('nl')).b_other, readObj(locFile('en')).b_one], ['{{count}} bs', '{{count}} b']);
   } finally {
     rmSync(work, { recursive: true, force: true });

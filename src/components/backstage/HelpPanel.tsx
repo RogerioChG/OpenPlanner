@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icons';
 import { useAppStore } from '@/state/appStore';
-import { LANGUAGE_LABELS, localeDirection } from '@/i18n/config';
+import { LANGUAGE_LABELS, USER_LOCALES, localeDirection } from '@/i18n/config';
 import { renderMiniMarkdown, extractHeadings } from '@/utils/miniMarkdown';
 import {
   HELP_DOC_LANGS, HELP_KINDS, articleLang, helpArticleMatches, isHelpDocLang, isHelpSourceLang, resolveHelpArticle,
@@ -232,7 +232,7 @@ export function HelpPanel() {
   const showTranslatedNote = !showLangFallback && !!selectedMeta && selectedContent !== undefined
     && selectedLang !== 'nl' && selectedLang !== 'en';
   const showLangNote = showLangFallback || showTranslatedNote;
-  const readInLangs = (['en', 'nl'] as const).filter(l => l !== selectedLang);
+  const readInLangs = (['en'] as const).filter(l => l !== selectedLang);
   const tutorialRoute = useMemo(() => tutorialsInOrder(registeredArticles), [registeredArticles]);
   const neighbours = selectedMeta?.kind === 'tutorial' ? tutorialNeighbours(tutorialRoute, selectedMeta.id) : null;
 
@@ -339,7 +339,7 @@ export function HelpPanel() {
             <option value="__auto__">
               {tMenu('backstage.helpDocsLangAuto')} ({LANGUAGE_LABELS[uiDocs.lang][1]})
             </option>
-            {HELP_DOC_LANGS.map(l => (
+            {HELP_DOC_LANGS.filter(l => USER_LOCALES.includes(l)).map(l => (
               <option key={l} value={l}>{LANGUAGE_LABELS[l][1]}</option>
             ))}
           </select>

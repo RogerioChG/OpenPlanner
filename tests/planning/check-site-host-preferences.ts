@@ -199,10 +199,10 @@ async function main(): Promise<void> {
   setHosts();
   eq('B5 geen host ⇒ null', siteHostSettings(), null);
 
-  setHosts({ taal: 'de-AT' });
-  eq('C1 regiocode valt terug op de taal', embeddedLocale(), 'de');
-  setHosts({ taal: 'tr' });
-  eq('C2 tr', embeddedLocale(), 'tr');
+  setHosts({ taal: 'en-GB' });
+  eq('C1 regiocode valt terug op de taal', embeddedLocale(), 'en');
+  setHosts({ taal: 'pt-PT' });
+  eq('C2 pt-PT kiest pt-BR', embeddedLocale(), 'pt-BR');
   setHosts({ taal: 'xx' });
   eq('C3 een onbekende taal telt niet', embeddedLocale(), null);
   setHosts();

@@ -6405,6 +6405,18 @@ en noem het in je rapport of PR-tekst.
      (mutatieproef bij #1540, addendum 9; de vorige vorm van de toets niet apart geprobeerd). Voorstel: een bestand
      waarin de lezer een `IfcRelSequence` leest die de scanner niet kiest, in `check-ifc-lees-voor-scan`. — B
 
+9001. **Testes de navegador presos às línguas removidas no fork.** O OpenPlanner oferece só en e pt-BR; o nl ficou como
+   língua-fonte oculta e as outras 26 línguas saíram (2026-12-15). 27 specs em `tests/browser/` ainda escolhem
+   Nederlands, árabe, persa, francês, alemão, sueco ou chinês pelo seletor de idioma, ou leem `public/docs/<língua>`:
+   calendar-file-hours-notice, date-picker, extensions-storage, float-remaining-display, gantt-histogram-rtl,
+   gantt-hscroll-splitter, gantt-localization, help-docs-v2, help-panel, hook-synchronization, just-updated-dialog,
+   refusal-lifetime, ribbon-toggles, schedule-error-language, scheduling-profile-block, select-keys, splitter,
+   table-column-controls, table-column-rtl, table-reports, tabstrip-scroll-arrows, tabstrip-sluitknop-midden,
+   task-grid-overlay-scrollbars, task-recorded-dates-block, tour-layout, welcome-dialog, work-decimals (e o fixture
+   `tests/browser/fixtures/locale.ts`). Vistos por busca no código; a suíte de navegador não rodou. Proposta: quando o
+   CI próprio rodar a suíte, trocar a terceira língua por pt-BR, escolher o nl pelo `window.__OPS__` e decidir se os
+   casos da direita para a esquerda (ar/fa) ficam. — S
+
 ## Wensen en open taken (geen bug)
 
 45. **Extensie-API**: extensies kunnen geen relatie of kalender gericht wijzigen.

@@ -5,13 +5,10 @@ import type { WorkCalendar } from '@/types/calendar';
 
 import nl from '@/i18n/locales/nl/report.json';
 import en from '@/i18n/locales/en/report.json';
-import fr from '@/i18n/locales/fr/report.json';
-import ar from '@/i18n/locales/ar/report.json';
-import ja from '@/i18n/locales/ja/report.json';
-import pl from '@/i18n/locales/pl/report.json';
+import ptBR from '@/i18n/locales/pt-BR/report.json';
 import { checkVoltooid } from './checkKit';
 
-const LOCALES: Record<string, Record<string, any>> = { nl, en, fr, ar, ja, pl };
+const LOCALES: Record<string, Record<string, any>> = { nl, en, 'pt-BR': ptBR };
 
 let failures = 0;
 const fail = (msg: string) => { console.log(`   XX ${msg}`); failures++; };
@@ -138,8 +135,8 @@ console.log(`   ${Object.keys(LOCALES).length} talen × 4 papierformaten × 3 le
 
 console.log('-- vandaag-label: klemmen aan de chartranden --');
 for (const [naam, t] of [['verleden (vandaag rechts)', task('t1', -60, -1)], ['toekomst (vandaag links)', task('t1', 1, 60)]] as const) {
-  const { texts, dims } = record([t], calendar, optionsFor('fr', 'A4', 100));
-  const label = texts.find(e => e.text === LOCALES.fr.today);
+  const { texts, dims } = record([t], calendar, optionsFor('pt-BR', 'A4', 100));
+  const label = texts.find(e => e.text === LOCALES['pt-BR'].today);
   if (!label) { fail(`${naam}: label ontbreekt`); continue; }
   const [l0, l1] = span(label);
   if (l0 < dims.tableWidth - 0.5) fail(`${naam}: label steekt links van de tabelkolom uit (${l0.toFixed(1)} < ${dims.tableWidth.toFixed(1)})`);

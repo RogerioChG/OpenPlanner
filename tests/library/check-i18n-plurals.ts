@@ -11,17 +11,14 @@ function assert(cond: boolean, msg: string): void {
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const localesDir = join(currentDir, '..', '..', 'src', 'i18n', 'locales');
-const ALL_LOCALES = [
-  'nl', 'en', 'fr', 'de', 'es', 'zh', 'it', 'pt', 'pl', 'tr', 'ar', 'ja', 'ko', 'fa',
-  'ru', 'uk', 'cs', 'sk', 'sr', 'hr', 'bg', 'hu', 'ro', 'sv', 'nb', 'da', 'fi', 'lo', 'pt-BR',
-];
+const ALL_LOCALES = ['nl', 'en', 'pt-BR'];
 
 function loadCommon(loc: string): { companyLibrary?: Record<string, unknown> } {
   return JSON.parse(readFileSync(join(localesDir, loc, 'common.json'), 'utf8'));
 }
 
 async function main() {
-  const testLocales = ['nl', 'en', 'pl', 'ar'];
+  const testLocales = ['nl', 'en', 'pt-BR'];
   await i18next.init({
     lng: 'nl',
     fallbackLng: 'en',
@@ -42,19 +39,10 @@ async function main() {
   assert(i18next.t('companyLibrary.refreshNotice', { count: 5 }) === '5 items updated from the library', 'en: refreshNotice count=5 geeft de meervoudsvorm (negatieve controle)');
   assert(i18next.t('companyLibrary.removeCompanyConfirmLinked', { count: 1 }) === 'This resource library is linked to 1 open project. Removing it will unlink that project. Continue?', 'en: removeCompanyConfirmLinked count=1 geeft de enkelvoudsvorm');
 
-  await i18next.changeLanguage('pl');
-  assert(i18next.t('companyLibrary.refreshNotice', { count: 1 }) === 'Zaktualizowano 1 element z biblioteki', 'pl: refreshNotice count=1 geeft de "one"-vorm ("element")');
-  assert(i18next.t('companyLibrary.refreshNotice', { count: 2 }) === 'Zaktualizowano 2 elementy z biblioteki', 'pl: refreshNotice count=2 geeft de "few"-vorm ("elementy")');
-  assert(i18next.t('companyLibrary.refreshNotice', { count: 5 }) === 'Zaktualizowano 5 elementów z biblioteki', 'pl: refreshNotice count=5 geeft de "many"-vorm ("elementów")');
-  const plOne = i18next.t('companyLibrary.refreshNotice', { count: 1 });
-  const plFew = i18next.t('companyLibrary.refreshNotice', { count: 2 });
-  const plMany = i18next.t('companyLibrary.refreshNotice', { count: 5 });
-  assert(plOne !== plFew && plFew !== plMany && plOne !== plMany, 'pl: one/few/many zijn drie ONDERSCHEIDEN vormen');
-
-  await i18next.changeLanguage('ar');
-  assert(i18next.t('companyLibrary.refreshNotice', { count: 1 }) === 'تم تحديث عنصر واحد من المكتبة', 'ar: refreshNotice count=1 geeft de "one"-vorm');
-  assert(i18next.t('companyLibrary.refreshNotice', { count: 2 }) === 'تم تحديث عنصرين من المكتبة', 'ar: refreshNotice count=2 geeft de "two"-vorm');
-  assert(i18next.t('companyLibrary.refreshNotice', { count: 0 }) === 'لم يتم تحديث أي عنصر من المكتبة', 'ar: refreshNotice count=0 geeft de "zero"-vorm');
+  await i18next.changeLanguage('pt-BR');
+  assert(i18next.t('companyLibrary.refreshNotice', { count: 1 }) === '1 item atualizado a partir da biblioteca', 'pt-BR: refreshNotice count=1 geeft de enkelvoudsvorm');
+  assert(i18next.t('companyLibrary.refreshNotice', { count: 4 }) === '4 itens atualizados a partir da biblioteca', 'pt-BR: refreshNotice count=4 geeft de meervoudsvorm');
+  assert(i18next.t('companyLibrary.refreshNotice', { count: 1000000 }) === '1000000 itens atualizados a partir da biblioteca', 'pt-BR: refreshNotice count=1000000 geeft de "many"-vorm');
 
   const optional = (loc: string) => loc !== 'nl' && loc !== 'en';
   const familyIn = (cl: Record<string, unknown>, key: string) => Object.keys(cl).some(k => k.startsWith(`${key}_`));
@@ -68,17 +56,9 @@ async function main() {
     if (optional(loc) && !familyIn(cl, 'removeCompanyConfirmLinked')) continue;
     assert('removeCompanyConfirmLinked_other' in cl, `${loc}: companyLibrary.removeCompanyConfirmLinked_other bestaat (verplichte fallback-categorie)`);
   }
-  for (const loc of ['zh', 'ja', 'ko', 'lo']) {
-    const cl = loadCommon(loc).companyLibrary ?? {};
-    assert(!('refreshNotice_one' in cl), `${loc}: geen refreshNotice_one (deze taal kent geen pluralonderscheid)`);
-  }
   {
-    const cl = loadCommon('pl').companyLibrary ?? {};
-    assert('refreshNotice_few' in cl && 'refreshNotice_many' in cl, 'pl: refreshNotice_few + refreshNotice_many bestaan');
-  }
-  {
-    const cl = loadCommon('ar').companyLibrary ?? {};
-    assert('refreshNotice_zero' in cl && 'refreshNotice_two' in cl && 'refreshNotice_few' in cl && 'refreshNotice_many' in cl, 'ar: refreshNotice_zero/_two/_few/_many bestaan (volledige CLDR-set)');
+    const cl = loadCommon('pt-BR').companyLibrary ?? {};
+    assert('refreshNotice_one' in cl && 'refreshNotice_many' in cl, 'pt-BR: refreshNotice_one + refreshNotice_many bestaan');
   }
 
   const DEAD_FIELD_KEYS = [

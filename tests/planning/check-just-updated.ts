@@ -98,7 +98,7 @@ check('highlights: alleen whitelisted iconen', !!highlights && [highlights.prima
 check('highlights: stats zijn lokaal beschikbaar', highlights?.stats.commitsSincePrevious === 360 && highlights.stats.addedCodeLines === 45066);
 check('highlights: onbekende versie valt veilig terug', getReleaseHighlights('1900.1.1') === null);
 check('highlights: alle 14 locales hebben release-inhoud', hasLocalizedReleaseContent('2026.8.1'));
-check('highlights: ook zichtbare rubrieklabels zijn vertaald', getReleaseHighlights('2026.8.1', 'nl')?.secondary[0]?.category === 'RESOURCEBIBLIOTHEKEN' && getReleaseHighlights('2026.8.1', 'ar')?.secondary[0]?.category === 'الموارد');
+check('highlights: ook zichtbare rubrieklabels zijn vertaald', getReleaseHighlights('2026.8.1', 'nl')?.secondary[0]?.category === 'RESOURCEBIBLIOTHEKEN' && getReleaseHighlights('2026.8.1', 'en')?.secondary[0]?.category === 'RESOURCES');
 check('highlights: alleen primary kan een gids hebben', !!highlights?.primary.docsId && highlights.secondary.every(item => !('docsId' in item)));
 
 const currentBlock = RELEASE_HIGHLIGHT_CATALOG['2026.8.1']!;
@@ -143,8 +143,8 @@ secondaryGuide['2026.8.1']!.secondary[0]!.docsId = 'niet-toegestaan';
 check('highlights: verifier weigert secondary gids', validateReleaseHighlightCatalog(secondaryGuide as unknown as ReleaseHighlightCatalog, '2026.8.1').some(error => error.includes('secondary 1 heeft verboden velden')));
 
 const missingLocale = cloneCatalog();
-delete missingLocale['2026.8.1']!.copy.ar;
-check('highlights: verifier weigert ontbrekende locale', validateReleaseHighlightCatalog(missingLocale as unknown as ReleaseHighlightCatalog, '2026.8.1').some(error => error.includes('ontbrekende locales: ar')));
+delete (missingLocale['2026.8.1']!.copy as Record<string, unknown>).en;
+check('highlights: verifier weigert ontbrekende locale', validateReleaseHighlightCatalog(missingLocale as unknown as ReleaseHighlightCatalog, '2026.8.1').some(error => error.includes('ontbrekende locales: en')));
 
 const threeSecondary = cloneCatalog();
 threeSecondary['2026.8.1']!.secondary.pop();
