@@ -267,6 +267,7 @@
     "notifications.ifcForeignOpenLarge": "9dcda3a8df11a875",
     "notifications.ifcForeignOpenUnsafe": "f9382d9df49fd628",
     "notifications.ifcForeignScanAfterOpen": "ba99639194458512",
+    "notifications.ifcForeignRereadConflict": "30c62e4053010ba2",
     "notifications.ifc2x3PlanningOnly": "d253d4894d260a33",
     "notifications.ifcUnreadableJson": "c29dc85132738e59",
     "notifications.ifcTextReadings": "e5588775aaecaa6e",
@@ -284,6 +285,7 @@
     "notifications.ifcSaveWorkerFailed": "32e34fd9d8f0e055",
     "notifications.ifcForeignNewTargetOnly": "b37c6a151b446d9c",
     "notifications.ifcForeignTargetOpenInTab": "db7692e1f5a5f40a",
+    "notifications.ifcForeignSourceNotSecured": "e857d8a70c2bc510",
     "notifications.exportTargetOpenInTab": "910fb08f2b211bfe",
     "notifications.exportTargetOpenDocument": "c8fcbd6807339f4d",
     "notifications.exportTargetOwnFile": "11282eb308a2968b",
@@ -1062,6 +1064,7 @@
     "calendar.countryName.US": "ccefd3fbbca7203f",
     "calendar.countryName.CA": "9d9d30d3a8991306",
     "calendar.countryName.BO": "892b1b3c5173b861",
+    "calendar.countryName.BR": "3622c6a91a6308f8",
     "calendar.countryName.ES": "895a7dd99f89bce0",
     "calendar.countryName.IT": "ba42fbdb81b0779d",
     "calendar.countryName.PL": "ee251e7aafde03e7",
@@ -1736,9 +1739,7 @@
     "foreignChangesQuestion.bodyNew": "6bdeb24ca50cb270",
     "foreignChangesQuestion.dontAskAgain": "8c06ad0a62eb69d8",
     "foreignChangesQuestion.dontAskAgainHint": "5b959d81f7bb4a75",
-    "calendar.worktime.derivedHpd": "a1b14da23f5c3a20",
-    "notifications.ifcForeignRereadConflict": "30c62e4053010ba2",
-    "notifications.ifcForeignSourceNotSecured": "e857d8a70c2bc510"
+    "calendar.worktime.derivedHpd": "a1b14da23f5c3a20"
   },
   "task": {
     "contourDialog.title": "2c88619a7af281e3",

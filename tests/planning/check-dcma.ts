@@ -7,6 +7,9 @@ import type { Task } from '@/types/task';
 import { readXER } from '@/services/xer/xerReader';
 import type { ImportResult } from '@/services/importTypes';
 import { checkVoltooid } from './checkKit';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 const S = () => useAppStore.getState();
 const diffs: string[] = [];

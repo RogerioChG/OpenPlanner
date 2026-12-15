@@ -24,7 +24,7 @@ import { WIZARD_PRESETS, SHIFT_PRESET_LABEL, shiftPresetPatch, type ShiftPresetK
 type WizardCalendarState = Omit<HolidayGenParams, 'country'> & { country: HolidayCountry | 'none' | 'custom' };
 
 const DEFAULT_WIZARD_CALENDAR: WizardCalendarState = {
-  country: 'NL', region: undefined, bouwvak: 'geen',
+  country: 'BR', region: undefined, bouwvak: 'geen',
 };
 
 const NEW_COMPANY_OPTION = '__new__';

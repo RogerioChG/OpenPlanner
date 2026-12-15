@@ -1,6 +1,7 @@
 import type { Holiday, HolidayCountry } from '@/types/holiday';
 import { addCalendarDays, formatDate, isoDayOfWeek } from '@/utils/dateUtils';
 import { CA_SET } from './canadianHolidays';
+import { BR_SET } from './brazilianHolidays';
 
 import type { HolidayDef, HolidaySet } from './holidayRules';
 export type { HolidayRule, HolidayDef, HolidaySet } from './holidayRules';
@@ -473,7 +474,7 @@ const FI_SET: HolidaySet = {
 
 export const HOLIDAY_SETS: Record<HolidayCountry, HolidaySet> = {
   NL: NL_SET, DE: DE_SET, BE: BE_SET, FR: FR_SET, UK: UK_SET, AT: AT_SET, CH: CH_SET, US: US_SET, CA: CA_SET, BO: BO_SET,
-  ES: ES_SET, IT: IT_SET, PL: PL_SET, PT: PT_SET, CZ: CZ_SET, SE: SE_SET, DK: DK_SET, NO: NO_SET, FI: FI_SET,
+  ES: ES_SET, IT: IT_SET, PL: PL_SET, PT: PT_SET, CZ: CZ_SET, SE: SE_SET, DK: DK_SET, NO: NO_SET, FI: FI_SET, BR: BR_SET,
 };
 
 export function isHolidayCountry(country: string): country is HolidayCountry {

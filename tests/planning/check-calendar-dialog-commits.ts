@@ -5,9 +5,11 @@ import { holidayEndDate, type WorkCalendar } from '@/types/calendar';
 import { externIfc } from '../fixtures/recordedDatesIfc';
 import { calendarHasHolidayIssue, holidayIssue, withCanonicalHolidayEnds } from '@/utils/holidayRange';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
-import { createDefaultCalendar, createNewCalendar } from '@/engine/calendar/defaultCalendar';
+import { createDefaultCalendar, createNewCalendar, setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
 import { parseDate } from '@/utils/dateUtils';
 import { checkVoltooid } from './checkKit';
+
+setDefaultHolidayCountry('NL');
 
 const failures: string[] = [];
 let checks = 0;

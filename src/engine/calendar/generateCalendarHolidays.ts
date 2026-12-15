@@ -16,7 +16,7 @@ export interface HolidayGenParams {
 }
 
 export const DEFAULT_GEN_PARAMS: HolidayGenParams = {
-  country: 'NL',
+  country: 'BR',
   region: undefined,
   bouwvak: 'geen',
 };

@@ -10,6 +10,9 @@ import type { Task } from '@/types/task';
 import type { WorkCalendar } from '@/types/calendar';
 import { opsSolveInput } from './legacySolveOptions';
 import { checkVoltooid } from './checkKit';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 const diffs: string[] = [];
 let checks = 0;

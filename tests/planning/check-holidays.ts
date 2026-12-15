@@ -45,6 +45,21 @@ function has(list: { name: string }[], name: string): boolean {
   }
 }
 
+{
+  const brasil = Object.values(HOLIDAY_SETS).find(set => String(set.country) === 'BR');
+  eq('Brasil beschikbaar in de feestdagengenerator', Boolean(brasil), true);
+  if (brasil) {
+    const dates = (year: number) => generateHolidays(brasil, undefined, year, year).map(h => h.startDate).sort().join(',');
+    eq('BR 2026: landelijke feestdagen', dates(2026), [
+      '2026-01-01', '2026-04-03', '2026-04-21', '2026-05-01', '2026-09-07',
+      '2026-10-12', '2026-11-02', '2026-11-15', '2026-11-20', '2026-12-25',
+    ].join(','));
+    eq('BR 2027: Paixão de Cristo volgt Pasen', dates(2027).split(',')[1], '2027-03-26');
+    eq('BR 2023: nog geen Consciência Negra', dates(2023).includes('2023-11-20'), false);
+    eq('BR: standaard in de generator', materializeHolidays({ country: 'BR', bouwvak: 'geen' }, 2026, 2026).generation?.ruleSetId, 'BR');
+  }
+}
+
 const easterTable: Record<number, string> = {
   2000: '2000-04-23', 2021: '2021-04-04', 2024: '2024-03-31',
   2025: '2025-04-20', 2026: '2026-04-05', 2027: '2027-03-28',
@@ -213,7 +228,7 @@ for (const country of ['DK', 'NO'] as const) {
 
 eq('HOLIDAY_COUNTRIES = sleutels van HOLIDAY_SETS',
   [...HOLIDAY_COUNTRIES].sort().join(','), Object.keys(HOLIDAY_SETS).sort().join(','));
-eq('aantal ondersteunde landen', HOLIDAY_COUNTRIES.length, 19);
+eq('aantal ondersteunde landen', HOLIDAY_COUNTRIES.length, 20);
 
 const canada = Object.values(HOLIDAY_SETS).find(set => String(set.country) === 'CA');
 eq('Canada beschikbaar in de feestdagengenerator', Boolean(canada), true);

@@ -8,6 +8,8 @@ import {
   materializeHolidays, type HolidayGenParams, type BouwvakChoice, type GeneratorCountry,
 } from '@/engine/calendar/generateCalendarHolidays';
 
+const PICKER_COUNTRIES = ['BR', ...HOLIDAY_COUNTRIES.filter(c => c !== 'BR')] as const;
+
 const BOUWVAK_CHOICES: BouwvakChoice[] = ['geen', 'noord', 'midden', 'zuid'];
 const BOUWVAK_I18N_KEY: Record<BouwvakChoice, 'none' | 'noord' | 'midden' | 'zuid'> = {
   geen: 'none', noord: 'noord', midden: 'midden', zuid: 'zuid',
@@ -50,7 +52,7 @@ export function CalendarGeneratorFields({
   const hasRegions = !!set?.regions && set.regions.length > 0;
 
   const countryOptions = [
-    ...HOLIDAY_COUNTRIES.map(c => ({ value: c, label: tCommon(`calendar.countryName.${c}`) })),
+    ...PICKER_COUNTRIES.filter(c => c !== 'NL' || value.country === 'NL').map(c => ({ value: c, label: tCommon(`calendar.countryName.${c}`) })),
     ...(allowNone ? [{ value: 'none', label: noneLabel ?? tCommon('calendar.countryName.none') }] : []),
     ...extraCountryOptions,
   ];

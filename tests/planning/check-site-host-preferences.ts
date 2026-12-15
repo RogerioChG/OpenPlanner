@@ -4,6 +4,9 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { checkVoltooid } from './checkKit';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 async function main(): Promise<void> {
   type AnyRecord = Record<string, unknown>;

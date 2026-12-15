@@ -1,6 +1,6 @@
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
-import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
+import { createDefaultCalendar, setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
 import { MAX_TOTAL_HOLIDAY_SLOTS, MAX_BASE_CHAIN_DEPTH } from '@/services/calendarRecurrence';
 import { solveProject } from '@/engine/scheduler/solveProject';
 import type { WorkCalendar } from '@/types/calendar';
@@ -10,6 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { installDOMParser } from './xmldom-shim';
 import { opsSolveInput } from './legacySolveOptions';
 import { checkVoltooid } from './checkKit';
+
+setDefaultHolidayCountry('NL');
 
 installDOMParser();
 

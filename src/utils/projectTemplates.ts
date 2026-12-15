@@ -1,6 +1,7 @@
 import type { WorkCalendar } from '@/types/calendar';
 import { materializeHolidays, type HolidayGenParams } from '@/engine/calendar/generateCalendarHolidays';
 import { loadConstructionMode } from '@/utils/settingsStore';
+import { defaultCalendarTexts } from '@/engine/calendar/defaultCalendar';
 import type { TFunction } from 'i18next';
 import type nlMenu from '@/i18n/locales/nl/menu.json';
 
@@ -47,15 +48,12 @@ export function buildGeneratedCalendar(
   span: { from: number; to: number },
   name?: string,
 ): WorkCalendar {
-  const construction = loadConstructionMode();
-  const calName = name ?? (construction ? 'Bouwkalender NL' : 'Standaardkalender');
+  const texts = defaultCalendarTexts(loadConstructionMode());
   const { holidays, generation } = materializeHolidays(params, span.from, span.to);
   return {
     id: 'cal-default',
-    name: calName,
-    description: construction
-      ? 'Standaard bouwkalender: ma-vr 07:00-16:00'
-      : 'Standaardkalender: ma-vr 07:00-16:00',
+    name: name ?? texts.name,
+    description: texts.description,
     workDays: [1, 2, 3, 4, 5],
     workStartHour: 7,
     workEndHour: 16,

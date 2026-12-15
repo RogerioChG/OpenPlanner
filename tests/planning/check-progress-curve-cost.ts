@@ -19,6 +19,9 @@ import { loadProgressOf } from '@/engine/scheduler/ResourceLoad';
 import type { Task } from '@/types/task';
 import type { SplitPiece } from '@/engine/scheduler/splitEdit';
 import { createCheckKit } from './checkKit';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 const { eq, diffs, addCheck, finish } = createCheckKit();
 const ok = (label: string, cond: boolean, info = '') => {

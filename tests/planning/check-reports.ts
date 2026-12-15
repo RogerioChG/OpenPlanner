@@ -22,6 +22,9 @@ import type { Task } from '@/types/task';
 import type { Resource, ResourceAssignment, ResourceCurve } from '@/types/resource';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { checkVoltooid } from './checkKit';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 const S = () => useAppStore.getState();
 const diffs: string[] = [];

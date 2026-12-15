@@ -88,7 +88,7 @@ test('nieuw project zonder ander document: tijdlijn op de projectstart', async (
       await expectProjectStartAtOrigin(page);
       const calendar = await page.evaluate(() => window.__OPS__!.store.getState().calendar);
       expect(calendar.name).toBe(locale === 'nl'
-        ? (construction ? 'Bouwkalender NL' : 'Standaardkalender')
+        ? (construction ? 'Calendário Brasil' : 'Calendário padrão')
         : (construction ? 'Construction calendar NL' : 'Standard calendar'));
       expect(calendar.workDays).toEqual([1, 2, 3, 4, 5]);
       expect(calendar.hoursPerDay).toBe(8);

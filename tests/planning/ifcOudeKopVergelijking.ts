@@ -9,6 +9,7 @@ import { oudeKop, oudeKopVelden, oudeWand } from './ifcOudeKop';
 import { scanTargetBytes } from '@/services/ifc/foreign/targetModelVerdict';
 import { capturePayload } from '@/state/documentContract';
 import { createAppStoreContext } from '@/state/appStoreFactory';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
 import { settledAfterOpen } from './scanNaOpenen';
 
 type Fields = [string, string, string];
@@ -119,6 +120,7 @@ export async function oldHeaderTable(root: string): Promise<OldHeaderRow[]> {
   const globals = globalThis as unknown as Record<string, unknown>;
   const previous = { window: globals.window, local: globals.localStorage, session: globals.sessionStorage, date: Date, random: Math.random };
   installBrowserStubs(); const reseed = installDeterminism();
+  setDefaultHolidayCountry('NL');
   try {
   const win = window as unknown as Record<string, unknown>;
   const baseline = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'), 'utf8');

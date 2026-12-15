@@ -75,6 +75,7 @@ class MemoryStorage {
   clear() { this.map.clear(); }
 }
 const storage = new MemoryStorage();
+storage.setItem('ops-defaultHolidayCountry', 'NL');
 const listeners: Record<string, ((event: unknown) => void)[]> = {};
 const held: (() => void)[] = [];
 const hostValues: Record<string, string> = { 'ops-constructionMode': 'false' };

@@ -15,6 +15,9 @@ import type { MilestoneKind, Task } from '@/types/task';
 import type { SequenceType } from '@/types/sequence';
 import type { WorkCalendar } from '@/types/calendar';
 import { checkVoltooid } from './checkKit';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 const failures: string[] = [];
 let checks = 0;

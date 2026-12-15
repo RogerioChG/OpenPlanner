@@ -50,6 +50,9 @@ import type { ExternalSourceRead } from '@/state/externalSource';
 import type { ExternalLink, Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
+import { setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
+
+setDefaultHolidayCountry('NL');
 
 async function main(): Promise<void> {
   const sourceHandlesDb = installFakeRecoveryIndexedDb();

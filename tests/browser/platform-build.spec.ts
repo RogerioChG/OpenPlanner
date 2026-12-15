@@ -474,7 +474,7 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
     const calendar = result.data.calendars.find((candidate) => candidate.isProjectDefault);
     return calendar ? [calendar.name, calendar.holidays?.length ?? 0] : null;
   });
-  expect(startCalendar).toEqual(['Standaardkalender', 0]);
+  expect(startCalendar).toEqual(['Calendário padrão', 0]);
   await frame.evaluate(() => (window as unknown as { __werkplek: { release(what: string): void } }).__werkplek.release('open'));
   await expect(frame.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 
