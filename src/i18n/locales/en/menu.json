@@ -379,7 +379,7 @@
     "helpDocsLang": "Documentation language",
     "helpDocsLangAuto": "Follow app language",
     "helpLangFallback": "This article is not yet available in your language; you are reading the English version.",
-    "helpTranslatedNote": "This guide was translated from English and may lag behind the English and Dutch versions.",
+    "helpTranslatedNote": "This guide was translated from English and may lag behind the English version.",
     "helpReadIn": "Read in:",
     "unapplied": {
       "title": "Changes not applied",

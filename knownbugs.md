@@ -6417,10 +6417,6 @@ en noem het in je rapport of PR-tekst.
    CI próprio rodar a suíte, trocar a terceira língua por pt-BR, escolher o nl pelo `window.__OPS__` e decidir se os
    casos da direita para a esquerda (ar/fa) ficam. — S
 
-9002. **Aviso de guia traduzido cita o holandês.** No fork o nl é uma língua oculta, mas o aviso acima de um guia
-   em pt-BR diz "…pode estar desatualizado em relação às versões em inglês e em holandês" (e o en diz o mesmo). Visto
-   na Ajuda em pt-BR em 2026-12-15. Proposta: tirar o holandês do texto em en e pt-BR (a chave do aviso no HelpPanel). — B
-
 ## Wensen en open taken (geen bug)
 
 45. **Extensie-API**: extensies kunnen geen relatie of kalender gericht wijzigen.
