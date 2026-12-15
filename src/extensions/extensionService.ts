@@ -22,7 +22,7 @@ export { parseZipEntries };
 export type { ZipEntry };
 
 const CATALOG_URL =
-  'https://raw.githubusercontent.com/OpenAEC-Foundation/open-planner-studio-extensions/main/catalog.json';
+  'https://raw.githubusercontent.com/RogerioChG/OpenPlanner-extensions/main/catalog.json';
 const CATALOG_CACHE_MS = 30 * 60 * 1000;
 
 export const CATALOG_FETCH_TIMEOUT_MS = 20_000;

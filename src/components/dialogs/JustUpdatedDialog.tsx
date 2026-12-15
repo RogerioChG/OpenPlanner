@@ -10,7 +10,7 @@ import { getReleaseHighlights, type HighlightIcon, type ReleaseHighlight } from 
 import { isTauri } from '@/utils/platform';
 import { openHelpArticleGuarded } from '@/components/common/HelpButton';
 
-const CHANGELOG_URL = 'https://github.com/OpenAEC-Foundation/open-planner-studio/wiki/Changelog';
+const CHANGELOG_URL = 'https://github.com/RogerioChG/OpenPlanner/releases';
 const ICONS: Record<HighlightIcon, IconId> = { import: 'file.import', library: 'company.library', relations: 'planning.relations-menu', tasks: 'layout.task-tree', examples: 'file.examples' };
 
 async function openExternal(url: string): Promise<boolean> {

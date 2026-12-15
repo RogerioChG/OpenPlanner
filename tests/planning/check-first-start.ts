@@ -46,7 +46,7 @@ async function main(): Promise<void> {
       rightPanelCollapsed: true, showPropertiesPanel: false,
     };
     const done = tourFinishPatch({ tourSnapshot: snapshot, tutorialOfferAnswered: false }, 'completed');
-    eq('B1 voltooid + onbeantwoord → tutorialvraag open', done.showTutorialOffer, true);
+    eq('B1 voltooid + onbeantwoord → geen tutorialvraag zonder extensies (OpenPlanner)', done.showTutorialOffer, undefined);
     eq('B2 voltooid → tour dicht en snapshot teruggezet in dezelfde patch',
       [done.showTourOverlay, done.tourSnapshot, done.activeRibbonTab, done.rightPanelCollapsed, done.showHistogram],
       [false, null, 'planning', true, false]);
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
     const unsubscribe = ctx.store.subscribe(s => { seen.push(isOnboardingActive(s.ui)); });
     ctx.store.getState().setUI(tourFinishPatch(ctx.store.getState().ui, 'completed'));
     unsubscribe();
-    eq('B7 overgang rondleiding → tutorialvraag: abonnee ziet nooit "alles dicht"', seen, [true]);
+    eq('B7 voltooide rondleiding zonder extensies → onboarding meteen klaar (OpenPlanner)', seen, [false]);
 
     const tour = readFileSync(join(process.cwd(), 'src/components/tour/TourOverlay.tsx'), 'utf8');
     const completedCalls = tour.match(/finish\('completed'\)/g) ?? [];
@@ -392,9 +392,9 @@ async function main(): Promise<void> {
   }
 
   {
-    eq('G1 FEEDBACK_AVAILABLE en UPDATES_AVAILABLE aan', [FEEDBACK_AVAILABLE, UPDATES_AVAILABLE], [true, true]);
-    eq('G2 de rondleiding heeft zeven stappen, de laatste wijst naar de feedbackknop',
-      [TOUR_STEPS.length, TOUR_STEPS[TOUR_STEPS.length - 1]?.anchor], [7, 'feedback-button']);
+    eq('G1 FEEDBACK_AVAILABLE en UPDATES_AVAILABLE uit in OpenPlanner', [FEEDBACK_AVAILABLE, UPDATES_AVAILABLE], [false, false]);
+    eq('G2 zonder feedbackknop heeft de rondleiding zes stappen (OpenPlanner)',
+      [TOUR_STEPS.length, TOUR_STEPS[TOUR_STEPS.length - 1]?.anchor], [6, 'backstage-examples']);
   }
 
   if (diffs.length === 0) {

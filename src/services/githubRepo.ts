@@ -1,1 +1,1 @@
-export const GITHUB_REPO = 'OpenAEC-Foundation/open-planner-studio';
+export const GITHUB_REPO = 'RogerioChG/OpenPlanner';

@@ -16,7 +16,7 @@ import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { UPDATE_HELP_ARTICLE_ID } from '@/state/helpArticles';
 
 const DEB_INSTALL_COMMAND =
-  "url=$(curl -s https://api.github.com/repos/OpenAEC-Foundation/open-planner-studio/releases/latest | grep browser_download_url | grep 'amd64\\.deb\"' | cut -d '\"' -f4); curl -L -o /tmp/ops.deb \"$url\" && sudo apt install -y /tmp/ops.deb";
+  "url=$(curl -s https://api.github.com/repos/RogerioChG/OpenPlanner/releases/latest | grep browser_download_url | grep 'amd64\\.deb\"' | cut -d '\"' -f4); curl -L -o /tmp/ops.deb \"$url\" && sudo apt install -y /tmp/ops.deb";
 
 export function UpdateDialog() {
   const { t } = useTranslation('common');

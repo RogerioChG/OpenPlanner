@@ -163,7 +163,7 @@ test('zonder argumenten: alleen de gids, zonder kop; met part goed-plannen ook d
   assertEq(gp.install, SKILL_INSTALL_HINT, 'één installatietekst voor alle skills');
   assertEq(
     gp.install,
-    'Install https://open-planner-studio.open-aec.com/skills/<name>/SKILL.md to .claude/skills/<name>/SKILL.md ' +
+    'Install https://raw.githubusercontent.com/RogerioChG/OpenPlanner/main/public/skills/<name>/SKILL.md to .claude/skills/<name>/SKILL.md ' +
       '(project or ~/); names: goed-plannen, progress-update.',
     'installatietekst: het volle bestand van de publieke URL, met beide skillnamen',
   );
@@ -239,9 +239,9 @@ test('een onbereikbare asset geeft een Engelse NOT_FOUND met alle publieke downl
   assertEq(res.structuredContent.code, 'NOT_FOUND', 'nette code i.p.v. INTERNAL');
   const msg: string = res.structuredContent.error;
   for (const url of [
-    'https://open-planner-studio.open-aec.com/agent/planning-guide.md',
-    'https://open-planner-studio.open-aec.com/skills/goed-plannen/SKILL.md',
-    'https://open-planner-studio.open-aec.com/skills/progress-update/SKILL.md',
+    'https://raw.githubusercontent.com/RogerioChG/OpenPlanner/main/public/agent/planning-guide.md',
+    'https://raw.githubusercontent.com/RogerioChG/OpenPlanner/main/public/skills/goed-plannen/SKILL.md',
+    'https://raw.githubusercontent.com/RogerioChG/OpenPlanner/main/public/skills/progress-update/SKILL.md',
   ]) {
     assert(msg.includes(url), `foutmelding noemt ${url} niet: ${msg}`);
   }
@@ -257,7 +257,7 @@ test('één ontbrekende skill blokkeert de rest niet: ok, met `missing` en de pu
   assertEq(data.guide, GUIDE_BODY, 'de gids komt mee (installatiepart: het volle bestand)');
   assertEq(data.skills.map((s: any) => s.name), ['goed-plannen'], 'alleen de skill die laadde');
   assertEq(data.missing.map((m: any) => [m.path, m.url]), [
-    ['skills/progress-update/SKILL.md', 'https://open-planner-studio.open-aec.com/skills/progress-update/SKILL.md'],
+    ['skills/progress-update/SKILL.md', 'https://raw.githubusercontent.com/RogerioChG/OpenPlanner/main/public/skills/progress-update/SKILL.md'],
   ], 'missing noemt het bestand en zijn publieke URL');
 });
 

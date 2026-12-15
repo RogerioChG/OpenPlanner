@@ -4,7 +4,7 @@ import { buildEnvelope, toolError } from './runtime';
 import type { McpContext, McpToolDef, McpToolResult } from '../contracts';
 import { READ_ANNOTATIONS } from './helpers';
 
-export const GUIDE_PUBLIC_BASE = 'https://open-planner-studio.open-aec.com';
+export const GUIDE_PUBLIC_BASE = 'https://raw.githubusercontent.com/RogerioChG/OpenPlanner/main/public';
 
 export const AGENT_GUIDE_PATH = 'agent/planning-guide.md';
 export const AGENT_GUIDE_URL = `${GUIDE_PUBLIC_BASE}/${AGENT_GUIDE_PATH}`;
