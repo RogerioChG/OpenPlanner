@@ -25,6 +25,17 @@ Is er een taak geselecteerd, dan komt het sjabloon als laatste subtaak onder die
 
 Alle ingevoegde taken staan op de projectstart en de planning is verouderd. Druk op **Bereken** (F5), bijvoorbeeld via *Start › Planning › Bereken*, en de datums volgen uit de relaties. Het invoegen is één stap voor *Ongedaan*. Een sjabloon bewaren of verwijderen valt daar niet onder.
 
+### Een industrieel sjabloon invoegen
+
+De lijst onder *Planning › Structuur › Sjablonen* begint met vier kant-en-klare sjablonen onder *Industriële sjablonen*. Je eigen sjablonen volgen onder *Mijn sjablonen*.
+
+- *EPC-project*: engineering, inkoop, bouw en montage, inbedrijfstelling en opstart, en afsluiting, van de mijlpaal *Start project* tot *Overdracht aan de opdrachtgever*.
+- *Onderhoudsstop*: voorbereiding, het stilleggen van de installatie met vergrendelen (LOTO), de werkzaamheden per groep apparatuur, testen en sluiten, en de opstart tot *Weer in bedrijf*.
+- *Elektromechanische montage*: mobilisatie, funderingen en constructies, apparatuur, leidingwerk met de hydrostatische test, elektrotechniek, instrumentatie en afwerking, tot *Mechanische gereedheid*.
+- *Elektrotechniek en automatisering*: ontwerp, panelen en MCC's met de fabrieksacceptatietest (FAT), infrastructuur, bekabeling, instrumentatie, PLC- en SCADA-programmering, en testen en onder spanning brengen met de locatieacceptatietest (SAT).
+
+Je voegt er een in zoals je eigen sjabloon. Elk werkpakket heeft een gangbare duur in werkdagen, en de pakketten zijn gekoppeld met einde-begin- of begin-beginrelaties. Na **Bereken** (F5) zie je dus meteen een aannemelijke planning; pas duren en relaties aan op je project. De namen komen in de interfacetaal die op dat moment ingesteld is. Een industrieel sjabloon heeft geen prullenbak: je kunt het niet verwijderen.
+
 ### Een sjabloon verwijderen
 
 Open *Planning › Structuur › Sjablonen* en klik op het prullenbakje rechts naast het sjabloon (*Sjabloon verwijderen*). De app vraagt niet om bevestiging.

@@ -325,6 +325,7 @@ check-minute-model-routes.ts matrix
 check-minute-model-scale.ts matrix
 check-minute-model-transition.ts matrix
 check-minute-model.ts matrix
+check-modelos-eap-industriais.ts matrix
 check-move-assignment.ts matrix
 check-move-candidates-scale.ts matrix
 check-move-project.ts matrix

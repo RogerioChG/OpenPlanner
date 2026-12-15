@@ -50,7 +50,7 @@ for (const tmpl of PROJECT_TEMPLATES) {
 eq('10 woningbouw en', templatePhases('woningbouw', tEn)[0], 'Site setup & groundwork');
 
 const panel = readFileSync(join(process.cwd(), 'src/components/settings/ProjectInfoPanelContent.tsx'), 'utf8');
-eq('11 aanmaakscherm geeft tMenu door', /phaseNames:\s*templatePhases\(template,\s*tMenu\)/.test(panel), true);
+eq('11 aanmaakscherm geeft tMenu door', /phaseNames:\s*templatePhases\(constructionTemplate,\s*tMenu\)/.test(panel), true);
 
 if (diffs.length) {
   for (const d of diffs) console.log(`XX ${d}`);

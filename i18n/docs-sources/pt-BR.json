@@ -339,7 +339,7 @@
     ]
   },
   "howto-wbs-sjablonen": {
-    "structure": "3d204bddd28c3288",
+    "structure": "585b54e755f420da",
     "sections": [
       {
         "hash": "87785276fef1b8dd",
@@ -350,19 +350,32 @@
         "labels": {}
       },
       {
-        "hash": "413be54821751b89",
+        "hash": "b813905e9e177cb6",
         "labels": {
           "common:context.saveTemplate": "d104e635d804f184",
           "common:feedback.tools.undo": "786b4822284896ad",
           "common:notifications.actions.undo": "786b4822284896ad",
           "common:notifications.templateSaved": "38fdb9729b9a3d61",
           "common:resource.leveling.calculate": "8a61a4052f6f4dc3",
+          "common:scheduleShift.reason.projectStart": "79665ca997eacc26",
           "common:scheduleShift.undo": "786b4822284896ad",
           "common:schedulingProfile.deleteTemplate": "e30250afe2d3b05d",
           "common:shortcuts.category.structure": "c9bbe9cc2ae90daf",
           "menu:commands.undo": "786b4822284896ad",
+          "menu:industrialTemplates.electricalAutomation.start": "79665ca997eacc26",
+          "menu:industrialTemplates.electricalAutomation.title": "3f02a3eeabcf6c2c",
+          "menu:industrialTemplates.electromechanical.mechanicalCompletion": "1f1701458a909709",
+          "menu:industrialTemplates.electromechanical.title": "ee126d1cbc96a83a",
+          "menu:industrialTemplates.epc.handover": "021d97d06facc9c1",
+          "menu:industrialTemplates.epc.mechanicalCompletion": "1f1701458a909709",
+          "menu:industrialTemplates.epc.start": "79665ca997eacc26",
+          "menu:industrialTemplates.epc.title": "17f6c6b779acf6be",
+          "menu:industrialTemplates.shutdown.backInOperation": "0e72990086e669c5",
+          "menu:industrialTemplates.shutdown.title": "0013a244d478e30a",
           "menu:ribbon.calculate": "8a61a4052f6f4dc3",
           "menu:ribbon.deleteTemplate": "e30250afe2d3b05d",
+          "menu:ribbon.industrialTemplates": "ef34722f7ee8aba1",
+          "menu:ribbon.myTemplates": "c750f4a3136e458e",
           "menu:ribbon.planning": "b5443724fb10be74",
           "menu:ribbon.schedule": "5346b63860bd4858",
           "menu:ribbon.start": "71343b830047f34e",
@@ -8716,7 +8729,7 @@
     ]
   },
   "ref-projectinfo": {
-    "structure": "eee8ece63b8affd8",
+    "structure": "d723178aceb1f61d",
     "sections": [
       {
         "hash": "50361a64aea6b959",
@@ -8843,7 +8856,7 @@
         }
       },
       {
-        "hash": "28841ce6aae53842",
+        "hash": "aba73268e12aeaf3",
         "labels": {
           "common:calendar.countryName.AT": "54e4e194d906d0bd",
           "common:calendar.countryName.BE": "c9d48615f2ca3591",
@@ -8876,6 +8889,10 @@
           "common:settings.constructionMode": "1017b76d8a98ca3c",
           "common:settings.defaultTaskDurationUnit": "c51a5bbaea242a93",
           "common:settings.defaultTaskDurationUnitHours": "915b43116b6ba8ef",
+          "menu:industrialTemplates.electricalAutomation.title": "3f02a3eeabcf6c2c",
+          "menu:industrialTemplates.electromechanical.title": "ee126d1cbc96a83a",
+          "menu:industrialTemplates.epc.title": "17f6c6b779acf6be",
+          "menu:industrialTemplates.shutdown.title": "0013a244d478e30a",
           "menu:newProject.tmplEmpty": "86d77436c31a50ce",
           "menu:newProject.tmplUtiliteit": "92d37033dec2154e",
           "menu:newProject.tmplWoningbouw": "6b5a63791110c71d",

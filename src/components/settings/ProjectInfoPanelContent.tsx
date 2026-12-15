@@ -9,6 +9,9 @@ import { Select } from '@/components/common/Select';
 import { DateTextInput } from '@/components/common/DateTextInput';
 import { localTodayIso } from '@/utils/dateUtils';
 import { PROJECT_TEMPLATES, templatePhases, buildGeneratedCalendar, type TemplateKey } from '@/utils/projectTemplates';
+import {
+  INDUSTRIAL_TEMPLATES, buildIndustrialWbsTemplate, industrialTemplateTitle, type IndustrialTemplateKey,
+} from '@/utils/industrialWbsTemplates';
 import { CalendarGeneratorFields } from '@/components/dialogs/CalendarGeneratorFields';
 import { SchedulingProfileSection } from '@/components/settings/SchedulingProfileSection';
 import { hasValidProfileName, sameSettings, type SchedulingSettingsDraft } from '@/state/schedulingProfileDraft';
@@ -94,7 +97,9 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
         ? DEFAULT_WIZARD_CALENDAR
         : { country: 'none', region: undefined, bouwvak: 'geen' },
     );
-    const [template, setTemplate] = useState<TemplateKey>('empty');
+    const [template, setTemplate] = useState<TemplateKey | `industrial:${IndustrialTemplateKey}`>('empty');
+    const industrialKey = INDUSTRIAL_TEMPLATES.find(tpl => `industrial:${tpl.key}` === template)?.key;
+    const constructionTemplate = PROJECT_TEMPLATES.find(tpl => tpl.key === template)?.key ?? 'empty';
     const companies = useAppStore(s => s.companies);
     const defaultCompanyId = useAppStore(s => s.defaultCompanyId);
     const bindProjectToCompany = useAppStore(s => s.bindProjectToCompany);
@@ -244,11 +249,17 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
         createNewProject({
           name, description, author, company, startDate, endDate,
           calendar,
-          phaseNames: templatePhases(template, tMenu),
+          phaseNames: templatePhases(constructionTemplate, tMenu),
           defaultTaskDurationUnit: defaultTaskDurationUnit,
           schedulingProfile: scheduling.profile,
           schedulingOptions: scheduling.options,
         });
+        if (industrialKey) {
+          useAppStore.getState().insertWbsTemplate(
+            buildIndustrialWbsTemplate(industrialKey, tMenu, 'phases'), null, { phaseAssignments: 'move', answered: true },
+          );
+          useAppStore.getState().runCPM();
+        }
         if (effectiveLinkedCompanyId) {
           bindProjectToCompany(effectiveLinkedCompanyId);
           if (useAppStore.getState().computeRecognition().some(c => c.suggestedPoolId)) {
@@ -293,9 +304,12 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
       woningbouw: tMenu('newProject.tmplWoningbouw'),
       utiliteit: tMenu('newProject.tmplUtiliteit'),
     };
-    const templateOptions = PROJECT_TEMPLATES
-      .filter(t => constructionMode || t.key === 'empty')
-      .map(t => ({ value: t.key, label: templateLabel[t.key] }));
+    const templateOptions: { value: typeof template; label: string }[] = [
+      ...PROJECT_TEMPLATES
+        .filter(t => constructionMode || t.key === 'empty')
+        .map(t => ({ value: t.key, label: templateLabel[t.key] })),
+      ...INDUSTRIAL_TEMPLATES.map(t => ({ value: `industrial:${t.key}` as const, label: industrialTemplateTitle(t.key, tMenu) })),
+    ];
 
     const handleCompanySelectChange = (value: string) => {
       if (value === NEW_COMPANY_OPTION) {
@@ -509,7 +523,7 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
             <div className="flex flex-col gap-1">
               <label className="text-text-secondary font-medium">{tMenu('newProject.template')}</label>
               <Select aria-label={tMenu('newProject.template')} value={template}
-                onChange={v => setTemplate(v as TemplateKey)} options={templateOptions} />
+                onChange={v => setTemplate(templateOptions.find(o => o.value === v)?.value ?? 'empty')} options={templateOptions} />
             </div>
 
             <div className="flex flex-col gap-1">

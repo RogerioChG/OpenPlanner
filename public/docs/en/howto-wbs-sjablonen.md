@@ -25,6 +25,17 @@ If a task is selected, the template goes in as the last subtask under that task.
 
 All inserted tasks sit on the project start and the schedule is out of date. Press **Calculate** (F5), for example through *Home › Schedule › Calculate*, and the dates follow from the relations. Inserting is one step for *Undo*. Saving or deleting a template is not part of it.
 
+### Inserting an industrial template
+
+The list under *Planning › Structure › Templates* starts with four ready-made templates under *Industrial templates*. Your own templates follow under *My templates*.
+
+- *EPC project*: engineering, procurement, construction and installation, commissioning and start-up, and close-out, from the milestone *Project start* to *Handover to the client*.
+- *Maintenance shutdown*: preparation, the unit shutdown with isolation (LOTO), the work per equipment group, testing and box-up, and the start-up up to *Back in operation*.
+- *Electromechanical installation*: mobilization, foundations and structures, equipment, piping with the hydrostatic test, electrical, instrumentation and finishing, up to *Mechanical completion*.
+- *Electrical and automation*: design, panels and MCCs with the factory acceptance test (FAT), infrastructure, cabling, instrumentation, PLC and SCADA programming, and testing and energization with the site acceptance test (SAT).
+
+You insert one in the same way as your own template. Every work package has a typical duration in work days, and the packages are linked with finish-to-start or start-to-start relations. After **Calculate** (F5) you therefore see a plausible schedule right away; adjust durations and relations to your project. The names come in the interface language set at that moment. An industrial template has no bin: you cannot delete it.
+
 ### Deleting a template
 
 Open *Planning › Structure › Templates* and click the small bin to the right of the template (*Delete template*). The app does not ask for confirmation.

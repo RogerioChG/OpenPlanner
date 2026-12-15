@@ -13,7 +13,7 @@ Você planeja sempre o mesmo tipo de trabalho: cada casa tem uma fundação com 
 1. Monte o ramo da forma como quer reutilizá-lo: uma tarefa de resumo com subtarefas e as relações entre elas.
 2. Clique com o botão direito nessa tarefa de resumo e escolha *Salvar ramo como modelo*. Este item de menu só aparece em tarefas com subtarefas.
 
-O aplicativo informa *Ramo salvo como modelo 'Foundation'*. O aplicativo não pede um nome: o modelo recebe o nome da tarefa do topo do ramo.
+O aplicativo informa *Ramo salvo como modelo 'Foundation'*. O aplicativo não pede um nome: o modelo recebe o nome da tarefa de nível superior do ramo.
 
 ### Inserir um modelo
 
@@ -23,7 +23,18 @@ O aplicativo informa *Ramo salvo como modelo 'Foundation'*. O aplicativo não pe
 
 Se uma tarefa estiver selecionada, o modelo entra como a última subtarefa dessa tarefa. Com isso, essa tarefa se torna uma tarefa de resumo. Se várias tarefas estiverem selecionadas, conta a que você clicou primeiro. Se nada estiver selecionado, o ramo vai para o final da lista, no nível superior. O ramo inserido fica selecionado depois.
 
-Todas as tarefas inseridas começam na data de início do projeto, e o planejamento fica desatualizado. Pressione **Calcular** (F5), por exemplo por *Página Inicial › Agendamento › Calcular*, e as datas seguem das relações. Inserir conta como uma única etapa para *Desfazer*. Salvar ou excluir um modelo não faz parte dessa etapa.
+Todas as tarefas inseridas ficam na data de início do projeto, e o planejamento fica desatualizado. Pressione **Calcular** (F5), por exemplo em *Página Inicial › Agendamento › Calcular*, e as datas seguem das relações. Inserir conta como uma única etapa para *Desfazer*. Salvar ou excluir um modelo não faz parte dessa etapa.
+
+### Inserir um modelo industrial
+
+A lista em *Planejamento › Estrutura › Modelos* começa com quatro modelos prontos em *Modelos industriais*. Os seus próprios modelos vêm depois, em *Meus modelos*.
+
+- *Projeto EPC*: engenharia, suprimentos, construção e montagem, comissionamento e partida, e encerramento, do marco *Início do projeto* até *Entrega ao cliente*.
+- *Parada de manutenção*: preparação, a parada da unidade com isolamento (LOTO), os trabalhos por grupo de equipamentos, testes e fechamento, e a partida até *Retorno à operação*.
+- *Montagem eletromecânica*: mobilização, fundações e estruturas, equipamentos, tubulação com teste hidrostático, elétrica, instrumentação e acabamento, até *Completação mecânica*.
+- *Elétrica e automação*: projeto, painéis e CCMs com o teste de aceitação em fábrica (FAT), infraestrutura, lançamento de cabos, instrumentação, programação de CLP e SCADA, e teste e energização com o teste de aceitação em campo (SAT).
+
+Você insere um da mesma forma que um modelo seu. Cada pacote de trabalho tem uma duração típica em dias úteis, e os pacotes são vinculados por relações término-início ou início-início. Por isso, depois de **Calcular** (F5), você já vê um planejamento plausível; ajuste durações e relações ao seu projeto. Os nomes vêm no idioma da interface definido naquele momento. Um modelo industrial não tem lixeira: não é possível excluí-lo.
 
 ### Excluir um modelo
 

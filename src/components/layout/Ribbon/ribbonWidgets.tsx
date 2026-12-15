@@ -5,6 +5,7 @@ import { useAppStore } from '@/state/appStore';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icons';
 import { listWbsTemplates, deleteWbsTemplate, type WbsTemplate } from '@/utils/wbsTemplates';
+import { INDUSTRIAL_TEMPLATES, buildIndustrialWbsTemplate, industrialTemplateTitle } from '@/utils/industrialWbsTemplates';
 import { scaleFromZoom } from '@/engine/renderer/timelineTiers';
 import {
   saveShowMiniMap, ignoreUnreadable, loadLayouts, updateLayouts,
@@ -570,6 +571,32 @@ export function TemplatesDropdown() {
         </button>
       }
     >
+      <div className="!text-caption" style={{ padding: '6px 12px 2px', color: 'var(--theme-text-dim)', fontWeight: 600 }}>
+        {tMenu('ribbon.industrialTemplates')}
+      </div>
+      {INDUSTRIAL_TEMPLATES.map(industrial => {
+        const tpl = buildIndustrialWbsTemplate(industrial.key, tMenu, 'tree');
+        return (
+          <RibbonMenuItem
+            key={tpl.id}
+            fill
+            overflow="ellipsis"
+            title={tMenu('ribbon.insertTemplateHint')}
+            onClick={() => {
+              insertWbsTemplate(tpl, selectedTaskIds[0] ?? null);
+              close();
+            }}
+          >
+            {industrialTemplateTitle(industrial.key, tMenu)}
+            <span className="!text-caption" style={{ display: 'block', color: 'var(--theme-text-dim)', marginTop: 1 }}>
+              {tMenu('ribbon.templateMeta', { tasks: tpl.tasks.length, relations: tpl.sequences.length })}
+            </span>
+          </RibbonMenuItem>
+        );
+      })}
+      <div className="!text-caption" style={{ padding: '6px 12px 2px', color: 'var(--theme-text-dim)', fontWeight: 600, borderTop: '1px solid var(--theme-border)', marginTop: 4 }}>
+        {tMenu('ribbon.myTemplates')}
+      </div>
       {templates.length === 0 ? (
         <div className="!text-body" style={{ padding: '8px 12px', color: 'var(--theme-text-dim)' }}>
           {tMenu('ribbon.noTemplates')}
