@@ -1,0 +1,13 @@
+**/node_modules
+.git
+.claude
+src-tauri
+dist
+dist-*
+build
+qa
+artifacts
+tests
+docs
+.github
+*.log

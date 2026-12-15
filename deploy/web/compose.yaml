@@ -1,0 +1,45 @@
+name: openplanner
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+      target: web
+    image: openplanner-web:local
+    ports:
+      - "${OPENPLANNER_WEB_PORT:-8080}:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../..
+      dockerfile: headless/server/Dockerfile
+    image: openplanner-api:local
+    environment:
+      OPS_API_TOKEN: ${OPS_API_TOKEN:?defina OPS_API_TOKEN em deploy/web/.env}
+      HOST: 0.0.0.0
+      PORT: 8080
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+      target: mcp
+    image: openplanner-mcp:local
+    network_mode: "service:web"
+    depends_on:
+      - web
+    environment:
+      OPS_MCP_TOKEN: ${OPS_MCP_TOKEN:?defina OPS_MCP_TOKEN em deploy/web/.env}
+    volumes:
+      - planejamentos:/data
+      - mcp-backups:/home/node/.local/share
+    restart: unless-stopped
+
+volumes:
+  planejamentos:
+  mcp-backups:
