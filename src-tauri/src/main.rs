@@ -4,6 +4,7 @@ mod commands;
 #[cfg(target_os = "linux")]
 mod desktop_integration;
 mod launch_files;
+mod legacy_app_data;
 mod mcp_bridge;
 
 use std::sync::Mutex;
@@ -114,6 +115,9 @@ fn main() {
     #[cfg(target_os = "linux")]
     std::thread::spawn(desktop_integration::integrate_appimage);
 
+    let context = tauri::generate_context!();
+    legacy_app_data::carry_over(&context.config().identifier);
+
     let mut builder = tauri::Builder::default();
 
     // ── Single instance (bevinding K5) ──────────────────────────────────────────────────────
@@ -190,6 +194,6 @@ fn main() {
             mcp_bridge::mcp_bridge_start,
             mcp_bridge::mcp_bridge_stop,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running OpenPlanner");
 }

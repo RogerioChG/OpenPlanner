@@ -25,14 +25,14 @@ Daarvoor moet de plugin weten of de bridge draait (poort en token), en welke bes
 
 ## Waar
 
-Beide bestanden staan in de map `mcp/` in de `appDataDir` van de app (identifier `org.openaec.planner`):
+Beide bestanden staan in de map `mcp/` in de `appDataDir` van de app (identifier `io.github.rogeriochg.openplanner`):
 
 | OS | Map |
 |---|---|
-| Linux | `$XDG_DATA_HOME/org.openaec.planner/mcp/`, standaard `~/.local/share/org.openaec.planner/mcp/` |
-| Linux, Snap | `~/snap/open-planner-studio/current/.local/share/org.openaec.planner/mcp/` (snapd zet `HOME` om) |
-| macOS | `~/Library/Application Support/org.openaec.planner/mcp/` |
-| Windows | `%APPDATA%\org.openaec.planner\mcp\` (Roaming) |
+| Linux | `$XDG_DATA_HOME/io.github.rogeriochg.openplanner/mcp/`, standaard `~/.local/share/io.github.rogeriochg.openplanner/mcp/` |
+| Linux, Snap | `~/snap/open-planner-studio/current/.local/share/io.github.rogeriochg.openplanner/mcp/` (snapd zet `HOME` om) |
+| macOS | `~/Library/Application Support/io.github.rogeriochg.openplanner/mcp/` |
+| Windows | `%APPDATA%\io.github.rogeriochg.openplanner\mcp\` (Roaming) |
 
 De mappen staan ook in code: `mcpDiscoveryDirs` in `discoveryContract.ts` (`MCP_APP_IDENTIFIER` is de identifier
 uit `tauri.conf.json`; een test bewaakt dat). `XDG_DATA_HOME` telt alleen als absoluut pad. De omgevingsvariabele

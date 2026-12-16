@@ -45,6 +45,8 @@ claude mcp add --transport http openplanner http://localhost:8080/mcp \
   --header "Authorization: Bearer $OPS_MCP_TOKEN"
 ```
 
+Como conectar Claude, ChatGPT, Gemini, Copilot e outros assistentes: `docs/agentes-de-ia.md`.
+
 Os arquivos que o MCP lê e grava ficam no volume `planejamentos` (pasta `/data` do contêiner), e as cópias de
 segurança dele no volume `mcp-backups`. Detalhes da API: `docs/headless-api.md`; do MCP: `docs/headless-mcp.md`.
 

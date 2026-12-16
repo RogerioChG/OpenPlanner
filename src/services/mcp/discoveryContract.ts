@@ -25,7 +25,7 @@ interface McpOpenFilesFile {
   files: string[];
 }
 
-export const MCP_APP_IDENTIFIER = 'org.openaec.planner';
+export const MCP_APP_IDENTIFIER = 'io.github.rogeriochg.openplanner';
 
 export const MCP_DISCOVERY_DIR_ENV = 'OPS_MCP_DISCOVERY_DIR';
 

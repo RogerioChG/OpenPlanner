@@ -5,7 +5,7 @@
 #   bash tests/mcp/realApp/run.sh
 #
 # Vereist: Rust stable, de Tauri-Linux-afhankelijkheden (libwebkit2gtk-4.1-dev …) en xvfb.
-# De app schrijft in de echte appDataDir (`~/.local/share/org.openaec.planner/`); daarom draait dit
+# De app schrijft in de echte appDataDir (`~/.local/share/io.github.rogeriochg.openplanner/`); daarom draait dit
 # script alleen met CI=true of OPS_MCP_REAL_APP=1, zodat het lokaal nooit per ongeluk de gegevens van
 # een gebruiker raakt.
 #
@@ -19,7 +19,7 @@ if [ "${CI:-}" != "true" ] && [ "${OPS_MCP_REAL_APP:-}" != "1" ]; then
   exit 2
 fi
 
-OPS_DIR="${OPS_TEST_DIR:-$HOME/.local/share/org.openaec.planner/ops-test}"
+OPS_DIR="${OPS_TEST_DIR:-$HOME/.local/share/io.github.rogeriochg.openplanner/ops-test}"
 LOG_DIR="$ROOT/test-results/mcp-real-app"
 LOG="$LOG_DIR/tauri-dev.log"
 BOOT_TIMEOUT="${MCP_REAL_APP_BOOT_TIMEOUT:-1800}"

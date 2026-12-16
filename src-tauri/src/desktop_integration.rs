@@ -5,9 +5,6 @@
 //! toont het dock of de taakbalk een algemeen pictogram. Daarom doet de app dat bij elke start
 //! zelf, alleen als hij uit een AppImage draait (env `APPIMAGE`):
 //!
-//! - het logo naar `<data>/icons/hicolor/256x256/apps/org.openaec.planner.png`;
-//! - het menu-item naar `<data>/applications/org.openaec.planner.desktop`.
-//!
 //! `<data>` is `$XDG_DATA_HOME`, of `~/.local/share` als die niet (absoluut) gezet is. Alleen de
 //! gebruiker zelf, geen `sudo`. Het menu-item wijst naar het pad van de AppImage; verplaatst de
 //! gebruiker het bestand, dan zet de volgende start het nieuwe pad erin. `TryExec` verbergt het
@@ -27,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 /// Naam van het menu-item en het pictogram: de app-id uit `tauri.conf.json`. Op Wayland gebruikt
 /// GTK die id als app-id, zodat het dock het venster aan dit menu-item koppelt.
-const APP_ID: &str = "org.openaec.planner";
+const APP_ID: &str = "io.github.rogeriochg.openplanner";
 
 /// Herkent een menu-item dat deze code schreef. Zonder deze regel blijft een bestaand bestand staan.
 const MARKER: &str = "X-OpenPlannerStudio-AppImage=true";
@@ -104,8 +101,8 @@ fn desktop_entry(appimage: &Path) -> Option<String> {
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=OpenPlanner\n\
-         Comment=Construction scheduling\n\
-         Comment[nl]=Bouwplanning\n\
+         Comment=Project scheduling\n\
+         Comment[pt_BR]=Planejamento de projetos\n\
          Exec={exec}\n\
          TryExec={try_exec}\n\
          Icon={APP_ID}\n\
@@ -215,7 +212,7 @@ mod tests {
         assert!(entry.starts_with("[Desktop Entry]\n"));
         assert!(entry.contains("\nExec=\"/home/an/Apps/Open Planner Studio.AppImage\"\n"));
         assert!(entry.contains("\nTryExec=/home/an/Apps/Open Planner Studio.AppImage\n"));
-        assert!(entry.contains("\nIcon=org.openaec.planner\n"));
+        assert!(entry.contains("\nIcon=io.github.rogeriochg.openplanner\n"));
         assert!(entry.lines().any(|l| l == MARKER));
         assert!(entry.ends_with('\n'));
         assert_eq!(desktop_entry(Path::new("/a\nb.AppImage")), None);
@@ -227,8 +224,8 @@ mod tests {
         let appimage = dir.join("ops.AppImage");
         fs::write(&appimage, b"x").unwrap();
         let data = dir.join("share");
-        let desktop = data.join("applications/org.openaec.planner.desktop");
-        let icon = data.join("icons/hicolor/256x256/apps/org.openaec.planner.png");
+        let desktop = data.join("applications/io.github.rogeriochg.openplanner.desktop");
+        let icon = data.join("icons/hicolor/256x256/apps/io.github.rogeriochg.openplanner.png");
 
         // Eerste start: beide bestanden komen er.
         assert!(integrate(&appimage, &data).unwrap());

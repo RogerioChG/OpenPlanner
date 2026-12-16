@@ -198,12 +198,12 @@ via plugin-fs als de aansturende kant via bash kunnen erbij).
 ### Hoe het werkt
 `src/utils/devBridge.ts` installeert (alleen `DEV && isTauri()`) een poller die elke ~400 ms
 `<appDataDir>/ops-test/cmd.json` leest, de opdracht uitvoert en `res.json` schrijft; bij start schrijft
-hij `ready.json`. Op Linux is `appDataDir` = `~/.local/share/org.openaec.planner/`.
+hij `ready.json`. Op Linux is `appDataDir` = `~/.local/share/io.github.rogeriochg.openplanner/`.
 
 ### Gebruik
 1. Maak de map aan vóór de app boot (zodat de poller z'n `ready.json` kwijt kan), en start de échte app:
    ```bash
-   mkdir -p ~/.local/share/org.openaec.planner/ops-test
+   mkdir -p ~/.local/share/io.github.rogeriochg.openplanner/ops-test
    npm run tauri:dev
    ```
 2. Stuur opdrachten via `cmd.json` (atomisch: schrijf naar `cmd.tmp` en `mv` naar `cmd.json`), lees
@@ -226,7 +226,7 @@ hij `ready.json`. Op Linux is `appDataDir` = `~/.local/share/org.openaec.planner
 Voorbeeld:
 ```json
 {"id":"c1","op":"dispatch","args":{"action":"addTask","args":[{"name":"Test"}]}}
-{"id":"c2","op":"save","args":{"path":"/home/<user>/.local/share/org.openaec.planner/ops-test/x.ifc"}}
+{"id":"c2","op":"save","args":{"path":"/home/<user>/.local/share/io.github.rogeriochg.openplanner/ops-test/x.ifc"}}
 ```
 
 De helpers `window.__OPS__.roundTrip()` / `.saveToPath(path)` / `.openFromPath(path)` zijn ook direct
