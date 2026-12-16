@@ -31,7 +31,7 @@
 .ops-select__trigger:focus-visible {
   outline: none;
   border-color: var(--theme-accent);
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.20);
+  box-shadow: 0 0 0 3px rgba(68, 193, 247, 0.20);
 }
 
 .ops-select__trigger:disabled {

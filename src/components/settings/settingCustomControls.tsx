@@ -17,6 +17,7 @@ import { applySetting, applyTheme } from './applySetting';
 import { SettingToggle, THEME_LABEL_KEYS } from './settingControls';
 import { ThemeSwatches, WheelMapVisual } from './settingVisuals';
 import { VisualChoice } from './VisualChoice';
+import { displayVersion } from '@/utils/displayVersion';
 
 function openFromSettings(patch: Partial<UIState>): void {
   useAppStore.getState().setUI({ showSettingsDialog: false, activeRibbonTab: 'start', ...patch });
@@ -135,7 +136,7 @@ export function FormatNoticesControl() {
 }
 
 export const versionSearchTexts = (t: TFunction<'common'>): string[] => [
-  __APP_VERSION__,
+  displayVersion(__APP_VERSION__),
   ...(UPDATES_AVAILABLE ? [t('updates.checkButton'), t('updates.justUpdated.whatsNewButton')] : []),
 ];
 
@@ -182,7 +183,7 @@ export function VersionControl() {
           onClick={activateVersion}
           onBlur={() => { unlockSequence.current = null; }}
         >
-          {__APP_VERSION__}
+          {displayVersion(__APP_VERSION__)}
         </button>
       </div>
       {UPDATES_AVAILABLE && (

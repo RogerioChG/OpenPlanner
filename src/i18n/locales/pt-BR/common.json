@@ -1932,7 +1932,7 @@
     },
     "resumeFromActualElapsed": {
       "label": "O trabalho restante é retomado após a duração decorrida",
-      "help": "Uma tarefa em andamento retoma seu trabalho restante não antes do início real mais a duração decorrida. A data de status e o limite da predecessora continuam sendo limites inferiores; vale o mais tarde dos três. Não se aplica com Progress Override, a tarefas sem trabalho restante, nem quando o aplicativo usa uma data de retomada válida do arquivo (com no máximo uma atribuição)."
+      "help": "Uma tarefa em andamento retoma seu trabalho restante não antes do início real mais a duração decorrida. A data de status e o limite da predecessora continuam sendo limites inferiores; vale o mais tarde dos três. Não se aplica com Substituição do progresso, a tarefas sem trabalho restante, nem quando o aplicativo usa uma data de retomada válida do arquivo (com no máximo uma atribuição)."
     },
     "unstartedIgnoresStatusDate": {
       "label": "Não mover tarefas não iniciadas para a data de status",
@@ -1972,7 +1972,7 @@
     },
     "p6CompletedOutOfSequenceWindow": {
       "label": "Tarefa concluída fora de sequência aguarda suas predecessoras",
-      "help": "Somente com planejamento por horas e uma data de status, na rota XER de “Tarefa concluída na janela da data de status”; essa convenção e “Tarefa em andamento: início mais cedo = início do trabalho restante” precisam estar ativadas. Exclui Progress Override. Com entradas término-início ou início-início, a tarefa recebe o mais tarde entre o limite da data de status e o limite de uma predecessora não concluída ou com janela da data de status deslocada. Predecessoras concluídas comuns não contam."
+      "help": "Somente com planejamento por horas e uma data de status, na rota XER de “Tarefa concluída na janela da data de status”; essa convenção e “Tarefa em andamento: início mais cedo = início do trabalho restante” precisam estar ativadas. Exclui Substituição do progresso. Com entradas término-início ou início-início, a tarefa recebe o mais tarde entre o limite da data de status e o limite de uma predecessora não concluída ou com janela da data de status deslocada. Predecessoras concluídas comuns não contam."
     },
     "p6CompletedPhysicalAtDataDate": {
       "label": "Tarefa concluída com avanço físico fica na data de status",
@@ -1995,8 +1995,8 @@
       "help": "Somente com planejamento por horas, quando um limite de sucessora determina o término mais tarde e nenhuma restrição ou prazo mais rígido substitui esse limite. Se ele cair fora do tempo de trabalho da própria tarefa, o término mais tarde passa a ser o fim do período de trabalho anterior no calendário próprio. Não se aplica a um término mais tarde determinado pelo término do projeto."
     },
     "p6ProgressOverrideIgnoresStartedSuccessor": {
-      "label": "Progress Override ignora uma sucessora iniciada também no lado mais tarde",
-      "help": "Somente com Progress Override, para uma predecessora não concluída e uma sucessora iniciada, mas não concluída (início real ou progresso). A relação entre elas não conta nas datas mais tarde nem na folga livre da predecessora."
+      "label": "Substituição do progresso ignora uma sucessora iniciada também no lado mais tarde",
+      "help": "Somente com Substituição do progresso, para uma predecessora não concluída e uma sucessora iniciada, mas não concluída (início real ou progresso). A relação entre elas não conta nas datas mais tarde nem na folga livre da predecessora."
     },
     "p6FinishNotBeforeFinishFinishBound": {
       "label": "Término mais cedo nunca antes de um limite término-término",

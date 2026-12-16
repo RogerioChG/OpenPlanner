@@ -113,7 +113,7 @@ Você pode deixar os dois ligados ao mesmo tempo; um segundo clique em um botão
 
 - **Gerenciar linhas de base…** — abre a janela de linha de base. Veja [Salvar e gerenciar uma linha de base](docs://howto-baseline-opslaan-en-beheren).
 - **Data de status** — a data até a qual você mede o progresso. Digite uma data; o X (*Limpar data de status*) a remove. Se o calendário do projeto tiver faixas de tempo de trabalho, o aplicativo calcula em horas e um campo de hora aparece ao lado da data (o MS Project costuma guardar 17:00). A hora então conta: 12:00 em vez de 17:00 dá meio dia de trabalho restante diferente. Sem faixas de tempo de trabalho, o aplicativo calcula em dias inteiros e não há campo de hora. Efeito: o progresso é medido até essa data, e a linha de data de status e a linha de progresso no Gantt ficam sobre ela. Veja [Atualizar o progresso](docs://howto-voortgang-bijwerken).
-- **Modo de progresso** — uma escolha entre *Retained Logic* e *Progress Override*. Padrão: *Retained Logic*. Efeito: com *Retained Logic*, o trabalho restante de uma sucessora iniciada segue a relação; com *Progress Override*, o trabalho restante começa na data de status, sem esperar a predecessora. Veja [Escolher o modo de progresso](docs://howto-voortgangsmodus-kiezen).
+- **Modo de progresso** — uma escolha entre *Lógica retida* e *Substituição do progresso*. Padrão: *Lógica retida*. Efeito: com *Lógica retida*, o trabalho restante de uma sucessora iniciada segue a relação; com *Substituição do progresso*, o trabalho restante começa na data de status, sem esperar a predecessora. Veja [Escolher o modo de progresso](docs://howto-voortgangsmodus-kiezen).
 
 Na faixa de opções recolhida, esses três ficam atrás de um único botão com bandeira intitulado *Linhas de base e progresso*.
 
@@ -129,7 +129,7 @@ Este grupo também está em *Tabela*.
 ### Recursos › Gerenciar
 
 - **Recursos** — abre o painel completo de recursos; ele ocupa a área de trabalho. Fica destacado enquanto você vê esse painel. Veja [Painel de recursos](docs://ref-resourcepaneel).
-- **Painel de recursos lateral** — ancora o painel compacto de recursos na coluna da direita, ao lado do Gantt. Fica destacado enquanto o painel lateral estiver visível; um segundo clique o fecha. O painel mostra apenas nome, cor, um aviso de sobrecarga e *Unidades máx*, e, com uma tarefa selecionada, somente os recursos dessas tarefas.
+- **Painel de recursos lateral** — ancora o painel compacto de recursos na coluna da direita, ao lado do Gantt. Fica destacado enquanto o painel lateral estiver visível; um segundo clique o fecha. O painel mostra apenas nome, cor, um aviso de sobrealocação e *Unidades máx*, e, com uma tarefa selecionada, somente os recursos dessas tarefas.
 - **Novo recurso** — abre o painel completo de recursos com uma linha de rascunho vazia para um novo recurso. Nada é criado até você digitar um nome; se clicar em outro lugar, não fica nada para trás. O recurso vai para a biblioteca de recursos ou para o projeto, conforme a exibição.
 
 ### Recursos › Atribuição
@@ -176,7 +176,7 @@ Este grupo também está em *Tabela*.
 ### Exibição › Apresentação
 
 - **Apresentação** — liga ou desliga o modo de apresentação (Esc para sair; no aplicativo para desktop, também F11): somente o Gantt ocupa a tela. Veja [Apresentar em uma tela grande](docs://howto-presentatie).
-- **Vista dividida** — divide o Gantt em duas janelas de tempo que começam ambas com o seu zoom e a sua posição atuais (divisão de 50 por cento), ou volta a deixá-lo em uma só. Padrão: desativado. Veja [Usar a vista dividida e o minimapa](docs://howto-split-view-en-mini-map).
+- **Vista dividida** — divide o Gantt em duas janelas de tempo que começam ambas com o seu zoom e a sua posição atuais (proporção de 50 por cento), ou volta a deixá-lo em uma só. Padrão: desativado. Veja [Usar a vista dividida e o minimapa](docs://howto-split-view-en-mini-map).
 - **Minimapa** — mostra ou oculta o minimapa. Padrão: desativado. Sua escolha fica guardada.
 
 ### Exibição › Painéis
@@ -237,7 +237,7 @@ A guia mostra o painel IFC na área de trabalho. A faixa de opções não tem bo
 
 ## Relatório
 
-A guia mostra a tela de relatório na área de trabalho, com as opções de relatório e *Exportar PDF*. A faixa de opções não tem conteúdo aqui: ela se recolhe aos nomes das guias, para que o papel ganhe altura. O grupo *Progresso* fica em *Planejamento* e *Tabela*.
+A guia mostra a tela de relatório na área de trabalho, com as opções de relatório e *Exportar PDF*. A faixa de opções não tem conteúdo aqui: ela se recolhe aos nomes das guias, para que a página ganhe altura. O grupo *Progresso* fica em *Planejamento* e *Tabela*.
 
 ## MCP
 

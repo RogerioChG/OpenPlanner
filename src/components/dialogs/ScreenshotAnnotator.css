@@ -197,7 +197,7 @@
 }
 
 .feedback-ann-btn.active {
-  background: rgba(8, 145, 178, 0.12);
+  background: rgba(68, 193, 247, 0.12);
   border-color: var(--theme-accent);
   color: var(--theme-text);
 }

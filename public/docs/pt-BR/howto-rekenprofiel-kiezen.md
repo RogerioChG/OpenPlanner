@@ -64,4 +64,4 @@ Você exclui um modelo com *Excluir modelo*. O aplicativo pede confirmação ant
 
 - [Perfis de cálculo e convenções](docs://uitleg-rekenprofielen): o que é um perfil e o que ele faz com as datas.
 - [Opções de cálculo e convenções](docs://ref-rekenopties-en-conventies): todas as convenções e opções de cálculo em resumo.
-- [Escolher o modo de progresso](docs://howto-voortgangsmodus-kiezen): Retained Logic ou Progress Override, separado do perfil.
+- [Escolher o modo de progresso](docs://howto-voortgangsmodus-kiezen): Lógica retida ou Substituição do progresso, separado do perfil.

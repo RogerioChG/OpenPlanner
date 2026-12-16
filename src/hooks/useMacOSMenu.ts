@@ -5,6 +5,7 @@ import { isTauri } from '@/utils/platform';
 import { isMacPlatform } from '@/hooks/keyboard/shortcutFormat';
 import { openNativeSettings, runNativeShortcut, type NativeShortcutId } from '@/hooks/keyboard/nativeMenuActions';
 import { appLog } from '@/services/debug/appLog';
+import { displayVersion } from '@/utils/displayVersion';
 
 export function useMacOSMenu(): void {
   const { t } = useTranslation(['menu', 'common']);
@@ -21,7 +22,7 @@ export function useMacOSMenu(): void {
       if (disposed) return;
       const items: SubmenuOptions[] = [
         { text: 'OpenPlanner', items: [
-          { item: { About: { name: 'OpenPlanner', version: __APP_VERSION__ } }, text: t('menu:native.about') },
+          { item: { About: { name: 'OpenPlanner', version: displayVersion(__APP_VERSION__) } }, text: t('menu:native.about') },
           { item: 'Separator' },
           { id: 'ops.settings', text: t('menu:ribbon.settings'), accelerator: 'Cmd+,',
             action: () => { if (!disposed) openNativeSettings(); } },

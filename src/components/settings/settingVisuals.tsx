@@ -18,8 +18,8 @@ function Frame({ children, className = '' }: { children: ReactNode; className?: 
 }
 
 const THEME_SWATCHES: Record<ResolvedUITheme, string[]> = {
-  'dark':          ['#2A2A32', '#36363E', '#0891B2', '#FAFAF9'],
-  'light':         ['#F4F4F5', '#FFFFFF', '#0891B2', '#2A2A31'],
+  'dark':          ['#2A2A32', '#36363E', '#44C1F7', '#FAFAF9'],
+  'light':         ['#F4F4F5', '#FFFFFF', '#44C1F7', '#2A2A31'],
   'high-contrast': ['#000000', '#0a0a0a', '#FFFF00', '#FFFFFF'],
 };
 

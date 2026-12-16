@@ -35,7 +35,7 @@
 
 .settings-search:focus-within {
   border-color: var(--theme-accent);
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.15);
+  box-shadow: 0 0 0 3px rgba(68, 193, 247, 0.15);
 }
 
 .settings-search input {
@@ -86,7 +86,7 @@
 .settings-filter:hover:not(:disabled) { background: var(--theme-hover); }
 .settings-filter.active {
   border-color: var(--theme-accent);
-  background: rgba(8, 145, 178, 0.10);
+  background: rgba(68, 193, 247, 0.10);
   color: var(--theme-accent);
 }
 .settings-filter:disabled { opacity: 0.5; cursor: default; }
@@ -128,7 +128,7 @@
 
 .settings-item.is-highlighted {
   border-radius: var(--radius-md);
-  background: rgba(8, 145, 178, 0.12);
+  background: rgba(68, 193, 247, 0.12);
   box-shadow: inset 0 0 0 1px var(--theme-accent);
 }
 
@@ -269,12 +269,12 @@
 .settings-visual-card:focus-visible {
   outline: none;
   border-color: var(--theme-accent);
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.20);
+  box-shadow: 0 0 0 3px rgba(68, 193, 247, 0.20);
 }
 .settings-visual-card.active {
   border-color: var(--theme-accent);
-  background: rgba(8, 145, 178, 0.10);
-  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.10);
+  background: rgba(68, 193, 247, 0.10);
+  box-shadow: 0 0 0 3px rgba(68, 193, 247, 0.10);
 }
 
 /* Uitgegrijsd (bv. thema's zolang "Volg systeemthema" aanstaat): de kaarten tonen dan alleen nog WAT

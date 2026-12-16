@@ -14,6 +14,7 @@ import {
 } from '@/services/updater/updaterService';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { UPDATE_HELP_ARTICLE_ID } from '@/state/helpArticles';
+import { displayVersion } from '@/utils/displayVersion';
 
 const DEB_INSTALL_COMMAND =
   "url=$(curl -s https://api.github.com/repos/RogerioChG/OpenPlanner/releases/latest | grep browser_download_url | grep 'amd64\\.deb\"' | cut -d '\"' -f4); curl -L -o /tmp/ops.deb \"$url\" && sudo apt install -y /tmp/ops.deb";
@@ -116,12 +117,12 @@ export function UpdateDialog() {
           <div className="flex items-center gap-6">
             <div className="flex flex-col gap-0.5">
               <span className="text-text-secondary font-medium">{t('updates.currentVersion')}</span>
-              <span className="text-text-primary font-semibold text-body leading-5">{currentVersion}</span>
+              <span className="text-text-primary font-semibold text-body leading-5">{displayVersion(currentVersion)}</span>
             </div>
             {status?.kind === 'available' && (
               <div className="flex flex-col gap-0.5">
                 <span className="text-text-secondary font-medium">{t('updates.newVersion')}</span>
-                <span className="text-accent font-semibold text-body leading-5">{status.info.version}</span>
+                <span className="text-accent font-semibold text-body leading-5">{displayVersion(status.info.version)}</span>
               </div>
             )}
           </div>

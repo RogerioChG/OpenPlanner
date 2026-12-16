@@ -785,7 +785,9 @@
     "Calendário Brasil",
     "Calendário padrão"
   ],
-  "keepTranslated": {},
+  "keepTranslated": {
+    "pt-BR": ["Retained Logic", "Progress Override"]
+  },
   "display": {
     "howto-relaties-leggen": [
       "+3d",

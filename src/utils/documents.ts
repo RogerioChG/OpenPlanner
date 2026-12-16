@@ -8,7 +8,7 @@ import { nameWithProjectCode } from '@/utils/projectCodeName';
 import { maxOf, minOf } from '@/utils/collections';
 
 export const DOC_PALETTE = [
-  '#0891B2', '#2563EB', '#16A34A', '#7C3AED',
+  '#44C1F7', '#2563EB', '#16A34A', '#7C3AED',
   '#DB2777', '#0891B2', '#CA8A04', '#0D9488',
 ];
 

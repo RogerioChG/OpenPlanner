@@ -13,6 +13,7 @@ import { isGlobalShortcutFrozen } from '@/hooks/keyboard/shortcutRegistry';
 import { canWriteToRefWithoutPrompt, saveTargetRef } from '@/services/fileAccess';
 import { isFeatureEnabled } from '@/utils/featureFlags';
 import { FEEDBACK_AVAILABLE } from '@/utils/buildFlags';
+import { displayVersion } from '@/utils/displayVersion';
 
 const FEEDBACK_LABEL_KEYS = ['feedback.rotateFeedback', 'feedback.rotateBug', 'feedback.rotateFeature'] as const;
 const FEEDBACK_ROTATE_MS = 10 * 60 * 1000;
@@ -198,7 +199,7 @@ export function TitleBar() {
           <SwitcherPill />
         ) : (
           <>
-            <span className="title-bar-app-name" data-ops-title-app-name>OpenPlanner v{__APP_VERSION__}</span>
+            <span className="title-bar-app-name" data-ops-title-app-name>OpenPlanner v{displayVersion(__APP_VERSION__)}</span>
             <span className="title-bar-file-name" data-ops-title-file-name>
               {isDirty ? '* ' : ''}{nameWithProjectCode(project.name, activeCode) || tCommon('project.untitled')}
             </span>

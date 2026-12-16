@@ -9,6 +9,7 @@ import { formatBytes } from '@/utils/formatBytes';
 import { getReleaseHighlights, type HighlightIcon, type ReleaseHighlight } from '@/services/updater/releaseHighlights';
 import { isTauri } from '@/utils/platform';
 import { openHelpArticleGuarded } from '@/components/common/HelpButton';
+import { displayVersion } from '@/utils/displayVersion';
 
 const CHANGELOG_URL = 'https://github.com/RogerioChG/OpenPlanner/releases';
 const ICONS: Record<HighlightIcon, IconId> = { import: 'file.import', library: 'company.library', relations: 'planning.relations-menu', tasks: 'layout.task-tree', examples: 'file.examples' };
@@ -80,10 +81,10 @@ export function JustUpdatedDialog() {
 
       <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-5 text-small leading-4">
         {justUpdated.from === null ? (
-          <div className="flex items-center gap-2 text-body leading-5 font-semibold"><span className="h-3 w-3 rounded-full bg-accent ring-4 ring-accent/20" /><span className="text-accent">{justUpdated.to}</span><span className="text-text-secondary">{t('updates.justUpdated.newVersion')}</span></div>
+          <div className="flex items-center gap-2 text-body leading-5 font-semibold"><span className="h-3 w-3 rounded-full bg-accent ring-4 ring-accent/20" /><span className="text-accent">{displayVersion(justUpdated.to)}</span><span className="text-text-secondary">{t('updates.justUpdated.newVersion')}</span></div>
         ) : (
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-body leading-5 font-semibold" aria-label={`${justUpdated.from} naar ${justUpdated.to}`}>
-            <span className="text-text-secondary text-right">{justUpdated.from}</span><span className="h-px w-14 bg-border relative before:absolute before:-inset-1 before:m-auto before:h-3 before:w-3 before:rounded-full before:bg-accent before:ring-4 before:ring-accent/20" /><span className="text-accent">{justUpdated.to}</span>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-body leading-5 font-semibold" aria-label={`${displayVersion(justUpdated.from)} naar ${displayVersion(justUpdated.to)}`}>
+            <span className="text-text-secondary text-right">{displayVersion(justUpdated.from)}</span><span className="h-px w-14 bg-border relative before:absolute before:-inset-1 before:m-auto before:h-3 before:w-3 before:rounded-full before:bg-accent before:ring-4 before:ring-accent/20" /><span className="text-accent">{displayVersion(justUpdated.to)}</span>
           </div>
         )}
         {release && <><Highlight item={release.primary} primary /><div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{release.secondary.map(item => <Highlight key={item.title} item={item} />)}</div></>}

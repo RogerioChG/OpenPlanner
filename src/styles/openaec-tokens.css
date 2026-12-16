@@ -38,9 +38,9 @@
   --oa-shell-statusbar: 22px;
   --oa-shell-panel-width: 240px;
   --oa-row: 28px;
-  --oa-brand-amber: #0891B2;
-  --oa-brand-signal-orange: #0E7490;
-  --oa-brand-warm-gold: #06B6D4;
+  --oa-brand-amber: #44C1F7;
+  --oa-brand-signal-orange: #0284C7;
+  --oa-brand-warm-gold: #7DD3FC;
   --oa-brand-deep-forge: #36363E;
   --oa-brand-night-build: #2A2A32;
   --oa-brand-scaffold-gray: #A1A1AA;
@@ -67,14 +67,14 @@
   --oa-border-subtle: #EAEAEA;
   --oa-hover: #F2F2F3;
   --oa-pressed: #E5E5E6;
-  --oa-accent: #0891B2;
-  --oa-accent-hover: #0E7490;
-  --oa-accent-pressed: #155E75;
-  --oa-accent-text: #0E7490;
+  --oa-accent: #44C1F7;
+  --oa-accent-hover: #0284C7;
+  --oa-accent-pressed: #0369A1;
+  --oa-accent-text: #0369A1;
   --oa-text-on-accent: #FFFFFF;
-  --oa-focus: #0891B2;
-  --oa-selected: #E6F8FB;
-  --oa-selected-bar: #0891B2;
+  --oa-focus: #44C1F7;
+  --oa-selected: #E0F2FE;
+  --oa-selected-bar: #44C1F7;
   --oa-error: #B91C1C;
   --oa-success: #166534;
   --oa-warning: #854D0E;
@@ -83,7 +83,7 @@
   --oa-success-tint: #E8F0EB;
   --oa-warning-tint: #F3EDE7;
   --oa-info-tint: #E8EDFB;
-  --oa-workspace-accent-text: #0E7490;
+  --oa-workspace-accent-text: #0369A1;
   --oa-shadow-panel: 0 1px 3px rgba(42,42,50,0.10);
   --oa-shadow-popup: 0 6px 16px rgba(42,42,50,0.16), 0 0 0 1px rgba(42,42,50,0.06);
   --oa-shadow-dialog: 0 16px 40px rgba(42,42,50,0.24), 0 0 0 1px rgba(42,42,50,0.06);
@@ -109,14 +109,14 @@
   --oa-border-subtle: #3D3D46;
   --oa-hover: #3E3E46;
   --oa-pressed: #494951;
-  --oa-accent: #0891B2;
-  --oa-accent-hover: #0E7490;
-  --oa-accent-pressed: #155E75;
-  --oa-accent-text: #22D3EE;
+  --oa-accent: #44C1F7;
+  --oa-accent-hover: #0284C7;
+  --oa-accent-pressed: #0369A1;
+  --oa-accent-text: #44C1F7;
   --oa-text-on-accent: #FFFFFF;
-  --oa-focus: #06B6D4;
-  --oa-selected: #1E4652;
-  --oa-selected-bar: #0891B2;
+  --oa-focus: #44C1F7;
+  --oa-selected: #1B4A63;
+  --oa-selected-bar: #44C1F7;
   --oa-error: #FCA5A5;
   --oa-success: #4ADE80;
   --oa-warning: #FACC15;
@@ -125,7 +125,7 @@
   --oa-success-tint: #2B5240;
   --oa-warning-tint: #5D4B2C;
   --oa-info-tint: #2F406D;
-  --oa-workspace-accent-text: #22D3EE;
+  --oa-workspace-accent-text: #44C1F7;
   --oa-shadow-panel: 0 1px 3px rgba(0,0,0,0.35);
   --oa-shadow-popup: 0 8px 20px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.06);
   --oa-shadow-dialog: 0 20px 48px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.08);
@@ -193,14 +193,14 @@
   --oa-border-subtle: #FFFFFF;
   --oa-hover: #000000;
   --oa-pressed: #000000;
-  --oa-accent: #06B6D4;
-  --oa-accent-hover: #22D3EE;
-  --oa-accent-pressed: #05A3BF;
-  --oa-accent-text: #06B6D4;
+  --oa-accent: #44C1F7;
+  --oa-accent-hover: #7DD3FC;
+  --oa-accent-pressed: #0EA5E9;
+  --oa-accent-text: #44C1F7;
   --oa-text-on-accent: #000000;
-  --oa-focus: #06B6D4;
+  --oa-focus: #44C1F7;
   --oa-selected: #000000;
-  --oa-selected-bar: #06B6D4;
+  --oa-selected-bar: #44C1F7;
   --oa-error: #FF8080;
   --oa-success: #4ADE80;
   --oa-warning: #FDE047;
@@ -209,7 +209,7 @@
   --oa-success-tint: #000000;
   --oa-warning-tint: #000000;
   --oa-info-tint: #000000;
-  --oa-workspace-accent-text: #06B6D4;
+  --oa-workspace-accent-text: #44C1F7;
   --oa-shadow-panel: none;
   --oa-shadow-popup: 0 0 0 1px #FFFFFF;
   --oa-shadow-dialog: 0 0 0 2px #FFFFFF;
@@ -235,14 +235,14 @@
   --oa-border-subtle: #000000;
   --oa-hover: #FFFFFF;
   --oa-pressed: #FFFFFF;
-  --oa-accent: #155E75;
-  --oa-accent-hover: #164E63;
-  --oa-accent-pressed: #134E5E;
-  --oa-accent-text: #155E75;
+  --oa-accent: #075985;
+  --oa-accent-hover: #0C4A6E;
+  --oa-accent-pressed: #0B3F5E;
+  --oa-accent-text: #075985;
   --oa-text-on-accent: #FFFFFF;
-  --oa-focus: #155E75;
+  --oa-focus: #075985;
   --oa-selected: #FFFFFF;
-  --oa-selected-bar: #155E75;
+  --oa-selected-bar: #075985;
   --oa-error: #991B1B;
   --oa-success: #166534;
   --oa-warning: #713F12;
@@ -251,20 +251,20 @@
   --oa-success-tint: #FFFFFF;
   --oa-warning-tint: #FFFFFF;
   --oa-info-tint: #FFFFFF;
-  --oa-workspace-accent-text: #155E75;
+  --oa-workspace-accent-text: #075985;
   --oa-shadow-panel: none;
   --oa-shadow-popup: 0 0 0 1px #000000;
   --oa-shadow-dialog: 0 0 0 2px #000000;
   --oa-overlay: rgba(255,255,255,0.70);
 }
 /* Werkruimte and Statusbalk settings; High contrast ignores them. */
-[data-oa-theme="light"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #0E7490; }
-[data-oa-theme="light"][data-oa-workspace="dark"] { --oa-workspace: #26262D; --oa-workspace-text: #EDEBE8; --oa-workspace-accent-text: #22D3EE; }
+[data-oa-theme="light"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #0369A1; }
+[data-oa-theme="light"][data-oa-workspace="dark"] { --oa-workspace: #26262D; --oa-workspace-text: #EDEBE8; --oa-workspace-accent-text: #44C1F7; }
 [data-oa-theme="light"][data-oa-statusbar="dark"] { --oa-statusbar: #2A2A32; --oa-statusbar-text: #D4D1CC; }
-[data-oa-theme="dark"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #155E75; }
-[data-oa-theme="dark"][data-oa-workspace="dark"] { --oa-workspace: #26262D; --oa-workspace-text: #EDEBE8; --oa-workspace-accent-text: #22D3EE; }
+[data-oa-theme="dark"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #0369A1; }
+[data-oa-theme="dark"][data-oa-workspace="dark"] { --oa-workspace: #26262D; --oa-workspace-text: #EDEBE8; --oa-workspace-accent-text: #44C1F7; }
 [data-oa-theme="dark"][data-oa-statusbar="dark"] { --oa-statusbar: #2A2A32; --oa-statusbar-text: #D4D1CC; }
-[data-oa-theme="blueprint"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #155E75; }
+[data-oa-theme="blueprint"][data-oa-workspace="light"] { --oa-workspace: #FFFFFF; --oa-workspace-text: #2A2A32; --oa-workspace-accent-text: #0369A1; }
 [data-oa-theme="blueprint"][data-oa-workspace="dark"] { --oa-workspace: #26262D; --oa-workspace-text: #EDEBE8; --oa-workspace-accent-text: #60A5FA; }
 [data-oa-theme="blueprint"][data-oa-statusbar="dark"] { --oa-statusbar: #2A2A32; --oa-statusbar-text: #D4D1CC; }
 /* Tekstgrootte setting (issue #27); Standaard is the default above. */
