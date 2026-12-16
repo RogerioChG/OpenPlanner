@@ -47,6 +47,14 @@ claude mcp add --transport http openplanner http://localhost:8080/mcp \
 
 Como conectar Claude, ChatGPT, Gemini, Copilot e outros assistentes: `docs/agentes-de-ia.md`.
 
+## Login OAuth (ChatGPT)
+
+O ChatGPT só conecta com login OAuth. Para ligar o login do servidor MCP, preencha `OPS_MCP_PUBLIC_URL` (o endereço
+público HTTPS, por exemplo `https://planner.seu-dominio.com`) e `OPS_MCP_OAUTH_PASSWORD` (12 caracteres ou mais) no
+`.env` e suba de novo. O nginx repassa `/.well-known/oauth-*` e `/oauth/` para o serviço `mcp`; quem conecta vê uma
+página para digitar essa senha. Trocar a senha revoga todos os tokens emitidos. Passo a passo:
+`docs/agentes-de-ia.md`.
+
 Os arquivos que o MCP lê e grava ficam no volume `planejamentos` (pasta `/data` do contêiner), e as cópias de
 segurança dele no volume `mcp-backups`. Detalhes da API: `docs/headless-api.md`; do MCP: `docs/headless-mcp.md`.
 

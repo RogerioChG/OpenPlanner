@@ -35,6 +35,8 @@ services:
       - web
     environment:
       OPS_MCP_TOKEN: ${OPS_MCP_TOKEN:?defina OPS_MCP_TOKEN em deploy/web/.env}
+      OPS_MCP_PUBLIC_URL: ${OPS_MCP_PUBLIC_URL:-}
+      OPS_MCP_OAUTH_PASSWORD: ${OPS_MCP_OAUTH_PASSWORD:-}
     volumes:
       - planejamentos:/data
       - mcp-backups:/home/node/.local/share

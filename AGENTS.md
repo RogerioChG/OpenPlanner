@@ -417,6 +417,10 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   no value from `appStore.ts` (`verify:store-boundaries`); `npm run build:mcp-server` fails on React, Tauri, the
   singleton, `src/components/`, `src/hooks/` or the i18n UI config in the bundle. `tests/mcp/bridgeMirror.ts` uses its
   `http.ts`, so a change to `mcp_bridge.rs`'s HTTP layer means changing `headless/mcp-server/src/http.ts`.
+  Fork: an opt-in OAuth 2.1 login for cloud clients such as ChatGPT (`oauth.ts`, on only with `--public-url` plus a
+  password; without them `http.ts` behaves exactly as above): discovery metadata, dynamic client registration, a
+  password consent page, PKCE S256 and rotating refresh tokens; `/mcp` then takes the fixed token or an OAuth access
+  token. Test `tests/mcp/cases-headless-oauth.ts`; Docker wiring in `deploy/web/`.
   Detail: `docs/headless-mcp.md`.
 - **Scheduling is manual, not reactive.** `runCPM` → `solveProject()`; call it after mutating tasks,
   relations or the calendar (store actions do not do it themselves; only the opt-in setting Automatisch berekenen,

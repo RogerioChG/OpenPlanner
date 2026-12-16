@@ -7,6 +7,8 @@ import { platformDiscoveryDirs } from './appLock';
 import { defaultDataDir } from './backupFs';
 import { runStdio } from './stdio';
 import { startHttpTransport } from './http';
+import { createOAuthServer, validateOAuthPassword, type OAuthServer } from './oauth';
+import path from 'node:path';
 
 const log = (line: string) => process.stderr.write(`[ops-mcp] ${line}\n`);
 
@@ -24,6 +26,12 @@ async function readToken(opts: ServerOptions): Promise<string> {
   if (opts.token !== null) return validateToken(opts.token);
   if (opts.tokenFile !== null) return validateToken(await fsp.readFile(opts.tokenFile, 'utf8'));
   throw new Error('The HTTP transport needs a Bearer token: set OPS_MCP_TOKEN or --token-file (for example: openssl rand -hex 32)');
+}
+
+async function readOAuthPassword(opts: ServerOptions): Promise<string> {
+  if (opts.oauthPassword !== null) return validateOAuthPassword(opts.oauthPassword);
+  if (opts.oauthPasswordFile !== null) return validateOAuthPassword(await fsp.readFile(opts.oauthPasswordFile, 'utf8'));
+  throw new Error('OAuth needs a password: set OPS_MCP_OAUTH_PASSWORD or --oauth-password-file');
 }
 
 async function main(): Promise<number> {
@@ -45,8 +53,10 @@ async function main(): Promise<number> {
   if (opts.transport === 'stdio') consoleToStderr();
 
   let token = '';
+  let oauthPassword: string | null = null;
   try {
     if (opts.transport === 'http') token = await readToken(opts);
+    if (opts.publicUrl !== null) oauthPassword = await readOAuthPassword(opts);
   } catch (error) {
     log(error instanceof Error ? error.message : String(error));
     return 2;
@@ -70,9 +80,16 @@ async function main(): Promise<number> {
     return 0;
   }
 
+  let oauth: OAuthServer | undefined;
+  if (opts.publicUrl !== null && oauthPassword !== null) {
+    oauth = await createOAuthServer({
+      publicUrl: opts.publicUrl, password: oauthPassword, stateFile: path.join(dataDir, 'oauth', 'oauth.json'), log,
+    });
+    log(`OAuth on: cloud clients connect to ${oauth.resource}`);
+  }
   const http = await startHttpTransport({
     token, host: opts.host, port: opts.port,
-    buildContext: host.buildContext, handleMessage: host.handleMessage, log,
+    buildContext: host.buildContext, handleMessage: host.handleMessage, log, oauth,
   });
   log(`listening on ${http.url}`);
   await new Promise<void>((resolve) => {

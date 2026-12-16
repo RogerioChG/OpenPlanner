@@ -94,7 +94,9 @@ met Undo, het eigen stdio-transport, de vorm van de schemafout): `docs/adr/1350-
 De HTTP-schil daar is `tests/mcp/bridgeMirror.ts`, die de HTTP-transport van de headless MCP-server gebruikt
 (`headless/mcp-server/src/http.ts`): een met de hand bijgehouden kopie van `mcp_bridge.rs`; hij
 bewijst niets over Rust zelf. Verander je de HTTP-laag in Rust (statuscodes, volgorde van de poorten, limieten,
-sessieheader), pas dan `headless/mcp-server/src/http.ts` mee aan. Dezelfde controles (`tests/mcp/externalClient.ts`) draaien in
+sessieheader), pas dan `headless/mcp-server/src/http.ts` mee aan. De optionele OAuth-laag van de fork
+(`headless/mcp-server/src/oauth.ts`, alleen met `--public-url` en een wachtwoord) heeft de bridge niet; zonder die
+opties gedraagt `http.ts` zich precies als de bridge. Dezelfde controles (`tests/mcp/externalClient.ts`) draaien in
 `.github/workflows/mcp-real-app.yml` tegen de echte Rust-bridge in een Tauri-dev-build; die job draait ook de
 Rust-unit-tests van de bridge (`cargo test … mcp_bridge`), die geen andere workflow draait. Wat geleverd is en wat
 niet: `docs/mcp-verificatie.md`.

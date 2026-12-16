@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { MCP_DISCOVERY_DIR_ENV } from '@/services/mcp/discoveryContract';
+import { normalizePublicUrl } from './oauth';
 
 export type Transport = 'stdio' | 'http';
 
@@ -15,6 +16,9 @@ export interface ServerOptions {
   readOnly: boolean;
   open: string | null;
   discoveryDir: string | null;
+  publicUrl: string | null;
+  oauthPassword: string | null;
+  oauthPasswordFile: string | null;
   help: boolean;
   version: boolean;
 }
@@ -38,6 +42,10 @@ Options (each also as an environment variable; the flag wins):
   --open <file>             OPS_MCP_OPEN        open this schedule at start (path inside --root)
   --discovery-dir <dir>     ${MCP_DISCOVERY_DIR_ENV} folder where the desktop app lists its open files;
                                                 default: the app's data folder(s) on this system
+  --public-url <url>        OPS_MCP_PUBLIC_URL  HTTP only; the public https address (behind a TLS proxy) that turns on
+                                                OAuth login for cloud clients such as ChatGPT; needs an OAuth password
+  --oauth-password-file <f> OPS_MCP_OAUTH_PASSWORD_FILE  file with the password typed on the OAuth consent page
+                            OPS_MCP_OAUTH_PASSWORD       the password itself (at least 12 characters)
   --version                                     print the version and exit
   --help                                        print this help and exit
 `;
@@ -68,13 +76,16 @@ export function isLoopbackHost(host: string): boolean {
 
 export function parseOptions(argv: readonly string[], env: NodeJS.ProcessEnv, cwd: string): ServerOptions {
   const flags = new Map<string, string | true>();
-  const valued = new Set(['transport', 'root', 'host', 'port', 'token-file', 'data-dir', 'open', 'discovery-dir']);
+  const valued = new Set(['transport', 'root', 'host', 'port', 'token-file', 'data-dir', 'open', 'discovery-dir', 'public-url', 'oauth-password-file']);
   const switches = new Set(['no-backup', 'read-only', 'help', 'version']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (!arg.startsWith('--')) throw new Error(`Unexpected argument '${arg}'. Run with --help.`);
     const eq = arg.indexOf('=');
     const name = eq >= 0 ? arg.slice(2, eq) : arg.slice(2);
+    if (name === 'oauth-password') {
+      throw new Error('There is no --oauth-password flag (a flag is visible to other users in the process list). Use OPS_MCP_OAUTH_PASSWORD or --oauth-password-file.');
+    }
     if (name === 'token') {
       throw new Error('There is no --token flag (a flag is visible to other users in the process list). Use OPS_MCP_TOKEN or --token-file.');
     }
@@ -112,6 +123,17 @@ export function parseOptions(argv: readonly string[], env: NodeJS.ProcessEnv, cw
   const tokenFile = resolveFrom(pick('token-file', 'OPS_MCP_TOKEN_FILE'));
   const token = env.OPS_MCP_TOKEN !== undefined && env.OPS_MCP_TOKEN !== '' ? env.OPS_MCP_TOKEN : null;
   if (token !== null && tokenFile !== null) throw new Error('Set OPS_MCP_TOKEN or a token file, not both');
+  const publicUrlRaw = pick('public-url', 'OPS_MCP_PUBLIC_URL');
+  const publicUrl = publicUrlRaw === null ? null : normalizePublicUrl(publicUrlRaw);
+  const oauthPasswordFile = resolveFrom(pick('oauth-password-file', 'OPS_MCP_OAUTH_PASSWORD_FILE'));
+  const oauthPassword = env.OPS_MCP_OAUTH_PASSWORD !== undefined && env.OPS_MCP_OAUTH_PASSWORD !== '' ? env.OPS_MCP_OAUTH_PASSWORD : null;
+  if (oauthPassword !== null && oauthPasswordFile !== null) throw new Error('Set OPS_MCP_OAUTH_PASSWORD or an OAuth password file, not both');
+  const hasOAuthPassword = oauthPassword !== null || oauthPasswordFile !== null;
+  if (publicUrl !== null && !hasOAuthPassword) {
+    throw new Error('OAuth (the public URL) needs a password for the consent page: set OPS_MCP_OAUTH_PASSWORD or --oauth-password-file');
+  }
+  if (publicUrl === null && hasOAuthPassword) throw new Error('An OAuth password needs the public URL: set OPS_MCP_PUBLIC_URL or --public-url');
+  if (publicUrl !== null && transportRaw !== 'http') throw new Error('OAuth (the public URL) only works with --transport http');
   const discoveryFlag = flags.get('discovery-dir');
   const discoveryEnv = (env[MCP_DISCOVERY_DIR_ENV] ?? '').trim();
   const discoveryDir = typeof discoveryFlag === 'string'
@@ -130,6 +152,9 @@ export function parseOptions(argv: readonly string[], env: NodeJS.ProcessEnv, cw
     readOnly: flags.has('read-only') ? true : envBool(env, 'OPS_MCP_READ_ONLY', false),
     open: pick('open', 'OPS_MCP_OPEN'),
     discoveryDir,
+    publicUrl,
+    oauthPassword,
+    oauthPasswordFile,
     help: flags.has('help'),
     version: flags.has('version'),
   };

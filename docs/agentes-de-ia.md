@@ -16,7 +16,7 @@ Exemplo de pedido, depois de conectar:
 | --- | --- | --- | --- |
 | **A. App desktop aberto** | Seu computador | O plano aberto na tela, ao vivo | Só programas do mesmo computador |
 | **B. Desktop sem o app** | Seu computador (Node.js) | Arquivos IFC numa pasta | Só programas do mesmo computador |
-| **C. Web em Docker** | Um servidor | Arquivos IFC no volume `planejamentos` | Qualquer cliente com o endereço e o token |
+| **C. Web em Docker** | Um servidor | Arquivos IFC no volume `planejamentos` | Qualquer cliente com o endereço e o token, ou com login OAuth |
 
 Regra que decide quase tudo: **aplicativos que rodam na nuvem do fornecedor** (ChatGPT, claude.ai, Gemini na web,
 Copilot no Microsoft 365) chamam o servidor MCP **a partir da internet**. Eles não enxergam o `localhost` do seu
@@ -29,11 +29,11 @@ VS Code com GitHub Copilot, Gemini CLI, Codex, Cursor) funcionam com as três fo
 | --- | --- | --- | --- |
 | **Claude Desktop** | Sim | Sim, como conector personalizado | O pacote `.mcpb` escolhe sozinho entre o app aberto e o modo sem app |
 | **Claude Code** | Sim | Sim | `claude mcp add --transport http …` com o cabeçalho do token |
-| **claude.ai (web e celular)** | Não | Sim | Conector personalizado com *Request headers* para o token |
+| **claude.ai (web e celular)** | Não | Sim | Conector personalizado com *Request headers* para o token, ou login OAuth |
 | **GitHub Copilot (VS Code)** | Sim | Sim | `mcp.json` com `headers` |
 | **Gemini CLI** | Sim | Sim | `~/.gemini/settings.json` com `httpUrl` e `headers` |
-| **Gemini (app web)** | Não | A confirmar | Aceita servidor MCP por URL; os tipos de autenticação aceitos não estão confirmados |
-| **ChatGPT (web e desktop)** | Não | Ainda não | Exige OAuth ou servidor sem autenticação; o OpenPlanner usa token fixo (veja abaixo) |
+| **Gemini (app web)** | Não | A confirmar | Aceita servidor MCP por URL; se pedir login, use o OAuth da forma C |
+| **ChatGPT (web e desktop)** | Não | Sim, com login OAuth | Ligue o OAuth no Docker (veja abaixo) |
 | **Codex (OpenAI, CLI)** | Sim | Sim | `~/.codex/config.toml` com `bearer_token_env_var` |
 
 As telas e opções dos assistentes mudam com frequência. Confira na documentação de cada um se o formato ainda é
@@ -83,7 +83,37 @@ Para assistentes na nuvem (claude.ai, Gemini web, ChatGPT), o endereço precisa 
 - num servidor: coloque um proxy com HTTPS (Caddy, Traefik ou nginx com certificado) na frente da porta 8080;
 - para testar a partir do seu computador: um túnel, como `cloudflared tunnel --url http://localhost:8080`.
 
-O token é a única proteção do endereço público: use um token longo (`openssl rand -hex 32`) e troque-o se vazar.
+O token é a proteção do endereço público: use um token longo (`openssl rand -hex 32`) e troque-o se vazar.
+
+### Login OAuth (ChatGPT e outros apps na nuvem)
+
+O ChatGPT não envia token fixo: ele só conecta com login **OAuth**. O servidor MCP do OpenPlanner tem um login
+OAuth próprio, desligado por padrão. Para ligar, preencha no `deploy/web/.env`:
+
+```bash
+OPS_MCP_PUBLIC_URL=https://seu-dominio        # o endereço público HTTPS, sem /mcp e sem barra no fim
+OPS_MCP_OAUTH_PASSWORD=uma-senha-longa        # 12 caracteres ou mais; é digitada na hora de autorizar
+```
+
+e suba de novo (`docker compose -f deploy/web/compose.yaml --env-file deploy/web/.env up -d`). O log do serviço
+`mcp` mostra `OAuth on: cloud clients connect to https://seu-dominio/mcp`.
+
+Como funciona:
+
+1. O app (ChatGPT, por exemplo) descobre o login sozinho a partir de `https://seu-dominio/mcp` e se registra no
+   servidor (registro dinâmico de cliente).
+2. Abre no navegador a página **Autorizar acesso ao OpenPlanner**, com o nome do app e o site para onde você volta.
+   Confira o site (o nome é informado pelo próprio app), digite a senha do `.env` e clique em **Autorizar**.
+3. O app recebe um token de acesso válido por 1 hora, renovado sozinho por até 30 dias sem uso.
+
+Regras:
+
+- O endereço precisa ser HTTPS e ser exatamente o de `OPS_MCP_PUBLIC_URL`. Um túnel com endereço que muda a cada
+  execução (como o `cloudflared tunnel --url` rápido) obriga a reconectar o app a cada troca; para uso contínuo,
+  prefira um domínio fixo (Cloudflare Tunnel com nome, Tailscale Funnel ou um proxy com certificado).
+- **Revogar tudo:** troque `OPS_MCP_OAUTH_PASSWORD` e suba de novo. Todos os tokens emitidos deixam de valer.
+- Dez senhas erradas em 15 minutos bloqueiam a página de autorização por 15 minutos.
+- O token fixo (`OPS_MCP_TOKEN`) continua valendo ao lado do OAuth, para Claude Code, Codex e os outros clientes.
 
 **Onde ficam os planos.** O agente lê e grava arquivos IFC no volume `planejamentos` (pasta `/data` do contêiner).
 A interface web no navegador **não** abre esse volume diretamente: para ver no navegador um plano feito pelo
@@ -94,7 +124,8 @@ trabalhar nele.
 ## Exemplos de configuração
 
 Nos exemplos, `<ENDERECO>` é `http://localhost:3877/mcp` (forma A), `http://127.0.0.1:3878/mcp` (forma B em HTTP)
-ou `https://seu-dominio/mcp` (forma C), e `<TOKEN>` é o token correspondente.
+ou `https://seu-dominio/mcp` (forma C), e `<TOKEN>` é o token correspondente. Na forma C, os apps que aceitam
+login OAuth (ChatGPT, claude.ai) podem usá-lo no lugar do token.
 
 ### Claude Code
 
@@ -128,7 +159,8 @@ claude mcp add openplanner -- node /caminho/dist-mcp-server/server.mjs --root ~/
 ```
 
 - **Forma C:** em *Personalizar › Conectores › Adicionar conector personalizado*, informe `https://seu-dominio/mcp`
-  e, em *Request headers*, `Authorization` = `Bearer <TOKEN>`.
+  e, em *Request headers*, `Authorization` = `Bearer <TOKEN>`. Com o OAuth ligado, deixe os cabeçalhos em branco:
+  o Claude abre a página de autorização do OpenPlanner.
 
 ### claude.ai (web e celular)
 
@@ -185,20 +217,28 @@ bearer_token_env_var = "OPENPLANNER_TOKEN"
 
 ### ChatGPT
 
-O ChatGPT aceita servidores MCP remotos em HTTPS, cadastrados a partir da nuvem da OpenAI, com login **OAuth** ou
-**sem autenticação**. O servidor MCP do OpenPlanner exige um token fixo no cabeçalho `Authorization`, que o
-ChatGPT não envia. Por isso a conexão direta ainda não funciona. O caminho é dar ao servidor web um login OAuth
-(trabalho futuro no OpenPlanner). Abrir o servidor sem autenticação na internet não é recomendado: qualquer pessoa
-com o endereço poderia ler e alterar os planejamentos.
+O ChatGPT (web e o app desktop, que usa a mesma conta) conecta servidores MCP remotos pela nuvem da OpenAI, com
+login OAuth. Pré-requisitos: a forma C publicada em HTTPS e o **login OAuth ligado** (veja acima).
 
-Enquanto isso, para usar modelos da OpenAI com o OpenPlanner, use o **Codex** (acima) ou outro cliente local
-compatível com MCP.
+1. No ChatGPT, abra *Configurações › Apps e conectores › Configurações avançadas* e ligue o **Modo desenvolvedor**
+   (disponível conforme o plano da conta).
+2. Em *Apps e conectores*, clique em **Criar**. Dê um nome (por exemplo *OpenPlanner*), informe a URL
+   `https://seu-dominio/mcp` e escolha a autenticação **OAuth**.
+3. O ChatGPT abre a página **Autorizar acesso ao OpenPlanner**. Digite a senha do servidor e clique em
+   **Autorizar**.
+4. Numa conversa, ative o conector OpenPlanner e peça o planejamento.
+
+Os nomes dos menus mudam com frequência; se não encontrar, procure por *conectores* ou *modo desenvolvedor* na ajuda
+da OpenAI. Sem domínio público, use o **Codex** (acima), que conecta a um servidor local com o token.
 
 ## Segurança
 
 - A ponte do app e o servidor headless só escutam no próprio computador (127.0.0.1) e recusam requisições com
   cabeçalho `Origin` (proteção contra sites maliciosos no navegador).
-- Toda conexão HTTP exige o token. Na forma C, use sempre HTTPS: em HTTP aberto o token trafega visível.
+- Toda conexão HTTP exige o token ou um login OAuth. Na forma C, use sempre HTTPS: em HTTP aberto o token
+  trafega visível.
+- O login OAuth guarda clientes e tokens (só os resumos *hash*, nunca os tokens em si) em
+  `oauth/oauth.json`, na pasta de dados do servidor (volume `mcp-backups` no Docker), legível só pelo dono.
 - **Somente leitura** (aba MCP, ou `--read-only` no headless) deixa o agente consultar sem alterar.
 - O app e o headless guardam um backup antes da primeira alteração do agente em cada documento.
 

@@ -5,6 +5,7 @@ import {
   createRequestHandler, createMcpSessionTable, type McpResponseEvent, type McpSessionTable,
 } from '@/services/mcp/requestHandler';
 import type { McpContext } from '@/services/mcp/contracts';
+import type { OAuthServer } from './oauth';
 
 export const HTTP_RESPONSE_TIMEOUT_SECS = 120;
 export const HTTP_MAX_BODY_BYTES = 50 * 1024 * 1024;
@@ -19,6 +20,7 @@ export interface HttpTransportOptions {
   handleMessage: (body: string, ctx: McpContext) => Promise<string>;
   log?: (line: string) => void;
   sessions?: McpSessionTable;
+  oauth?: OAuthServer;
 }
 
 export interface HttpTransport {
@@ -128,12 +130,21 @@ export async function startHttpTransport(opts: HttpTransportOptions): Promise<Ht
     const started = Date.now();
     const done = (status: number) => opts.log?.(`${req.method ?? '?'} ${(req.url ?? '').split('?')[0]} ${status} ${Date.now() - started}ms`);
     const refuse = (status: number, headers?: Record<string, string>) => { respondEmpty(res, status, headers); done(status); };
+    const path = (req.url ?? '').split('?')[0];
+    const oauth = opts.oauth;
+    if (oauth?.handles(path)) {
+      oauth.handle(req, res).then(done, () => {
+        if (!res.headersSent) respondJson(res, 500, HTTP_INTERNAL_BODY);
+        done(500);
+      });
+      return;
+    }
     const origin = req.headers.origin;
     if (typeof origin === 'string' && origin !== '') return refuse(403);
     if (req.method !== 'POST') return refuse(405, { Allow: 'POST' });
-    const path = (req.url ?? '').split('?')[0];
     if (path !== '/mcp') return refuse(404);
-    if (!isAuthorized(req.headers.authorization, opts.token)) return refuse(401);
+    const header = req.headers.authorization;
+    if (!isAuthorized(header, opts.token) && !oauth?.authorizes(header)) return refuse(401, oauth?.challenge(header));
     forward(req, res).then(done, () => {
       if (!res.headersSent) respondJson(res, 500, HTTP_INTERNAL_BODY);
       done(500);
