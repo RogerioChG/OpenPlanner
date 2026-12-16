@@ -1,6 +1,9 @@
 import { useAppStore } from '@/state/appStore';
 import { DEMO_COMPANY_ID, DEMO_LIBRARY_SEED_VERSION, buildDemoLibrarySeed } from '@/services/library/demoLibrary';
 import { applyDemoLibraryToShowcaseProject } from '@/state/demoLibraryShowcase';
+import { readPoolIFC } from '@/services/library/libraryIfc';
+import i18next from 'i18next';
+import ptBRCommon from '@/i18n/locales/pt-BR/common.json';
 
 let checks = 0; let fails = 0;
 function assert(cond: boolean, msg: string): void {
@@ -163,6 +166,49 @@ function assert(cond: boolean, msg: string): void {
   useAppStore.getState().seedDemoLibrary();
   assert(useAppStore.getState().pools[DEMO_COMPANY_ID] === poolNaEerste,
     'migratie (2e aanroep): no-op — zelfde pool-objectreferentie, geen extra bump');
+}
+
+
+{
+  const inst = i18next.createInstance();
+  await inst.init({ lng: 'pt-BR', ns: ['common'], defaultNS: 'common', resources: { 'pt-BR': { common: ptBRCommon } } });
+  const tPt = inst.getFixedT('pt-BR', 'common');
+  const S = () => useAppStore.getState();
+  const id = S().addIndustrialLibrary(tPt);
+  const id2 = S().addIndustrialLibrary(tPt);
+  const names = S().companies.filter(c => c.id === id || c.id === id2).map(c => c.name);
+  assert(JSON.stringify(names) === JSON.stringify(['Recursos industriais', 'Recursos industriais (2)']),
+    `industrial: twee keer toevoegen geeft twee bibliotheken met eigen naam (heeft: ${names.join(', ')})`);
+  const pool = S().pools[id];
+  const cal = (n: string) => pool.calendars.find(c => c.name === n);
+  const office = cal('Administrativo 44h'); const twoShift = cal('2 turnos seg–sáb'); const allWeek = cal('3 turnos 24h seg–dom');
+  assert(!!office && !!twoShift && !!allWeek, `industrial: drie ploegkalenders in pt-BR (heeft: ${pool.calendars.map(c => c.name).join(', ')})`);
+  const year = new Date().getFullYear();
+  assert(office?.holidays.some(h => h.startDate === `${year}-04-21`) === true, 'industrial: Tiradentes staat in de kantoorkalender');
+  assert(allWeek?.holidays.length === 0, 'industrial: de 24/7-kalender werkt ook op feestdagen');
+  assert(pool.resources.length === 33, `industrial: 33 resources (heeft: ${pool.resources.length})`);
+  const res = (n: string) => pool.resources.find(r => r.name === n);
+  assert(res('Soldador')?.costPerHour === 70 && res('Soldador')?.type === 'LABOR', 'industrial: Soldador met kosten per uur');
+  assert(res('Guindaste telescópico 50 t')?.type === 'EQUIPMENT', 'industrial: kraan is materieel');
+  assert(res('Equipe de parada')?.calendarId === allWeek?.id, 'industrial: stopploeg op de 24/7-kalender');
+  assert(res('Equipe de montagem mecânica')?.calendarId === twoShift?.id, 'industrial: montageploeg op 2 ploegen ma–za');
+  assert(pool.resources.every(r => r.type === 'CREW' || (r.costPerHour ?? 0) > 0), 'industrial: elke niet-ploeg heeft referentiekosten');
+  assert(!pool.resources.some(r => r.name.startsWith('industrialLibrary.')), 'industrial: geen ruwe sleutels als naam');
+
+  const back = await readPoolIFC(S().exportPoolIFC(id)!);
+  const backCal = (n: string) => back.calendars.find(c => c.name === n);
+  assert(backCal('Administrativo 44h')?.hoursPerDay === 8.8, 'industrial: 8,8 u/dag overleeft export en import');
+  assert(JSON.stringify(backCal('2 turnos seg–sáb')?.workTime?.byWeekday[6]) === JSON.stringify([{ start: 360, end: 860 }, { start: 860, end: 1360 }]),
+    'industrial: zaterdag 06:00-14:20 en 14:20-22:40 overleven export en import');
+  assert(back.resources.find(r => r.name === 'Equipe de parada')?.calendarId === backCal('3 turnos 24h seg–dom')?.id,
+    'industrial: ploeg houdt haar kalender na export en import');
+
+  S().bindProjectToCompany(id);
+  const added = S().addLibraryResourceToProject(id, res('Equipe de parada')!.id);
+  const projRes = S().resources.find(r => r.id === added.resourceId);
+  const projCal = S().calendars.find(c => c.id === projRes?.calendarId);
+  assert(projCal?.name === '3 turnos 24h seg–dom' && projCal.workTime?.byWeekday[7].length === 3,
+    'industrial: ploeg in het project neemt haar 24/7-kalender mee');
 }
 
 console.log(`demo-library: ${checks - fails}/${checks} groen`);

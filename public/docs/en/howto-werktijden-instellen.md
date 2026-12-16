@@ -23,6 +23,9 @@ Each preset does this:
 - *3 shifts*: Monday to Friday three shifts, from 06:00 to 14:00, from 14:00 to 22:00 and from 22:00 to 06:00 the next day, 24 hours in all.
 - *Night shift*: Monday to Friday from 22:00 to 06:00 the next day, 8 hours.
 - *24/7*: all seven days from 00:00 to 24:00.
+- *Office hours 44 h*: Monday to Thursday from 07:00 to 17:00 and Friday from 07:00 to 16:00, with a lunch break from 12:00 to 13:00; 44 hours a week. A day of duration counts as 8.8 hours, so a task of 5 days takes exactly one week.
+- *2 shifts Mon–Sat*: Monday to Saturday from 06:00 to 14:20 and from 14:20 to 22:40, 16 hours and 40 minutes in all.
+- *3 shifts 24 h Mon–Sun*: all seven days three shifts, from 06:00 to 14:00, from 14:00 to 22:00 and from 22:00 to 06:00 the next day, 24 hours in all.
 
 ### Setting working times per weekday
 

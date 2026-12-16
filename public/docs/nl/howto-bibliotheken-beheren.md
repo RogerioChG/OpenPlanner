@@ -22,6 +22,19 @@ Kies *Bestand › Bibliotheek*. Links staat de lijst *Resourcebibliotheken*. Rec
 
 De eerste bibliotheek maakt de app zelf aan, met een naam in de taal van de interface: *Mijn resourcebibliotheek* in het Nederlands. Wissel je later van taal, dan blijft die naam staan.
 
+### De industriële resourcebibliotheek toevoegen
+
+Onder de lijst *Resourcebibliotheken* staat de knop *De industriële resourcebibliotheek toevoegen*. Die voegt een kant-en-klare bibliotheek *Industriële resources* toe en selecteert die meteen. Elke klik voegt een nieuw exemplaar toe, zoals *Industriële resources (2)*. In *Nieuw project* krijg je dezelfde bibliotheek door in het veld *Resourcebibliotheek* *Industriële resources (nieuwe bibliotheek)* te kiezen.
+
+De bibliotheek bevat:
+
+- Drie kalenders: *Kantoortijden 44 u*, *2 ploegen ma–za* en *3 ploegen 24 u ma–zo*, met de tijden uit [Werktijden instellen](docs://howto-werktijden-instellen). De eerste twee hebben de nationale feestdagen van Brazilië voor dit jaar en de vier jaren daarna. *3 ploegen 24 u ma–zo* heeft geen feestdagen, omdat een continubedrijf ook op feestdagen doorwerkt.
+- 20 vakmensen, zoals *Lasser*, *Pijpfitter*, *Elektromonteur*, *Instrumentatietechnicus* en *Supervisor montage*.
+- Drie ploegen, elk op een eigen kalender: *Montageploeg werktuigbouw* op *2 ploegen ma–za*, *Ploeg onderhoudsstop* op *3 ploegen 24 u ma–zo* en *Inbedrijfstellingsploeg* op *Kantoortijden 44 u*.
+- Acht stuks materieel, zoals *Mobiele kraan 50 t*, *Vrachtwagen met laadkraan*, *Hoogwerker* en *Lasapparaat*, en twee onderaannemers voor niet-destructief onderzoek en steigerbouw.
+
+Elke vakman, elk stuk materieel en elke onderaannemer heeft referentiekosten per uur in Braziliaanse real, inclusief werkgeverslasten. Dat zijn alleen gemiddelden: pas ze aan op de tarieven van je bedrijf. De namen komen in de interfacetaal op het moment dat je de bibliotheek toevoegt; wissel je later van taal, dan blijven ze staan.
+
 ### Een kalender in de bibliotheek zetten
 
 1. Klik bij *Kalenders* op *Uit project*. Er opent een lijst met de kalenders van je actieve project.

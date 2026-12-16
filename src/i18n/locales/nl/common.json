@@ -1318,7 +1318,15 @@
       "twoShift": "2 ploegen",
       "threeShift": "3 ploegen",
       "night": "Nachtploeg",
-      "continuous": "24/7"
+      "continuous": "24/7",
+      "office44h": "Kantoortijden 44 u",
+      "twoShiftMonSat": "2 ploegen ma–za",
+      "threeShiftAllWeek": "3 ploegen 24 u ma–zo",
+      "days": {
+        "monFri": "ma-vr",
+        "monSat": "ma-za",
+        "allWeek": "alle dagen"
+      }
     },
     "simpleBreak": {
       "invalidStart": "Vul een geldige pauzetijd in als UU:MM.",
@@ -1361,7 +1369,8 @@
       "breakHint": "Een gat tussen twee banden is een pauze — pas de tijden naar wens aan."
     },
     "defaultConstructionName": "Bouwkalender NL",
-    "defaultStandardName": "Standaardkalender"
+    "defaultStandardName": "Standaardkalender",
+    "countryCalendarName": "Kalender {{country}}"
   },
   "view": {
     "structureLockedHint": "Niet beschikbaar tijdens filteren/groeperen/sorteren",
@@ -2198,5 +2207,47 @@
     "bodyNew_other": "{{count}} IFC-gegevens buiten de planning verwijzen naar iets wat uit de planning is verwijderd. In het nieuwe bestand worden ze aangepast of verwijderd. Het bestand dat je opende, verandert niet.",
     "dontAskAgain": "Niet meer vragen",
     "dontAskAgainHint": "Weer aan te zetten in Instellingen → Meldingen."
+  },
+  "industrialLibrary": {
+    "name": "Industriële resources",
+    "add": "De industriële resourcebibliotheek toevoegen",
+    "option": "Industriële resources (nieuwe bibliotheek)",
+    "referenceCost": "Referentiekosten per uur, inclusief werkgeverslasten. Pas ze aan op de tarieven van je bedrijf.",
+    "crewDescription": "Ploeg die in de dienst van haar kalender werkt.",
+    "resource": {
+      "mechanicalFitter": "Monteur werktuigbouw",
+      "welder": "Lasser",
+      "pipefitter": "Pijpfitter",
+      "boilermaker": "Ketelmaker",
+      "steelErector": "Staalbouwmonteur",
+      "electrician": "Elektromonteur",
+      "instrumentTech": "Instrumentatietechnicus",
+      "automationTech": "Automatiseringstechnicus (PLC/SCADA)",
+      "scaffolder": "Steigerbouwer",
+      "rigger": "Rigger",
+      "industrialPainter": "Industrieel schilder",
+      "insulator": "Isolatiemonteur",
+      "helper": "Hulpkracht",
+      "craneOperator": "Kraanmachinist",
+      "foreman": "Voorman montage",
+      "supervisor": "Supervisor montage",
+      "safetyTech": "Veiligheidskundige",
+      "qcInspector": "Kwaliteitsinspecteur (QC)",
+      "fieldEngineer": "Projectingenieur",
+      "planner": "Planner",
+      "mechanicalCrew": "Montageploeg werktuigbouw",
+      "shutdownCrew": "Ploeg onderhoudsstop",
+      "commissioningCrew": "Inbedrijfstellingsploeg",
+      "mobileCrane50": "Mobiele kraan 50 t",
+      "mobileCrane100": "Mobiele kraan 100 t",
+      "truckCrane": "Vrachtwagen met laadkraan",
+      "aerialPlatform": "Hoogwerker",
+      "weldingMachine": "Lasapparaat",
+      "airCompressor": "Luchtcompressor",
+      "generator": "Dieselaggregaat",
+      "hydrotestPump": "Persproefpomp",
+      "ndtContractor": "Aannemer niet-destructief onderzoek (NDO)",
+      "scaffoldContractor": "Steigerbouwbedrijf"
+    }
   }
 }

@@ -1441,7 +1441,15 @@
       "twoShift": "2 turnos",
       "threeShift": "3 turnos",
       "night": "Turno noturno",
-      "continuous": "24/7"
+      "continuous": "24/7",
+      "office44h": "Administrativo 44h",
+      "twoShiftMonSat": "2 turnos seg–sáb",
+      "threeShiftAllWeek": "3 turnos 24h seg–dom",
+      "days": {
+        "monFri": "seg-sex",
+        "monSat": "seg-sáb",
+        "allWeek": "todos os dias"
+      }
     },
     "simpleBreak": {
       "invalidStart": "Insira um horário de pausa válido no formato HH:MM.",
@@ -1484,7 +1492,8 @@
       "breakHint": "Um intervalo entre duas faixas é uma pausa — ajuste os horários conforme necessário."
     },
     "defaultConstructionName": "Calendário de construção NL",
-    "defaultStandardName": "Calendário padrão"
+    "defaultStandardName": "Calendário padrão",
+    "countryCalendarName": "Calendário {{country}}"
   },
   "view": {
     "structureLockedHint": "Não disponível durante filtragem/agrupamento/classificação",
@@ -2342,5 +2351,47 @@
     "bodyNew_other": "{{count}} itens IFC fora do planejamento se referem a algo que foi excluído do planejamento. No novo arquivo, eles serão ajustados ou removidos. O arquivo que você abriu não é alterado.",
     "dontAskAgain": "Não perguntar novamente",
     "dontAskAgainHint": "Você pode reativar isso em Configurações → Avisos."
+  },
+  "industrialLibrary": {
+    "name": "Recursos industriais",
+    "add": "Adicionar a biblioteca de recursos industriais",
+    "option": "Recursos industriais (nova biblioteca)",
+    "referenceCost": "Custo de referência por hora, com encargos. Ajuste aos valores da sua empresa.",
+    "crewDescription": "Equipe que trabalha no turno do seu calendário.",
+    "resource": {
+      "mechanicalFitter": "Mecânico montador",
+      "welder": "Soldador",
+      "pipefitter": "Encanador industrial (tubista)",
+      "boilermaker": "Caldeireiro",
+      "steelErector": "Montador de estruturas metálicas",
+      "electrician": "Eletricista de montagem",
+      "instrumentTech": "Instrumentista",
+      "automationTech": "Técnico de automação (CLP/SCADA)",
+      "scaffolder": "Andaimista",
+      "rigger": "Rigger (sinaleiro e amarrador)",
+      "industrialPainter": "Pintor industrial",
+      "insulator": "Isolador térmico",
+      "helper": "Ajudante",
+      "craneOperator": "Operador de guindaste",
+      "foreman": "Encarregado de montagem",
+      "supervisor": "Supervisor de montagem",
+      "safetyTech": "Técnico de segurança do trabalho",
+      "qcInspector": "Inspetor de qualidade (CQ)",
+      "fieldEngineer": "Engenheiro de campo",
+      "planner": "Planejador",
+      "mechanicalCrew": "Equipe de montagem mecânica",
+      "shutdownCrew": "Equipe de parada",
+      "commissioningCrew": "Equipe de comissionamento",
+      "mobileCrane50": "Guindaste telescópico 50 t",
+      "mobileCrane100": "Guindaste telescópico 100 t",
+      "truckCrane": "Caminhão munck",
+      "aerialPlatform": "Plataforma elevatória (PTA)",
+      "weldingMachine": "Máquina de solda",
+      "airCompressor": "Compressor de ar",
+      "generator": "Gerador diesel",
+      "hydrotestPump": "Bomba de teste hidrostático",
+      "ndtContractor": "Empresa de ensaios não destrutivos (END)",
+      "scaffoldContractor": "Empresa de andaimes"
+    }
   }
 }

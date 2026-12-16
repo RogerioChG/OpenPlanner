@@ -23,6 +23,9 @@ Cada predefinição faz o seguinte:
 - *3 turnos*: de segunda a sexta-feira, três turnos: das 06:00 às 14:00, das 14:00 às 22:00 e das 22:00 às 06:00 do dia seguinte, 24 horas ao todo.
 - *Turno noturno*: de segunda a sexta-feira, das 22:00 às 06:00 do dia seguinte, 8 horas.
 - *24/7*: todos os sete dias, das 00:00 às 24:00.
+- *Administrativo 44h*: de segunda a quinta-feira, das 07:00 às 17:00, e sexta-feira, das 07:00 às 16:00, com pausa para almoço das 12:00 às 13:00; 44 horas por semana. Um dia de duração conta como 8,8 horas, assim uma tarefa de 5 dias ocupa exatamente uma semana.
+- *2 turnos seg–sáb*: de segunda a sábado, das 06:00 às 14:20 e das 14:20 às 22:40, 16 horas e 40 minutos ao todo.
+- *3 turnos 24h seg–dom*: todos os sete dias, três turnos: das 06:00 às 14:00, das 14:00 às 22:00 e das 22:00 às 06:00 do dia seguinte, 24 horas ao todo.
 
 ### Definir horários de trabalho por dia da semana
 

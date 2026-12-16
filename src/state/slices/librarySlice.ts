@@ -1,6 +1,6 @@
 import { errorText } from '@/utils/errors';
 import { castDraft, current } from 'immer';
-import i18next from 'i18next';
+import i18next, { type TFunction } from 'i18next';
 import type { AppSlice, AppSliceFactory, NotifyInput } from './types';
 import type { Company, CompanyPool, CompanyLibrary } from '@/types/library';
 import { calendarClockLayoutAllowsSync, copyCalendarSyncFields, createNameMatcher } from '@/services/library/libraryOps';
@@ -9,7 +9,7 @@ import { generateId } from '@/utils/id';
 import { clearCostResourceFields, isCostResource } from '@/types/resource';
 import { sameValue } from '@/utils/sameValue';
 import { nextFreePaletteColor } from '@/engine/renderer/resourcePalette';
-import { loadLibrary, saveLibrary, stripLibraryOrigins, bumpPool, makeOrigin, copyCalendarToProject, copyResourceToProject, diffCalendarVsPool, diffResourceVsPool, applyCalendarUpdate, applyResourceUpdate, resourceUpdateBlocked, writePoolIFC, isPoolNewer, computeCalendarHash, computeResourceHash, classifyCalendarOnOpen, classifyResourceOnOpen, matchByName, normalizePoolShape, resolveUniqueCompanyName, isReservedCompanyId, isSafeFileCompanyId, buildDemoLibrarySeed, migrateDemoLibrarySeed, DEMO_COMPANY_ID, DEMO_LIBRARY_SEED_VERSION, RESOURCE_DIFF_FIELDS as RESOURCE_DIFF_FIELDS_LOCAL } from '@/services/library';
+import { loadLibrary, saveLibrary, stripLibraryOrigins, bumpPool, makeOrigin, copyCalendarToProject, copyResourceToProject, diffCalendarVsPool, diffResourceVsPool, applyCalendarUpdate, applyResourceUpdate, resourceUpdateBlocked, writePoolIFC, isPoolNewer, computeCalendarHash, computeResourceHash, classifyCalendarOnOpen, classifyResourceOnOpen, matchByName, normalizePoolShape, resolveUniqueCompanyName, isReservedCompanyId, isSafeFileCompanyId, buildDemoLibrarySeed, buildIndustrialLibrary, migrateDemoLibrarySeed, DEMO_COMPANY_ID, DEMO_LIBRARY_SEED_VERSION, RESOURCE_DIFF_FIELDS as RESOURCE_DIFF_FIELDS_LOCAL } from '@/services/library';
 import { markScheduleStale } from '../transaction';
 import { refreshProjectCalendarCache, resetProjectCalendarCache, syncProjectCalendar } from '../syncProjectCalendar';
 import { appLog } from '@/services/debug/appLog';
@@ -95,6 +95,7 @@ export interface LibrarySlice {
   initLibrary: () => Promise<void>;
   addCompany: (name: string) => string;
   seedDemoLibrary: () => string;
+  addIndustrialLibrary: (t: TFunction<'common'>) => string;
   renameCompany: (id: string, name: string) => void;
   removeCompany: (id: string) => void;
   countDocumentsLinkedTo: (companyId: string) => number;
@@ -279,6 +280,17 @@ export const createLibrarySlice: AppSliceFactory<LibrarySlice> = (runtime) => (s
     });
     persist(get);
     return DEMO_COMPANY_ID;
+  },
+
+  addIndustrialLibrary: (t) => {
+    const name = resolveUniqueCompanyName(t('industrialLibrary.name'), get().companies.map((c) => c.name));
+    const { company, pool } = buildIndustrialLibrary(t, name, new Date().getFullYear());
+    set((s) => {
+      s.companies.push(company);
+      s.pools[company.id] = pool;
+    });
+    persist(get);
+    return company.id;
   },
 
   renameCompany: (id, name) => {

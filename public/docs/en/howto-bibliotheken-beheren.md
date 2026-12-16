@@ -22,6 +22,19 @@ Choose *File › Library*. On the left is the list *Resource libraries*. On the 
 
 The app creates the first library itself, with a name in the interface language: *My resource library* in English. If you switch language later, that name stays.
 
+### Add the industrial resource library
+
+Below the list *Resource libraries* is the button *Add the industrial resource library*. It adds a ready-made library *Industrial resources* and selects it straight away. Every click adds a new copy, such as *Industrial resources (2)*. In *New project* you get the same library by choosing *Industrial resources (new library)* in the *Resource library* field.
+
+The library contains:
+
+- Three calendars: *Office hours 44 h*, *2 shifts Mon–Sat* and *3 shifts 24 h Mon–Sun*, with the times from [Setting working times](docs://howto-werktijden-instellen). The first two have the national holidays of Brazil for this year and the four years after it. *3 shifts 24 h Mon–Sun* has no holidays, because continuous operation also works on holidays.
+- 20 trades, such as *Welder*, *Pipefitter*, *Electrician*, *Instrument technician* and *Installation supervisor*.
+- Three crews, each on its own calendar: *Mechanical installation crew* on *2 shifts Mon–Sat*, *Shutdown crew* on *3 shifts 24 h Mon–Sun* and *Commissioning crew* on *Office hours 44 h*.
+- Eight items of equipment, such as *Mobile crane 50 t*, *Truck-mounted crane*, *Aerial work platform* and *Welding machine*, and two subcontractors for non-destructive testing and scaffolding.
+
+Every trade, item of equipment and subcontractor has a reference cost per hour in Brazilian reais, including labour charges. These are only averages: adjust them to the rates of your company. The names come in the interface language at the moment you add the library; if you switch language later, they stay.
+
 ### Put a calendar in the library
 
 1. Under *Calendars*, click *From project*. A list opens with the calendars of your active project.

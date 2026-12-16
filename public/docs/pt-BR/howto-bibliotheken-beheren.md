@@ -22,11 +22,24 @@ Escolha *Arquivo › Biblioteca*. À esquerda está a lista *Bibliotecas de recu
 
 O aplicativo cria a primeira biblioteca por conta própria, com um nome no idioma da interface (em inglês: *My resource library*). Se você trocar de idioma depois, esse nome continua.
 
+### Adicionar a biblioteca de recursos industriais
+
+Abaixo da lista *Bibliotecas de recursos* está o botão *Adicionar a biblioteca de recursos industriais*. Ele adiciona uma biblioteca pronta *Recursos industriais* e a seleciona na hora. Cada clique adiciona uma nova cópia, como *Recursos industriais (2)*. Em *Novo projeto* você obtém a mesma biblioteca escolhendo *Recursos industriais (nova biblioteca)* no campo *Biblioteca de recursos*.
+
+A biblioteca contém:
+
+- Três calendários: *Administrativo 44h*, *2 turnos seg–sáb* e *3 turnos 24h seg–dom*, com os horários de [Definir horários de trabalho](docs://howto-werktijden-instellen). Os dois primeiros têm os feriados nacionais do Brasil deste ano e dos quatro anos seguintes. *3 turnos 24h seg–dom* não tem feriados, porque a operação contínua também funciona em feriados.
+- 20 ofícios, como *Soldador*, *Encanador industrial (tubista)*, *Eletricista de montagem*, *Instrumentista* e *Supervisor de montagem*.
+- Três equipes, cada uma em seu próprio calendário: *Equipe de montagem mecânica* em *2 turnos seg–sáb*, *Equipe de parada* em *3 turnos 24h seg–dom* e *Equipe de comissionamento* em *Administrativo 44h*.
+- Oito equipamentos, como *Guindaste telescópico 50 t*, *Caminhão munck*, *Plataforma elevatória (PTA)* e *Máquina de solda*, e dois subcontratados para ensaios não destrutivos e andaimes.
+
+Cada ofício, equipamento e subcontratado tem um custo de referência por hora em reais brasileiros (R$), incluindo encargos trabalhistas. São apenas médias: ajuste-os às taxas da sua empresa. Os nomes aparecem no idioma da interface no momento em que você adiciona a biblioteca; se você trocar de idioma depois, eles permanecem.
+
 ### Colocar um calendário na biblioteca
 
 1. Em *Calendários*, clique em *Do projeto*. Abre-se uma lista com os calendários do seu projeto ativo.
-2. Clique na pequena seta depois do calendário que você quer assumir. Acima da lista está escrito *Adicionado*. Um calendário que já está vinculado a esta biblioteca tem *já associado* depois do nome.
-3. O calendário agora está na lista *Calendários* da biblioteca. Com o lápis (*Editar*) você altera o nome e salva com o sinal de visto. A lixeira exclui o calendário imediatamente, sem pedir confirmação. As cópias nos projetos permanecem.
+2. Clique na pequena seta depois do calendário que você quer incluir na biblioteca. Acima da lista está escrito *Adicionado*. Um calendário que já está vinculado a esta biblioteca tem *já associado* depois do nome.
+3. O calendário agora está na lista *Calendários* da biblioteca. Com o lápis (*Editar*) você altera o nome e salva com a marca de verificação. A lixeira exclui o calendário imediatamente, sem pedir confirmação. As cópias nos projetos permanecem.
 
 Depois de *Calendários* há um número de versão, por exemplo *v2*. Ele sobe a cada alteração da biblioteca. Um calendário da biblioteca vai junto para um projeto quando você atribui um recurso que o usa. Você o associa a um recurso em *Recursos*, na visão *Biblioteca*, na coluna *Calendário*.
 

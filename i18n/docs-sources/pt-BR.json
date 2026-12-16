@@ -1912,7 +1912,7 @@
     ]
   },
   "howto-werktijden-instellen": {
-    "structure": "1e89fee8ad36a64d",
+    "structure": "9061801093bbec29",
     "sections": [
       {
         "hash": "f95f4eb8f47928fb",
@@ -1927,13 +1927,16 @@
         }
       },
       {
-        "hash": "4f786fa21943ddec",
+        "hash": "2d97d3d3ebcef091",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:calendar.shift.day": "fc9718bb71e8cdfd",
           "common:calendar.shift.night": "91b2f6e031e1d931",
+          "common:calendar.shift.office44h": "f37bce7ffcf550b8",
           "common:calendar.shift.threeShift": "4f28d84e75f63f66",
+          "common:calendar.shift.threeShiftAllWeek": "97c151289f3df443",
           "common:calendar.shift.twoShift": "8172f75ce07b0711",
+          "common:calendar.shift.twoShiftMonSat": "0dc86d884ab3aed1",
           "common:calendar.worktime.addBand": "06f08397535402c7",
           "common:calendar.worktime.copyToAll": "276c06e041220fdd",
           "common:calendar.worktime.hideBands": "5be16ca62bf26811",
@@ -5227,7 +5230,7 @@
     ]
   },
   "howto-bibliotheken-beheren": {
-    "structure": "3b372bfbcf636795",
+    "structure": "9f2a545a58a49595",
     "sections": [
       {
         "hash": "69dd9f94e13d81d8",
@@ -5238,12 +5241,15 @@
         "labels": {}
       },
       {
-        "hash": "e5a83d01c5f6c5d6",
+        "hash": "f2749d40fd9b0ce0",
         "labels": {
           "common:add": "967bcf34a9138e10",
           "common:baseline.dialog.delete": "8b19518ff49b2e29",
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
           "common:calendar.library.title": "5dba6b39c1427563",
+          "common:calendar.shift.office44h": "f37bce7ffcf550b8",
+          "common:calendar.shift.threeShiftAllWeek": "97c151289f3df443",
+          "common:calendar.shift.twoShiftMonSat": "0dc86d884ab3aed1",
           "common:cancel": "bb9dbb406dcbd524",
           "common:companyLibrary.addCompany": "e7de36eb6b836193",
           "common:companyLibrary.added": "c6b9bd859c74334a",
@@ -5269,21 +5275,39 @@
           "common:companyLibrary.importPreview": "7484df103e03a8f9",
           "common:companyLibrary.importReplaces": "7239aca665f0b11c",
           "common:companyLibrary.importTitle": "07b58030c0b8f016",
+          "common:companyLibrary.linkedCompany": "5287cb3ac2aff4c5",
           "common:companyLibrary.newCompany": "333bae8cfab222ff",
           "common:companyLibrary.promoteFromProject": "fc8d81f9a7316d37",
           "common:companyLibrary.removeCompany": "ad8f4c185ba754a4",
           "common:companyLibrary.removeCompanyConfirm": "5b29ef1e05846df3",
           "common:companyLibrary.removeCompanyConfirmLinked": "f197d986bde4d1cf",
           "common:companyLibrary.setDefault": "0cc7be2edd25d028",
+          "common:companyLibrary.title": "5287cb3ac2aff4c5",
           "common:context.delete": "8b19518ff49b2e29",
           "common:context.edit": "5ba486c87f638a47",
           "common:delete": "8b19518ff49b2e29",
           "common:dependentAnchorWarning.cancel": "bb9dbb406dcbd524",
+          "common:documents.newProject": "c260f7a00b7ee5e6",
           "common:feedback.cancel": "bb9dbb406dcbd524",
           "common:ifcExportWithoutModel.cancel": "bb9dbb406dcbd524",
           "common:ifcExportWithoutModel.continue": "292f20ee64bce44a",
           "common:ifcMissingSourceSaveAs.cancel": "bb9dbb406dcbd524",
           "common:ifcx.saveAs.cancel": "bb9dbb406dcbd524",
+          "common:industrialLibrary.add": "c3187b8f1aa69200",
+          "common:industrialLibrary.name": "642df842a741980c",
+          "common:industrialLibrary.option": "b48a385a770b6742",
+          "common:industrialLibrary.resource.aerialPlatform": "794a3dd3949f9775",
+          "common:industrialLibrary.resource.commissioningCrew": "0b066fac33618c39",
+          "common:industrialLibrary.resource.electrician": "35961c0b73fbbc07",
+          "common:industrialLibrary.resource.instrumentTech": "3baef371d7d66c49",
+          "common:industrialLibrary.resource.mechanicalCrew": "452aef212ed88947",
+          "common:industrialLibrary.resource.mobileCrane50": "fa7a8a143b4ab9e6",
+          "common:industrialLibrary.resource.pipefitter": "713d4514828b0887",
+          "common:industrialLibrary.resource.shutdownCrew": "dead1965c97d8c26",
+          "common:industrialLibrary.resource.supervisor": "e7e21da859ec9f23",
+          "common:industrialLibrary.resource.truckCrane": "7de96bc709825b40",
+          "common:industrialLibrary.resource.welder": "acd2afa212d52a9e",
+          "common:industrialLibrary.resource.weldingMachine": "39840718481bbc7e",
           "common:progressImport.chooseFile": "aca4aafc60fda958",
           "common:resource.calendarId": "b667fcdd17dac311",
           "common:resource.compact.title": "9b2274d648272eee",
@@ -5301,8 +5325,10 @@
           "menu:backstage.export": "292f20ee64bce44a",
           "menu:backstage.exportTitle": "292f20ee64bce44a",
           "menu:backstage.library": "c9169c12cba9cf64",
+          "menu:commands.newProject": "c260f7a00b7ee5e6",
           "menu:export.ifcLabel": "7e743842e5f00e97",
           "menu:extensions.import": "e7f0e6d956c17ec8",
+          "menu:newProject.title": "c260f7a00b7ee5e6",
           "menu:ribbon.calendar": "b667fcdd17dac311",
           "menu:ribbon.delete": "8b19518ff49b2e29",
           "menu:ribbon.edit": "2eba946b2e1ee4b6",
@@ -6881,7 +6907,7 @@
         }
       },
       {
-        "hash": "c42b50c5ac7992d1",
+        "hash": "7ff4dbc39581defe",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:benchmark.phase.generate": "ef661f97e1cfb30c",
@@ -6926,8 +6952,11 @@
           "common:calendar.regen.hint": "fc6ea998a136b6dc",
           "common:calendar.shift.day": "fc9718bb71e8cdfd",
           "common:calendar.shift.night": "91b2f6e031e1d931",
+          "common:calendar.shift.office44h": "f37bce7ffcf550b8",
           "common:calendar.shift.threeShift": "4f28d84e75f63f66",
+          "common:calendar.shift.threeShiftAllWeek": "97c151289f3df443",
           "common:calendar.shift.twoShift": "8172f75ce07b0711",
+          "common:calendar.shift.twoShiftMonSat": "0dc86d884ab3aed1",
           "common:calendar.simpleBreak.errors.consumesWorkingDay": "63554211e6bba019",
           "common:calendar.simpleBreak.errors.invalidDuration": "dd13b8a2a56a5cd1",
           "common:calendar.simpleBreak.errors.outsideWorkingDay": "5b4d3e3c3f24b8a2",
@@ -8729,7 +8758,7 @@
     ]
   },
   "ref-projectinfo": {
-    "structure": "d723178aceb1f61d",
+    "structure": "b37ff12b8e678032",
     "sections": [
       {
         "hash": "50361a64aea6b959",
@@ -8797,7 +8826,7 @@
         }
       },
       {
-        "hash": "ac5786730db2e2bf",
+        "hash": "f85c1c5fb5c6e97d",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:apply": "3a04898a6b8b6e0f",
@@ -8806,6 +8835,7 @@
           "common:create": "49ba5d18d8c4c23f",
           "common:documents.newProject": "c260f7a00b7ee5e6",
           "common:extConsent.author": "07280b6aeabd2af7",
+          "common:industrialLibrary.option": "b48a385a770b6742",
           "common:profiles.builtIn.msproject": "dff2178ac4279f13",
           "common:profiles.builtIn.ops": "165f04ca0baba208",
           "common:profiles.builtIn.p6": "f539e29711e50e16",
@@ -8856,7 +8886,7 @@
         }
       },
       {
-        "hash": "aba73268e12aeaf3",
+        "hash": "d60c7b9bd1c1a4ec",
         "labels": {
           "common:calendar.countryName.AT": "54e4e194d906d0bd",
           "common:calendar.countryName.BE": "c9d48615f2ca3591",
@@ -8883,8 +8913,11 @@
           "common:calendar.generate.region": "1433152b0c58a9b9",
           "common:calendar.library.title": "5dba6b39c1427563",
           "common:calendar.shift.day": "fc9718bb71e8cdfd",
+          "common:calendar.shift.office44h": "f37bce7ffcf550b8",
           "common:calendar.shift.threeShift": "4f28d84e75f63f66",
+          "common:calendar.shift.threeShiftAllWeek": "97c151289f3df443",
           "common:calendar.shift.twoShift": "8172f75ce07b0711",
+          "common:calendar.shift.twoShiftMonSat": "0dc86d884ab3aed1",
           "common:companyLibrary.calendars": "5dba6b39c1427563",
           "common:settings.constructionMode": "1017b76d8a98ca3c",
           "common:settings.defaultTaskDurationUnit": "c51a5bbaea242a93",

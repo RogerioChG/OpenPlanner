@@ -12,6 +12,7 @@ export function LibrarySection() {
   const pools = useAppStore(s => s.pools);
   const defaultCompanyId = useAppStore(s => s.defaultCompanyId);
   const addCompany = useAppStore(s => s.addCompany);
+  const addIndustrialLibrary = useAppStore(s => s.addIndustrialLibrary);
   const renameCompany = useAppStore(s => s.renameCompany);
   const removeCompany = useAppStore(s => s.removeCompany);
   const countDocumentsLinkedTo = useAppStore(s => s.countDocumentsLinkedTo);
@@ -82,6 +83,9 @@ export function LibrarySection() {
               </li>
             ))}
           </ul>
+          <button className="library-add-industrial" onClick={() => setSelectedId(addIndustrialLibrary(t))} data-ops-add-industrial-library>
+            <Icon id="company.new" size={13} /> {t('industrialLibrary.add')}
+          </button>
         </aside>
 
         <section className="library-detail">

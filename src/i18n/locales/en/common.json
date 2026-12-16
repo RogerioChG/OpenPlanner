@@ -1318,7 +1318,15 @@
       "twoShift": "2 shifts",
       "threeShift": "3 shifts",
       "night": "Night shift",
-      "continuous": "24/7"
+      "continuous": "24/7",
+      "office44h": "Office hours 44 h",
+      "twoShiftMonSat": "2 shifts Mon–Sat",
+      "threeShiftAllWeek": "3 shifts 24 h Mon–Sun",
+      "days": {
+        "monFri": "Mon-Fri",
+        "monSat": "Mon-Sat",
+        "allWeek": "every day"
+      }
     },
     "simpleBreak": {
       "invalidStart": "Enter a valid break time as HH:MM.",
@@ -1361,7 +1369,8 @@
       "breakHint": "A gap between two bands is a break — adjust the times as needed."
     },
     "defaultConstructionName": "Construction calendar NL",
-    "defaultStandardName": "Standard calendar"
+    "defaultStandardName": "Standard calendar",
+    "countryCalendarName": "{{country}} calendar"
   },
   "view": {
     "structureLockedHint": "Not available while filtering/grouping/sorting",
@@ -2198,5 +2207,47 @@
     "bodyNew_other": "{{count}} IFC items outside the schedule refer to something that was deleted from the schedule. They will be adjusted or removed in the new file. The file you opened does not change.",
     "dontAskAgain": "Don't ask again",
     "dontAskAgainHint": "You can turn this back on in Settings → Notices."
+  },
+  "industrialLibrary": {
+    "name": "Industrial resources",
+    "add": "Add the industrial resource library",
+    "option": "Industrial resources (new library)",
+    "referenceCost": "Reference cost per hour, including labour charges. Adjust it to your company's rates.",
+    "crewDescription": "Crew that works the shift of its calendar.",
+    "resource": {
+      "mechanicalFitter": "Mechanical fitter",
+      "welder": "Welder",
+      "pipefitter": "Pipefitter",
+      "boilermaker": "Boilermaker",
+      "steelErector": "Steel erector",
+      "electrician": "Electrician",
+      "instrumentTech": "Instrument technician",
+      "automationTech": "Automation technician (PLC/SCADA)",
+      "scaffolder": "Scaffolder",
+      "rigger": "Rigger",
+      "industrialPainter": "Industrial painter",
+      "insulator": "Insulation fitter",
+      "helper": "Helper",
+      "craneOperator": "Crane operator",
+      "foreman": "Installation foreman",
+      "supervisor": "Installation supervisor",
+      "safetyTech": "Safety technician",
+      "qcInspector": "Quality inspector (QC)",
+      "fieldEngineer": "Field engineer",
+      "planner": "Planner",
+      "mechanicalCrew": "Mechanical installation crew",
+      "shutdownCrew": "Shutdown crew",
+      "commissioningCrew": "Commissioning crew",
+      "mobileCrane50": "Mobile crane 50 t",
+      "mobileCrane100": "Mobile crane 100 t",
+      "truckCrane": "Truck-mounted crane",
+      "aerialPlatform": "Aerial work platform",
+      "weldingMachine": "Welding machine",
+      "airCompressor": "Air compressor",
+      "generator": "Diesel generator",
+      "hydrotestPump": "Hydrostatic test pump",
+      "ndtContractor": "Non-destructive testing contractor (NDT)",
+      "scaffoldContractor": "Scaffolding contractor"
+    }
   }
 }

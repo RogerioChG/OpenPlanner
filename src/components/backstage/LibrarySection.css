@@ -11,6 +11,12 @@
 }
 .library-companies-head button:hover { background: var(--theme-hover); border-color: var(--theme-accent); }
 .library-companies ul { list-style: none; padding: 0; margin: 0; }
+.library-add-industrial {
+  display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 8px; padding: 6px 8px; text-align: left;
+  background: transparent; border: 1px dashed var(--theme-control-border); border-radius: var(--radius-sm);
+  color: var(--theme-text-secondary); cursor: pointer;
+}
+.library-add-industrial:hover { background: var(--theme-hover); border-color: var(--theme-accent); color: var(--theme-text); }
 .library-companies li { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; color: var(--theme-text); }
 .library-companies li:hover { background: var(--theme-hover); }
 .library-companies li.active { background: var(--theme-surface); border: 1px solid var(--theme-control-border); }

@@ -23,6 +23,9 @@ Dit doet elke preset:
 - *3 ploegen*: maandag tot en met vrijdag drie diensten van 06:00 tot 14:00, van 14:00 tot 22:00 en van 22:00 tot 06:00 de volgende dag, samen 24 uur.
 - *Nachtploeg*: maandag tot en met vrijdag van 22:00 tot 06:00 de volgende dag, 8 uur.
 - *24/7*: alle zeven dagen van 00:00 tot 24:00.
+- *Kantoortijden 44 u*: maandag tot en met donderdag van 07:00 tot 17:00 en vrijdag van 07:00 tot 16:00, met een lunchpauze van 12:00 tot 13:00; 44 uur per week. Een dag duur telt als 8,8 uur, dus een taak van 5 dagen duurt precies één week.
+- *2 ploegen ma–za*: maandag tot en met zaterdag van 06:00 tot 14:20 en van 14:20 tot 22:40, samen 16 uur en 40 minuten.
+- *3 ploegen 24 u ma–zo*: alle zeven dagen drie diensten van 06:00 tot 14:00, van 14:00 tot 22:00 en van 22:00 tot 06:00 de volgende dag, samen 24 uur.
 
 ### Werktijden per weekdag instellen
 

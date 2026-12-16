@@ -31,6 +31,7 @@ const DEFAULT_WIZARD_CALENDAR: WizardCalendarState = {
 };
 
 const NEW_COMPANY_OPTION = '__new__';
+const INDUSTRIAL_COMPANY_OPTION = '__industrial__';
 
 interface MetaDraft {
   name: string; description: string; author: string; company: string;
@@ -105,10 +106,12 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
     const bindProjectToCompany = useAppStore(s => s.bindProjectToCompany);
     const unbindProject = useAppStore(s => s.unbindProject);
     const addCompany = useAppStore(s => s.addCompany);
+    const addIndustrialLibrary = useAppStore(s => s.addIndustrialLibrary);
     const [linkedCompanyId, setLinkedCompanyId] = useState<string>(isNew ? defaultCompanyId : (project.companyId ?? ''));
     const [companyTouched, setCompanyTouched] = useState(false);
     const [creatingCompany, setCreatingCompany] = useState(false);
     const [pendingNewCompany, setPendingNewCompany] = useState(false);
+    const [pendingIndustrialLibrary, setPendingIndustrialLibrary] = useState(false);
     const [newCompanyName, setNewCompanyName] = useState('');
     const [shiftPreset, setShiftPreset] = useState<ShiftPresetKey>('day');
     const [calcTouched, setCalcTouched] = useState(false);
@@ -211,6 +214,7 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
       Object.keys(projectInfoPatch(project, draftMeta)).length > 0
       || (calcTouched && !sameSettings({ profile: project.schedulingProfile, options: project.schedulingOptions }, scheduling))
       || pendingNewCompany
+      || pendingIndustrialLibrary
       || (companyTouched && linkedCompanyId !== (project.companyId ?? ''))
     );
     useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
@@ -227,13 +231,22 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
         setPendingNewCompany(false);
         setCreatingCompany(false);
         setLinkedCompanyId(createdId);
+      } else if (pendingIndustrialLibrary) {
+        const createdId = addIndustrialLibrary(tCommon);
+        effectiveLinkedCompanyId = createdId;
+        effectiveCompanyTouched = true;
+        setPendingIndustrialLibrary(false);
+        setLinkedCompanyId(createdId);
       }
 
       if (isNew) {
         const isCustom = calState.country === 'custom';
-        const calendarName = tCommon(constructionMode
-          ? 'calendar.defaultConstructionName'
-          : 'calendar.defaultStandardName');
+        const country = calState.country;
+        const calendarName = country === 'none' || country === 'custom'
+          ? tCommon('calendar.defaultStandardName')
+          : country === 'NL'
+            ? tCommon('calendar.defaultConstructionName')
+            : tCommon('calendar.countryCalendarName', { country: tCommon(`calendar.countryName.${country}`) });
         const calendar = isCustom
           ? buildGeneratedCalendar({ country: 'none', bouwvak: 'geen' }, calSpan, calendarName)
           : buildGeneratedCalendar(calState as HolidayGenParams, calSpan, calendarName);
@@ -312,6 +325,14 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
     ];
 
     const handleCompanySelectChange = (value: string) => {
+      if (value === INDUSTRIAL_COMPANY_OPTION) {
+        setCompanyTouched(true);
+        setCreatingCompany(false);
+        setPendingNewCompany(false);
+        setPendingIndustrialLibrary(true);
+        return;
+      }
+      setPendingIndustrialLibrary(false);
       if (value === NEW_COMPANY_OPTION) {
         setCreatingCompany(true);
         setPendingNewCompany(true);
@@ -353,13 +374,14 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
           <div className="flex flex-col gap-1">
             <label className="text-text-secondary font-medium">{tCommon('companyLibrary.linkedCompany')}</label>
             <select
-              value={(creatingCompany || pendingNewCompany) ? NEW_COMPANY_OPTION : linkedCompanyId}
+              value={(creatingCompany || pendingNewCompany) ? NEW_COMPANY_OPTION : pendingIndustrialLibrary ? INDUSTRIAL_COMPANY_OPTION : linkedCompanyId}
               onChange={e => handleCompanySelectChange(e.target.value)}
               className={inputCls}
               data-ops-project-company-select
             >
               <option value="">{tCommon('companyLibrary.noCompanyLinked')}</option>
               {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <option value={INDUSTRIAL_COMPANY_OPTION}>{tCommon('industrialLibrary.option')}</option>
               <option value={NEW_COMPANY_OPTION}>{tCommon('companyLibrary.addNewOption')}</option>
             </select>
             {creatingCompany && (
