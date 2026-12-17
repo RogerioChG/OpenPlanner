@@ -46,6 +46,9 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
   eq(`${file}: opslaan en heropenen geeft dezelfde planning`, fileFields(reopened), fileFields(doc));
   const again = await writeOpn(reopened, { appVersion: '0.0.0-test', writtenAt });
   eq(`${file}: tweede opslag is bytegelijk`, Buffer.from(again).equals(Buffer.from(bytes)), true);
+  const fixture = await openedDocument(new Uint8Array(readFileSync(join(FIXTURES, file.replace(/\.ifc$/, '.opn')))));
+  const withoutAssignmentIds = (d: OpnDocument) => ({ ...fileFields(d), assignments: d.assignments.map(({ id: _id, ...rest }) => rest) });
+  eq(`${file}: de vaste .opn-fixture heeft dezelfde planning`, withoutAssignmentIds(fixture), withoutAssignmentIds(doc));
 }
 
 {
