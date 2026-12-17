@@ -433,7 +433,7 @@ export const TASK_FIELD_SCHEMA_PROPERTIES: Record<string, unknown> = {
   taskType: {
     type: 'string',
     enum: TASK_TYPES,
-    description: 'Work category (IFC PredefinedType), not the scheduling task type (`workRule`).',
+    description: 'Work category, not the scheduling task type (`workRule`).',
   },
   customTaskType: {
     type: 'object',

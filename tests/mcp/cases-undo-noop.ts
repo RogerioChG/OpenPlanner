@@ -2,8 +2,7 @@ import { appStoreContext, makeMcpContext, useAppStore, test, assert, assertEq, r
 import { registerAllTools } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import { mcpTransactions } from '@/state/mcpTransaction';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { externSchedule } from './recordedDatesExtern';
 
 const store = useAppStore;
 const S = () => store.getState();
@@ -258,7 +257,7 @@ test('no-op op een verouderde planning: blijft verouderd, cpmResult ongemoeid', 
 
 test('no-op in "datums zoals opgeslagen": de modus blijft aan, geen undo-stap', async () => {
   S().newProject();
-  S().applyLoadedProject(readIFC(externIfc('g5')), { filePath: null, recompute: true });
+  S().applyLoadedProject(externSchedule('g5'), { filePath: null, recompute: true });
   assertEq(S().datesAsRecorded, true, 'opzet: de modus staat aan');
   const bId = S().tasks.find((t) => t.wbsCode === '1.2')!.id;
   const recordedStart = task(bId).time.earlyStart;

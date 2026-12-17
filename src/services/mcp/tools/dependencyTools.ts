@@ -30,7 +30,7 @@ const FIELD_HINTS: Record<string, string> = {
     'the lag UNIT (WORKTIME/ELAPSEDTIME) is deliberately not settable via the bridge: the read tools do not ' +
     'show it, so you could not read the result back',
   lagMinutes:
-    'a minute-precise lag (from an IFC/P6 import) is deliberately not settable via the bridge: the read ' +
+    'a minute-precise lag (from a P6 or MS Project import) is deliberately not settable via the bridge: the read ' +
     'tools do not show it. Give the lag in days (day measure) via `lag` (a fraction such as 0.5 is allowed) — that ' +
     'CLEARS the minute lag, so the given value is really the effective one',
   fields: 'the fields sit directly on the item here (no `fields` block): { seqId, type, lag, … }',

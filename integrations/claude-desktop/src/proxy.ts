@@ -69,7 +69,7 @@ export function offlineMessage(headless: ProxyFailure, app: ProxyFailure, port: 
 
 export const DOCUMENT_CHOICE_TOOL = 'planner_switch_document';
 const DOCUMENT_RECOVERY_TOOLS = new Set([DOCUMENT_CHOICE_TOOL, 'planner_new_document', 'planner_import_schedule']);
-export const EXPORT_TOOLS: ReadonlySet<string> = new Set(['planner_export_opn', 'planner_export_ifc']);
+export const EXPORT_TOOLS: ReadonlySet<string> = new Set(['planner_export_opn']);
 
 export const SESSION_RESET_MESSAGE =
   'The connection to OpenPlanner was reset (the app or its MCP bridge restarted), so this change was NOT carried out. '
@@ -88,12 +88,12 @@ export function switchToHeadlessMessage(root: string | null): string {
   return 'The OpenPlanner app closed (or its MCP bridge stopped), so requests now go to the planner without the app, '
     + `which works on files in ${inFolder(root)}. This change was NOT carried out: the documents from the app are not open here. `
     + 'Open a file with planner_import_schedule (a path like ~/plan.opn is a file in that folder) or start a new plan with '
-    + 'planner_new_document, then send the change again. Changes here are only kept when you write them with planner_export_opn or planner_export_ifc.';
+    + 'planner_new_document, then send the change again. Changes here are only kept when you write them with planner_export_opn.';
 }
 
 export function headlessLostMessage(root: string | null, detail: string): string {
   return `The planner without the app (${inFolder(root)}) stopped unexpectedly (${detail}). It is not known whether the `
-    + 'last request was carried out, and changes that were not written with planner_export_opn or planner_export_ifc are lost. Changes stay blocked '
+    + 'last request was carried out, and changes that were not written with planner_export_opn are lost. Changes stay blocked '
     + 'until you open a file again with planner_import_schedule (or start a new plan with planner_new_document).';
 }
 
@@ -105,10 +105,10 @@ export function switchToHeadlessNote(root: string | null): string {
     + `${inFolder(root)}. Documents from the app are not open here.`;
 }
 export const HEADLESS_RESTART_NOTE = `${NOTE_PREFIX}the planner without the app stopped unexpectedly and started again, `
-  + 'so this answer comes from a new, empty planner. Changes that were not written with planner_export_opn or planner_export_ifc are lost.';
+  + 'so this answer comes from a new, empty planner. Changes that were not written with planner_export_opn are lost.';
 export const UNSAVED_STAY_NOTE = `${NOTE_PREFIX}the OpenPlanner app is open now, but the planner without the app `
   + 'still has changes that are not written to a file. Requests stay with the planner without the app until you write them '
-  + 'with planner_export_opn or planner_export_ifc. While the app runs, that planner does not replace an existing file, so choose a new file name. '
+  + 'with planner_export_opn. While the app runs, that planner does not replace an existing file, so choose a new file name. '
   + 'After that, requests go to the app.';
 export const HEADLESS_BUSY_MESSAGE = 'The planner without the app did not answer an earlier change in time, and it does '
   + 'not answer yet. This request was NOT carried out, so that the earlier change stays with the right document. Try '

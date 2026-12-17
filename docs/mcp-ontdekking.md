@@ -17,7 +17,7 @@ De plugin kiest per aanvraag tussen twee standen:
 
 | Situatie | Plugin doet |
 |---|---|
-| App niet geïnstalleerd, of geïnstalleerd en uit | Werkt zelf op IFC-bestanden |
+| App niet geïnstalleerd, of geïnstalleerd en uit | Werkt zelf op `.opn`-bestanden |
 | App aan, MCP-koppeling aan (bridge draait) | Stuurt alles door naar de bridge van de app |
 | App aan, MCP-koppeling uit | Werkt zelf op bestanden, maar weigert elk bestand dat open staat in de app (de headless server van #730 vervangt dan geen enkel bestaand bestand: het register loopt achter op de app) |
 
@@ -84,7 +84,7 @@ Bestaat zolang de desktop-app draait, ook met de MCP-koppeling uit.
   "pid": 12345,
   "appVersion": "2026.43.1",
   "updatedAt": "2026-10-23T08:05:00.000Z",
-  "files": ["/home/jan/plannen/kantoor.ifc"]
+  "files": ["/home/jan/plannen/kantoor.opn"]
 }
 ```
 

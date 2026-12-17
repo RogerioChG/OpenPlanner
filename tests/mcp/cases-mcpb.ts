@@ -18,6 +18,7 @@ import { buildOpenFilesFile, buildRuntimeFile, serializeDiscoveryFile } from '@/
 import { fileToolDeps } from '@/services/mcp/tools/fileTools';
 import { getTools } from '@/services/mcp/toolRegistry';
 import { parseZipEntries } from '@/services/zip';
+import { provideSqliteWasm, readOpn } from '@/services/opn';
 import { startBridgeMirror, type BridgeMirror } from './bridgeMirror';
 import {
   HEADLESS_BUSY_MESSAGE, HEADLESS_RESTART_NOTE, SESSION_RESET_MESSAGE, STATUS_TOOL_NAME, SWITCH_TO_APP_MESSAGE, SWITCH_TO_APP_NOTE,
@@ -32,8 +33,11 @@ const work = mkdtempSync(join(tmpdir(), 'ops-mcpb-'));
 const outDir = join(work, 'out');
 const serverFile = join(work, 'extracted', 'server', 'index.mjs');
 const dataDir = join(work, 'data');
-const EXAMPLE = join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc');
+const EXAMPLE = join(ROOT, 'tests/fixtures/planningen/showcase-klein.opn');
 const EXAMPLE_NAME = 'Showcase small';
+const sqliteWasm = readFileSync(join(ROOT, 'node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: sqliteWasm.buffer.slice(sqliteWasm.byteOffset, sqliteWasm.byteOffset + sqliteWasm.byteLength) as ArrayBuffer });
+const taskNamesIn = async (path: string) => (await readOpn(new Uint8Array(readFileSync(path)))).tasks.map(t => t.name);
 
 type Json = Record<string, any>;
 let manifest: Json = {};
@@ -88,7 +92,7 @@ function newDiscoveryDir(): string {
 function newRoot(): string {
   const dir = join(work, `root-${++dirCount}`);
   mkdirSync(dir, { recursive: true });
-  copyFileSync(EXAMPLE, join(dir, 'plan.ifc'));
+  copyFileSync(EXAMPLE, join(dir, 'plan.opn'));
   return dir;
 }
 
@@ -280,7 +284,7 @@ test('zonder app: geen runtime.json → de headless planner op de werkmap; dezel
     assertEq(shape(tools), shape(appTools), 'dezelfde tools, beschrijvingen, schema\'s en annotaties als met de app');
     const fresh = await call(s, 'planner_get_project_info');
     assert(!fresh.isError && fresh.structured.ok === true, `leestool zonder app: ${fresh.text}`);
-    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
     assert(!opened.isError && opened.structured.ok === true, `plan openen: ${opened.text}`);
     const info = await call(s, 'planner_get_project_info');
     assertEq(projectName(info), EXAMPLE_NAME, 'het antwoord komt uit het bestand in de werkmap');
@@ -302,7 +306,7 @@ test('achtergebleven runtime.json (dood pid), geen verbinding of een geweigerd t
     await prepare(discovery);
     const s = await startExtension({ discovery, root: newRoot() });
     try {
-      const res = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+      const res = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
       assert(!res.isError && res.structured.ok === true, `${label}: zonder app openen: ${res.text}`);
       assert(s.stderr().includes('mode: without the app'), `${label}: stand zonder app:\n${s.stderr()}`);
       assert(logLine.test(s.stderr()), `${label}: logregel ${logLine}:\n${s.stderr()}`);
@@ -339,13 +343,13 @@ test('wissel app → zonder app tijdens een sessie: melding, list_changed, wijzi
     assertEq(refused.text, switchToHeadlessMessage(root), 'wijziging na de wissel geweigerd');
     assertEq(app.store.getState().tasks.length, before + 1, 'het werk in de app is onaangeroerd');
 
-    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
     assert(!opened.isError && opened.structured.ok === true, `bestand openen: ${opened.text}`);
     const added = await call(s, 'planner_add_tasks', { tasks: [{ tempId: 'tmp-h', name: 'Zonder app 1', duration: 1 }] });
     assert(!added.isError && added.structured.ok === true, `wijziging zonder app: ${added.text}`);
-    const saved = await call(s, 'planner_export_ifc', { path: '~/plan-claude.ifc' });
+    const saved = await call(s, 'planner_export_opn', { path: '~/plan-claude.opn' });
     assert(!saved.isError && saved.structured.ok === true, `opslaan: ${saved.text}`);
-    assert(readFileSync(join(root, 'plan-claude.ifc'), 'utf8').includes("'Zonder app 1'"), 'de taak staat in het bestand');
+    assert((await taskNamesIn(join(root, 'plan-claude.opn'))).includes('Zonder app 1'), 'de taak staat in het bestand');
     assert(s.stderr().includes('switched to working without the app'), `logregel van de wissel:\n${s.stderr()}`);
   } finally {
     await s.client.close();
@@ -362,7 +366,7 @@ test('wissel zonder app → app: niet weggeschreven werk houdt de aanvraag zonde
   const before = app.store.getState().tasks.length;
   try {
     await toolNames(s);
-    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
     assert(!opened.isError && opened.structured.ok === true, `bestand openen: ${opened.text}`);
     const added = await call(s, 'planner_add_tasks', { tasks: [{ tempId: 'tmp-u', name: 'Nog niet opgeslagen', duration: 1 }] });
     assert(!added.isError && added.structured.ok === true, `wijziging zonder app: ${added.text}`);
@@ -376,19 +380,19 @@ test('wissel zonder app → app: niet weggeschreven werk houdt de aanvraag zonde
     assert(!more.isError && more.structured.ok === true, `tweede wijziging zonder app: ${more.text}`);
     assertEq(app.store.getState().tasks.length, before, 'niets in de app gezet');
 
-    const original = readFileSync(join(root, 'plan.ifc'), 'utf8');
-    writeOpenFiles(discovery, [join(root, 'plan.ifc')]);
-    const locked = await call(s, 'planner_export_ifc', { path: '~/plan.ifc', overwrite: true });
+    const original = readFileSync(join(root, 'plan.opn'));
+    writeOpenFiles(discovery, [join(root, 'plan.opn')]);
+    const locked = await call(s, 'planner_export_opn', { path: '~/plan.opn', overwrite: true });
     assert(locked.structured.ok === false && locked.text.includes('does not replace the existing file'),
       `overschrijven van een bestaand bestand terwijl de app draait hoort geweigerd: ${locked.text}`);
-    assertEq(readFileSync(join(root, 'plan.ifc'), 'utf8'), original, 'plan.ifc onveranderd');
+    assert(readFileSync(join(root, 'plan.opn')).equals(original), 'plan.opn onveranderd');
     const stillHere = await call(s, 'planner_get_project_info');
     assertEq(projectName(stillHere), EXAMPLE_NAME, 'na de weigering nog steeds de headless planner');
 
-    const saved = await call(s, 'planner_export_ifc', { path: '~/plan-claude.ifc' });
+    const saved = await call(s, 'planner_export_opn', { path: '~/plan-claude.opn' });
     assert(!saved.isError && saved.structured.ok === true, `opslaan onder een andere naam: ${saved.text}`);
-    const written = readFileSync(join(root, 'plan-claude.ifc'), 'utf8');
-    assert(written.includes("'Nog niet opgeslagen'") && written.includes("'Ook nog zonder app'"), 'beide taken staan in het bestand');
+    const written = await taskNamesIn(join(root, 'plan-claude.opn'));
+    assert(written.includes('Nog niet opgeslagen') && written.includes('Ook nog zonder app'), 'beide taken staan in het bestand');
 
     const next = await call(s, 'planner_get_project_info');
     assertEq(next.texts[0], SWITCH_TO_APP_NOTE, 'na het opslaan: melding van de wissel naar de app');
@@ -438,7 +442,7 @@ test('wijziging zonder app zonder antwoord op tijd: telt bij het juiste document
       if (msg.id === undefined) return { type: 'none' };
       if (msg.method === 'tools/list') {
         return answer(msg, { tools: [tool('planner_get_project_info', true), tool('planner_list_documents', true),
-          tool('planner_add_tasks', false), tool('planner_export_ifc', false), tool('planner_export_opn', false),
+          tool('planner_add_tasks', false), tool('planner_export_opn', false),
           tool('planner_new_document', false)] });
       }
       if (name === 'planner_add_tasks') return { type: 'timeout' };
@@ -448,7 +452,7 @@ test('wijziging zonder app zonder antwoord op tijd: telt bij het juiste document
         if (checks === 2) await new Promise<void>((resolve) => { releaseCheck = resolve; });
       }
       if (name === 'planner_new_document') active = 'doc-B';
-      if (name === 'planner_export_ifc' || name === 'planner_export_opn') exported.push(active);
+      if (name === 'planner_export_opn') exported.push(active);
       return answer(msg, toolResult(active));
     },
     async close() { closed = true; },
@@ -575,7 +579,7 @@ test('de headless planner stopt onverwacht: melding, en wijzigen pas na opnieuw 
   const s = await startExtension({ discovery: newDiscoveryDir(), root });
   try {
     await toolNames(s);
-    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
     assert(!opened.isError && opened.structured.ok === true, `bestand openen: ${opened.text}`);
     const pid = Number(/starting the planner without the app \(pid (\d+)\)/.exec(s.stderr())?.[1]);
     assert(Number.isInteger(pid) && pid > 0, `pid van het kindproces in de log:\n${s.stderr()}`);
@@ -586,7 +590,7 @@ test('de headless planner stopt onverwacht: melding, en wijzigen pas na opnieuw 
     assertEq(read.texts[0], HEADLESS_RESTART_NOTE, 'melding na de herstart');
     const refused = await call(s, 'planner_add_tasks', { tasks: [{ tempId: 'tmp-k', name: 'Na de crash', duration: 1 }] });
     assertEq(refused.text, headlessLostMessage(root, 'the process ended'), 'wijziging geweigerd tot opnieuw openen');
-    const again = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+    const again = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
     assert(!again.isError && again.structured.ok === true, `opnieuw openen: ${again.text}`);
     const added = await call(s, 'planner_add_tasks', { tasks: [{ tempId: 'tmp-l', name: 'Na opnieuw openen', duration: 1 }] });
     assert(!added.isError && added.structured.ok === true, `wijziging na opnieuw openen: ${added.text}`);
@@ -756,7 +760,7 @@ test('sessieherstel via nieuw/import: alleen expliciet, alleen na succes en zond
     homeDir: async () => '/home/test',
     exists: async () => true,
     stat: async () => ({ isFile: true, dev: 1, ino: 1 }),
-    writeTextFile: async () => { throw new Error('unexpected write'); },
+    writeUserBytes: async () => { throw new Error('unexpected write'); },
     readFile: async () => { throw new Error('unexpected binary read'); },
     readTextFile: async (path) => {
       reads++;
@@ -987,12 +991,12 @@ test('werkmap bestaat niet en geen app: de statustool noemt de map', async () =>
     const status = await call(s, STATUS_TOOL_NAME);
     assert(status.isError && status.text.includes(`The working folder '${missing}' does not exist.`), `statustool: ${status.text}`);
     mkdirSync(missing);
-    copyFileSync(EXAMPLE, join(missing, 'plan.ifc'));
+    copyFileSync(EXAMPLE, join(missing, 'plan.opn'));
     const ok = await call(s, STATUS_TOOL_NAME);
     assert(!ok.isError && ok.text.startsWith(`Connected to the planner without the app, in the working folder '${missing}'`), `statustool: ${ok.text}`);
-    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.ifc' });
+    const opened = await call(s, 'planner_import_schedule', { path: '~/plan.opn' });
     assert(!opened.isError && opened.structured.ok === true, `openen na het aanmaken van de map: ${opened.text}`);
-    assert(existsSync(join(missing, 'plan.ifc')), 'het bestand staat er');
+    assert(existsSync(join(missing, 'plan.opn')), 'het bestand staat er');
   } finally {
     await s.client.close();
   }

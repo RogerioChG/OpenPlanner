@@ -3,7 +3,6 @@ import esbuild from 'esbuild';
 import ts from 'typescript';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { esbuildNodeDefines } from './lib/esbuild-node-defines.mjs';
-import { assertNoIfcComparison } from './lib/ifc-comparison-bundle.mjs';
 import { forbiddenInputs, headlessStubPlugin, metafileInputs } from './lib/headless-bundle.mjs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,9 +48,6 @@ if (leaks.length > 0) {
   process.exit(1);
 }
 
-const coreCode = readFileSync(join(outDir, 'index.mjs'), 'utf8');
-assertNoIfcComparison(coreCode, 'de kernbundel');
-
 const declarations = [['src/core/index.ts', 'index.d.ts'], ['src/core/api.ts', 'api.d.ts']];
 for (const [src, out] of declarations) {
   const text = readFileSync(join(root, src), 'utf8');
@@ -92,7 +88,7 @@ ${notices.sections}`);
 const pkg = {
   name: CORE_PACKAGE_NAME,
   version: appPkg.version,
-  description: 'Headless core of OpenPlanner: open an IFC schedule (as text, or as bytes with a building model), calculate it like the app, summarise it as JSON and write it back to IFC.',
+  description: 'Headless core of OpenPlanner: open a .opn project, calculate it like the app, summarise it as JSON and write it back to .opn.',
   license: appPkg.license,
   repository: { type: 'git', url: 'https://github.com/RogerioChG/OpenPlanner' },
   type: 'module',
@@ -115,19 +111,17 @@ Headless core of [OpenPlanner](https://github.com/RogerioChG/OpenPlanner), versi
 No React, no DOM, no desktop shell. Node ${pkg.engines.node}, ESM only.
 
 \`\`\`js
-import { openIfc, openIfcBytes, PlannerCoreError } from '${CORE_PACKAGE_NAME}';
+import { openOpn, PlannerCoreError } from '${CORE_PACKAGE_NAME}';
 
-const doc = await openIfc(ifcText);   // PlannerDocument
+const doc = await openOpn(opnBytes);  // PlannerDocument, from a .opn file (SQLite) as a Uint8Array
 const summary = doc.schedule();       // calculate like the app (F5) → JSON summary
-const ifc = doc.toIfc();              // IFC text with the calculated dates
-
-const withModel = await openIfcBytes(ifcBytes);  // keeps a building model and data of other programs
-withModel.schedule().foreignContent;              // { format, schema, objectCount }, only when something is kept
-const bytes = await withModel.toIfcBytes();       // everything besides the schedule byte for byte as it was
+const opn = await doc.toOpn();        // .opn bytes with the calculated dates
 \`\`\`
 
-Errors are always \`PlannerCoreError\` with a fixed \`code\`: \`INVALID_INPUT\`, \`IFC_READ_FAILED\`,
-\`NO_TASKS\`, \`SCHEDULE_FAILED\`, \`IFC_WRITE_FAILED\`.
+The SQLite engine (sql.js, WebAssembly) is embedded in the package; nothing else to install.
+
+Errors are always \`PlannerCoreError\` with a fixed \`code\`: \`INVALID_INPUT\`, \`OPN_READ_FAILED\`,
+\`NO_TASKS\`, \`SCHEDULE_FAILED\`, \`OPN_WRITE_FAILED\`.
 
 Documentation (Dutch): docs/headless-kern.md in the repository. License: ${appPkg.license} (see LICENSE and LICENSE.GPL).
 The bundle contains third-party code (${notices.packages.join(', ')}); see THIRD-PARTY-NOTICES.md.

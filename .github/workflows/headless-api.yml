@@ -17,10 +17,6 @@ on:
       - 'deploy/aws/**'
       - 'examples/**'
       - 'tests/fixtures/planningen/**'
-      - 'tests/fixtures/ifc-foreign/**'
-      - 'tests/planning/fixtures/oude-tags/**'
-      - 'tests/planning/fixtures/projectnaam-in-settings/showcase-klein.ifc'
-      - 'tests/planning/fixtures/xer-archief-herschreven.ifc'
       - 'package.json'
       - 'package-lock.json'
       - '.dockerignore'
@@ -77,12 +73,12 @@ jobs:
         run: node headless/server/smoke.mjs http://127.0.0.1:8080 "$OPS_API_TOKEN"
       - name: Servertest (randgevallen; start een eigen server)
         run: node headless/server/server-test.mjs
-      - name: Logs bevatten geen token en geen IFC-inhoud
+      - name: Logs bevatten geen token en geen projectinhoud
         if: always()
         run: |
           cat server.log
           if grep -qF "$OPS_API_TOKEN" server.log; then echo "token staat in de log"; exit 1; fi
-          if grep -q 'ISO-10303-21' server.log; then echo "IFC-inhoud staat in de log"; exit 1; fi
+          if grep -qaF 'SQLite format 3' server.log; then echo "projectinhoud staat in de log"; exit 1; fi
       - name: OpenAPI-contract linten
         run: npx --yes @redocly/cli@1.34.21 lint headless/server/openapi.yaml
 
@@ -129,7 +125,7 @@ jobs:
           exit 1
       - name: Smoke-test
         run: node headless/server/smoke.mjs http://127.0.0.1:8080 "$OPS_API_TOKEN"
-      - name: Logs bevatten geen token en geen IFC-inhoud
+      - name: Logs bevatten geen token en geen projectinhoud
         if: always()
         run: |
           # Een eerdere build/start-fout laat soms helemaal geen container of testtoken achter.
@@ -148,7 +144,7 @@ jobs:
             exit 1
           fi
           if grep -qF "$OPS_API_TOKEN" container.log; then echo "token staat in de log"; exit 1; fi
-          if grep -q 'ISO-10303-21' container.log; then echo "IFC-inhoud staat in de log"; exit 1; fi
+          if grep -qaF 'SQLite format 3' container.log; then echo "projectinhoud staat in de log"; exit 1; fi
           cat container.log
       - name: Stopt netjes op SIGTERM
         run: |

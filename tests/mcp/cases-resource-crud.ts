@@ -6,11 +6,9 @@ import { batchTools } from '@/services/mcp/tools/batchTool';
 import { registerAllTools } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import type { McpContext, McpToolResult, McpToolOk } from '@/services/mcp/contracts';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { nextFreePaletteColor } from '@/engine/renderer/resourcePalette';
 import type { Task } from '@/types/task';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const store = useAppStore;
 
@@ -153,7 +151,7 @@ test('update: `null` WIST een optioneel veld (en laat de sleutel niet als undefi
   }));
   const r = store.getState().resources.find((x) => x.id === id)! as unknown as Record<string, unknown>;
   for (const key of ['costPerHour', 'calendarId', 'parentId', 'availabilitySteps']) {
-    assert(!(key in r), `\`${key}\` is ECHT weg (geen sleutel-met-undefined; dat houdt de IFC-round-trip schoon)`);
+    assert(!(key in r), `\`${key}\` is ECHT weg (geen sleutel-met-undefined; dat houdt de .opn-round-trip schoon)`);
   }
 });
 
@@ -389,7 +387,7 @@ test('schemapoort: een onbekende TOP-LEVEL sleutel wordt vóór enige mutatie af
   assertEq(store.getState().resources.length, 0, 'en er is niets aangemaakt');
 });
 
-test('IFC-round-trip: elk schrijfbaar resourceveld overleeft opslaan + herladen', async () => {
+test('.opn-round-trip: elk schrijfbaar resourceveld overleeft opslaan + herladen', async () => {
   reset();
   store.getState().ensureProjectCalendarInLibrary();
   const calRes = okData(await call('planner_update_calendar', {
@@ -405,8 +403,7 @@ test('IFC-round-trip: elk schrijfbaar resourceveld overleeft opslaan + herladen'
   });
   await makeResource({ name: 'Zand', type: 'MATERIAL', unitOfMeasure: 'm3', maxUnits: 100 });
 
-  const ifc = writeIFC(buildWriteIFCInput(store.getState() as any, 'planOnly'));
-  const back = readIFC(ifc);
+  const back = await opnRoundTrip(store.getState());
 
   const kraan = back.resources!.find((r) => r.name === 'Torenkraan')!;
   assert(kraan, 'de kraan komt terug');
@@ -417,7 +414,7 @@ test('IFC-round-trip: elk schrijfbaar resourceveld overleeft opslaan + herladen'
   assertEq(kraan.availabilitySteps, [{ from: '2026-07-01', maxUnits: 2 }, { from: '2026-09-01', maxUnits: 1 }],
     'availabilitySteps overleeft');
   const crewBack = back.resources!.find((r) => r.name === 'Ploeg A')!;
-  assertEq(kraan.parentId, crewBack.id, 'het ploeg-lidmaatschap overleeft (IFCRELNESTS/ParentGuid)');
+  assertEq(kraan.parentId, crewBack.id, 'het ploeg-lidmaatschap overleeft');
   const calBack = (back.resourceCalendars ?? []).find((c) => c.name === 'Nachtploeg');
   assert(calBack, 'de eigen kalender komt terug');
   assertEq(kraan.calendarId, calBack!.id, 'de resource-kalenderkoppeling overleeft');

@@ -38,8 +38,8 @@ Abra `http://localhost:8080/`. Para outra porta, mude `OPENPLANNER_WEB_PORT` no 
 ## Usar a API e o MCP
 
 ```bash
-curl -H "Authorization: Bearer $OPS_API_TOKEN" -H "Content-Type: application/x-step" \
-  --data-binary @planejamento.ifc http://localhost:8080/api/v1/schedule
+curl -H "Authorization: Bearer $OPS_API_TOKEN" -H "Content-Type: application/vnd.openplanner.opn" \
+  --data-binary @planejamento.opn http://localhost:8080/api/v1/schedule
 
 claude mcp add --transport http openplanner http://localhost:8080/mcp \
   --header "Authorization: Bearer $OPS_MCP_TOKEN"

@@ -392,8 +392,8 @@ function projectIds(archive: XerSourceArchive): string[] {
 function missingArchiveNote(state: AppState): string {
   const issue = state.xerArchiveIssue;
   return issue
-    ? `No archive (unusable on opening: ${issue.code}). The IFC carried an XER source archive that did not ` +
-      'validate and was therefore left out; the schedule comes entirely from the IFC. Import the original ' +
+    ? `No archive (unusable on opening: ${issue.code}). The project file carried an XER source archive that did not ` +
+      'validate and was therefore left out; the schedule comes entirely from the project file. Import the original ' +
       '.xer again to get the source provenance back.'
     : 'No retained XER source archive is available for this document.';
 }

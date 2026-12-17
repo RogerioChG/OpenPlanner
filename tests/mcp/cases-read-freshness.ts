@@ -7,8 +7,7 @@ import type { McpContext, McpToolResult } from '@/services/mcp/contracts';
 import { mcpTransactions } from '@/state/mcpTransaction';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { WorkCalendar } from '@/types/calendar';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { externSchedule } from './recordedDatesExtern';
 
 const store = useAppStore;
 const S = () => store.getState();
@@ -191,7 +190,7 @@ test('planner_batch met alleen een histogram-leesstap op een verouderde planning
 
 function enterMode(tag: string): { bId: string } {
   S().newProject();
-  S().applyLoadedProject(readIFC(externIfc(tag)), { filePath: null, recompute: true });
+  S().applyLoadedProject(externSchedule(tag), { filePath: null, recompute: true });
   assertEq(S().datesAsRecorded, true, 'opzet: de modus staat aan');
   return { bId: S().tasks.find((t) => t.wbsCode === '1.2')!.id };
 }

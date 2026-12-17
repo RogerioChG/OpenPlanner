@@ -29,13 +29,13 @@
     }
   },
   "tools_generated": true,
-  "keywords": ["planning", "scheduling", "construction", "gantt", "ifc", "openplanner"],
+  "keywords": ["planning", "scheduling", "gantt", "openplanner"],
   "license": "LGPL-3.0-or-later",
   "user_config": {
     "workdir": {
       "type": "directory",
       "title": "Working folder",
-      "description": "The folder with your schedules (.ifc, .xml, .xer, .mpp or .csv). Claude uses it only while the OpenPlanner app is closed, and reads and writes only inside this folder.",
+      "description": "The folder with your schedules (.opn, .xml, .xer, .mpp or .csv). Claude uses it only while the OpenPlanner app is closed, and reads and writes only inside this folder.",
       "required": true
     }
   },

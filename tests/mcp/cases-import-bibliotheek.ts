@@ -5,27 +5,29 @@ import { appStoreContext, makeMcpContext, useAppStore, test, assert, assertEq, r
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import { fileToolDeps, type McpFileFs } from '@/services/mcp/tools/fileTools';
 import type { McpContext, McpToolResult, McpToolOk } from '@/services/mcp/contracts';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import type { ImportResult } from '@/services/importTypes';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const S = () => useAppStore.getState();
 
 const HOME = '/home/tester';
-const files = new Map<string, string>();
+const files = new Map<string, Uint8Array>();
 const fs: McpFileFs = {
   homeDir: async () => HOME,
   exists: async (p) => files.has(p),
   stat: async () => { throw new Error('Import vraagt geen bestandsidentiteit op'); },
-  writeTextFile: async (p, c) => { files.set(p, c); },
+  writeUserBytes: async (p, bytes) => { files.set(p, bytes); },
   readTextFile: async (p) => {
     const v = files.get(p);
     if (v === undefined) throw new Error(`ENOENT: ${p}`);
-    return v;
+    return new TextDecoder().decode(v);
   },
   readFile: async (p) => {
     const v = files.get(p);
     if (v === undefined) throw new Error(`ENOENT: ${p}`);
-    return new TextEncoder().encode(v);
+    return v;
   },
 };
 fileToolDeps.getFs = async () => fs;
@@ -53,9 +55,14 @@ function resetToSingleEmptyDocument(): void {
   S().closeDocument(S().activeDocumentId);
 }
 
-const SOURCE = `${HOME}/gekoppeld-project.ifc`;
+const SOURCE = `${HOME}/gekoppeld-project.opn`;
 
-function writeLinkedSource(): { companyId: string; poolResId: string } {
+function assertCarriesLink(content: ImportResult, companyId: string, label: string): void {
+  assertEq(content.project.companyId, companyId, `${label}: de bibliotheekkoppeling (companyId)`);
+  assert(content.resources.some((r) => r.libraryOrigin?.companyId === companyId), `${label}: de herkomststempels (libraryOrigin)`);
+}
+
+async function writeLinkedSource(): Promise<{ companyId: string; poolResId: string }> {
   resetToSingleEmptyDocument();
   const companyId = S().addCompany('Testbedrijf');
   const poolResId = S().addPoolResource(companyId, {
@@ -65,9 +72,8 @@ function writeLinkedSource(): { companyId: string; poolResId: string } {
   S().addLibraryResourceToProject(companyId, poolResId);
   S().addTask({ name: 'Taak A' });
   S().runCPM();
-  const content = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  assert(content.includes("'CompanyId'"), 'nulmeting: het bronbestand draagt de bibliotheekkoppeling (CompanyId)');
-  assert(content.includes("'LibraryOrigin'"), 'nulmeting: het bronbestand draagt herkomststempels (LibraryOrigin)');
+  const content = await writeOpn(opnDocumentOf(S()), { appVersion: 'test' });
+  assertCarriesLink(await readOpn(content), companyId, 'nulmeting: het bronbestand');
   files.set(SOURCE, content);
   resetToSingleEmptyDocument();
   return { companyId, poolResId };
@@ -84,19 +90,19 @@ function assertLinked(companyId: string, poolResId: string, label: string): void
   assertEq(origin!.libraryItemId, poolResId, `${label}: stempel wijst naar het bibliotheekitem`);
 }
 
-test('import_schedule (IFC) opent een gekoppeld project GEKOPPELD — zelfde semantiek als Bestand → Openen', async () => {
-  const { companyId, poolResId } = writeLinkedSource();
+test('import_schedule (.opn) opent een gekoppeld project GEKOPPELD — zelfde semantiek als Bestand → Openen', async () => {
+  const { companyId, poolResId } = await writeLinkedSource();
   const ctx = makeMcpContext(appStoreContext);
   const res = await callOk('planner_import_schedule', { path: SOURCE }, ctx);
   const data = res.data as { filePath: string | null; reusedActiveTab: boolean; format: string };
-  assertEq(data.format, 'IFC', 'IFC herkend');
+  assertEq(data.format, 'OPN', '.opn herkend');
   assertEq(data.reusedActiveTab, true, 'het lege starttabblad is hergebruikt');
   assertEq(S().filePath, SOURCE, 'het bronpad is het opslagdoel (Ctrl+S schrijft daarheen terug)');
   assertLinked(companyId, poolResId, 'na AI-import');
 });
 
 test('het bibliotheekslot geldt na een AI-import: tariefwijziging op een bibliotheekresource wordt geweigerd', async () => {
-  writeLinkedSource();
+  await writeLinkedSource();
   const ctx = makeMcpContext(appStoreContext);
   await callOk('planner_import_schedule', { path: SOURCE }, ctx);
   const resourceId = S().resources[0].id;
@@ -110,20 +116,16 @@ test('het bibliotheekslot geldt na een AI-import: tariefwijziging op een bibliot
 });
 
 test('opnieuw opslaan na een AI-import behoudt de koppeling in het bronbestand', async () => {
-  const { companyId, poolResId } = writeLinkedSource();
+  const { companyId, poolResId } = await writeLinkedSource();
   const ctx = makeMcpContext(appStoreContext);
   await callOk('planner_import_schedule', { path: SOURCE }, ctx);
 
   assertEq(S().filePath, SOURCE, 'Ctrl+S-doel is het bronbestand');
-  const ctrlS = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  assert(ctrlS.includes("'CompanyId'"), 'wat Ctrl+S terugschrijft draagt de bibliotheekkoppeling nog (CompanyId)');
-  assert(ctrlS.includes("'LibraryOrigin'"), 'wat Ctrl+S terugschrijft draagt de herkomststempels nog (LibraryOrigin)');
+  assertCarriesLink(await opnRoundTrip(S()), companyId, 'wat Ctrl+S terugschrijft');
 
-  const exp = await callOk('planner_export_ifc', { path: SOURCE, overwrite: true }, ctx);
+  const exp = await callOk('planner_export_opn', { path: SOURCE, overwrite: true }, ctx);
   assertEq((exp.data as { overwritten: boolean }).overwritten, true, 'het bronbestand is overschreven');
-  const written = files.get(SOURCE)!;
-  assert(written.includes("'CompanyId'") && written.includes("'LibraryOrigin'"),
-    'het overschreven bronbestand draagt koppeling + stempels nog');
+  assertCarriesLink(await readOpn(files.get(SOURCE)!), companyId, 'het overschreven bronbestand');
   resetToSingleEmptyDocument();
   await callOk('planner_import_schedule', { path: SOURCE }, makeMcpContext(appStoreContext));
   assertLinked(companyId, poolResId, 'na opslaan + heropenen');

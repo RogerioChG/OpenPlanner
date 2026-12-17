@@ -1,8 +1,9 @@
 # Headless API (HTTP), container en AWS
 
 De headless API is een kleine HTTP-server boven de headless kern (`@openaec/open-planner-core`,
-zie [headless-kern.md](headless-kern.md)). De server ontvangt een IFC-planning, rekent die door zoals
-de app en geeft een JSON-samenvatting of de herberekende IFC terug. De server bewaart niets.
+zie [headless-kern.md](headless-kern.md)). (fork) O servidor recebe um projeto `.opn` do OpenPlanner, calcula como o
+app e devolve um resumo em JSON ou o `.opn` recalculado. O IFC saiu da API na fase F6 (`docs/plano-formato-opn.md`).
+De server bewaart niets.
 
 Dit document hoort bij issue #429 (ecosystem readiness) en het gedeelde contract in
 OpenAEC-style-book#12.
@@ -20,8 +21,7 @@ geslaagde smoke-test tegen een echte deployment (stap 7 hieronder).
 | `headless/server/worker.mjs` | de rekenworker (één thread) |
 | `headless/server/openapi.yaml` | het contract (OpenAPI 3.1) |
 | `headless/server/smoke.mjs` | de smoke-test: `node smoke.mjs <baseUrl> <token>` |
-| `headless/server/smoke-corpus.mjs`, `main-reference.mjs`, `main-reference.json` | het corpus van de smoke-test, het script dat de antwoorden van main vastlegt, en die antwoorden (zie *Vergelijking met main*) |
-| `headless/server/server-test.mjs`, `fixtures/log-marker.ifc` | de servertest: randgevallen (onleesbaar verzoek, capaciteit, logs, uploadtijd, SIGTERM) |
+| `headless/server/server-test.mjs`, `fixtures/log-marker.opn` | de servertest: randgevallen (onleesbaar verzoek, capaciteit, logs, uploadtijd, SIGTERM) |
 | `headless/server/Dockerfile`, `.dockerignore` (root) | de container |
 | `deploy/aws/ecs-fargate.yaml` | de AWS-definitie (CloudFormation) |
 | `.github/workflows/headless-api.yml` | CI: server lokaal, container, `cfn-lint` |
@@ -33,14 +33,12 @@ Het volledige contract staat in `headless/server/openapi.yaml`.
 | route | auth | wat |
 |---|---|---|
 | `GET /healthz` | nee | `200 {"status":"ok","version":"2026.9.0","limits":{…},"busy":false,"uploads":0}` |
-| `POST /v1/schedule` | ja | IFC-tekst of een `.opn` (fork) in de body. Uit: de JSON-samenvatting (`?output=summary`, standaard), de herberekende IFC (`?output=ifc`, `Content-Type: application/x-step`) of o `.opn` recalculado (`?output=opn`, `Content-Type: application/vnd.openplanner.opn`, `Content-Disposition: attachment; filename="schedule.opn"`). |
+| `POST /v1/schedule` | ja | (fork) Um `.opn` no corpo. Sai o resumo em JSON (`?output=summary`, padrão) ou o `.opn` recalculado (`?output=opn`, `Content-Type: application/vnd.openplanner.opn`, `Content-Disposition: attachment; filename="schedule.opn"`). |
 
-- Body-types: `application/x-step`, `application/ifc`, `model/ifc`, `text/plain` of
-  `application/octet-stream`. Een ander type geeft 415.
-- (fork) Um `.opn` pode ir como `application/vnd.openplanner.opn`, `application/vnd.sqlite3`,
-  `application/x-sqlite3` ou `application/octet-stream`. O servidor decide pelo conteúdo, não pelo tipo: um corpo
-  que começa com o cabeçalho SQLite (`SQLite format 3\0`) abre com `openOpn` da kern; todo o resto é lido como
-  texto IFC, como antes.
+- (fork) Tipos do corpo: `application/vnd.openplanner.opn`, `application/vnd.sqlite3`, `application/x-sqlite3` ou
+  `application/octet-stream`. Outro tipo (também os tipos IFC de antes, `application/x-step`, `application/ifc`,
+  `model/ifc` e `text/plain`) dá 415. Um corpo com um tipo aceito que não é um `.opn` do OpenPlanner (por exemplo um
+  IFC enviado como `application/octet-stream`) dá 400 `INVALID_INPUT`. `?output=ifc` dá 400 `BAD_REQUEST`.
 - De samenvatting heeft dezelfde vorm als `ScheduleSummary` van de kern (`formatVersion: 1`).
 - Elk antwoord heeft een header `X-Request-Id`. Stuur zelf een `X-Request-Id`
   (1–64 tekens `A-Z a-z 0-9 . _ -`) om een verzoek in de logs terug te vinden.
@@ -55,16 +53,16 @@ Een fout heeft altijd deze vorm. `code` is vast; `message` is Engels en voor men
 
 | status | code | wanneer |
 |---|---|---|
-| 400 | `INVALID_INPUT` | de body is geen ISO-10303-21-tekst |
-| 400 | `BAD_REQUEST` | `output` is niet `summary`, `ifc` of `opn`, of het request-target is geen geldige URL |
+| 400 | `INVALID_INPUT` | (fork) o corpo não é um `.opn` do OpenPlanner |
+| 400 | `BAD_REQUEST` | `output` is niet `summary` of `opn`, of het request-target is geen geldige URL |
 | 401 | `UNAUTHORIZED` | token ontbreekt of is fout (met `WWW-Authenticate: Bearer`) |
 | 404 | `NOT_FOUND` | onbekend pad |
 | 405 | `METHOD_NOT_ALLOWED` | verkeerde methode (met `Allow`) |
 | 408 | `UPLOAD_TIMEOUT` | de body kwam niet binnen de uploadtijd binnen |
 | 413 | `PAYLOAD_TOO_LARGE` | body groter dan de grens |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | verkeerd `Content-Type` |
-| 422 | `IFC_READ_FAILED`, `OPN_READ_FAILED`, `NO_TASKS`, `SCHEDULE_FAILED` | IFC of `.opn`, maar niet te lezen of niet te plannen (bijv. een kring, een afgekapt `.opn`) |
-| 500 | `IFC_WRITE_FAILED`, `OPN_WRITE_FAILED`, `INTERNAL` | fout in de server |
+| 422 | `OPN_READ_FAILED`, `NO_TASKS`, `SCHEDULE_FAILED` | (fork) um `.opn` que não pode ser lido ou planejado (por exemplo um ciclo, um `.opn` cortado) |
+| 500 | `OPN_WRITE_FAILED`, `INTERNAL` | fout in de server |
 | 503 | `BUSY`, `TIMEOUT` | er loopt al een berekening of er komen al te veel bodies binnen (beslist vóór de body), of de berekening duurde te lang (met `Retry-After`) |
 
 De volgorde van de controles is: pad (404), methode (405), token (401), `output` (400), type (415),
@@ -128,7 +126,7 @@ Eén JSON-regel per verzoek naar stdout, bijvoorbeeld:
 ```
 
 Bij een fout staat er ook `errorCode`; bij een afgebroken verbinding `aborted: true`. De server logt
-nooit IFC-inhoud, de querystring of het token. De rekenkern schrijft soms id's of namen uit het
+nooit projectinhoud, de querystring of het token. De rekenkern schrijft soms id's of namen uit het
 bestand naar de console (bijv. een relatie-id die hij negeert). Die uitvoer blijft in de worker: de
 worker zet zijn console stil, en de server gooit de stdout en stderr van de worker weg.
 In AWS komen de regels in CloudWatch Logs.
@@ -143,15 +141,13 @@ export OPS_API_TOKEN="$(openssl rand -hex 24)"
 node headless/server/server.mjs              # luistert op 127.0.0.1:8080
 node headless/server/smoke.mjs http://127.0.0.1:8080 "$OPS_API_TOKEN"
 
-curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/x-step' \
-  --data-binary @tests/fixtures/planningen/plan-01.ifc http://127.0.0.1:8080/v1/schedule
-
-# (fork) IFC → .opn, en daarna het .opn terug als samenvatting
-curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/x-step' \
-  --data-binary @tests/fixtures/planningen/plan-01.ifc -o /tmp/plan-01.opn \
-  'http://127.0.0.1:8080/v1/schedule?output=opn'
 curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/vnd.openplanner.opn' \
-  --data-binary @/tmp/plan-01.opn http://127.0.0.1:8080/v1/schedule
+  --data-binary @tests/fixtures/planningen/plan-01.opn http://127.0.0.1:8080/v1/schedule
+
+# (fork) o .opn recalculado
+curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/vnd.openplanner.opn' \
+  --data-binary @tests/fixtures/planningen/plan-01.opn -o /tmp/plan-01.opn \
+  'http://127.0.0.1:8080/v1/schedule?output=opn'
 ```
 
 ## Container
@@ -254,61 +250,36 @@ breaker zet een mislukte deploy terug.
 `.github/workflows/headless-api.yml` draait op elke push naar `main` en op een PR die `src/`, de
 kernbouw, `headless/`, `deploy/aws/`, de lockfile of de workflow raakt:
 
-- **local**: `npm run build:core`, server starten, weigeren zonder token (exit 78), smoke-test (ook de vergelijking met main
+- **local**: `npm run build:core`, server starten, weigeren zonder token (exit 78), smoke-test (zie *Smoke-test*
   hieronder),
   servertest (`server-test.mjs`: `GET //[` → 400 zonder crash, 30 uploads boven de grens → meteen 503
-  en RSS begrensd, tweede verzoek tijdens een berekening → meteen 503, merkteken uit het IFC niet in
-  de logs, 408 bij een te trage body, SIGTERM tijdens een upload), logs zonder token of IFC-inhoud,
+  en RSS begrensd, tweede verzoek tijdens een berekening → meteen 503, merkteken uit het `.opn` niet in
+  de logs, 408 bij een te trage body, SIGTERM tijdens een upload), logs zonder token of projectinhoud,
   `redocly lint` op het OpenAPI-contract;
 - **container**: image bouwen, niet-root controleren, weigeren zonder token, container alleen-lezen
   en zonder capabilities starten, wachten op `healthy`, smoke-test, logs controleren, netjes stoppen
   op `SIGTERM`;
 - **cfn-lint**: `cfn-lint deploy/aws/ecs-fargate.yaml`.
 
-### Vergelijking met main
+### Smoke-test
 
-De smoke-test vergelijkt elk antwoord met het antwoord dat de code van main op hetzelfde verzoek geeft, zonder
-uitzonderingen. Zo bewijst hij dat wijzigingen in de kern (bijv. `openIfcBytes`, [headless-kern.md](headless-kern.md))
-geen HTTP-antwoord raken. Het corpus staat in `headless/server/smoke-corpus.mjs`: alle voorbeelden, de
-oude-tags-bestanden, IFC2X3, de bestanden in `tests/fixtures/ifc-foreign/`, bestanden die de bytes-route van de kern
-anders leest, een opgeslagen `CreatedAt` in STEP-escapes, voorloopbytes en een lijst leesfouten. Per geval stuurt hij
-de body als `application/x-step` en als `application/octet-stream`, voor een geslaagd voorbeeld en een modelbestand ook
-als `application/ifc`, `model/ifc` en `text/plain`, bij de standaardaanroep, `?output=summary` en `?output=ifc`.
-Status, mediatype, `Retry-After` en de volledige body moeten gelijk zijn aan main.
+(fork) A smoke-test confere o comportamento do próprio fork, sem referência ao projeto original (decisão do dono,
+2026-12-17: o original serve só como fonte de ideias; a antiga comparação com o `main` original, `main-reference.json`,
+`main-reference.mjs` e `smoke-corpus.mjs`, saiu junto com o IFC). Ela confere:
 
-Bij IFC-tekst maskeert hij alleen waarden die uit de klok van het schrijven kunnen komen, en alleen op entiteitsregels.
-Wat uit de klok komt, volgt uit de herkomst van het veld in het ingestuurde bestand. De tijd in `FILE_NAME`, de
-aanmaakdatum van `IfcOwnerHistory`, het werkplan en het lopende werkschema zijn altijd de klok. De aanmaakdatum van een
-baselinewerkschema blijft staan als elke baseline in `OPS_Baselines` een `createdAt` heeft. `CreatedAt` en `ModifiedAt`
-blijven staan als het bestand ze met een waarde in `OPS_ProjectSettings` heeft (de tekst gedecodeerd zoals de lezer
-dat doet, dus ook in STEP-escapes). Opgeslagen datums tellen zo mee.
-
-De antwoorden van main staan in `headless/server/main-reference.json`: per geval status, mediatype en `Retry-After`,
-bij een fout de volledige body, en bij een geslaagd antwoord de SHA-256 van de body (bij IFC na het maskeren). Opnieuw
-maken, als main bewust een antwoord verandert of het corpus of het masker wijzigt:
-
-```bash
-M=$(git rev-parse origin/main); D=$(mktemp -d)
-git archive "$M" | tar -x -C "$D" && ln -s "$PWD/node_modules" "$D/node_modules"
-(cd "$D" && node scripts/build-core.mjs --out "$D/dist-core")
-mkdir -p "$D/headless/server/node_modules/@openaec" && ln -s "$D/dist-core" "$D/headless/server/node_modules/@openaec/open-planner-core"
-PORT=3871 HOST=127.0.0.1 OPS_API_TOKEN="$TOKEN" OPS_API_MAX_BODY_BYTES=5242880 node "$D/headless/server/server.mjs" &
-until curl -sf http://127.0.0.1:3871/healthz >/dev/null; do sleep 1; done
-node headless/server/main-reference.mjs http://127.0.0.1:3871 "$TOKEN" "$M" headless/server/main-reference.json
-```
-
-`main-reference.mjs` stuurt het corpus van deze branch naar de server van main en weigert te schrijven als main zelf
-per ingang of bij herhaling verschillend antwoordt. 
-**Fork (decisão do dono, 2026-12-17).** O projeto original serve só como fonte de melhorias; o fork não precisa
-responder como o `main` original. Por isso a referência atual foi fixada a partir do servidor do próprio fork
-(rótulo `fork 0f1f07061 + werkboom 2026-12-17`, 187 casos), depois que os exemplos de construção foram removidos e
-os casos do corpus renomeados. Para refazê-la, rode o mesmo `main-reference.mjs` contra um servidor construído do
-commit do fork que deve valer como referência, não contra `origin/main`. Os casos `.opn` da smoke-test não entram na
-referência: eles conferem o próprio conteúdo (cabeçalho SQLite, tipos, ida e volta, `OPN_READ_FAILED`).
+- `/healthz`, autenticação (401 e `WWW-Authenticate`), 404, 405 com `Allow`, 415 para JSON e para os tipos IFC de
+  antes, 400 para `output=pdf` e `output=ifc`;
+- `plan-01.opn`: o resumo (nome, início, fim, 51 tarefas, campos das tarefas, sem `foreignContent`), `X-Request-Id`,
+  `?output=summary` igual ao padrão;
+- `?output=opn`: tipo, `Content-Disposition`, cabeçalho SQLite e o `.opn` recalculado aceito nos quatro tipos, com as
+  mesmas tarefas;
+- cada `.opn` de `tests/fixtures/planningen/`: calcula, e a ida e volta por `?output=opn` dá as mesmas tarefas;
+- erros: `.opn` cortado → 422 `OPN_READ_FAILED`, um corpo que não é `.opn` (também um IFC) → 400 `INVALID_INPUT`, um
+  corpo maior que o limite → 413.
 
 ## Wat er nog niet is
 
 - Een deployment in AWS (geen account). Daarom ook geen bewijs uit de bedoelde runtime.
 - Een Lambda-variant. Die is bewust niet gekozen (zie boven).
 - Publicatie van de image naar een register. De CI bouwt en test de image, maar pusht hem niet.
-- Meer invoerformaten dan IFC, en bewerkingen op de planning. Zie [headless-kern.md](headless-kern.md).
+- Meer invoerformaten dan `.opn`, en bewerkingen op de planning. Zie [headless-kern.md](headless-kern.md).

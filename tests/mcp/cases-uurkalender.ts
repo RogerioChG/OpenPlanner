@@ -6,13 +6,18 @@ import { registerToolModules } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import type { McpContext, McpToolResult, McpToolOk } from '@/services/mcp/contracts';
 import { shiftPresetPatch } from '@/utils/shiftPresets';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { provideSqliteWasm, readOpn, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
 
 const store = useAppStore;
 const S = () => store.getState();
+const wasm = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
+const savedAndReopened = async () => readOpn(await writeOpn(opnDocumentOf(S()), { appVersion: 'test' }));
 
 store.getState().addTask({ name: 'warmup' });
 store.getState().undo();
@@ -474,7 +479,7 @@ test('ongeldige banden binnen een batch: zachte weigering, de batch loopt door',
   assertEq(S().project.name, 'Loopt door', 'de volgende stap is gewoon uitgevoerd');
 });
 
-test('IFC-round-trip: generation, shift en per-weekdag-verschillende banden overleven', async () => {
+test('opslaan en heropenen: generation, shift en per-weekdag-verschillende banden overleven', async () => {
   reset();
   const projId = S().project.calendarId;
   S().ensureProjectCalendarInLibrary();
@@ -497,15 +502,14 @@ test('IFC-round-trip: generation, shift en per-weekdag-verschillende banden over
   });
   addTask('Iets', 2);
 
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const terug = readIFC(ifc);
+  const terug = await savedAndReopened();
   const cal = terug.calendar;
 
-  assertEq(cal.shift, 'SECOND', 'de ploeg-classificatie overleeft IFC (PredefinedType)');
+  assertEq(cal.shift, 'SECOND', 'de ploeg-classificatie overleeft opslaan');
   assertEq(cal.generation, { ruleSetId: 'NL', breakChoice: 'noord', generatedFromYear: 2025, generatedToYear: 2028 },
-    'de generator-herkomst overleeft IFC (OPS_Calendar-pset)');
-  assertEq(cal.holidays.length, 1, 'de feestdag overleeft IFC');
-  assert(!!cal.workTime, 'de uurbanden overleven IFC (uur-modus wordt herkend)');
+    'de generator-herkomst overleeft opslaan');
+  assertEq(cal.holidays.length, 1, 'de feestdag overleeft opslaan');
+  assert(!!cal.workTime, 'de uurbanden overleven opslaan');
   assertEq(cal.workTime!.byWeekday[1], [{ start: 360, end: 840 }, { start: 840, end: 1320 }],
     'de banden van maandag komen exact terug');
   assertEq(cal.hoursPerDay, 16, 'de afgeleide netto uren komen terug');
@@ -517,7 +521,7 @@ test('IFC-round-trip: generation, shift en per-weekdag-verschillende banden over
   assertEq(cal.workTime!.byWeekday[6], [], 'een niet-werkdag blijft niet-werkend');
 });
 
-test('IFC: één gewone band per dag overleeft — ook op een kalender zonder gebruikers (A2-fix)', async () => {
+test('opslaan: één gewone band per dag overleeft — ook op een kalender zonder gebruikers (A2-fix)', async () => {
   reset();
   const projId = S().project.calendarId;
   S().ensureProjectCalendarInLibrary();
@@ -525,8 +529,8 @@ test('IFC: één gewone band per dag overleeft — ook op een kalender zonder ge
   addTask('Hele dagen', 2);
   assert(!!calById(projId)!.workTime, 'testvoorwaarde: in de store is het een uur-kalender');
 
-  const terug = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-  assert(!!terug.calendar.workTime, 'de uur-modus overleeft dankzij de uur-taken in hetzelfde bestand');
+  const terug = await savedAndReopened();
+  assert(!!terug.calendar.workTime, 'de uur-modus overleeft opslaan');
   assertEq(terug.calendar.workTime!.byWeekday[1], [{ start: 480, end: 960 }], 'de band komt exact terug');
 
   reset();
@@ -535,16 +539,16 @@ test('IFC: één gewone band per dag overleeft — ook op een kalender zonder ge
   });
   const losId = okData(res).calendars[0].id;
   assert(!!calById(losId)!.workTime, 'testvoorwaarde: in de store is het een uur-kalender');
-  const zonderGebruikers = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const zonderGebruikers = await savedAndReopened();
   const ongebruikt = zonderGebruikers.resourceCalendars?.find((c) => c.name === 'Ongebruikte uurkalender');
-  assert(!!ongebruikt, 'een bibliotheek-kalender ZONDER taak/resource komt sinds de A2-fix terug uit IFC');
+  assert(!!ongebruikt, 'een bibliotheek-kalender ZONDER taak/resource komt terug na opslaan');
   assertEq(ongebruikt!.workTime?.byWeekday[1], [{ start: 480, end: 960 }], 'ongebruikte kalender behoudt ook zijn uurbanden');
   const description = toolDef('planner_update_calendar').description;
   assert(!/does NOT survive save\+reload/.test(description), 'geen achterhaalde waarschuwing voor kalenderverlies');
 
   const t = addTask('Werk op de ploegenkalender', 2);
   S().updateTask(t, { calendarId: losId });
-  const metGebruiker = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const metGebruiker = await savedAndReopened();
   const los = metGebruiker.resourceCalendars?.find((c) => c.name === 'Ongebruikte uurkalender');
   assert(!!los, 'met een taak eraan komt de bibliotheek-kalender wél terug');
   assertEq(los!.workTime?.byWeekday[1], [{ start: 480, end: 960 }], 'inclusief de uurbanden');

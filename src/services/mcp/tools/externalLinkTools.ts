@@ -4,10 +4,9 @@ import { ScopeEscapeError } from '../fileScopeError';
 import type { ExternalSourceDoc } from '@/engine/externalLinks';
 import { normalizeExternalSourcePath } from '@/engine/taskGrid/relationFormat';
 import { readExternalSource } from '@/state/externalSource';
-import { appForeignContentRoute, checkScope, fileToolDeps, type McpFileFs } from './fileTools';
+import { checkScope, fileToolDeps, type McpFileFs } from './fileTools';
 import { guardNonTransactional, runMutateTool, toolError } from './runtime';
 import { WRITE_ANNOTATIONS } from './helpers';
-import { readOptionsFor } from '@/services/formatRegistry';
 
 type SourceReport =
   | { path: string; status: 'read'; projectName: string }
@@ -73,14 +72,9 @@ export const externalLinkTools: McpToolDef[] = [
           const read = await readExternalSource(filePath, {
             readTextFile: () => fs.readTextFile(scope.path),
             readFile: () => fs.readFile(scope.path),
-          }, undefined, { ...readOptionsFor(ctx.app.store.getState().ui.featureFlags), ifcBytes: appForeignContentRoute(ctx) });
+          });
           const source = { ...read, ...(version ? { version } : {}), readAt: new Date().toISOString() };
           observe(source);
-          if (read.ifcPlanningRepairs) {
-            const { ifcPlanningRepairNotice } = await import('@/state/ifcPlanningRepairNotice');
-            const repair = ifcPlanningRepairNotice(read.ifcPlanningRepairs);
-            if (repair) ctx.app.store.getState().notify(repair);
-          }
           sources.push(source);
           report.push({ path: filePath, status: 'read', projectName: source.projectName });
         } catch (e) {

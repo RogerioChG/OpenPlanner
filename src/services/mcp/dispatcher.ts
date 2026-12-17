@@ -83,7 +83,7 @@ export async function handleMcpMessage(rawBody: string, ctx: McpContext): Promis
       return resultMsg(id, {});
 
     case 'tools/list':
-      return resultMsg(id, { tools: getTools().map(def => toolListEntry(def.describe ? { ...def, description: def.describe(ctx) } : def)) });
+      return resultMsg(id, { tools: getTools().map(toolListEntry) });
 
     case 'tools/call': {
       const name: unknown = msg.params?.name;

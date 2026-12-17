@@ -62,8 +62,8 @@ const BLOCKING_UI_FLAGS = [
   'showStructureDialog', 'showLevelingDialog', 'showBaselineDialog', 'showColumnsDialog',
   'showFilterDialog', 'showLayoutsDialog', 'showProjectOverview', 'presentationMode',
   'showTourOverlay', 'showWelcomeDialog', 'showTutorialOffer', 'showProgressImportDialog', 'pendingActualStartQuestion',
-  'pendingPhaseAssignmentQuestion', 'pendingSiteOpen', 'pendingSiteSave', 'pendingIfcSchemaQuestion',
-  'pendingPlanOnlyQuestion', 'pendingForeignChangesQuestion', 'pendingDependentAnchorWarning', 'savingBeforeClose', 'appClosing',
+  'pendingPhaseAssignmentQuestion', 'pendingSiteOpen', 'pendingSiteSave',
+  'pendingDependentAnchorWarning', 'savingBeforeClose', 'appClosing',
 ] as const;
 
 function blockingDialogName(ui: UIState): string | null {
@@ -177,10 +177,9 @@ export async function runMutateTool(
   if (preErr) return preErr;
 
   const backupDocId = ctx.app.store.getState().activeDocumentId;
-  const backupWithheld = ctx.backupWithheld?.() ?? null;
   let backupPath: string | null = null;
   try {
-    backupPath = backupWithheld ? null : await ctx.ensureBackup(backupDocId, kind);
+    backupPath = await ctx.ensureBackup(backupDocId, kind);
   } catch (e) {
     return toolError(ctx, 'BACKUP_FAILED', `AI backup before the change failed: ${errorText(e)}`);
   }
@@ -208,7 +207,6 @@ export async function runMutateTool(
   opts?.afterTransaction?.();
   const envelope = buildEnvelope(ctx);
   if (backupPath) envelope.backupCreated = backupPath;
-  if (backupWithheld) envelope.backupWithheld = backupWithheld;
   if (res.timephasedGuidanceLost > 0) envelope.timephasedGuidanceLost = res.timephasedGuidanceLost;
   if (res.remainingWorkRecomputed.length > 0) {
     const hours = (minutes: number) => Math.round((minutes / 60) * 100) / 100;

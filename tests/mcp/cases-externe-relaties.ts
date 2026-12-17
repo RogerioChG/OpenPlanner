@@ -4,13 +4,18 @@ import type { McpContext, McpToolResult, McpToolOk, McpToolErr } from '@/service
 import { fileToolDeps, type McpFileFs } from '@/services/mcp/tools/fileTools';
 import { createAppStoreContext } from '@/state/appStore';
 import { readExternalSource } from '@/state/externalSource';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { provideSqliteWasm, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { ExternalLink } from '@/types/task';
 import { normalizeExternalSourcePath } from '@/engine/taskGrid/relationFormat';
 
 const S = () => useAppStore.getState();
+const wasm = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
 const ctxWith = (over: McpContextOverrides = {}): McpContext => makeMcpContext(appStoreContext, over);
 
 let rpcId = 0;
@@ -34,9 +39,9 @@ async function err(name: string, args: unknown = {}, ctx?: McpContext): Promise<
 }
 
 const HOME = '/home/tester';
-const SOURCE = `${HOME}/projecten/Installateur.ifc`;
-const OUTSIDE = '/elders/Sloper.ifc';
-const files = new Map<string, string>();
+const SOURCE = `${HOME}/projecten/Installateur.opn`;
+const OUTSIDE = '/elders/Sloper.opn';
+const files = new Map<string, Uint8Array>();
 const mtimes = new Map<string, Date>();
 const reads: string[] = [];
 let onRead: (() => void) | null = null;
@@ -49,20 +54,20 @@ const fs: McpFileFs = {
     if (index < 0) throw new Error(`ENOENT: ${p}`);
     return { isFile: true, dev: 1, ino: index + 1, mtime: mtimes.get(p) ?? null };
   },
-  writeTextFile: async (p, c) => { files.set(p, c); },
+  writeUserBytes: async (p, c) => { files.set(p, c); },
   readTextFile: async (p) => {
     reads.push(p);
     onRead?.();
     const v = files.get(p);
     if (v === undefined) throw new Error(`ENOENT: ${p}`);
-    return v;
+    return new TextDecoder().decode(v);
   },
   readFile: async (p) => {
     reads.push(p);
     onRead?.();
     const v = files.get(p);
     if (v === undefined) throw new Error(`ENOENT: ${p}`);
-    return new TextEncoder().encode(v);
+    return v;
   },
 };
 fileToolDeps.getFs = async () => fs;
@@ -76,15 +81,15 @@ const testId = B().addTask({ name: 'Testen', time: createDefaultTaskTime('2027-0
 B().addSequence({ predecessorId: installId, successorId: testId, type: 'FINISH_START', lagDays: 0 });
 
 let sourceWrites = 0;
-function writeSource(): void {
+async function writeSource(): Promise<void> {
   B().runCPM();
-  files.set(SOURCE, writeIFC(buildWriteIFCInput(B(), 'planOnly')));
+  files.set(SOURCE, await writeOpn(opnDocumentOf(B()), { appVersion: 'test' }));
   mtimes.set(SOURCE, new Date(Date.UTC(2027, 1, 1, 9, ++sourceWrites)));
 }
 
 const io = { readTextFile: (p: string) => fs.readTextFile(p), readFile: (p: string) => fs.readFile(p) };
 
-writeSource();
+await writeSource();
 const first = await readExternalSource(SOURCE, io);
 const installSrc = first.tasks.find(t => t.name === 'Installatie')!;
 const testSrc = first.tasks.find(t => t.name === 'Testen')!;
@@ -292,7 +297,7 @@ test('refresh: undo zet de oude ankers terug', async () => {
 
 test('refresh: een nieuwe versie van de bron schuift het anker; een verdwenen brontaak geeft sourceMissing', async () => {
   B().updateTask(installId, { time: createDefaultTaskTime('2027-03-01', 7, 'days') });
-  writeSource();
+  await writeSource();
   const data = await ok('planner_refresh_external_links');
   assertEq(anchorOf(ids.afbouw, ids.afbouwLink), '2027-03-09T16:00', 'Afbouw volgt de nieuwe bron');
   assertEq(linkOf(ids.afbouw, ids.afbouwLink).sourceVersion, mtimes.get(SOURCE)!.toISOString(), 'Afbouw: nieuwe bronversie');
@@ -300,7 +305,7 @@ test('refresh: een nieuwe versie van de bron schuift het anker; een verdwenen br
 
   const vloerBefore = anchorOf(ids.vloer, ids.vloerLink);
   B().deleteTask(testId);
-  writeSource();
+  await writeSource();
   const after = await ok('planner_refresh_external_links');
   const vloer = after.changes.find((c: any) => c.linkId === ids.vloerLink);
   assertEq(vloer?.sourceMissing, true, 'Vloer: brontaak ontbreekt');
@@ -334,18 +339,18 @@ test('refresh: zonder externe relaties leest de tool niets en verandert niets', 
   assertEq(appliedSteps(), steps, 'geen undo-stap');
 });
 
-const SOURCE_A = `${HOME}/projecten/Installateur-A.ifc`;
+const SOURCE_A = `${HOME}/projecten/Installateur-A.opn`;
 const sourceA = createAppStoreContext().store;
 sourceA.getState().newProject();
 sourceA.getState().setProject({ startDate: '2027-03-01', name: 'Installateur' });
 const installA = sourceA.getState().addTask({ name: 'Installatie', time: createDefaultTaskTime('2027-03-01', 5, 'days') });
 sourceA.getState().runCPM();
-files.set(SOURCE_A, writeIFC(buildWriteIFCInput(sourceA.getState(), 'planOnly')));
+files.set(SOURCE_A, await writeOpn(opnDocumentOf(sourceA.getState()), { appVersion: 'test' }));
 const readA = await readExternalSource(SOURCE_A, io);
 const installAId = readA.tasks.find(t => t.name === 'Installatie')!.id;
 assert(installAId === installA || !!installAId, 'bron A heeft Installatie');
 
-for (const [label, pathB] of [['outOfScope', '/elders/Installateur-B.ifc'], ['unreadable', `${HOME}/projecten/weg/Installateur-B.ifc`]] as const) {
+for (const [label, pathB] of [['outOfScope', '/elders/Installateur-B.opn'], ['unreadable', `${HOME}/projecten/weg/Installateur-B.opn`]] as const) {
   test(`refresh: een ${label}-bron met hetzelfde project-id houdt haar anker en pad`, async () => {
     S().newProject();
     S().setProject({ startDate: '2027-03-01', name: 'Aannemer' });
@@ -383,7 +388,7 @@ test('refresh: een koppeling die tijdens het lezen naar een andere bron gaat, ho
   S().setProject({ startDate: '2027-03-01', name: 'Aannemer' });
   const viaA = S().addTask({ name: 'Via A', time: createDefaultTaskTime('2027-03-01', 2, 'days') });
   const viaB = S().addTask({ name: 'Via B', time: createDefaultTaskTime('2027-03-01', 2, 'days') });
-  const pathB = '/elders/Installateur-B.ifc';
+  const pathB = '/elders/Installateur-B.opn';
   const fields = (filePath: string, anchorDate: string): Omit<ExternalLink, 'id'> => ({
     direction: 'predecessor', relType: 'FS', lagDays: 0, anchorDate, sourceMissing: false,
     sourceRef: { projectId: readA.projectId, projectName: 'Installateur', taskId: installAId, taskName: 'Installatie', filePath },
@@ -434,7 +439,7 @@ test('refresh: een geweigerde verversing (kringverwijzing) laat de balk staan', 
   S().setUI({
     externalSourceUpdates: [{
       documentId: S().activeDocumentId, key: normalizeExternalSourcePath(SOURCE_A)!, locator: { kind: 'path', filePath: SOURCE_A },
-      fileName: 'Installateur-A.ifc', version: '2027-02-01T09:00:00.000Z', changedLinks: 1,
+      fileName: 'Installateur-A.opn', version: '2027-02-01T09:00:00.000Z', changedLinks: 1,
     }],
     externalSourceReview: normalizeExternalSourcePath(SOURCE_A)!,
   });
@@ -453,7 +458,7 @@ test('refresh: een geweigerde verversing (kringverwijzing) laat de balk staan', 
 
 test('#1504: een oudere MCP-lezing overschrijft een nieuwere handmatige verversing niet', async () => {
   buildPlan();
-  const secondPath = `${HOME}/projecten/Tweede.ifc`;
+  const secondPath = `${HOME}/projecten/Tweede.opn`;
   files.set(secondPath, files.get(SOURCE)!);
   const extra = S().addTask({ name: 'Extra', time: createDefaultTaskTime('2027-03-01', 2, 'days') });
   const { id: _id, ...fields } = link('', installSrc.id, '2027-03-01T16:00', secondPath);
@@ -487,7 +492,7 @@ test('#1504: een oudere MCP-lezing overschrijft een nieuwere handmatige verversi
     const newerVersion = '2027-03-01T09:00:00.000Z';
     useAppStore.setState({
       parseExternalSource: async () => ({
-        ...first, filePath: SOURCE, fileName: 'Installateur.ifc', version: newerVersion,
+        ...first, filePath: SOURCE, fileName: 'Installateur.opn', version: newerVersion,
         tasks: first.tasks.map(task => ({
           ...task, time: { ...task.time, earlyFinish: '2027-03-12T16:00' },
         })),

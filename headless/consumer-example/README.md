@@ -1,20 +1,18 @@
 # Consumeervoorbeeld: `@openaec/open-planner-core`
 
-Een extern programma dat alleen het gebouwde pakket gebruikt. Het leest een IFC-planning, rekent
-die door zoals de app en toont de samenvatting.
+Een extern programma dat alleen het gebouwde pakket gebruikt. (fork) Ele lê um projeto `.opn` do OpenPlanner,
+calcula como o app e mostra o resumo; com `--out` grava o `.opn` recalculado.
 
 ```bash
 npm run build:core                 # in de root van de repo → dist-core/
 cd headless/consumer-example
 npm install                        # installeert dist-core als pakket
-node index.mjs ../../tests/fixtures/planningen/plan-01.ifc
-node index.mjs ../../tests/fixtures/planningen/plan-01.ifc --json --out /tmp/herberekend.ifc
-node index.mjs ../../tests/fixtures/ifc-foreign/eigen-plus-model.ifc --bytes --out /tmp/met-model.ifc
+node index.mjs ../../tests/fixtures/planningen/plan-01.opn
+node index.mjs ../../tests/fixtures/planningen/plan-01.opn --json --out /tmp/recalculado.opn
+node index.mjs /tmp/recalculado.opn --json
 ```
 
-Met `--bytes` leest het voorbeeld het bestand als bytes (`openIfcBytes`) en schrijft het met
-`toIfcBytes()`. Zo blijven een gebouwmodel en de gegevens van andere programma's byte voor byte
-staan; de tekstroute weigert een bestand met een gebouwmodel.
+(fork) Um arquivo que não é um `.opn` do OpenPlanner (também um IFC) termina com `INVALID_INPUT` e código de saída 1.
 
 `npm run verify:core-package` doet hetzelfde automatisch, maar dan met `npm pack` en een install
 in een tijdelijke map. Uitleg: [docs/headless-kern.md](../../docs/headless-kern.md).

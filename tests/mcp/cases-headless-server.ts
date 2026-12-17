@@ -1,6 +1,4 @@
 import { fileToolDeps } from '@/services/mcp/tools/fileTools';
-import { lowerForeignOpenWarnBytesForTests } from '@/services/ifc/foreignOpenSize';
-import { createHash } from 'node:crypto';
 // Headless MCP-server (issue #570, `headless/mcp-server/`): de `planner_*`-tools zonder app, op Node.
 //
 // Twee routes, beide met de OFFICIËLE MCP-client (`@modelcontextprotocol/sdk`):
@@ -33,19 +31,13 @@ import { createNodeFileFs, isInside, ScopeEscapeError, WorkingDirectoryRestoreEr
 import { XmlDomParser } from '../../headless/mcp-server/src/xmlDom';
 import { decodeXmlBytes } from '../../headless/mcp-server/src/xmlEncoding';
 import { FileTextDecodingError } from '@/services/mcp/fileTextError';
-import { ByteWriteError } from '@/services/fileAccess/byteWrite';
 import { createAppStoreContext } from '@/state/appStoreFactory';
 import { parseOpenedFile } from '@/services/formatRegistry';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { writeCSV } from '@/services/csv/csvWriter';
 import { externalClientChecks, connectClient, type AppProbe } from './externalClient';
-import {
-  foreignCorpus, foreignWorkMethodSource, oldOwnSource, ownCorpus, slotCaseLabel, slotCaseSpecs, slotCorpus, slotValueIn, OLD_TASK_NAME,
-  REVIEW_WORK_METHOD,
-} from './headlessCorpus';
-import { IFC_SLOT_TABLES } from '@/services/ifc/ifcSlotTables';
-import { PSET } from '@/services/ifc/ifcPsets';
+import { isOpnBytes } from '@/services/opn';
 
 // Lokaal alleen bronproeven; de zelfstandige bundel en CLI draaien volledig in CI.
 function test(name: string, fn: () => void | Promise<void>): void {
@@ -56,14 +48,10 @@ function test(name: string, fn: () => void | Promise<void>): void {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PUBLIC = join(ROOT, 'public');
 const ROOT_FIXTURES = join(ROOT, 'tests', 'fixtures', 'planningen');
-const EXAMPLE = join(ROOT_FIXTURES, 'plan-10.ifc');
+const EXAMPLE = join(ROOT_FIXTURES, 'plan-10.opn');
 const appVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version as string;
 const tmp = mkdtempSync(join(tmpdir(), 'ops-headless-mcp-'));
 const TOKEN = 'b'.repeat(64);
-const FOREIGN_FIXTURES = join(ROOT, 'tests/fixtures/ifc-foreign');
-const withExternPset = (own: string) => own.replace('ENDSEC;\nEND-ISO-10303-21;',
-  "#99001=IFCPROPERTYSINGLEVALUE('ExternVeld',$,IFCTEXT('behouden'),$);\n" +
-  "#99002=IFCPROPERTYSET('0abcdefghijkmnopqrstuv',$,'ExternPset',$,(#99001));\nENDSEC;\nEND-ISO-10303-21;");
 
 function publicAssets(): Record<string, string> {
   const assets: Record<string, string> = {};
@@ -146,7 +134,10 @@ test('A: de eerste mutatie schreef één MCP-backup in <data-dir>/ai-backups', (
   const root = join(dataA, 'ai-backups');
   assert(existsSync(root), 'map ai-backups bestaat');
   const files = readdirSync(root).flatMap((bucket) => readdirSync(join(root, bucket)));
-  assert(files.length >= 1 && files.every((f) => f.endsWith('.ifc')), `backups: ${files.join(', ')}`);
+  assert(files.length >= 1 && files.every((f) => f.endsWith('.opn')), `backups: ${files.join(', ')}`);
+  for (const bucket of readdirSync(root)) {
+    for (const f of readdirSync(join(root, bucket))) assert(isOpnBytes(readFileSync(join(root, bucket, f))), `${f} is een .opn-bestand`);
+  }
 });
 
 test('A: opties — standaard stdio, werkmap = huidige map, env werkt, CLI wint, geen --token', () => {
@@ -197,18 +188,18 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
   const regDir = join(tmp, 'lock-reg');
   mkdirSync(lockRoot, { recursive: true });
   mkdirSync(regDir);
-  const open = join(lockRoot, 'open.ifc');
-  const other = join(lockRoot, 'ander.ifc');
+  const open = join(lockRoot, 'open.opn');
+  const other = join(lockRoot, 'ander.opn');
   writeFileSync(open, ORIGINAL);
   const reg = (name: string, text: string) => writeFileSync(join(regDir, name), text);
   const clear = () => { for (const f of readdirSync(regDir)) rmSync(join(regDir, f)); };
   let fresh = 0;
-  const newFile = () => join(lockRoot, `nieuw-${++fresh}.ifc`);
+  const newFile = () => join(lockRoot, `nieuw-${++fresh}.opn`);
   // Een niet-bestaande map in de lijst is geen fout.
   const fs = await createNodeFileFs(lockRoot, createAppLock([join(tmp, 'lock-bestaat-niet'), regDir]));
   const refusedWrite = async (p: string, label: string, text: string) => {
     let caught: unknown = null;
-    try { await fs.writeTextFile(p, 'NIEUW'); } catch (e) { caught = e; }
+    try { await fs.writeUserBytes(p, Buffer.from('NIEUW')); } catch (e) { caught = e; }
     assert(caught instanceof ScopeEscapeError, `${label}: verwacht SCOPE, kreeg ${String(caught)}`);
     assert(String((caught as Error).message).includes(text), `${label}: tekst ${String((caught as Error).message)}`);
   };
@@ -217,7 +208,7 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
   const noneAtAll = 'the server writes no file at all';
 
   // Geen register: vrij.
-  await fs.writeTextFile(other, 'A');
+  await fs.writeUserBytes(other, Buffer.from('A'));
   // Geldig register van een levende app: geen bestaand bestand, ook niet een dat niet in het register staat
   // (het register loopt achter op wat de app net opende).
   reg('open-files.json', registerText(process.pid, [open]));
@@ -228,15 +219,15 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
   assertEq(readFileSync(other, 'utf8'), 'A', 'ander bestand byte-gelijk');
   assertEq(await fs.readTextFile(open), ORIGINAL, 'lezen van het open bestand mag');
   assertEq(await fs.confine!(open), null, 'confine (lezen) kent geen slot');
-  symlinkSync(open, join(lockRoot, 'alias.ifc'));
-  await refusedWrite(join(lockRoot, 'alias.ifc'), 'symlink naar het open bestand', running);
+  symlinkSync(open, join(lockRoot, 'alias.opn'));
+  await refusedWrite(join(lockRoot, 'alias.opn'), 'symlink naar het open bestand', running);
   const created = newFile();
-  await fs.writeTextFile(created, 'B');
+  await fs.writeUserBytes(created, Buffer.from('B'));
   assertEq(readFileSync(created, 'utf8'), 'B', 'nieuw bestand geschreven');
   // Dood pid: het register is achtergebleven.
   clear();
   reg('open-files.json', registerText(deadPid(), [open]));
-  await fs.writeTextFile(open, ORIGINAL);
+  await fs.writeUserBytes(open, Buffer.from(ORIGINAL));
   // Onbruikbaar register met levend pid, en zonder pid: niets wordt geschreven; met dood pid wel.
   clear();
   reg('open-files.json', JSON.stringify({ formatVersion: 2, pid: process.pid, files: [] }));
@@ -247,25 +238,25 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
   await refusedWrite(newFile(), 'onbruikbaar, geen pid', noneAtAll);
   clear();
   reg('open-files.json', JSON.stringify({ formatVersion: 2, pid: deadPid() }));
-  await fs.writeTextFile(other, 'C');
+  await fs.writeUserBytes(other, Buffer.from('C'));
   // Een halffabricaat telt niet; een dev-register (`open-files.<slug>.json`) wel.
   clear();
   reg('open-files.json.4f2a.tmp', '{ kapot');
-  await fs.writeTextFile(other, 'D');
+  await fs.writeUserBytes(other, Buffer.from('D'));
   reg('open-files.wt-3007.json', registerText(process.pid, []));
   await refusedWrite(other, 'dev-register met slug, leeg', running);
   // Registerpad en doel bestaan allebei niet en zijn gelijk (een open document waarvan het bestand weg is);
   // ook in een map die nog niet bestaat.
   clear();
-  reg('open-files.json', registerText(process.pid, [join(lockRoot, 'weg.ifc'), join(lockRoot, 'nieuw', 'weg.ifc')]));
-  await refusedWrite(join(lockRoot, 'weg.ifc'), 'beide niet bestaand, gelijk', isOpen);
-  await refusedWrite(join(lockRoot, 'nieuw', 'weg.ifc'), 'beide niet bestaand, ontbrekende map', isOpen);
-  assert(!existsSync(join(lockRoot, 'weg.ifc')) && !existsSync(join(lockRoot, 'nieuw')), 'niets aangemaakt');
-  await fs.writeTextFile(join(lockRoot, 'nieuw', 'anders.ifc'), 'E');
+  reg('open-files.json', registerText(process.pid, [join(lockRoot, 'weg.opn'), join(lockRoot, 'nieuw', 'weg.opn')]));
+  await refusedWrite(join(lockRoot, 'weg.opn'), 'beide niet bestaand, gelijk', isOpen);
+  await refusedWrite(join(lockRoot, 'nieuw', 'weg.opn'), 'beide niet bestaand, ontbrekende map', isOpen);
+  assert(!existsSync(join(lockRoot, 'weg.opn')) && !existsSync(join(lockRoot, 'nieuw')), 'niets aangemaakt');
+  await fs.writeUserBytes(join(lockRoot, 'nieuw', 'anders.opn'), Buffer.from('E'));
   // Onzekere identiteit van een registerpad (dode link): ook een nieuw bestand weigeren.
   clear();
-  symlinkSync(join(tmp, 'lock-nergens.ifc'), join(tmp, 'lock-dode-link.ifc'));
-  reg('open-files.json', registerText(process.pid, [join(tmp, 'lock-dode-link.ifc')]));
+  symlinkSync(join(tmp, 'lock-nergens.opn'), join(tmp, 'lock-dode-link.opn'));
+  reg('open-files.json', registerText(process.pid, [join(tmp, 'lock-dode-link.opn')]));
   await refusedWrite(newFile(), 'dode link in het register', 'cannot establish the identity');
   // Een registermap die bestaat maar niet te lezen is: weigeren (als root is elke map leesbaar).
   clear();
@@ -277,7 +268,7 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
       chmodSync(regDir, 0o700);
     }
   }
-  await fs.writeTextFile(other, 'F');
+  await fs.writeUserBytes(other, Buffer.from('F'));
   assertEq(readFileSync(other, 'utf8'), 'F', 'na opruimen weer vrij (opnieuw gelezen per schrijfactie)');
 });
 
@@ -287,7 +278,7 @@ test('A1 slot: zolang de app draait geen bestaand bestand vervangen, lezen mag; 
 
 const fsRoot = join(tmp, 'fs-root');
 const fsOutside = join(tmp, 'fs-buiten');
-const ORIGINAL = 'ISO-10303-21;\n/* origineel */\n';
+const ORIGINAL = 'origineel\n';
 const tmpFiles = (dir: string) => readdirSync(dir).filter((f) => f.endsWith('.tmp'));
 
 async function expectReject(promise: Promise<unknown>, label: string, isScope = false): Promise<void> {
@@ -299,35 +290,35 @@ async function expectReject(promise: Promise<unknown>, label: string, isScope = 
 
 test('A2 bevinding 1: schrijf- en rename-fout laten het origineel byte-gelijk, ook via een link binnen de werkmap', async () => {
   mkdirSync(fsRoot, { recursive: true });
-  writeFileSync(join(fsRoot, 'plan.ifc'), ORIGINAL);
-  symlinkSync(join(fsRoot, 'plan.ifc'), join(fsRoot, 'link.ifc'));
+  writeFileSync(join(fsRoot, 'plan.opn'), ORIGINAL);
+  symlinkSync(join(fsRoot, 'plan.opn'), join(fsRoot, 'link.opn'));
   for (const phase of ['write', 'rename'] as const) {
-    for (const name of ['plan.ifc', 'link.ifc']) {
+    for (const name of ['plan.opn', 'link.opn']) {
       const fs = await createNodeFileFs(fsRoot, undefined, {
         fault: (p) => { if (p === phase) throw new Error(`nagebootste ${p}-fout`); },
       });
-      await expectReject(fs.writeTextFile(join(fsRoot, name), 'NIEUW'), `${phase}-fout via ${name}`);
-      assertEq(readFileSync(join(fsRoot, 'plan.ifc'), 'utf8'), ORIGINAL, `${phase}-fout via ${name}: origineel byte-gelijk`);
+      await expectReject(fs.writeUserBytes(join(fsRoot, name), Buffer.from('NIEUW')), `${phase}-fout via ${name}`);
+      assertEq(readFileSync(join(fsRoot, 'plan.opn'), 'utf8'), ORIGINAL, `${phase}-fout via ${name}: origineel byte-gelijk`);
       assertEq(tmpFiles(fsRoot), [], `${phase}-fout via ${name}: halffabricaat opgeruimd`);
     }
   }
   // Zonder fout: via de link wordt het ECHTE doel atomair vervangen en blijft de link een link.
   const fs = await createNodeFileFs(fsRoot);
-  await fs.writeTextFile(join(fsRoot, 'link.ifc'), 'NIEUW');
-  assert(lstatSync(join(fsRoot, 'link.ifc')).isSymbolicLink(), 'de link blijft een link');
-  assertEq(readFileSync(join(fsRoot, 'plan.ifc'), 'utf8'), 'NIEUW', 'het echte doel is vervangen');
-  writeFileSync(join(fsRoot, 'plan.ifc'), ORIGINAL);
+  await fs.writeUserBytes(join(fsRoot, 'link.opn'), Buffer.from('NIEUW'));
+  assert(lstatSync(join(fsRoot, 'link.opn')).isSymbolicLink(), 'de link blijft een link');
+  assertEq(readFileSync(join(fsRoot, 'plan.opn'), 'utf8'), 'NIEUW', 'het echte doel is vervangen');
+  writeFileSync(join(fsRoot, 'plan.opn'), ORIGINAL);
 });
 
 test('knownbug 216: lange geldige doelnamen blijven schrijfbaar en fouten houden het origineel intact', async () => {
   // De bestaande A2-suite toetst de POSIX-bestandslaag; dit is geen Windows MAX_PATH-bewijs.
-  for (const name of ['a'.repeat(236) + '.ifc', 'é'.repeat(118) + '.ifc']) {
+  for (const name of ['a'.repeat(236) + '.opn', 'é'.repeat(118) + '.opn']) {
     assertEq(Buffer.byteLength(name, 'utf8'), 240, 'fixture: doelnaam van 240 bytes');
     const target = join(fsRoot, name);
     // De directe fixture-write bewijst eerst dat het bestandssysteem de doelnaam accepteert.
     writeFileSync(target, ORIGINAL);
     const fs = await createNodeFileFs(fsRoot);
-    await fs.writeTextFile(target, 'LANG NIEUW');
+    await fs.writeUserBytes(target, Buffer.from('LANG NIEUW'));
     assertEq(readFileSync(target, 'utf8'), 'LANG NIEUW', 'lang doel vervangen');
     assertEq(tmpFiles(fsRoot), [], 'geen halffabricaat na succes');
     for (const phase of ['write', 'rename'] as const) {
@@ -336,57 +327,24 @@ test('knownbug 216: lange geldige doelnamen blijven schrijfbaar en fouten houden
       const failing = await createNodeFileFs(fsRoot, undefined, { fault: p => {
         if (p === phase) { reached = true; throw new Error('lange naam testfout'); }
       } });
-      await expectReject(failing.writeTextFile(target, 'MAG NIET'), 'lange naam ' + phase);
+      await expectReject(failing.writeUserBytes(target, Buffer.from('MAG NIET')), 'lange naam ' + phase);
       assert(reached, 'foutpunt bereikt, niet eerder ENAMETOOLONG');
       assertEq(readFileSync(target, 'utf8'), ORIGINAL, 'lange naam: origineel behouden');
       assertEq(tmpFiles(fsRoot), [], 'lange naam: eigen halffabricaat opgeruimd');
     }
     unlinkSync(target);
-    await fs.writeTextFile(target, 'NIEUW LANG DOEL');
+    await fs.writeUserBytes(target, Buffer.from('NIEUW LANG DOEL'));
     assertEq(readFileSync(target, 'utf8'), 'NIEUW LANG DOEL', 'nieuw lang doel aangemaakt');
     unlinkSync(target);
   }
-});
-
-test('A2 nieuwe naam als bytes: exclusief en atomair, ook als het doel vlak voor de plaatsing verschijnt', async () => {
-  mkdirSync(fsRoot, { recursive: true });
-  const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...Buffer.from('ISO-10303-21;\n'), 0xe9, 0x0a]);
-  const createNew = async (promise: Promise<void>, label: string) => {
-    let caught: unknown = null;
-    try { await promise; } catch (e) { caught = e; }
-    assert(caught instanceof ByteWriteError && caught.reason === 'create-new', `${label}: verwacht create-new, kreeg ${String(caught)}`);
-  };
-  const fs = await createNodeFileFs(fsRoot);
-  const fresh = join(fsRoot, 'nieuw', 'bytes.ifc');
-  await fs.writeNewUserBytes!(fresh, bytes);
-  assert(readFileSync(fresh).equals(Buffer.from(bytes)), 'de bytes staan ongewijzigd op de nieuwe naam');
-  assertEq([lstatSync(fresh).nlink, tmpFiles(join(fsRoot, 'nieuw'))], [1, []], 'één naam, geen halffabricaat');
-  const existing = join(fsRoot, 'bestaand-bytes.ifc');
-  writeFileSync(existing, ORIGINAL);
-  await createNew(fs.writeNewUserBytes!(existing, bytes), 'bestaand doel');
-  assertEq(readFileSync(existing, 'utf8'), ORIGINAL, 'bestaand doel: byte-gelijk');
-  const late = join(fsRoot, 'laat.ifc');
-  const racing = await createNodeFileFs(fsRoot, undefined, {
-    afterCheck: (phase) => { if (phase === 'commit') writeFileSync(late, 'VAN EEN ANDER'); },
-  });
-  await createNew(racing.writeNewUserBytes!(late, bytes), 'doel verschijnt vlak voor de plaatsing');
-  assertEq([readFileSync(late, 'utf8'), tmpFiles(fsRoot)], ['VAN EEN ANDER', []], 'het bestand van een ander blijft staan, geen halffabricaat');
-  for (const phase of ['write', 'rename'] as const) {
-    const target = join(fsRoot, `fout-${phase}.ifc`);
-    const failing = await createNodeFileFs(fsRoot, undefined, { fault: (p) => { if (p === phase) throw new Error(`nagebootste ${p}-fout`); } });
-    await expectReject(failing.writeNewUserBytes!(target, bytes), `${phase}-fout`);
-    assertEq([existsSync(target), tmpFiles(fsRoot)], [false, []], `${phase}-fout: niets geschreven, halffabricaat opgeruimd`);
-  }
-  for (const name of ['laat.ifc', 'bestaand-bytes.ifc']) unlinkSync(join(fsRoot, name));
-  rmSync(join(fsRoot, 'nieuw'), { recursive: true });
 });
 
 test('A2 (215): doelmap synchroniseren na rename, met expliciete fout als het bestand al vervangen is', async () => {
   if (process.platform === 'win32') return; // Deze POSIX-route beweert geen Windows-durability.
   const folder = join(tmp, 'directory-sync');
   mkdirSync(folder);
-  const target = join(folder, 'plan.ifc');
-  const linked = join(folder, 'link.ifc');
+  const target = join(folder, 'plan.opn');
+  const linked = join(folder, 'link.opn');
   writeFileSync(target, ORIGINAL);
   symlinkSync(target, linked);
   let syncs = 0;
@@ -405,7 +363,7 @@ test('A2 (215): doelmap synchroniseren na rename, met expliciete fout als het be
     },
   });
   for (const name of [target, linked]) {
-    await fs.writeTextFile(name, 'NIEUW');
+    await fs.writeUserBytes(name, Buffer.from('NIEUW'));
     let closed = false;
     try { fstatSync(lastFd); } catch { closed = true; }
     assert(closed, 'directory-handle gesloten na succes');
@@ -416,7 +374,7 @@ test('A2 (215): doelmap synchroniseren na rename, met expliciete fout als het be
     syncDirectory: (fd) => { lastFd = fd; throw new Error('nagebootste directory-I/O-fout'); },
   });
   let message = '';
-  try { await failing.writeTextFile(target, 'REEDS VERVANGEN'); } catch (error) { message = String(error); }
+  try { await failing.writeUserBytes(target, Buffer.from('REEDS VERVANGEN')); } catch (error) { message = String(error); }
   assert(message.includes('was replaced') && message.includes('crash durability is unconfirmed')
     && message.includes('nagebootste directory-I/O-fout'), `eerlijk foutbericht na commit: ${message}`);
   assertEq(readFileSync(target, 'utf8'), 'REEDS VERVANGEN', 'geen onmogelijke rollback of verwijdering na rename');
@@ -425,7 +383,7 @@ test('A2 (215): doelmap synchroniseren na rename, met expliciete fout als het be
   try { fstatSync(lastFd); } catch { closed = true; }
   assert(closed, 'directory-handle ook gesloten na syncfout');
   // De fout laat geen bruikbaarheidsprobleem achter: een volgende save kan normaal slagen.
-  await fs.writeTextFile(target, 'NIEUW');
+  await fs.writeUserBytes(target, Buffer.from('NIEUW'));
   assertEq(syncs, 3, 'volgende save synchroniseert opnieuw');
 });
 
@@ -438,7 +396,7 @@ test('A2 (220): verdwenen procesmap valt terug, dubbele herstelfout bewaart de o
     const root = join(base, 'root');
     const moved = join(base, 'root-moved');
     mkdirSync(previous); mkdirSync(root);
-    writeFileSync(join(root, 'plan.ifc'), ORIGINAL);
+    writeFileSync(join(root, 'plan.opn'), ORIGINAL);
     const originalError = new Error('originele schrijffout blijft zichtbaar');
     const fs = await createNodeFileFs(root, undefined, {
       fault: (phase) => {
@@ -452,7 +410,7 @@ test('A2 (220): verdwenen procesmap valt terug, dubbele herstelfout bewaart de o
     let caught: unknown;
     try {
       process.chdir(previous);
-      try { await fs.writeTextFile(join(root, 'plan.ifc'), 'MAG NIET WORDEN GESCHREVEN'); }
+      try { await fs.writeUserBytes(join(root, 'plan.opn'), Buffer.from('MAG NIET WORDEN GESCHREVEN')); }
       catch (error) { caught = error; }
       if (loseRoot) {
         assert(caught instanceof WorkingDirectoryRestoreError, 'dubbele herstelfout heeft eigen type');
@@ -469,7 +427,7 @@ test('A2 (220): verdwenen procesmap valt terug, dubbele herstelfout bewaart de o
         assertEq(process.cwd(), root, 'de bestaande werkmap is de terugval');
       }
       const actual = loseRoot ? moved : root;
-      assertEq(readFileSync(join(actual, 'plan.ifc'), 'utf8'), ORIGINAL, 'doel niet gewijzigd');
+      assertEq(readFileSync(join(actual, 'plan.opn'), 'utf8'), ORIGINAL, 'doel niet gewijzigd');
       assertEq(tmpFiles(actual), [], 'eigen halffabricaat opgeruimd vóór herstel van procesmap');
     } finally {
       process.chdir(runnerCwd); // Testisolatie, ook als een assert faalt.
@@ -479,7 +437,7 @@ test('A2 (220): verdwenen procesmap valt terug, dubbele herstelfout bewaart de o
 
 test('A2 bevinding 2: een map die tussen controle en operatie een link naar buiten wordt, wordt geweigerd', async () => {
   mkdirSync(fsOutside, { recursive: true });
-  writeFileSync(join(fsOutside, 'plan.ifc'), 'GEHEIM');
+  writeFileSync(join(fsOutside, 'plan.opn'), 'GEHEIM');
   /** Vervang `<root>/sub` door een link naar buiten, op het gekozen moment. */
   let swaps = 0;
   const swapAt = (when: NodeFsPhase) => (phase: NodeFsPhase) => {
@@ -490,27 +448,27 @@ test('A2 bevinding 2: een map die tussen controle en operatie een link naar buit
   const reset = () => {
     rmSync(join(fsRoot, 'sub'), { recursive: true, force: true });
     mkdirSync(join(fsRoot, 'sub'));
-    writeFileSync(join(fsRoot, 'sub', 'plan.ifc'), ORIGINAL);
+    writeFileSync(join(fsRoot, 'sub', 'plan.opn'), ORIGINAL);
   };
   // Route A van review ronde 2 is de wissel op 'realpath': `realpath` zag de map binnen, de `stat`-
   // aanroepen daarna zien al het bestand BUITEN (en leggen die identiteit vast).
   for (const when of ['realpath', 'open'] as const) {
     reset();
     const reader = await createNodeFileFs(fsRoot, undefined, { afterCheck: swapAt(when) });
-    await expectReject(reader.readTextFile(join(fsRoot, 'sub', 'plan.ifc')), `lezen na mapwissel (${when})`, true);
+    await expectReject(reader.readTextFile(join(fsRoot, 'sub', 'plan.opn')), `lezen na mapwissel (${when})`, true);
   }
   for (const when of ['realpath', 'create', 'rename'] as const) {
     reset();
     const writer = await createNodeFileFs(fsRoot, undefined, { afterCheck: swapAt(when) });
-    await expectReject(writer.writeTextFile(join(fsRoot, 'sub', 'plan.ifc'), 'NIEUW'), `schrijven na mapwissel (${when})`, true);
-    assertEq(readFileSync(join(fsOutside, 'plan.ifc'), 'utf8'), 'GEHEIM', `${when}: het bestand buiten is niet overschreven`);
-    assertEq(readdirSync(fsOutside), ['plan.ifc'], `${when}: buiten de werkmap staat niets nieuws`);
+    await expectReject(writer.writeUserBytes(join(fsRoot, 'sub', 'plan.opn'), Buffer.from('NIEUW')), `schrijven na mapwissel (${when})`, true);
+    assertEq(readFileSync(join(fsOutside, 'plan.opn'), 'utf8'), 'GEHEIM', `${when}: het bestand buiten is niet overschreven`);
+    assertEq(readdirSync(fsOutside), ['plan.opn'], `${when}: buiten de werkmap staat niets nieuws`);
   }
   {
     // Ook `exists`/`stat` (de aliascontrole van de export) geven bij route A geen gegevens van buiten.
     reset();
     const prober = await createNodeFileFs(fsRoot, undefined, { afterCheck: swapAt('realpath') });
-    await expectReject(prober.stat(join(fsRoot, 'sub', 'plan.ifc')), 'stat na mapwissel (realpath)', true);
+    await expectReject(prober.stat(join(fsRoot, 'sub', 'plan.opn')), 'stat na mapwissel (realpath)', true);
   }
   rmSync(join(fsRoot, 'sub'), { recursive: true, force: true });
 });
@@ -528,20 +486,20 @@ test('A2 bevinding 2, route B: een map die mét het halffabricaat naar buiten ve
   const reset = () => {
     rmSync(join(fsRoot, 'sub'), { recursive: true, force: true });
     mkdirSync(join(fsRoot, 'sub'));
-    writeFileSync(join(fsRoot, 'sub', 'plan.ifc'), ORIGINAL);
+    writeFileSync(join(fsRoot, 'sub', 'plan.opn'), ORIGINAL);
   };
   // Verhuizing vóór de laatste controle (het moment uit de review): geen rename, origineel ongewijzigd.
   reset();
   const movedB = join(away, 'sub-b');
   const writer = await createNodeFileFs(fsRoot, undefined, { afterCheck: moveOutAt('rename', movedB) });
-  await expectReject(writer.writeTextFile(join(fsRoot, 'sub', 'plan.ifc'), 'NIEUW'), 'route B: schrijven', true);
-  assertEq(readFileSync(join(movedB, 'plan.ifc'), 'utf8'), ORIGINAL, 'route B: het bestand in de verhuisde map is niet vervangen');
-  assertEq(readdirSync(movedB), ['plan.ifc'], 'route B: het halffabricaat is opgeruimd');
+  await expectReject(writer.writeUserBytes(join(fsRoot, 'sub', 'plan.opn'), Buffer.from('NIEUW')), 'route B: schrijven', true);
+  assertEq(readFileSync(join(movedB, 'plan.opn'), 'utf8'), ORIGINAL, 'route B: het bestand in de verhuisde map is niet vervangen');
+  assertEq(readdirSync(movedB), ['plan.opn'], 'route B: het halffabricaat is opgeruimd');
   // Ook bij lezen: verhuist de map tijdens het openen naar buiten, dan geeft de server niets terug.
   reset();
   const movedRead = join(away, 'sub-lezen');
   const reader = await createNodeFileFs(fsRoot, undefined, { afterCheck: moveOutAt('open', movedRead) });
-  await expectReject(reader.readTextFile(join(fsRoot, 'sub', 'plan.ifc')), 'route B: lezen', true);
+  await expectReject(reader.readTextFile(join(fsRoot, 'sub', 'plan.opn')), 'route B: lezen', true);
   // De resterende grens, eerlijk getest: een verhuizing NA de laatste controle en vóór de rename kan de
   // server niet tegenhouden. Hij merkt het direct erna en meldt een fout; de rename gebeurde in de
   // verhuisde map (hetzelfde map-object dat binnen lag), niet via een pad naar een andere map.
@@ -549,7 +507,7 @@ test('A2 bevinding 2, route B: een map die mét het halffabricaat naar buiten ve
   const movedLate = join(away, 'sub-laat');
   const late = await createNodeFileFs(fsRoot, undefined, { afterCheck: moveOutAt('commit', movedLate) });
   let lateError: unknown = null;
-  try { await late.writeTextFile(join(fsRoot, 'sub', 'plan.ifc'), 'NIEUW'); } catch (e) { lateError = e; }
+  try { await late.writeUserBytes(join(fsRoot, 'sub', 'plan.opn'), Buffer.from('NIEUW')); } catch (e) { lateError = e; }
   assert(lateError instanceof ScopeEscapeError && lateError.message.includes('moved out of the working folder'),
     `laat: verwacht de melding over een verhuisde map, kreeg ${String(lateError)}`);
   assertEq(readdirSync(away).sort(), ['sub-b', 'sub-laat', 'sub-lezen'], 'laat: buiten staat alleen wat de test zelf verhuisde');
@@ -557,17 +515,17 @@ test('A2 bevinding 2, route B: een map die mét het halffabricaat naar buiten ve
 });
 
 test('A2 bevinding 4: paden die alleen in hoofdletters verschillen tellen niet als binnen', async () => {
-  assertEq([isInside('/data/Plans', '/data/Plans/x.ifc'), isInside('/data/Plans', '/data/plans/x.ifc'),
-    isInside('/data/Plans', '/data/PlansX/x.ifc'), isInside('C:\\Plans', 'c:\\plans\\x.ifc', '\\')],
+  assertEq([isInside('/data/Plans', '/data/Plans/x.opn'), isInside('/data/Plans', '/data/plans/x.opn'),
+    isInside('/data/Plans', '/data/PlansX/x.opn'), isInside('C:\\Plans', 'c:\\plans\\x.opn', '\\')],
   [true, false, false, false], 'exacte vergelijking, ook in Windows-vorm');
   const upper = join(tmp, 'Hoofd');
   const lower = join(tmp, 'hoofd');
   mkdirSync(upper);
   mkdirSync(lower);
-  writeFileSync(join(lower, 'geheim.ifc'), 'GEHEIM');
+  writeFileSync(join(lower, 'geheim.opn'), 'GEHEIM');
   symlinkSync(lower, join(upper, 'naar-kleine-letters'), 'dir');
   const fs = await createNodeFileFs(upper);
-  const reason = await fs.confine!(join(upper, 'naar-kleine-letters', 'geheim.ifc'));
+  const reason = await fs.confine!(join(upper, 'naar-kleine-letters', 'geheim.opn'));
   assert(reason !== null && reason.includes('outside the working folder'), `link naar de map met kleine letters: ${reason}`);
 });
 
@@ -576,7 +534,7 @@ test('A2 late scopeweigering bereikt de MCP-client bij import en export zonder b
   const originalGetFs = fileToolDeps.getFs;
   const outsideDir = join(tmp, 'scope-219-outside');
   mkdirSync(outsideDir);
-  writeFileSync(join(outsideDir, 'plan.ifc'), 'BUITEN BLIJFT INTACT');
+  writeFileSync(join(outsideDir, 'plan.opn'), 'BUITEN BLIJFT INTACT');
   app.store.getState().setUI({ aiPaused: false, aiReadOnly: false });
   app.store.getState().newDocument();
   const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
@@ -584,8 +542,8 @@ test('A2 late scopeweigering bereikt de MCP-client bij import en export zonder b
     for (const operation of ['import', 'export'] as const) {
       const dir = join(rootA, 'scope-219-' + operation);
       mkdirSync(dir);
-      const original = readFileSync(EXAMPLE, 'utf8');
-      writeFileSync(join(dir, 'plan.ifc'), original);
+      const original = readFileSync(EXAMPLE);
+      writeFileSync(join(dir, 'plan.opn'), original);
       let swapped = false;
       const fs = await createNodeFileFs(rootA, undefined, { afterCheck: phase => {
         if (!swapped && phase === (operation === 'import' ? 'open' : 'create')) {
@@ -596,19 +554,20 @@ test('A2 late scopeweigering bereikt de MCP-client bij import en export zonder b
       } });
       fileToolDeps.getFs = async () => fs;
       const taskCount = app.store.getState().tasks.length;
-      await refused(client, operation === 'import' ? 'planner_import_schedule' : 'planner_export_ifc',
-        { path: join(dir, 'plan.ifc'), ...(operation === 'export' ? { overwrite: true } : {}) }, 'SCOPE', operation);
+      await refused(client, operation === 'import' ? 'planner_import_schedule' : 'planner_export_opn',
+        { path: join(dir, 'plan.opn'), ...(operation === 'export' ? { overwrite: true } : {}) }, 'SCOPE', operation);
       assert(swapped, 'de map wisselde tijdens de operatie, niet vóór de voorcontrole');
-      assertEq(readFileSync(join(outsideDir, 'plan.ifc'), 'utf8'), 'BUITEN BLIJFT INTACT', 'buitenbestand ongewijzigd');
-      assertEq(readFileSync(join(dir + '-held', 'plan.ifc'), 'utf8'), original, 'origineel ongewijzigd');
+      assertEq(readFileSync(join(outsideDir, 'plan.opn'), 'utf8'), 'BUITEN BLIJFT INTACT', 'buitenbestand ongewijzigd');
+      assert(readFileSync(join(dir + '-held', 'plan.opn')).equals(original), 'origineel ongewijzigd');
       assertEq(app.store.getState().tasks.length, taskCount, 'geen document geïmporteerd');
       assertEq(tmpFiles(outsideDir), [], 'geen halffabricaat buiten de werkmap');
     }
     fileToolDeps.getFs = async () => createNodeFileFs(rootA);
-    await refused(client, 'planner_import_schedule', { path: join(rootA, 'ordinary-missing.ifc') },
+    await refused(client, 'planner_import_schedule', { path: join(rootA, 'ordinary-missing.opn') },
       'NOT_FOUND', 'gewone ontbrekende bron behoudt code');
-    const ordinaryTarget = join(rootA, 'ordinary-write.ifc');
-    writeFileSync(ordinaryTarget, 'OUD GEWOON');
+    const ordinaryTarget = join(rootA, 'ordinary-write.opn');
+    const ordinaryBytes = readFileSync(EXAMPLE);
+    writeFileSync(ordinaryTarget, ordinaryBytes);
     fileToolDeps.getFs = async () => createNodeFileFs(rootA, undefined, { fault: phase => {
       if (phase === 'write') {
         const error = new Error('ordinary write failure');
@@ -616,219 +575,37 @@ test('A2 late scopeweigering bereikt de MCP-client bij import en export zonder b
         throw error;
       }
     } });
-    await refused(client, 'planner_export_ifc', { path: ordinaryTarget, overwrite: true },
+    await refused(client, 'planner_export_opn', { path: ordinaryTarget, overwrite: true },
       'INTERNAL', 'gewone schrijffout behoudt code');
-    assertEq(readFileSync(ordinaryTarget, 'utf8'), 'OUD GEWOON', 'gewone fout behoudt origineel');
+    assert(readFileSync(ordinaryTarget).equals(ordinaryBytes), 'gewone fout behoudt origineel');
   } finally {
     fileToolDeps.getFs = originalGetFs;
     await client.close();
   }
 });
 
-test('A drempel voor de waarschuwing: headless opent een model met zijn bron, zonder waarschuwing', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  const model = readFileSync(join(ROOT, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc'));
-  const path = join(rootA, 'productgrens-model.ifc');
-  writeFileSync(path, model);
-  try {
-    lowerForeignOpenWarnBytesForTests(model.length - 1);
-    const opened = await ok(client, 'planner_import_schedule', { path });
-    const source = app.store.getState().ifcSource;
-    assertEq([source?.foreign, source?.sha256], [true, createHash('sha256').update(model).digest('hex')],
-      'het model opent met zijn geverifieerde bron, ook boven de drempel');
-    assert(!JSON.stringify(opened).includes('larger than'), `geen waarschuwing in het antwoord, zoals main (${JSON.stringify(opened).slice(0, 300)})`);
-  } finally {
-    lowerForeignOpenWarnBytesForTests();
-    await client.close();
-  }
-});
-
-test('A doelbescherming: model en externe pset blijven bytegelijk zonder draaiende app', async () => {
+test('A knownbug 1907: export_opn over het bestand van een ander open document weigert; het eigen bestand en een vrije naam niet', async () => {
   const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
   try {
-    const own = readFileSync(EXAMPLE, 'utf8');
-    const foreign = withExternPset(own);
-    writeFileSync(join(rootA, 'eigen-bron.ifc'), own);
-    await ok(client, 'planner_import_schedule', { path: join(rootA, 'eigen-bron.ifc') });
-    assertEq(app.store.getState().ui.featureFlags.ifcForeignContent, true, 'headless zet de flag in zijn eigen store');
-    for (const [name, bytes] of [
-      ['model', readFileSync(join(ROOT, 'tests/fixtures/ifc-foreign/model-ifc4.ifc'))],
-      ['externe-pset', Buffer.from(foreign)],
-      ['onleesbaar-step', Buffer.from('ISO-10303-21;\nHEADER;\nENDSEC;\nEND-ISO-10303-21;\n')],
-      ['eigen-planning-met-bom', Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(own)])],
-    ] as const) {
-      const target = join(rootA, `${name}.ifc`);
-      writeFileSync(target, bytes);
-      const alias = join(rootA, `${name}-link.ifc`);
-      symlinkSync(target, alias);
-      for (const path of [target, alias]) {
-        await refused(client, 'planner_export_ifc', { path, overwrite: true }, 'VALIDATION', name);
-        assert(readFileSync(target).equals(bytes), `${name}: geen byte gewijzigd`);
-      }
-    }
-    for (const name of ['eigen-doel.ifc', 'nieuw-doel.ifc']) {
-      const path = join(rootA, name);
-      if (name.startsWith('eigen')) writeFileSync(path, own);
-      await ok(client, 'planner_export_ifc', { path, overwrite: true });
-      assert(readFileSync(path, 'utf8').includes('IFCTASK('), `${name}: geschreven`);
-    }
-  } finally { await client.close(); }
-});
-
-// Knownbug 1907 (review van #1064, besluit van de orkestrator): ook headless kan meerdere IFC's open hebben. Export van B
-// naar het bestand van A weigert, ook met `overwrite: true`; A blijft bytegelijk. B naar B en naar een vrije naam mag.
-test('A knownbug 1907: export_ifc over het bestand van een ander open document weigert; het eigen bestand en een vrije naam niet', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  try {
-    const fileA = join(rootA, 'open-a.ifc'), fileB = join(rootA, 'open-b.ifc');
-    copyFileSync(join(ROOT_FIXTURES, 'plan-05.ifc'), fileA);
+    const fileA = join(rootA, 'open-a.opn'), fileB = join(rootA, 'open-b.opn');
+    copyFileSync(join(ROOT_FIXTURES, 'plan-05.opn'), fileA);
     copyFileSync(EXAMPLE, fileB);
     for (const path of [fileA, fileB]) await ok(client, 'planner_import_schedule', { path });
     const open = app.store.getState().getOpenDocumentPayloads().map(d => d.payload.filePath);
     assert(open.includes(fileA) && open.includes(fileB), 'A en B staan allebei open');
     assertEq(app.store.getState().filePath, fileB, 'B is het actieve document');
     const before = readFileSync(fileA);
-    const r = await refused(client, 'planner_export_ifc', { path: fileA, overwrite: true }, 'VALIDATION', 'B naar A');
+    const r = await refused(client, 'planner_export_opn', { path: fileA, overwrite: true }, 'VALIDATION', 'B naar A');
     assert(String(r.s.error).includes('another open document'), `de fout zegt waarom: ${r.s.error}`);
     assert(readFileSync(fileA).equals(before), 'A is bytegelijk');
-    await ok(client, 'planner_export_ifc', { path: fileB, overwrite: true });
-    await ok(client, 'planner_export_ifc', { path: join(rootA, 'open-vrij.ifc') });
-    assert(readFileSync(join(rootA, 'open-vrij.ifc'), 'utf8').includes('IFCTASK('), 'een vrije naam: geschreven');
+    await ok(client, 'planner_export_opn', { path: fileB, overwrite: true });
+    await ok(client, 'planner_export_opn', { path: join(rootA, 'open-vrij.opn') });
+    assert(isOpnBytes(readFileSync(join(rootA, 'open-vrij.opn'))), 'een vrije naam: geschreven');
     assert(readFileSync(fileA).equals(before), 'A blijft bytegelijk');
   } finally { await client.close(); }
 });
 
-test('A knownbug 1136: een externe pset gaat mee naar een nieuwe naam; over de bron en een bestaande naam weigert de export', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  try {
-    const sourceBytes = Buffer.from(withExternPset(readFileSync(EXAMPLE, 'utf8')));
-    const source = join(rootA, 'extern-bron.ifc');
-    writeFileSync(source, sourceBytes);
-    const opened = await ok(client, 'planner_import_schedule', { path: source });
-    assertEq(opened.filePath, source, 'de bron is het bestand van het document');
-    const kept = app.store.getState().ifcSource;
-    assertEq([kept?.foreign, kept?.buildingModel, kept?.sha256], [true, false, createHash('sha256').update(sourceBytes).digest('hex')],
-      'het document bewaart de bron met de externe pset');
-    const leaf = app.store.getState().tasks.find(t => t.childIds.length === 0)!;
-    await ok(client, 'planner_update_tasks', { updates: [{ id: leaf.id, fields: { name: 'Hernoemd headless' } }] });
-
-    const copy = join(rootA, 'extern-kopie.ifc');
-    const exported = await ok(client, 'planner_export_ifc', { path: copy });
-    const written = readFileSync(copy);
-    assertEq([exported.overwritten, exported.byteLength, exported.characters], [false, written.byteLength, undefined],
-      'de export schrijft bytes naar de nieuwe naam');
-    const text = written.toString('latin1');
-    assert(text.includes("'ExternPset'") && text.includes("IFCTEXT('behouden')"), 'de externe pset staat in de uitvoer');
-    assert(text.includes('Hernoemd headless'), 'de wijziging van de planning staat in de uitvoer');
-    assertEq(readdirSync(rootA).filter(f => f.includes('.ops-')), [], 'geen hulpbestand');
-
-    const again = await refused(client, 'planner_export_ifc', { path: copy }, 'VALIDATION', 'dezelfde naam zonder overwrite');
-    assert(String(again.s.error).includes('already exists'), `de bestaande naam: ${again.s.error}`);
-    for (const target of [source, copy, join(rootA, 'eigen-bron.ifc')]) {
-      const before = readFileSync(target);
-      const r = await refused(client, 'planner_export_ifc', { path: target, overwrite: true }, 'VALIDATION', `over ${target}`);
-      assert(readFileSync(target).equals(before), `${target}: bytegelijk na ${r.s.error}`);
-    }
-    assert(readFileSync(source).equals(sourceBytes), 'de bron is bytegelijk');
-
-    await ok(client, 'planner_import_schedule', { path: copy });
-    const reopened = app.store.getState();
-    assert(reopened.ifcSource?.foreign === true && reopened.tasks.some(t => t.name === 'Hernoemd headless'),
-      'de kopie opent opnieuw met de externe pset en de wijziging');
-  } finally { await client.close(); }
-});
-
-test('A 1136 ronde 1: een externe pset met ids boven de scannergrens en een IFC2X3 met een externe pset weigeren vóór I/O', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  const original = fileToolDeps.getFs;
-  try {
-    const cases = foreignCorpus(ROOT).filter(c =>
-      ['pset-aan-project-IFC4X3_ADD2-ids-boven-scannergrens.ifc', 'pset-aan-project-IFC2X3-gewone-ids.ifc'].includes(c.name));
-    assertEq(cases.length, 2, 'de twee gevallen van de review');
-    for (const c of cases) {
-      const source = join(rootA, `onzeker-${c.name}`);
-      const copy = join(rootA, `onzeker-kopie-${c.name}`);
-      writeFileSync(source, c.bytes);
-      const opened = await ok(client, 'planner_import_schedule', { path: source });
-      assert(opened.tasks > 0, `${c.name}: de planning opent zoals main`);
-      assertEq(app.store.getState().foreignSourceMark?.sourceMissing, true, `${c.name}: het document staat als niet vast te stellen`);
-      const backups = join(dataA, 'ai-backups');
-      const backupsBefore = filesBelow(backups);
-      const leaf = app.store.getState().tasks.find(t => t.childIds.length === 0)!;
-      const edited = await call(client, 'planner_update_tasks', { updates: [{ id: leaf.id, fields: { name: 'Eerste wijziging' } }] });
-      assert(!edited.isError, `${c.name}: de taakwijziging gaat door (${JSON.stringify(edited.s).slice(0, 200)})`);
-      assertEq(edited.s.envelope?.backupCreated, undefined, `${c.name}: geen backupCreated`);
-      assert(String(edited.s.envelope?.backupWithheld).includes('No AI backup was made'), `${c.name}: het antwoord zegt dat er geen back-up is`);
-      assertEq([...filesBelow(backups).keys()], [...backupsBefore.keys()], `${c.name}: geen nieuw bestand in de back-upmap`);
-      let fileCalls = 0;
-      fileToolDeps.getFs = async () => { fileCalls++; return original(); };
-      for (const args of [{ path: copy }, { path: copy, overwrite: true }, { path: source, overwrite: true }]) {
-        const r = await refused(client, 'planner_export_ifc', args, 'VALIDATION', `${c.name} ${JSON.stringify(args)}`);
-        assert(String(r.s.error).includes('cannot keep') && String(r.s.error).includes('nothing was written'), `${c.name}: de fout zegt waarom: ${r.s.error}`);
-      }
-      fileToolDeps.getFs = original;
-      assertEq(fileCalls, 0, `${c.name}: de export raakt de bestandslaag niet`);
-      assertEq(existsSync(copy), false, `${c.name}: geen kopie`);
-      assert(readFileSync(source).equals(c.bytes), `${c.name}: de bron is bytegelijk`);
-    }
-  } finally {
-    fileToolDeps.getFs = original;
-    await client.close();
-  }
-});
-
-test('A eigenschap (1136 ronde 1): elk vreemd stuk staat bytegelijk in de kopie, of de export weigert en er is geen kopie', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  const dir = join(rootA, 'eigenschap');
-  mkdirSync(dir);
-  const tally = { geschreven: 0, geweigerd: 0, nietGeopend: 0 };
-  const byStand = new Map<string, number>();
-  const broken: string[] = [];
-  try {
-    const all = [
-      ...ownCorpus(ROOT).map(c => ({ name: c.name, bytes: c.bytes, pieces: [] as readonly string[], stand: c.stand as string | undefined,
-        opens: c.opens, writes: c.opens && c.stand === 'eigen' })),
-      ...foreignCorpus(ROOT).map(c => ({ name: c.name, bytes: c.bytes, pieces: c.pieces, stand: undefined as string | undefined,
-        opens: true, writes: c.kept })),
-    ];
-    const expected = {
-      geschreven: all.filter(c => c.opens && c.writes).length,
-      geweigerd: all.filter(c => c.opens && !c.writes).length,
-      nietGeopend: all.filter(c => !c.opens).length,
-    };
-    for (const [i, c] of all.entries()) {
-      const source = join(dir, `${i}-bron.ifc`);
-      const copy = join(dir, `${i}-kopie.ifc`);
-      writeFileSync(source, c.bytes);
-      const opened = await call(client, 'planner_import_schedule', { path: source });
-      if (opened.isError) {
-        tally.nietGeopend++;
-        if (c.opens) broken.push(`${c.name}: opent niet (${opened.s.code} ${String(opened.s.error).slice(0, 120)})`);
-        continue;
-      }
-      if (!c.opens) broken.push(`${c.name}: opent, maar hoort niet te openen`);
-      const exported = await call(client, 'planner_export_ifc', { path: copy });
-      const written = existsSync(copy) ? readFileSync(copy).toString('latin1') : null;
-      const missing = written === null ? [] : c.pieces.filter(piece => !written.includes(piece));
-      if (!exported.isError && written !== null && missing.length === 0) tally.geschreven++;
-      else if (exported.isError && exported.s.code === 'VALIDATION' && written === null) tally.geweigerd++;
-      else broken.push(`${c.name}: ${exported.isError ? exported.s.code : 'ok'}, kopie ${written === null ? 'ontbreekt' : `mist ${missing.length} vreemde regel(s)`}`);
-      if (c.writes && exported.isError) broken.push(`${c.name}: hoort te schrijven, maar de export weigert (${exported.s.error})`);
-      if (!c.writes && !exported.isError) broken.push(`${c.name}: hoort te weigeren, maar de export schreef`);
-      if (!readFileSync(source).equals(c.bytes)) broken.push(`${c.name}: de bron veranderde`);
-      const key = `${c.stand ?? 'vreemd'} ${exported.isError ? 'geweigerd' : 'geschreven'}`;
-      byStand.set(key, (byStand.get(key) ?? 0) + 1);
-    }
-    console.log(`  eigenschap: ${all.length} bestanden, ${tally.geschreven} geschreven, ${tally.geweigerd} geweigerd, ${tally.nietGeopend} niet geopend`
-      + ` (${[...byStand].map(([k, n]) => `${k} ${n}`).join(', ')})`);
-    assertEq(broken, [], 'nooit ok met een vreemd stuk minder, nooit een kopie na een weigering, elk bestand in zijn stand');
-    assertEq(tally, expected, 'de tellingen per uitkomst');
-  } finally {
-    await client.close();
-  }
-});
-
-interface ToolStep { readonly tool: string; readonly args: () => Record<string, unknown>; readonly refused?: true }
+interface ToolStep { readonly tool: string; readonly args: () => Record<string, unknown> }
 
 function mutationSteps(dir: string, source: string): ToolStep[] {
   const st = () => app.store.getState();
@@ -874,207 +651,54 @@ function mutationSteps(dir: string, source: string): ToolStep[] {
     { tool: 'planner_undo', args: () => ({}) },
     { tool: 'planner_redo', args: () => ({}) },
     { tool: 'planner_duplicate_document', args: () => { original = st().activeDocumentId; return {}; } },
-    { tool: 'planner_export_ifc', args: () => ({ path: join(dir, 'export-duplicaat.ifc') }), refused: true },
+    { tool: 'planner_export_opn', args: () => ({ path: join(dir, 'export-duplicaat.opn') }) },
     { tool: 'planner_switch_document', args: () => ({ documentId: original }) },
-    { tool: 'planner_export_ifc', args: () => ({ path: join(dir, 'export.ifc') }), refused: true },
     { tool: 'planner_export_opn', args: () => ({ path: join(dir, 'export.opn') }) },
     { tool: 'planner_new_document', args: () => ({}) },
     { tool: 'planner_import_schedule', args: () => ({ path: source }) },
-    { tool: 'planner_export_ifc', args: () => ({ path: join(dir, 'export-na-heropenen.ifc'), overwrite: true }), refused: true },
+    { tool: 'planner_export_opn', args: () => ({ path: join(dir, 'export.opn'), overwrite: true }) },
   ];
 }
 
-function filesBelow(dir: string): Map<string, string> {
-  const found = new Map<string, string>();
-  if (!existsSync(dir)) return found;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) for (const [p, v] of filesBelow(path)) found.set(p, v);
-    else if (entry.isFile()) found.set(path, createHash('sha256').update(readFileSync(path)).digest('hex'));
-  }
-  return found;
-}
-
-const isStep = (bytes: Buffer) => bytes.subarray(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0).toString('latin1').trimStart().startsWith('ISO-10303-21');
-
-test('A eigenschap (1136 ronde 2): in stand 3 schrijft geen enkele wijzigende tool een IFC, en elke tool die een back-up zou melden zegt dat er geen is', async () => {
+test('A eigenschap: elke wijzigende tool slaagt op een .opn-planning, en precies elke tool van soort mutate of batch maakt een .opn-back-up', async () => {
   const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
   const dir = join(rootA, 'alle-tools');
   mkdirSync(dir);
-  const original = fileToolDeps.getFs;
   try {
     const mutating = getTools().filter(t => !t.annotations.readOnlyHint).map(t => t.name).sort();
     const backsUp = new Set(getTools().filter(t => t.kind === 'mutate' || t.kind === 'batch').map(t => t.name));
-    const stepsFor = (sub: string, source: string) => mutationSteps(join(dir, sub), source);
-    assertEq([...new Set(stepsFor('x', 'x').map(s => s.tool))].sort(), mutating, 'elke wijzigende tool uit de registry heeft een proefaanroep');
+    assertEq([...new Set(mutationSteps(dir, 'x').map(s => s.tool))].sort(), mutating, 'elke wijzigende tool uit de registry heeft een proefaanroep');
 
-    const kept = foreignCorpus(ROOT).find(c => c.name === 'pset-aan-project-IFC4X3_ADD2-gewone-ids.ifc')!;
+    const sourceBytes = readFileSync(EXAMPLE);
     const reportsBackup = new Set<string>();
-    const referenceErrors: string[] = [];
-    const stepCount = stepsFor('ref', 'x').length;
+    const errors: string[] = [];
+    const stepCount = mutationSteps(dir, 'x').length;
     for (let i = 0; i < stepCount; i++) {
-      const sub = join(dir, `ref-${i}`);
+      const sub = join(dir, `stap-${i}`);
       mkdirSync(sub);
-      const source = join(sub, 'bron.ifc');
-      writeFileSync(source, kept.bytes);
-      const step = stepsFor(`ref-${i}`, source)[i];
+      const source = join(sub, 'bron.opn');
+      writeFileSync(source, sourceBytes);
+      const steps = mutationSteps(sub, source);
       await ok(client, 'planner_import_schedule', { path: source });
-      if (step.tool.includes('baseline') && step.tool !== 'planner_save_baseline') app.store.getState().saveBaseline('Referentie');
-      const r = await call(client, step.tool, step.args());
-      if (r.s.envelope?.backupCreated) reportsBackup.add(step.tool);
-      if (r.isError && backsUp.has(step.tool)) referenceErrors.push(`${step.tool} ${r.s.code} ${String(r.s.error).slice(0, 100)}`);
+      if (steps[i].tool.includes('baseline') && steps[i].tool !== 'planner_save_baseline') app.store.getState().saveBaseline('Referentie');
+      if (steps[i].tool === 'planner_switch_document') await call(client, 'planner_duplicate_document', steps.find(s => s.tool === 'planner_duplicate_document')!.args());
+      if (steps[i].tool === 'planner_export_opn' && i === stepCount - 1) await ok(client, 'planner_export_opn', { path: join(sub, 'export.opn') });
+      const r = await call(client, steps[i].tool, steps[i].args());
+      if (r.s.envelope?.backupCreated) reportsBackup.add(steps[i].tool);
+      if (r.isError) errors.push(`${steps[i].tool} ${r.s.code} ${String(r.s.error).slice(0, 120)}`);
+      assert(readFileSync(source).equals(sourceBytes), `${steps[i].tool}: de bron is bytegelijk`);
     }
-    const expectedBackups = [...new Set(stepsFor('x', 'x').map(s => s.tool))].filter(t => backsUp.has(t)).sort();
-    assertEq(referenceErrors, [], 'in stand 2 slaagt elke tool van soort mutate of batch');
-    assertEq([...reportsBackup].sort(), expectedBackups, 'in stand 2 maakt precies elke tool van soort mutate of batch een back-up');
-
-    const uncertain = [
-      ...ownCorpus(ROOT).filter(c => c.stand === 'onzeker' && c.opens),
-      ...foreignCorpus(ROOT).filter(c => !c.kept),
-    ];
-    const before = new Map([...filesBelow(rootA), ...filesBelow(dataA)]);
-    const sources = uncertain.map((c, i) => {
-      mkdirSync(join(dir, `s3-${i}`));
-      const source = join(dir, `s3-${i}`, 'bron.ifc');
-      writeFileSync(source, c.bytes);
-      return source;
-    });
-    for (const source of sources) before.set(source, createHash('sha256').update(readFileSync(source)).digest('hex'));
-    let writes = 0;
-    fileToolDeps.getFs = async () => {
-      const fs = await original();
-      return { ...fs, writeTextFile: async (p, c) => { writes++; return fs.writeTextFile(p, c); },
-        writeNewUserBytes: async (p, b) => { writes++; return fs.writeNewUserBytes!(p, b); } };
-    };
-    const problems: string[] = [];
-    let calls = 0;
-    for (const [i, c] of uncertain.entries()) {
-      await ok(client, 'planner_import_schedule', { path: sources[i] });
-      if (app.store.getState().foreignSourceMark?.sourceMissing !== true) problems.push(`${c.name}: niet in stand 3 na openen`);
-      for (const step of stepsFor(`s3-${i}`, sources[i])) {
-        const r = await call(client, step.tool, step.args());
-        calls++;
-        const label = `${c.name} ${step.tool}`;
-        if (step.refused ? !(r.isError && r.s.code === 'VALIDATION') : r.isError) problems.push(`${label}: ${r.isError ? r.s.code : 'ok'} ${String(r.s.error ?? '').slice(0, 120)}`);
-        if (r.s.envelope?.backupCreated) problems.push(`${label}: backupCreated ${r.s.envelope.backupCreated}`);
-        if (!r.isError && backsUp.has(step.tool) && app.store.getState().foreignSourceMark?.sourceMissing && !String(r.s.envelope?.backupWithheld ?? '').includes('No AI backup was made')) {
-          problems.push(`${label}: het antwoord zegt niet dat er geen back-up is`);
-        }
-        if (step.tool === 'planner_refresh_external_links' && !r.isError && !(r.s.data?.sources?.length >= 1)) {
-          problems.push(`${label}: het verversen las geen bron (${JSON.stringify(r.s.data).slice(0, 200)})`);
-        }
-      }
-    }
-    fileToolDeps.getFs = original;
-    const after = new Map([...filesBelow(rootA), ...filesBelow(dataA)]);
-    const written = [...after].filter(([p, hash]) => before.get(p) !== hash && isStep(readFileSync(p))).map(([p]) => p);
-    console.log(`  alle tools: ${mutating.length} wijzigende tools, ${uncertain.length} bestanden in stand 3, ${calls} aanroepen, `
-      + `back-up in stand 2 bij ${reportsBackup.size} tools (${[...reportsBackup].sort().join(', ')}), ${writes} schrijfaanroepen van de bestandslaag`);
-    assertEq(problems, [], 'elke tool in stand 3: verwachte uitkomst, geen backupCreated, wel de melding dat er geen back-up is');
-    assertEq(written, [], 'geen nieuw of gewijzigd bestand dat met ISO-10303-21 begint, in de werkmap en de gegevensmap');
-    assertEq(writes, 0, 'de bestandslaag schreef niets');
-    for (const [i, c] of uncertain.entries()) assert(readFileSync(sources[i]).equals(c.bytes), `${c.name}: de bron is bytegelijk`);
-  } finally {
-    fileToolDeps.getFs = original;
-    await client.close();
-  }
-});
-
-test('A eigenschap (1136 ronde 3): elk slot uit de slottabel met een waarde van een ander programma komt terug in de kopie en de back-up, of er komt geen IFC', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  const dir = join(rootA, 'slots');
-  mkdirSync(dir);
-  const backups = join(dataA, 'ai-backups');
-  try {
-    const cases = slotCorpus(ROOT);
-    const constantSlots = IFC_SLOT_TABLES.flatMap(t => t.slots.filter(s => s.soort === 'constant' || s.soortVreemd === 'constant').map(s => `${t.naam}.${s.key}`));
-    const covered = new Set(cases.map(c => `${c.table.naam}.${c.slot.key}`));
-    assertEq(constantSlots.filter(name => !covered.has(name)), [], 'elk constant slot uit de slottabel heeft een geval');
-    assertEq(cases.map(slotCaseLabel), slotCaseSpecs().map(slotCaseLabel), 'een geval per slot en herkomst uit de tabel');
-    const outcome = new Map<string, string>();
-    const broken: string[] = [];
-    for (const [i, c] of cases.entries()) {
-      const label = slotCaseLabel(c);
-      const source = join(dir, `${i}-bron.ifc`);
-      const copy = join(dir, `${i}-kopie.ifc`);
-      writeFileSync(source, c.bytes);
-      const opened = await call(client, 'planner_import_schedule', { path: source });
-      if (opened.isError) {
-        broken.push(`${label}: opent niet (${opened.s.code} ${String(opened.s.error).slice(0, 120)})`);
-        continue;
-      }
-      const state = app.store.getState();
-      const stand = state.foreignSourceMark?.sourceMissing ? 'stand 3' : state.ifcSource ? 'stand 2' : 'stand 1';
-      const exported = await call(client, 'planner_export_ifc', { path: copy });
-      const written = existsSync(copy) ? readFileSync(copy, 'utf8') : null;
-      if (!exported.isError && written !== null && slotValueIn(written, c) === c.value) outcome.set(label, `${stand} geschreven`);
-      else if (exported.isError && exported.s.code === 'VALIDATION' && written === null) outcome.set(label, `${stand} geweigerd`);
-      else broken.push(`${label}: ${exported.isError ? exported.s.code : 'ok'}, in de kopie ${written === null ? 'geen bestand' : String(slotValueIn(written, c))} in plaats van ${c.value}`);
-      const before = filesBelow(backups);
-      const leaf = app.store.getState().tasks.find(t => t.childIds.length === 0)!;
-      const edited = await call(client, 'planner_update_tasks', { updates: [{ id: leaf.id, fields: { name: 'Eerste wijziging' } }] });
-      const fresh = [...filesBelow(backups).keys()].filter(p => !before.has(p));
-      const envelope = edited.s.envelope ?? {};
-      if (edited.isError) broken.push(`${label}: de taakwijziging faalt (${edited.s.code} ${String(edited.s.error).slice(0, 120)})`);
-      else if (stand === 'stand 3') {
-        if (!envelope.backupWithheld || envelope.backupCreated || fresh.length > 0) {
-          broken.push(`${label}: stand 3, backupWithheld ${envelope.backupWithheld ? 'ja' : 'nee'}, ${fresh.length} nieuw bestand in de back-upmap`);
-        }
-      } else if (fresh.length === 1 && envelope.backupCreated && !envelope.backupWithheld) {
-        const backup = readFileSync(fresh[0], 'utf8');
-        const kept = stand === 'stand 2' ? backup.includes(PSET.RecoveryForeignSource) : slotValueIn(backup, c) === c.value;
-        if (!kept) broken.push(`${label}: ${stand}, de back-up ${stand === 'stand 2' ? 'mist OPS_RecoveryForeignSource' : `heeft ${String(slotValueIn(backup, c))} in het slot`}`);
-      } else broken.push(`${label}: ${stand}, ${fresh.length} nieuwe back-up(s), backupCreated ${String(envelope.backupCreated)}`);
-      if (!readFileSync(source).equals(c.bytes)) broken.push(`${label}: de bron veranderde`);
-    }
-    const tally = new Map<string, number>();
-    for (const value of outcome.values()) tally.set(value, (tally.get(value) ?? 0) + 1);
-    console.log(`  slots: ${cases.length} gevallen uit ${IFC_SLOT_TABLES.length} slottabellen (${[...tally].sort().map(([k, n]) => `${k} ${n}`).join(', ')})`);
-    console.log(`  geschreven met het slot: ${[...outcome].filter(([, v]) => v.endsWith('geschreven')).map(([k]) => k).join(', ')}`);
-    assertEq(broken, [], 'nooit ok met een slot dat niet terugkomt, geen kopie na een weigering, geen back-up zonder het slot');
-    assertEq(outcome.size, cases.length, 'elk geval heeft een uitkomst');
-    assertEq(outcome.get('IfcTask.workMethod vreemd'), 'stand 3 geweigerd', 'het geval van de review: stand 3, geen IFC');
-    assertEq(outcome.get('IfcTask.workMethod eigen'), 'stand 3 geweigerd', 'een werkwijze in een eigen taak: stand 3');
-    assertEq(outcome.get('IfcTask.status vreemd'), 'stand 3 geweigerd', 'een status die de lezer niet draagt: stand 3');
-    assertEq(outcome.get('IfcTask.name vreemd'), 'stand 1 geschreven', 'een naam die de lezer draagt: stand 1, met de naam');
+    const expectedBackups = mutating.filter(t => backsUp.has(t));
+    assertEq(errors, [], 'elke wijzigende tool slaagt');
+    assertEq([...reportsBackup].sort(), expectedBackups, 'precies elke tool van soort mutate of batch maakt een back-up');
+    const exports = readdirSync(dir).flatMap(sub => readdirSync(join(dir, sub)).filter(f => f.startsWith('export')).map(f => join(dir, sub, f)));
+    assert(exports.length >= 3, `exports: ${exports.join(', ')}`);
+    for (const p of exports) assert(isOpnBytes(readFileSync(p)), `${p} is een .opn-bestand`);
+    const backups = readdirSync(join(dataA, 'ai-backups'), { recursive: true }).map(String).filter(f => /\.[a-z]+$/.test(f));
+    assert(backups.length > 0 && backups.every(f => f.endsWith('.opn')), `back-ups: ${backups.slice(0, 5).join(', ')}`);
   } finally {
     await client.close();
   }
-});
-
-test('A gebouwmodel: openen bewaart het model, een nieuwe naam krijgt het bytegelijk, een ongedragen wijziging weigert getypeerd', async () => {
-  const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
-  try {
-    const model = readFileSync(join(FOREIGN_FIXTURES, 'eigen-plus-model.ifc'));
-    const source = join(rootA, 'eigen-plus-model.ifc');
-    writeFileSync(source, model);
-    await ok(client, 'planner_import_schedule', { path: source });
-    assertEq(app.store.getState().ifcSource?.buildingModel, true, 'het model is bewaard');
-    const copy = join(rootA, 'model-kopie.ifc');
-    const exported = await ok(client, 'planner_export_ifc', { path: copy });
-    assertEq(exported.byteLength, model.byteLength, 'byteLength');
-    assert(readFileSync(copy).equals(model), 'een ongewijzigde planning met model komt bytegelijk terug');
-
-    const longer = async (name: string) => {
-      const bytes = readFileSync(join(FOREIGN_FIXTURES, name));
-      const path = join(rootA, name.replace(/^.*\//, ''));
-      writeFileSync(path, bytes);
-      await ok(client, 'planner_import_schedule', { path });
-      const task = app.store.getState().tasks.find(t => t.childIds.length === 0 && !t.isMilestone)!;
-      await ok(client, 'planner_update_tasks', { updates: [{ id: task.id, fields: { duration: task.time.scheduleDuration + 1 } }] });
-      return { bytes, path };
-    };
-    await longer('bonsai-4d.ifc');
-    const written = join(rootA, 'bonsai-kopie.ifc');
-    await ok(client, 'planner_export_ifc', { path: written });
-    assert(existsSync(written), 'een langere taak in bonsai-4d.ifc schrijft, met het vreemde deel');
-    const council = await longer('council/r6opus-twee-werkplannen.na.ifc');
-    const target = join(rootA, 'r6opus-kopie.ifc');
-    const r = await refused(client, 'planner_export_ifc', { path: target }, 'VALIDATION', 'ongedragen wijziging');
-    assert(String(r.s.error).includes('merge-needs-phase2') && String(r.s.error).includes('another format'), `de fout zegt waarom: ${r.s.error}`);
-    assertEq(existsSync(target), false, 'er is niets geschreven');
-    assert(readFileSync(council.path).equals(council.bytes), 'de bron is bytegelijk');
-  } finally { await client.close(); }
 });
 
 test('A: afsluiten', async () => { await httpA.close(); });
@@ -1099,11 +723,11 @@ test('B: bouwen en de uitvoer naar een lege map buiten de repo kopiëren', () =>
   assert(!readFileSync(server, 'utf8').includes(ROOT), 'de bundel verwijst niet naar het repo-pad');
   mkdirSync(work);
   mkdirSync(outside);
-  cpSync(EXAMPLE, join(work, 'villa.ifc'));
-  writeFileSync(join(outside, 'geheim.ifc'), readFileSync(EXAMPLE, 'utf8'));
+  cpSync(EXAMPLE, join(work, 'villa.opn'));
+  writeFileSync(join(outside, 'geheim.opn'), readFileSync(EXAMPLE));
   symlinkSync(outside, join(work, 'link-naar-buiten'), 'dir');
-  symlinkSync(join(outside, 'geheim.ifc'), join(work, 'geheim-link.ifc'));
-  symlinkSync(join(outside, 'bestaat-niet.ifc'), join(work, 'dode-link.ifc'));
+  symlinkSync(join(outside, 'geheim.opn'), join(work, 'geheim-link.opn'));
+  symlinkSync(join(outside, 'bestaat-niet.opn'), join(work, 'dode-link.opn'));
 });
 
 test('B: --version en --help, ook zonder repo', () => {
@@ -1176,7 +800,7 @@ test('B stdio: initialize, tools/list gelijk aan de registry (namen, beschrijvin
   const instructions = stdio.getInstructions() ?? '';
   assert(instructions.startsWith(MCP_INSTRUCTIONS) && instructions.includes('Headless mode'), 'instructions = app + headless uitleg');
   const { tools } = await stdio.listTools();
-  assertEq(tools.length, 43, 'aantal tools');
+  assertEq(tools.length, 42, 'aantal tools');
   assertEq(canonical(tools), canonical(registryList()), 'tools/list = registry van de app (geen uitzonderingen)');
   assertEq(tools.map((t) => t.name), registryList().map((t) => t.name), 'dezelfde volgorde van tools');
 });
@@ -1202,8 +826,8 @@ let firstTaskId = '';
 let before: Array<{ name: string; start: string; end: string }> = [];
 
 test('B stdio: voorbeeld openen via ~/, taken en relatie toevoegen, rekenen, opslaan, heropenen, vergelijken', async () => {
-  const opened = await ok(stdio, 'planner_import_schedule', { path: '~/villa.ifc' });
-  assertEq([opened.format, opened.documentsOpened], ['IFC', 1], 'IFC geopend');
+  const opened = await ok(stdio, 'planner_import_schedule', { path: '~/villa.opn' });
+  assertEq([opened.format, opened.documentsOpened], ['OPN', 1], '.opn geopend');
   const countBefore = opened.tasks as number;
   const list = await ok(stdio, 'planner_list_tasks', { limit: 1000 });
   const leaf = (list.tasks as Array<{ id: string; summary?: boolean }>).find((t) => !t.summary);
@@ -1232,12 +856,11 @@ test('B stdio: voorbeeld openen via ~/, taken en relatie toevoegen, rekenen, ops
   before = ((await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as typeof before)
     .map(({ name, start, end }) => ({ name, start, end }));
 
-  // Opslaan = de eigen IFC overschrijven (atomair). Geen halffabricaat blijft achter.
-  const saved = await ok(stdio, 'planner_export_ifc', { path: '~/villa.ifc', overwrite: true });
+  const saved = await ok(stdio, 'planner_export_opn', { path: '~/villa.opn', overwrite: true });
   assertEq(saved.overwritten, true, 'bestaand bestand vervangen');
   assertEq(readdirSync(work).filter((f) => f.endsWith('.tmp')), [], 'geen halffabricaat');
 
-  const reopened = await ok(stdio, 'planner_import_schedule', { path: `${work}/villa.ifc` });
+  const reopened = await ok(stdio, 'planner_import_schedule', { path: `${work}/villa.opn` });
   assertEq(reopened.tasks, countBefore + 2, 'heropend: aantal taken');
   const after = ((await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as typeof before)
     .map(({ name, start, end }) => ({ name, start, end }));
@@ -1248,22 +871,22 @@ test('B stdio: voorbeeld openen via ~/, taken en relatie toevoegen, rekenen, ops
 });
 
 test('B stdio: planner_export_opn schrijft een .opn met de ingebouwde SQLite en planner_import_schedule leest hem terug', async () => {
-  await refused(stdio, 'planner_export_opn', { path: '~/villa-opn.ifc' }, 'VALIDATION', 'naam zonder .opn');
-  await refused(stdio, 'planner_export_opn', { path: '~/villa.opn', overwrite: 'ja' }, 'VALIDATION', 'overwrite geen boolean');
-  const written = await ok(stdio, 'planner_export_opn', { path: '~/villa.opn' });
+  await refused(stdio, 'planner_export_opn', { path: '~/villa-kopie.ifc' }, 'VALIDATION', 'naam zonder .opn');
+  await refused(stdio, 'planner_export_opn', { path: '~/villa-kopie.opn', overwrite: 'ja' }, 'VALIDATION', 'overwrite geen boolean');
+  const written = await ok(stdio, 'planner_export_opn', { path: '~/villa-kopie.opn' });
   assertEq([written.overwritten, written.tasks], [false, before.length], 'nieuw bestand met alle taken');
-  const bytes = readFileSync(join(work, 'villa.opn'));
+  const bytes = readFileSync(join(work, 'villa-kopie.opn'));
   assertEq(bytes.byteLength, written.byteLength, 'byteLength klopt met het bestand');
   assertEq(bytes.subarray(0, 16).toString('latin1'), 'SQLite format 3\0', 'een SQLite-bestand');
   assertEq(readdirSync(work).filter((f) => f.endsWith('.tmp')), [], 'geen halffabricaat');
-  await refused(stdio, 'planner_export_opn', { path: '~/villa.opn' }, 'VALIDATION', 'bestaande naam zonder overwrite');
-  cpSync(join(work, 'villa.ifc'), join(work, 'geen-opn.opn'));
+  await refused(stdio, 'planner_export_opn', { path: '~/villa-kopie.opn' }, 'VALIDATION', 'bestaande naam zonder overwrite');
+  writeFileSync(join(work, 'geen-opn.opn'), 'geen SQLite\n');
   await refused(stdio, 'planner_export_opn', { path: '~/geen-opn.opn', overwrite: true }, 'VALIDATION', 'over een bestand dat geen .opn is');
-  assertEq(readFileSync(join(work, 'geen-opn.opn')).equals(readFileSync(join(work, 'villa.ifc'))), true, 'het andere bestand bleef staan');
-  const again = await ok(stdio, 'planner_export_opn', { path: '~/villa.opn', overwrite: true });
+  assertEq(readFileSync(join(work, 'geen-opn.opn'), 'utf8'), 'geen SQLite\n', 'het andere bestand bleef staan');
+  const again = await ok(stdio, 'planner_export_opn', { path: '~/villa-kopie.opn', overwrite: true });
   assertEq(again.overwritten, true, 'bestaande .opn vervangen met overwrite');
 
-  const reopened = await ok(stdio, 'planner_import_schedule', { path: '~/villa.opn' });
+  const reopened = await ok(stdio, 'planner_import_schedule', { path: '~/villa-kopie.opn' });
   assertEq([reopened.format, reopened.tasks], ['OPN', before.length], 'heropend als OPN met alle taken');
   const after = ((await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as typeof before)
     .map(({ name, start, end }) => ({ name, start, end }));
@@ -1279,29 +902,29 @@ test('B stdio: de eerste mutatie schreef een MCP-backup in --data-dir', () => {
 });
 
 test('B stdio: padbeveiliging — buiten de werkmap, .., symlink, dode link en relatief pad geven SCOPE', async () => {
-  await refused(stdio, 'planner_export_ifc', { path: join(outside, 'x.ifc') }, 'SCOPE', 'absoluut buiten');
-  await refused(stdio, 'planner_export_ifc', { path: '~/../buiten/x.ifc' }, 'SCOPE', '.. naar buiten');
-  await refused(stdio, 'planner_export_ifc', { path: '~/link-naar-buiten/x.ifc' }, 'SCOPE', 'symlink-map naar buiten');
-  await refused(stdio, 'planner_export_ifc', { path: '~/geheim-link.ifc', overwrite: true }, 'SCOPE', 'symlink-bestand naar buiten');
-  await refused(stdio, 'planner_export_ifc', { path: '~/dode-link.ifc' }, 'SCOPE', 'dode link');
-  await refused(stdio, 'planner_export_ifc', { path: 'relatief.ifc' }, 'SCOPE', 'relatief pad');
-  await refused(stdio, 'planner_import_schedule', { path: '~/geheim-link.ifc' }, 'SCOPE', 'lezen via symlink naar buiten');
-  await refused(stdio, 'planner_import_schedule', { path: '~/link-naar-buiten/geheim.ifc' }, 'SCOPE', 'lezen via symlink-map');
-  assertEq(readdirSync(outside).sort(), ['geheim.ifc'], 'buiten de werkmap is niets geschreven');
-  assert(!existsSync(join(outside, 'bestaat-niet.ifc')), 'de dode link heeft niets aangemaakt');
+  await refused(stdio, 'planner_export_opn', { path: join(outside, 'x.opn') }, 'SCOPE', 'absoluut buiten');
+  await refused(stdio, 'planner_export_opn', { path: '~/../buiten/x.opn' }, 'SCOPE', '.. naar buiten');
+  await refused(stdio, 'planner_export_opn', { path: '~/link-naar-buiten/x.opn' }, 'SCOPE', 'symlink-map naar buiten');
+  await refused(stdio, 'planner_export_opn', { path: '~/geheim-link.opn', overwrite: true }, 'SCOPE', 'symlink-bestand naar buiten');
+  await refused(stdio, 'planner_export_opn', { path: '~/dode-link.opn' }, 'SCOPE', 'dode link');
+  await refused(stdio, 'planner_export_opn', { path: 'relatief.opn' }, 'SCOPE', 'relatief pad');
+  await refused(stdio, 'planner_import_schedule', { path: '~/geheim-link.opn' }, 'SCOPE', 'lezen via symlink naar buiten');
+  await refused(stdio, 'planner_import_schedule', { path: '~/link-naar-buiten/geheim.opn' }, 'SCOPE', 'lezen via symlink-map');
+  assertEq(readdirSync(outside).sort(), ['geheim.opn'], 'buiten de werkmap is niets geschreven');
+  assert(!existsSync(join(outside, 'bestaat-niet.opn')), 'de dode link heeft niets aangemaakt');
   // Binnen de werkmap mag het wel, ook in een nieuwe submap.
-  await ok(stdio, 'planner_export_ifc', { path: '~/sub/kopie.ifc' });
-  assert(existsSync(join(work, 'sub', 'kopie.ifc')), 'export in een submap van de werkmap');
+  await ok(stdio, 'planner_export_opn', { path: '~/sub/kopie.opn' });
+  assert(existsSync(join(work, 'sub', 'kopie.opn')), 'export in een submap van de werkmap');
 });
 
 test('B stdio bevinding 1: opslaan via een link binnen de werkmap vervangt het echte doel atomair; de link blijft', async () => {
-  cpSync(EXAMPLE, join(work, 'doel.ifc'));
-  symlinkSync(join(work, 'doel.ifc'), join(work, 'link-binnen.ifc'));
-  await ok(stdio, 'planner_import_schedule', { path: '~/doel.ifc' });
-  const saved = await ok(stdio, 'planner_export_ifc', { path: '~/link-binnen.ifc', overwrite: true });
+  cpSync(EXAMPLE, join(work, 'doel.opn'));
+  symlinkSync(join(work, 'doel.opn'), join(work, 'link-binnen.opn'));
+  await ok(stdio, 'planner_import_schedule', { path: '~/doel.opn' });
+  const saved = await ok(stdio, 'planner_export_opn', { path: '~/link-binnen.opn', overwrite: true });
   assertEq(saved.overwritten, true, 'bestaand doel vervangen');
-  assert(lstatSync(join(work, 'link-binnen.ifc')).isSymbolicLink(), 'de link is nog een link');
-  assert(readFileSync(join(work, 'doel.ifc'), 'utf8').startsWith('ISO-10303-21;'), 'het echte doel is een volledig IFC-bestand');
+  assert(lstatSync(join(work, 'link-binnen.opn')).isSymbolicLink(), 'de link is nog een link');
+  assert(isOpnBytes(readFileSync(join(work, 'doel.opn'))), 'het echte doel is een volledig .opn-bestand');
   assertEq(readdirSync(work).filter((f) => f.endsWith('.tmp')), [], 'geen halffabricaat');
 });
 
@@ -1309,77 +932,11 @@ test('B stdio bevinding 4: een link naar een map die alleen in hoofdletters vers
   // De werkmap heet `werkmap`; ernaast staat `Werkmap` met een bestand. Een link ernaartoe is buiten.
   const sibling = join(tmp, 'Werkmap');
   mkdirSync(sibling);
-  cpSync(EXAMPLE, join(sibling, 'geheim.ifc'));
+  cpSync(EXAMPLE, join(sibling, 'geheim.opn'));
   symlinkSync(sibling, join(work, 'naar-hoofdletters'), 'dir');
-  await refused(stdio, 'planner_import_schedule', { path: '~/naar-hoofdletters/geheim.ifc' }, 'SCOPE', 'lezen via de link');
-  await refused(stdio, 'planner_export_ifc', { path: '~/naar-hoofdletters/nieuw.ifc' }, 'SCOPE', 'schrijven via de link');
-  assertEq(readdirSync(sibling), ['geheim.ifc'], 'naast de werkmap is niets geschreven');
-});
-
-test('B stdio knownbug 1136: de losse server neemt een externe pset en een gebouwmodel mee naar een nieuwe naam', async () => {
-  const pset = Buffer.from(withExternPset(readFileSync(EXAMPLE, 'utf8')));
-  const model = readFileSync(join(FOREIGN_FIXTURES, 'eigen-plus-model.ifc'));
-  for (const [name, bytes] of [['extern', pset], ['model', model]] as const) {
-    writeFileSync(join(work, `${name}-bron.ifc`), bytes);
-    await ok(stdio, 'planner_import_schedule', { path: `~/${name}-bron.ifc` });
-    const exported = await ok(stdio, 'planner_export_ifc', { path: `~/${name}-kopie.ifc` });
-    const written = readFileSync(join(work, `${name}-kopie.ifc`));
-    assertEq(exported.byteLength, written.byteLength, `${name}: byteLength`);
-    if (name === 'model') assert(written.equals(model), 'model: bytegelijk');
-    else assert(written.toString('latin1').includes("'ExternPset'"), 'extern: de externe pset staat in de uitvoer');
-    await refused(stdio, 'planner_export_ifc', { path: `~/${name}-bron.ifc`, overwrite: true }, 'VALIDATION', `${name}: over de bron`);
-    assert(readFileSync(join(work, `${name}-bron.ifc`)).equals(bytes), `${name}: de bron is bytegelijk`);
-  }
-  writeFileSync(join(work, 'oude-bron.ifc'), oldOwnSource(ROOT));
-  const oldSource = await ok(stdio, 'planner_import_schedule', { path: '~/oude-bron.ifc' });
-  const oldTasks = (await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as Array<{ name: string }>;
-  assertEq(oldTasks.find(t => t.name.startsWith('Set up '))?.name, OLD_TASK_NAME, 'oude eigen bron (puur 0.1): de taaknaam letterlijk, zoals main (eigenaarsbesluit 5, 2026-12-05)');
-  const oldExport = await ok(stdio, 'planner_export_ifc', { path: '~/oude-bron-kopie.ifc' });
-  assertEq([oldExport.characters, oldExport.byteLength, readFileSync(join(work, 'oude-bron-kopie.ifc')).byteLength], [57922, undefined, 57922],
-    'oude eigen bron: de tekstroute, zoals main 51b9cac22, dat de naam letterlijk las en de backslashes verdubbelde');
-  assertEq(readFileSync(join(work, 'oude-bron-kopie.ifc'), 'utf8').includes(`'${OLD_TASK_NAME.replace(/\\/g, '\\\\')}'`), true,
-    'oude eigen bron: de letterlijke naam staat als gewone STEP in de kopie');
-  assert(!String(oldSource.notice ?? '').includes('read differently'), 'oude eigen bron (puur 0.1): geen melding over afwijkend gelezen tekst');
-  const pureCalendar = readFileSync(join(ROOT, 'tests', 'planning', 'fixtures', 'h7-kalender-oude-writer.ifc'), 'utf8');
-  writeFileSync(join(work, 'oude-kalender-puur.ifc'), pureCalendar);
-  const pureCalendarImport = await ok(stdio, 'planner_import_schedule', { path: '~/oude-kalender-puur.ifc' });
-  assert(!/stored OPS value|read differently/.test(String(pureCalendarImport.notice ?? '')),
-    `OPS 0.1-kalender, puur: leest letterlijk zonder melding (${String(pureCalendarImport.notice)})`);
-  const mixedCalendar = pureCalendar.replace(/\nENDSEC;\s*END-ISO-10303-21;/,
-    "\n#99001=IFCAPPLICATION(#4,'1.0','Externe planner','EXTERN');\nENDSEC;\nEND-ISO-10303-21;");
-  assert(mixedCalendar !== pureCalendar, 'de gemengde kalender voegt een applicatie toe');
-  writeFileSync(join(work, 'oude-kalender.ifc'), mixedCalendar);
-  const oldCalendar = await ok(stdio, 'planner_import_schedule', { path: '~/oude-kalender.ifc' });
-  assert(/in this IFC file reads? differently than in Open Planner Studio 0\.1/.test(String(oldCalendar.notice ?? '')),
-    `OPS 0.1-kalender, gemengd: de notice noemt de afwijkend gelezen teksten (${String(oldCalendar.notice)})`);
-  assert(String(oldCalendar.notice ?? '').includes('1 stored OPS value in this IFC file could not be read: Bouwkalender NL (LibraryOrigin). The schedule does not use it; saving keeps it unchanged'),
-    `OPS 0.1-kalender: de notice noemt de onleesbare LibraryOrigin (${String(oldCalendar.notice)})`);
-  assert(!String(oldSource.notice ?? '').includes('stored OPS value'), 'oude eigen bron zonder JSON-tekens: geen melding over een onleesbare OPS-waarde');
-  assertEq(readdirSync(work).filter(f => f.includes('.ops-')), [], 'geen hulpbestand');
-});
-
-test('B stdio 1136 ronde 3: een taak zonder OwnerHistory met een werkwijze van een ander programma krijgt geen IFC, ook geen back-up', async () => {
-  const bytes = foreignWorkMethodSource(ROOT);
-  const source = join(work, 'werkwijze-bron.ifc');
-  const copy = join(work, 'werkwijze-kopie.ifc');
-  writeFileSync(source, bytes);
-  const opened = await ok(stdio, 'planner_import_schedule', { path: '~/werkwijze-bron.ifc' });
-  assertEq(opened.tasks, 47, 'de planning opent zoals main');
-  const first = await refused(stdio, 'planner_export_ifc', { path: '~/werkwijze-kopie.ifc' }, 'VALIDATION', 'export naar een nieuwe naam');
-  assert(String(first.s.error).includes('cannot keep') && String(first.s.error).includes('nothing was written'), `de fout zegt waarom: ${first.s.error}`);
-  assertEq(existsSync(copy), false, 'geen kopie');
-  const backups = join(dataB, 'ai-backups');
-  const before = filesBelow(backups);
-  const tasks = (await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as Array<{ id: string; summary?: boolean }>;
-  const edited = await call(stdio, 'planner_update_tasks', { updates: [{ id: tasks.find(t => !t.summary)!.id, fields: { name: 'Eerste wijziging' } }] });
-  assert(!edited.isError, `de taakwijziging gaat door: ${JSON.stringify(edited.s).slice(0, 300)}`);
-  assertEq(edited.s.envelope?.backupCreated, undefined, 'geen backupCreated');
-  assert(String(edited.s.envelope?.backupWithheld).includes('No AI backup was made'), 'het antwoord zegt dat er geen back-up is');
-  assertEq([...filesBelow(backups).keys()].filter(p => !before.has(p)), [], 'geen nieuw bestand in de back-upmap');
-  await refused(stdio, 'planner_export_ifc', { path: '~/werkwijze-kopie.ifc' }, 'VALIDATION', 'export na de wijziging');
-  await refused(stdio, 'planner_export_ifc', { path: '~/werkwijze-bron.ifc', overwrite: true }, 'VALIDATION', 'export over de bron');
-  assertEq(existsSync(copy), false, 'nog steeds geen kopie');
-  assert(readFileSync(source).equals(bytes) && bytes.includes(REVIEW_WORK_METHOD), 'de bron is bytegelijk en houdt de werkwijze');
+  await refused(stdio, 'planner_import_schedule', { path: '~/naar-hoofdletters/geheim.opn' }, 'SCOPE', 'lezen via de link');
+  await refused(stdio, 'planner_export_opn', { path: '~/naar-hoofdletters/nieuw.opn' }, 'SCOPE', 'schrijven via de link');
+  assertEq(readdirSync(sibling), ['geheim.opn'], 'naast de werkmap is niets geschreven');
 });
 
 /** Bladtaken als gesorteerde `naam|startdatum`-regels, voor een vergelijking tussen formaten. */
@@ -1498,17 +1055,11 @@ test('XML byte-decoding (214): beide bytevolgordes, BOM, declaratie en ongeldige
 });
 
 test('B stdio bevinding 3: MSPDI, P6 XML, CSV en XER openen in de losse server, met taken en datums', async () => {
-  const source = readFileSync(EXAMPLE, 'utf8');
-  writeFileSync(join(work, 'bron.ifc'), source);
-  // De bronbestanden komen uit de stand van de app na openen, zoals Exporteren ze schrijft
-  // (`fileSlice.ts`), niet uit de ruwe `readIFC`-uitvoer. Het voorbeeld is een bestand van vóór het
-  // minutenmodel: de app rekent het bij openen opnieuw door, en de urenmotor rekent de procentlag
-  // exact (B7), dus de berekende datums wijken af van de opgeslagen dagdatums. Een MSPDI uit de ruwe
-  // `readIFC`-uitvoer, met die opgeslagen datums, opent in "datums zoals opgeslagen" en toont dan niet
-  // de datums van het IFC. De ruwe writers verwachten genormaliseerde invoer (knownbugs 256).
+  const source = readFileSync(EXAMPLE);
+  writeFileSync(join(work, 'bron.opn'), source);
   const app = createAppStoreContext();
-  app.store.getState().openAsDocument(await parseOpenedFile({ name: 'bron.ifc', text: source }),
-    { name: 'bron.ifc', ref: { kind: 'path', path: join(work, 'bron.ifc') } });
+  app.store.getState().openAsDocument(await parseOpenedFile({ name: 'bron.opn', bytes: new Uint8Array(source) }),
+    { name: 'bron.opn', ref: { kind: 'path', path: join(work, 'bron.opn') } });
   if (app.store.getState().scheduleStale || !app.store.getState().cpmResult) app.store.getState().runCPM();
   const src = app.store.getState();
   writeFileSync(join(work, 'bron-mspdi.xml'), writeMSPDI(src.project, src.calendar, src.tasks, src.sequences, src.resources,
@@ -1518,14 +1069,14 @@ test('B stdio bevinding 3: MSPDI, P6 XML, CSV en XER openen in de losse server, 
   writeFileSync(join(work, 'bron.csv'), writeCSV(src.project, src.calendar, src.tasks, src.sequences, src.resources, src.assignments));
   cpSync(join(ROOT, 'tests/browser/fixtures/xer/zonder-bijzonderheden.xer'), join(work, 'bron.xer'));
 
-  await ok(stdio, 'planner_import_schedule', { path: '~/bron.ifc' });
-  const fromIfc = await leafSchedule(stdio);
-  assert(fromIfc.length > 5, `bladtaken uit IFC: ${fromIfc.length}`);
+  await ok(stdio, 'planner_import_schedule', { path: '~/bron.opn' });
+  const fromOpn = await leafSchedule(stdio);
+  assert(fromOpn.length > 5, `bladtaken uit .opn: ${fromOpn.length}`);
 
   for (const [file, format] of [['bron-mspdi.xml', 'MSPDI-XML'], ['bron-p6.xml', 'P6-XML']] as const) {
     const opened = await ok(stdio, 'planner_import_schedule', { path: `~/${file}` });
     assertEq(opened.format, format, `${file}: formaat`);
-    assertEq(await leafSchedule(stdio), fromIfc, `${file}: dezelfde bladtaken met dezelfde startdatum als het IFC`);
+    assertEq(await leafSchedule(stdio), fromOpn, `${file}: dezelfde bladtaken met dezelfde startdatum als de .opn`);
   }
   // Dezelfde echte import met Unicode-namen, in beide XML-dialecten en beide bytevolgordes.
   for (const [file, format] of [['bron-mspdi.xml', 'MSPDI-XML'], ['bron-p6.xml', 'P6-XML']] as const) {
@@ -1554,7 +1105,7 @@ test('B stdio bevinding 3: MSPDI, P6 XML, CSV en XER openen in de losse server, 
   const csv = await ok(stdio, 'planner_import_schedule', { path: '~/bron.csv' });
   assertEq(csv.format, 'CSV', 'CSV: formaat');
   const csvLeaves = await leafSchedule(stdio);
-  assertEq(csvLeaves.map((l) => l.split('|')[0]), fromIfc.map((l) => l.split('|')[0]), 'CSV: dezelfde bladtaken');
+  assertEq(csvLeaves.map((l) => l.split('|')[0]), fromOpn.map((l) => l.split('|')[0]), 'CSV: dezelfde bladtaken');
   assert(csvLeaves.every((l) => /\|\d{4}-\d\d-\d\d$/.test(l)), 'CSV: elke bladtaak heeft een startdatum');
 
   const xer = await ok(stdio, 'planner_import_schedule', { path: '~/bron.xer' });
@@ -1576,7 +1127,7 @@ test('B stdio bevinding 3: MSPDI, P6 XML, CSV en XER openen in de losse server, 
   writeFileSync(join(work, 'namespace.xml'), mspdi.replace('</Project>',
     '<p:Extra p:attr="x" xmlns:p="urn:extension"><p:Child xml:lang="nl"/></p:Extra></Project>'));
   await ok(stdio, 'planner_import_schedule', { path: '~/namespace.xml' });
-  assertEq(await leafSchedule(stdio), fromIfc, 'geldige namespace-uitbreiding behoudt planning');
+  assertEq(await leafSchedule(stdio), fromOpn, 'geldige namespace-uitbreiding behoudt planning');
   writeFileSync(join(work, 'entiteit.xml'), '<?xml version="1.0"?><!DOCTYPE Project [<!ENTITY x "y">]><Project xmlns="http://schemas.microsoft.com/project"><Name>&x;</Name></Project>');
   await refused(stdio, 'planner_import_schedule', { path: '~/entiteit.xml' }, 'VALIDATION', 'DOCTYPE met eigen entiteit');
 
@@ -1601,14 +1152,13 @@ test('B stdio: afsluiten', async () => {
 });
 
 test('B stdio bevinding 1: afbreken midden in het opslaan (bestandsgrootte-limiet) laat het origineel byte-gelijk', async () => {
-  cpSync(EXAMPLE, join(work, 'crash.ifc'));
-  const before = readFileSync(join(work, 'crash.ifc'));
-  // 16 KB: het IFC (ongeveer 47 KB) past er niet in. Lezen raakt de limiet niet.
-  const { client, transport } = await stdioClient(['--no-backup', '--open', 'crash.ifc'], {}, 16);
+  cpSync(EXAMPLE, join(work, 'crash.opn'));
+  const before = readFileSync(join(work, 'crash.opn'));
+  const { client, transport } = await stdioClient(['--no-backup', '--open', 'crash.opn'], {}, 16);
   try {
     let outcome = 'geen fout';
     try {
-      const r = await call(client, 'planner_export_ifc', { path: '~/crash.ifc', overwrite: true });
+      const r = await call(client, 'planner_export_opn', { path: '~/crash.opn', overwrite: true });
       outcome = r.isError ? `toolfout ${r.s.code}` : 'gelukt';
     } catch (e) {
       outcome = `server afgebroken (${String(e).slice(0, 80)})`;
@@ -1618,11 +1168,11 @@ test('B stdio bevinding 1: afbreken midden in het opslaan (bestandsgrootte-limie
     await client.close().catch(() => {});
     await transport.close();
   }
-  assert(Buffer.compare(readFileSync(join(work, 'crash.ifc')), before) === 0, 'het origineel is byte-gelijk');
+  assert(Buffer.compare(readFileSync(join(work, 'crash.opn')), before) === 0, 'het origineel is byte-gelijk');
 });
 
 test('B stdio: OPS_MCP_READ_ONLY=1 weigert mutaties (READ_ONLY), lezen werkt', async () => {
-  const { client, transport } = await stdioClient(['--no-backup', '--open', 'villa.ifc'], { OPS_MCP_READ_ONLY: '1' });
+  const { client, transport } = await stdioClient(['--no-backup', '--open', 'villa.opn'], { OPS_MCP_READ_ONLY: '1' });
   try {
     const info = await ok(client, 'planner_get_project_info');
     assert(info.statistics.totalTasks > 0, '--open opende het voorbeeld');
@@ -1636,8 +1186,8 @@ test('B stdio: OPS_MCP_READ_ONLY=1 weigert mutaties (READ_ONLY), lezen werkt', a
 test('B stdio slot (#730): OPS_MCP_DISCOVERY_DIR — zolang de app draait wordt geen bestaand bestand vervangen', async () => {
   const regB = join(tmp, 'register-b');
   mkdirSync(regB);
-  cpSync(EXAMPLE, join(work, 'open-b.ifc'));
-  const openB = join(work, 'open-b.ifc');
+  cpSync(EXAMPLE, join(work, 'open-b.opn'));
+  const openB = join(work, 'open-b.opn');
   const bytes = readFileSync(openB);
   const reg = (name: string, text: string) => writeFileSync(join(regB, name), text);
   const clear = () => { for (const f of readdirSync(regB)) rmSync(join(regB, f)); };
@@ -1647,38 +1197,38 @@ test('B stdio slot (#730): OPS_MCP_DISCOVERY_DIR — zolang de app draait wordt 
     assert((client.getInstructions() ?? '').includes('the server does not replace an existing file'),
       'instructies noemen het slot');
     // Lezen van het open bestand mag.
-    await ok(client, 'planner_import_schedule', { path: '~/open-b.ifc' });
-    const r = await refused(client, 'planner_export_ifc', { path: '~/open-b.ifc', overwrite: true }, 'SCOPE', 'open bestand overschrijven');
+    await ok(client, 'planner_import_schedule', { path: '~/open-b.opn' });
+    const r = await refused(client, 'planner_export_opn', { path: '~/open-b.opn', overwrite: true }, 'SCOPE', 'open bestand overschrijven');
     assert(String(r.s.error).includes('does not replace the existing file'), `tekst: ${r.s.error}`);
     assert(Buffer.compare(readFileSync(openB), bytes) === 0, 'open bestand byte-gelijk');
     assertEq(readdirSync(work).filter((f) => f.endsWith('.tmp')), [], 'geen halffabricaat');
-    await ok(client, 'planner_export_ifc', { path: '~/ander-b.ifc' });
-    assert(existsSync(join(work, 'ander-b.ifc')), 'nieuw bestand geschreven');
-    await refused(client, 'planner_export_ifc', { path: '~/ander-b.ifc', overwrite: true }, 'SCOPE', 'bestaand bestand dat niet in het register staat');
-    symlinkSync(openB, join(work, 'alias-b.ifc'));
-    await refused(client, 'planner_export_ifc', { path: '~/alias-b.ifc', overwrite: true }, 'SCOPE', 'symlink naar het open bestand');
+    await ok(client, 'planner_export_opn', { path: '~/ander-b.opn' });
+    assert(existsSync(join(work, 'ander-b.opn')), 'nieuw bestand geschreven');
+    await refused(client, 'planner_export_opn', { path: '~/ander-b.opn', overwrite: true }, 'SCOPE', 'bestaand bestand dat niet in het register staat');
+    symlinkSync(openB, join(work, 'alias-b.opn'));
+    await refused(client, 'planner_export_opn', { path: '~/alias-b.opn', overwrite: true }, 'SCOPE', 'symlink naar het open bestand');
     // Beide niet bestaand en gelijk.
     clear();
-    reg('open-files.json', registerText(process.pid, [join(work, 'nog-niet-b.ifc')]));
-    await refused(client, 'planner_export_ifc', { path: '~/nog-niet-b.ifc' }, 'SCOPE', 'beide niet bestaand');
-    assert(!existsSync(join(work, 'nog-niet-b.ifc')), 'niets aangemaakt');
+    reg('open-files.json', registerText(process.pid, [join(work, 'nog-niet-b.opn')]));
+    await refused(client, 'planner_export_opn', { path: '~/nog-niet-b.opn' }, 'SCOPE', 'beide niet bestaand');
+    assert(!existsSync(join(work, 'nog-niet-b.opn')), 'niets aangemaakt');
     // Een dev-register telt mee; een halffabricaat niet.
     clear();
     reg('open-files.json.9c1d.tmp', '{ kapot');
     reg('open-files.wt-b.json', registerText(process.pid, [openB]));
-    await refused(client, 'planner_export_ifc', { path: '~/open-b.ifc', overwrite: true }, 'SCOPE', 'dev-register');
-    await ok(client, 'planner_export_ifc', { path: '~/nieuw-b.ifc' });
+    await refused(client, 'planner_export_opn', { path: '~/open-b.opn', overwrite: true }, 'SCOPE', 'dev-register');
+    await ok(client, 'planner_export_opn', { path: '~/nieuw-b.opn' });
     // Dood pid: vrij.
     clear();
     reg('open-files.json', registerText(deadPid(), [openB]));
-    await ok(client, 'planner_export_ifc', { path: '~/open-b.ifc', overwrite: true });
+    await ok(client, 'planner_export_opn', { path: '~/open-b.opn', overwrite: true });
     // Onbruikbaar register: met levend pid en zonder pid wordt niets geschreven; lezen mag.
     for (const text of [JSON.stringify({ formatVersion: 99, pid: process.pid }), 'geen json']) {
       clear();
       reg('open-files.json', text);
-      const all = await refused(client, 'planner_export_ifc', { path: '~/ander-b.ifc', overwrite: true }, 'SCOPE', `onbruikbaar: ${text}`);
+      const all = await refused(client, 'planner_export_opn', { path: '~/ander-b.opn', overwrite: true }, 'SCOPE', `onbruikbaar: ${text}`);
       assert(String(all.s.error).includes('the server writes no file at all'), `tekst: ${all.s.error}`);
-      await ok(client, 'planner_import_schedule', { path: '~/ander-b.ifc' });
+      await ok(client, 'planner_import_schedule', { path: '~/ander-b.opn' });
     }
   } finally {
     await client.close();

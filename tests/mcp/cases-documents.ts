@@ -19,7 +19,7 @@ function seedSource(name: string, taskNames: string[] = ['Alpha', 'Beta']): stri
     projectDuration: 100,
   };
   useAppStore.setState((s) => {
-    s.filePath = '/tmp/source.ifc';
+    s.filePath = '/tmp/source.opn';
     s.fileHandle = { name: 'fake-handle' } as unknown as FileSystemFileHandle;
     s.baselines = [baseline];
     s.activeBaselineId = 'bl1';
@@ -54,7 +54,7 @@ test('2 — filePath/fileHandle van de kopie zijn null; de bron behoudt ze', () 
   assertEq(s.filePath, null, 'kopie filePath is null');
   assertEq(s.fileHandle, null, 'kopie fileHandle is null');
   const src = sourceEntry(newId).payload!;
-  assertEq(src.filePath, '/tmp/source.ifc', 'bron filePath onveranderd');
+  assertEq(src.filePath, '/tmp/source.opn', 'bron filePath onveranderd');
   assert(src.fileHandle != null, 'bron fileHandle onveranderd');
 });
 

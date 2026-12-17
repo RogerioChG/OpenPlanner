@@ -94,18 +94,18 @@ function makeWriter(over: Partial<DiscoveryWriterDeps> = {}, fsOpts?: FsFaults) 
 const readJson = (files: Map<string, MemFile>, name: string): any => JSON.parse(files.get(name)!.text);
 
 test('openFileList bewaart paden letterlijk (spatie aan het eind, .., backslash, hoofdletters); alleen ontdubbelen en sorteren', () => {
-  const raw = ['/home/jan/plan.ifc ', '/home/jan/plan.ifc', '/a/../b.ifc', '/x/back\\slash.ifc', 'C:\\Users\\Jan\\Plan.IFC', '/b.ifc', '/b.ifc', ''];
+  const raw = ['/home/jan/plan.opn ', '/home/jan/plan.opn', '/a/../b.opn', '/x/back\\slash.opn', 'C:\\Users\\Jan\\Plan.OPN', '/b.opn', '/b.opn', ''];
   assertEq(
     openFileList(raw),
-    ['/a/../b.ifc', '/b.ifc', '/home/jan/plan.ifc', '/home/jan/plan.ifc ', '/x/back\\slash.ifc', 'C:\\Users\\Jan\\Plan.IFC'],
+    ['/a/../b.opn', '/b.opn', '/home/jan/plan.opn', '/home/jan/plan.opn ', '/x/back\\slash.opn', 'C:\\Users\\Jan\\Plan.OPN'],
     'letterlijk, uniek, gesorteerd; alleen de lege waarde valt weg',
   );
 });
 
 test('het register op schijf draagt het pad met spatie letterlijk', async () => {
   const { writer, files } = makeWriter();
-  await writer.setOpenFiles(['/home/jan/plan.ifc ']);
-  assertEq(readJson(files, 'open-files.json').files, ['/home/jan/plan.ifc '], 'geen trim');
+  await writer.setOpenFiles(['/home/jan/plan.opn ']);
+  assertEq(readJson(files, 'open-files.json').files, ['/home/jan/plan.opn '], 'geen trim');
 });
 
 test('runtime.json: opbouw, slot-newline en terugleesbaar; precies de zes velden', () => {
@@ -117,8 +117,8 @@ test('runtime.json: opbouw, slot-newline en terugleesbaar; precies de zes velden
 });
 
 test('open-files.json: opbouw ontdubbelt en sorteert; terugleesbaar', () => {
-  const file = buildOpenFilesFile({ pid: 7, appVersion: 'v', updatedAt: new Date(0), paths: ['/b.ifc', '/x/../a.ifc', '/b.ifc'] });
-  assertEq(file.files, ['/b.ifc', '/x/../a.ifc'], 'letterlijk, uniek, gesorteerd');
+  const file = buildOpenFilesFile({ pid: 7, appVersion: 'v', updatedAt: new Date(0), paths: ['/b.opn', '/x/../a.opn', '/b.opn'] });
+  assertEq(file.files, ['/b.opn', '/x/../a.opn'], 'letterlijk, uniek, gesorteerd');
   assertEq(file.formatVersion, MCP_DISCOVERY_FORMAT_VERSION, 'formatVersion');
   assertEq(readOpenFilesFile(serializeDiscoveryFile(file)), { status: 'valid', file }, 'teruglezen');
 });
@@ -140,12 +140,12 @@ test('lezen kent drie uitkomsten: ontbrekend, geldig, onbruikbaar (met pid als d
     const r = readRuntimeFile(text);
     assertEq([r.status, r.status === 'unusable' ? r.pid : 'n.v.t.'], ['unusable', pid], `runtime: ${what}`);
   }
-  const of = { formatVersion: 1, pid: 5, appVersion: 'v', updatedAt: 'u', files: ['/a.ifc'] };
+  const of = { formatVersion: 1, pid: 5, appVersion: 'v', updatedAt: 'u', files: ['/a.opn'] };
   assertEq(readOpenFilesFile(null), { status: 'missing' }, 'register ontbreekt');
   assertEq(readOpenFilesFile(JSON.stringify(of)).status, 'valid', 'register geldig');
   const badOpen: Array<[string, string, number | null]> = [
     [JSON.stringify({ ...of, files: [1] }), 'pad geen tekst', 5],
-    [JSON.stringify({ ...of, formatVersion: 3, files: { lijst: ['/a.ifc'] } }), 'nieuwere versie', 5],
+    [JSON.stringify({ ...of, formatVersion: 3, files: { lijst: ['/a.opn'] } }), 'nieuwere versie', 5],
     ['', 'leeg bestand', null],
   ];
   for (const [text, what, pid] of badOpen) {
@@ -157,8 +157,8 @@ test('lezen kent drie uitkomsten: ontbrekend, geldig, onbruikbaar (met pid als d
 test('schrijfbeleid: een onbruikbaar register van een (mogelijk) levende app weigert alles', () => {
   const states: PidState[] = ['alive', 'unknown', 'dead'];
   const policy = (text: string | null) => states.map((st) => openFilesWritePolicy(readOpenFilesFile(text), () => st));
-  const valid = JSON.stringify({ formatVersion: 1, pid: 5, appVersion: 'v', updatedAt: 'u', files: ['/a.ifc'] });
-  const newer = JSON.stringify({ formatVersion: 2, pid: 5, files: { lijst: ['/a.ifc'] } });
+  const valid = JSON.stringify({ formatVersion: 1, pid: 5, appVersion: 'v', updatedAt: 'u', files: ['/a.opn'] });
+  const newer = JSON.stringify({ formatVersion: 2, pid: 5, files: { lijst: ['/a.opn'] } });
   assertEq(policy(null), ['free', 'free', 'free'], 'ontbreekt: vrij');
   assertEq(policy(valid), ['check-files', 'check-files', 'free'], 'geldig: per bestand toetsen, tenzij de app dood is');
   assertEq(policy(newer), ['refuse-all', 'refuse-all', 'free'], 'nieuwere versie: alles weigeren, tenzij de app dood is');
@@ -193,12 +193,12 @@ test('mappen voor een lezer: per besturingssysteem, Snap erbij op Linux, en de v
 
 test('alleen FileRef van de soort path telt: site, browserhandle en naamloos niet; browser ⇒ niets', () => {
   const docs = [
-    { filePath: '/a.ifc', fileHandle: null, siteFileId: null },
-    { filePath: 'site.ifc', fileHandle: null, siteFileId: 'f-1' },
-    { filePath: 'h.ifc', fileHandle: {}, siteFileId: null },
+    { filePath: '/a.opn', fileHandle: null, siteFileId: null },
+    { filePath: 'site.opn', fileHandle: null, siteFileId: 'f-1' },
+    { filePath: 'h.opn', fileHandle: {}, siteFileId: null },
     { filePath: null, fileHandle: null, siteFileId: null },
   ];
-  assertEq(openFilePathsFromDocuments(docs, true), ['/a.ifc'], 'desktop');
+  assertEq(openFilePathsFromDocuments(docs, true), ['/a.opn'], 'desktop');
   assertEq(openFilePathsFromDocuments(docs, false), [], 'browser');
 });
 
@@ -234,22 +234,22 @@ test('setOpenFiles schrijft alleen bij een andere lijst (volgorde en dubbelen te
   const { writer, files, ops } = makeWriter();
   await writer.setOpenFiles([]);
   await writer.setOpenFiles([]);
-  await writer.setOpenFiles(['/p/a.ifc']);
-  await writer.setOpenFiles(['/p/a.ifc', '/p/a.ifc']);
+  await writer.setOpenFiles(['/p/a.opn']);
+  await writer.setOpenFiles(['/p/a.opn', '/p/a.opn']);
   assertEq(ops.filter((o) => o.startsWith('rename')).length, 2, 'twee schrijfacties: leeg, dan één pad');
   assertEq(readJson(files, 'open-files.json'), {
-    formatVersion: 1, pid: 4242, appVersion: '2026.43.1', updatedAt: '2026-10-23T10:00:00.000Z', files: ['/p/a.ifc'],
+    formatVersion: 1, pid: 4242, appVersion: '2026.43.1', updatedAt: '2026-10-23T10:00:00.000Z', files: ['/p/a.opn'],
   }, 'inhoud');
   assertEq(files.get('open-files.json')!.mode, MCP_DISCOVERY_FILE_MODE, 'rechten 0600');
 });
 
 test('een mislukte schrijfactie laat geen halffabricaat achter en wordt bij dezelfde lijst opnieuw geprobeerd', async () => {
   const { writer, files, logs } = makeWriter({}, { failRename: 2 });
-  await writer.setOpenFiles(['/a.ifc']);
+  await writer.setOpenFiles(['/a.opn']);
   assertEq([...files.keys()], [], 'halffabricaat opgeruimd');
   assert(logs.some((l) => l.includes('mislukt')), 'fout gelogd');
-  await writer.setOpenFiles(['/a.ifc']);
-  assertEq(readJson(files, 'open-files.json').files, ['/a.ifc'], 'tweede poging schrijft');
+  await writer.setOpenFiles(['/a.opn']);
+  assertEq(readJson(files, 'open-files.json').files, ['/a.opn'], 'tweede poging schrijft');
 });
 
 test('schrijf- en sluitfout ruimen het eigen token-halffabricaat op en behouden de vorige versie (209)', async () => {
@@ -266,10 +266,10 @@ test('schrijf- en sluitfout ruimen het eigen token-halffabricaat op en behouden 
     assertEq(readJson(files, 'runtime.json').token, 'retry', 'wachtrij herstelt na fout');
   }
   const { writer, files } = makeWriter({}, { failWrite: 1 });
-  await writer.setOpenFiles(['/a.ifc']);
+  await writer.setOpenFiles(['/a.opn']);
   assertEq(files.size, 0, 'ook gedeeltelijk register opgeruimd');
-  await writer.setOpenFiles(['/a.ifc']);
-  assertEq(readJson(files, 'open-files.json').files, ['/a.ifc'], 'dezelfde lijst na schrijffout opnieuw geprobeerd');
+  await writer.setOpenFiles(['/a.opn']);
+  assertEq(readJson(files, 'open-files.json').files, ['/a.opn'], 'dezelfde lijst na schrijffout opnieuw geprobeerd');
 });
 
 test('mislukte exclusieve aanmaak verwijdert nooit een bestaand halffabricaat (209)', async () => {
@@ -297,10 +297,10 @@ test('Windows-achtige rename-fout: één herhaling volstaat', async () => {
 test('shutdown verwijdert beide bestanden; latere aanroepen schrijven niets meer', async () => {
   const { writer, files } = makeWriter();
   await writer.bridgeStarted(3877, 'tok');
-  await writer.setOpenFiles(['/a.ifc']);
+  await writer.setOpenFiles(['/a.opn']);
   await writer.shutdown();
   assertEq([...files.keys()], [], 'beide weg');
-  await writer.setOpenFiles(['/b.ifc']);
+  await writer.setOpenFiles(['/b.opn']);
   await writer.bridgeStarted(3877, 'tok');
   await writer.idle();
   assertEq([...files.keys()], [], 'na afsluiten niets nieuws');
@@ -327,23 +327,23 @@ test('resume publiceert alleen de actuele toestand na de lopende shutdown', asyn
     },
   });
   await writer.bridgeStarted(3877, 'oude-bridge');
-  await writer.setOpenFiles(['/a.ifc']);
+  await writer.setOpenFiles(['/a.opn']);
   published.length = 0;
   const closing = writer.shutdown();
   await removingFiles;
-  await writer.setOpenFiles(['/b.ifc']);
+  await writer.setOpenFiles(['/b.opn']);
   const resumed = writer.resume();
   const stopped = writer.bridgeStopped();
-  const updated = writer.setOpenFiles(['/c.ifc']);
+  const updated = writer.setOpenFiles(['/c.opn']);
   release();
   await closing;
   await resumed;
-  assert(published.every(p => p.name === 'open-files.json' && p.paths?.length === 1 && p.paths[0] === '/c.ifc'),
+  assert(published.every(p => p.name === 'open-files.json' && p.paths?.length === 1 && p.paths[0] === '/c.opn'),
     'ook tijdens hervatten is geen gestopte bridge of oude lijst gepubliceerd');
   await Promise.all([stopped, updated]);
-  assertEq(published, [{ name: 'open-files.json', paths: ['/c.ifc'] }], 'alleen de actuele lijst gepubliceerd');
+  assertEq(published, [{ name: 'open-files.json', paths: ['/c.opn'] }], 'alleen de actuele lijst gepubliceerd');
   assertEq([...files.keys()], ['open-files.json'], 'de gestopte bridge komt niet terug');
-  assertEq(readJson(files, 'open-files.json').files, ['/c.ifc'], 'het register draagt de laatste paden');
+  assertEq(readJson(files, 'open-files.json').files, ['/c.opn'], 'het register draagt de laatste paden');
   await writer.bridgeStarted(3888, 'nieuwe-bridge');
   assertEq(readJson(files, 'runtime.json').port, 3888, 'een volgende start publiceert weer');
   await writer.shutdown();
@@ -381,19 +381,19 @@ test('resume ruimt een halffabricaat op dat tijdens het schrijven achterhaald ra
       },
     });
     if (name === 'runtime.json') await writer.bridgeStarted(3877, 'oude-bridge');
-    else await writer.setOpenFiles(['/a.ifc']);
+    else await writer.setOpenFiles(['/a.opn']);
     await writer.shutdown();
     ops.length = 0;
     pause = true;
     const resumed = writer.resume();
     await closing;
-    const updated = name === 'runtime.json' ? writer.bridgeStopped() : writer.setOpenFiles(['/b.ifc']);
+    const updated = name === 'runtime.json' ? writer.bridgeStopped() : writer.setOpenFiles(['/b.opn']);
     release();
     await resumed;
     assert(!ops.includes(`rename ${name}.t2.tmp -> ${name}`), `${name}: achterhaalde inhoud is nooit gepubliceerd`);
     await updated;
     assertEq([...files.keys()], name === 'runtime.json' ? [] : ['open-files.json'], 'geen halffabricaat of gestopte bridge');
-    if (name === 'open-files.json') assertEq(readJson(files, name).files, ['/b.ifc'], 'actuele lijst');
+    if (name === 'open-files.json') assertEq(readJson(files, name).files, ['/b.opn'], 'actuele lijst');
   }
 });
 
@@ -418,7 +418,7 @@ test('startup na een bridge-start in deze sessie laat runtime.json staan (autost
 test('onbekend proces-id: niets schrijven, één waarschuwing', async () => {
   const { writer, files, logs } = makeWriter({ pid: async () => null });
   await writer.bridgeStarted(3877, 'tok');
-  await writer.setOpenFiles(['/a.ifc']);
+  await writer.setOpenFiles(['/a.opn']);
   assertEq([...files.keys()], [], 'geen bestanden');
   assertEq(logs.filter((l) => l.includes('proces-id')).length, 1, 'één waarschuwing');
 });
@@ -488,30 +488,30 @@ test('register volgt de store: openen, tweede document, documentwissel, Opslaan 
     await writer.idle();
     assertEq(current(), [], 'vers, naamloos document: leeg register');
 
-    useAppStore.setState({ filePath: '/proj/a.ifc' });
+    useAppStore.setState({ filePath: '/proj/a.opn' });
     await writer.idle();
-    assertEq(current(), ['/proj/a.ifc'], 'na openen');
+    assertEq(current(), ['/proj/a.opn'], 'na openen');
 
     const first = useAppStore.getState().activeDocumentId;
     const second = useAppStore.getState().newDocument();
     await writer.idle();
-    assertEq(current(), ['/proj/a.ifc'], 'slapend document telt mee, naamloos niet');
+    assertEq(current(), ['/proj/a.opn'], 'slapend document telt mee, naamloos niet');
 
-    useAppStore.setState({ filePath: '/proj/b.ifc' });
+    useAppStore.setState({ filePath: '/proj/b.opn' });
     await writer.idle();
-    assertEq(current(), ['/proj/a.ifc', '/proj/b.ifc'], 'na Opslaan als');
+    assertEq(current(), ['/proj/a.opn', '/proj/b.opn'], 'na Opslaan als');
 
     useAppStore.getState().switchDocument(first);
     await writer.idle();
-    assertEq(current(), ['/proj/a.ifc', '/proj/b.ifc'], 'na wissel');
+    assertEq(current(), ['/proj/a.opn', '/proj/b.opn'], 'na wissel');
 
-    useAppStore.setState({ filePath: '/proj/a-v2.ifc' });
+    useAppStore.setState({ filePath: '/proj/a-v2.opn' });
     await writer.idle();
-    assertEq(current(), ['/proj/a-v2.ifc', '/proj/b.ifc'], 'oud pad weg');
+    assertEq(current(), ['/proj/a-v2.opn', '/proj/b.opn'], 'oud pad weg');
 
     useAppStore.getState().closeDocument(second);
     await writer.idle();
-    assertEq(current(), ['/proj/a-v2.ifc'], 'na sluiten');
+    assertEq(current(), ['/proj/a-v2.opn'], 'na sluiten');
 
     useAppStore.setState({ siteFileId: 'f-9' });
     await writer.idle();

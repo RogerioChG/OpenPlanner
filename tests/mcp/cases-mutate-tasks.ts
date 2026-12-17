@@ -318,13 +318,13 @@ test('backup: ensureBackup-pad verschijnt in de envelop van de eerste mutatie', 
     ensureBackup: async (docId, kind) => {
       backupCalls++;
       assertEq(kind, 'mutate', 'backup krijgt de tool-kind mee');
-      return `/tmp/ai-backups/${docId}/snap.ifc`;
+      return `/tmp/ai-backups/${docId}/snap.opn`;
     },
   });
   const res = await call('planner_add_tasks', { tasks: [{ tempId: 'A', name: 'x' }] }, ctx);
   assert(res.ok, 'mutatie slaagt');
   assertEq(backupCalls, 1, 'ensureBackup precies één keer aangeroepen');
-  assert(res.ok && typeof res.envelope.backupCreated === 'string' && res.envelope.backupCreated.includes('snap.ifc'),
+  assert(res.ok && typeof res.envelope.backupCreated === 'string' && res.envelope.backupCreated.includes('snap.opn'),
     'het backup-pad staat in de envelop');
 });
 

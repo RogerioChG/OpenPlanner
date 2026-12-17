@@ -2,14 +2,13 @@ openapi: 3.1.0
 info:
   title: OpenPlanner headless API
   version: 2026.50.101
-  summary: Calculate an OpenPlanner (.opn) or IFC schedule the same way the OpenPlanner app does.
+  summary: Calculate an OpenPlanner (.opn) project the same way the OpenPlanner app does.
   description: |
     The API wraps the headless core `@openaec/open-planner-core`. Send an OpenPlanner project file
-    (`.opn`, one SQLite database per project) or an IFC file (IFC 4.3 or IFC4, ISO-10303-21 text); the
-    API opens it, calculates it like F5 in the app (critical path method with the work rules and
-    scheduling profile of the project) and returns a JSON summary, the recalculated `.opn` file or the
-    recalculated IFC file. A body that starts with the SQLite header is read as `.opn`, any other body
-    as IFC text, whatever the content type. The API stores nothing: every request stands alone.
+    (`.opn`, one SQLite database per project); the API opens it, calculates it like F5 in the app
+    (critical path method with the work rules and scheduling profile of the project) and returns a JSON
+    summary or the recalculated `.opn` file. Any other body (for example IFC) is `INVALID_INPUT`. The
+    API stores nothing: every request stands alone.
 
     Every path that is not listed answers 404 `NOT_FOUND`.
 
@@ -50,7 +49,7 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
   /v1/schedule:
     post:
-      operationId: scheduleIfc
+      operationId: scheduleOpn
       summary: Calculate a schedule
       description: |
         There is no queue. One calculation runs at a time. When a calculation runs, or when
@@ -64,10 +63,10 @@ paths:
         - name: output
           in: query
           required: false
-          description: '`summary` (default) gives the JSON summary; `opn` gives the recalculated `.opn` file; `ifc` gives the recalculated IFC file.'
+          description: '`summary` (default) gives the JSON summary; `opn` gives the recalculated `.opn` file.'
           schema:
             type: string
-            enum: [summary, opn, ifc]
+            enum: [summary, opn]
             default: summary
         - name: X-Request-Id
           in: header
@@ -77,7 +76,7 @@ paths:
             pattern: '^[A-Za-z0-9._-]{1,64}$'
       requestBody:
         required: true
-        description: The `.opn` file as bytes, or the IFC file as text (UTF-8). Maximum size is `limits.maxBodyBytes` from `/healthz` (default 20 MiB).
+        description: The `.opn` file as bytes. Maximum size is `limits.maxBodyBytes` from `/healthz` (default 20 MiB).
         content:
           application/vnd.openplanner.opn:
             schema:
@@ -91,18 +90,6 @@ paths:
             schema:
               type: string
               format: binary
-          application/x-step:
-            schema:
-              type: string
-          application/ifc:
-            schema:
-              type: string
-          model/ifc:
-            schema:
-              type: string
-          text/plain:
-            schema:
-              type: string
           application/octet-stream:
             schema:
               type: string
@@ -122,12 +109,8 @@ paths:
                 type: string
                 format: binary
                 description: The recalculated `.opn` file (when `output=opn`).
-            application/x-step:
-              schema:
-                type: string
-                description: The recalculated IFC file (when `output=ifc`).
         '400':
-          description: '`INVALID_INPUT` (the body is neither an `.opn` file nor ISO-10303-21 text) or `BAD_REQUEST` (unknown `output`, or a request target that is not a valid URL).'
+          description: '`INVALID_INPUT` (the body is not an OpenPlanner `.opn` file) or `BAD_REQUEST` (unknown `output`, or a request target that is not a valid URL).'
           content:
             application/json:
               schema:
@@ -166,14 +149,14 @@ paths:
         '422':
           description: |
             The file cannot be planned: `OPN_READ_FAILED` (a damaged or newer `.opn`; `details.reason` is
-            `corrupt` or `newer-version`), `IFC_READ_FAILED`, `NO_TASKS`, or `SCHEDULE_FAILED`
+            `corrupt` or `newer-version`), `NO_TASKS`, or `SCHEDULE_FAILED`
             (for example a loop in the relations; `details.taskIds` lists the tasks of the loop).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '500':
-          description: '`OPN_WRITE_FAILED`, `IFC_WRITE_FAILED` or `INTERNAL`.'
+          description: '`OPN_WRITE_FAILED` or `INTERNAL`.'
           content:
             application/json:
               schema:
@@ -230,10 +213,8 @@ components:
                 - UPLOAD_TIMEOUT
                 - PAYLOAD_TOO_LARGE
                 - UNSUPPORTED_MEDIA_TYPE
-                - IFC_READ_FAILED
                 - NO_TASKS
                 - SCHEDULE_FAILED
-                - IFC_WRITE_FAILED
                 - OPN_READ_FAILED
                 - OPN_WRITE_FAILED
                 - INTERNAL
@@ -344,9 +325,6 @@ components:
                   - CALENDAR_CAPPED
                   - RELATION_IGNORED
                   - HAMMOCK_WITHOUT_FINISH_DRIVER
-                  - XER_ARCHIVE_DROPPED
-                  - OPS_JSON_UNREADABLE
-                  - OPS_01_TEXT_AMBIGUOUS
                   - MINUTE_MODEL_CONVERTED
               ids:
                 type: array
@@ -354,25 +332,12 @@ components:
                   type: string
               detail:
                 type: string
-                description: |
-                  Short fixed reason, only for codes that have one (`XER_ARCHIVE_DROPPED`). For
-                  `OPS_JSON_UNREADABLE` it names each object and property whose stored OPS value (JSON) could
-                  not be read, as `Object name (Property)`, separated by `; `; `ids` are the ids of those
-                  objects (calendar, resource, task or project). The file comes from Open Planner Studio 0.1,
-                  which did not yet write text as standard STEP, and was also written by another program, so
-                  its text is read as standard STEP; the schedule does not use the values, and saving keeps them
-                  byte for byte until the value is set again. For `OPS_01_TEXT_AMBIGUOUS` (same
-                  kind of file) it lists each text whose standard reading differs from the OPS 0.1 reading, as
-                  `#id field: "standard" / "literal"`, separated by `; `; `ids` are those STEP records
-                  (`#id`). The text is read as standard STEP. `#id field (boundary)` marks a text where standard STEP
-                  would not end the string at its closing quote (`\S\'`) and would swallow the records after it;
-                  there the reader keeps the OPS 0.1 string boundary and decodes the text inside it as standard STEP.
-                  A file written only by Open Planner Studio 0.1 is read as OPS 0.1 wrote it and gets neither warning.
+                description: Short fixed reason, only for codes that have one.
               maxShiftWorkdays:
                 type: number
                 description: |
                   Only for `MINUTE_MODEL_CONVERTED`: the dates in the file were not calculated in minutes
-                  (an IFC from an older version of the app), so opening recalculated them; `ids` are the
+                  (a project from an older version of the app), so opening recalculated them; `ids` are the
                   tasks with a different start or finish, and this is the largest shift in workdays (one
                   decimal).
     TaskSummary:

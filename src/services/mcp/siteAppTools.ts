@@ -3,7 +3,7 @@ import type { McpContext, McpToolDef, McpToolOk, McpToolResult } from './contrac
 import { createRequestHandler, type McpResponseEvent } from './requestHandler';
 import { toolListEntry, type ListedTool } from './toolListing';
 
-export const SITE_APP_UNAVAILABLE_TOOLS: ReadonlySet<string> = new Set(['planner_export_ifc', 'planner_import_schedule']);
+export const SITE_APP_UNAVAILABLE_TOOLS: ReadonlySet<string> = new Set(['planner_export_opn', 'planner_import_schedule']);
 
 export const SITE_APP_MAX_RESPONSE_CHARS = 30_000;
 

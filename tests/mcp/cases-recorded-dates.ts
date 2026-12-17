@@ -2,8 +2,7 @@ import { appStoreContext, makeMcpContext, useAppStore, test, assert, assertEq, r
 import { getTool } from '@/services/mcp/toolRegistry';
 import type { McpToolOk, McpToolResult } from '@/services/mcp/contracts';
 import { runInMcpTransaction, draft } from '@/state/mcpTransaction';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { externSchedule } from './recordedDatesExtern';
 import { createAppStoreContext } from '@/state/appStore';
 import { createMcpTransactions } from '@/state/runtime/createMcpTransactions';
 import { historyDepthsForActiveScope } from '@/state/sessionHistory';
@@ -24,7 +23,7 @@ S().undo();
 
 function enterMode(tag: string): { aId: string; bId: string } {
   S().newProject();
-  S().applyLoadedProject(readIFC(externIfc(tag)), { filePath: null, recompute: true });
+  S().applyLoadedProject(externSchedule(tag), { filePath: null, recompute: true });
   return {
     aId: S().tasks.find((t) => t.wbsCode === '1.1')!.id,
     bId: S().tasks.find((t) => t.wbsCode === '1.2')!.id,
@@ -33,12 +32,14 @@ function enterMode(tag: string): { aId: string; bId: string } {
 
 test('get_critical_path: opgeslagen datums geven onbekende driving, F5 herstelt de berekende keten', () => {
   S().newProject();
-  const source = readIFC(externIfc('mcp-driving-unknown'));
+  const source = externSchedule('mcp-driving-unknown');
   source.recordedFields ??= {};
   for (const task of source.tasks) {
     task.time.totalFloat = 0;
     task.time.isCritical = true;
     source.recordedFields[task.id] = [...(source.recordedFields[task.id] ?? []), 'totalFloat', 'isCritical'];
+    const recorded = source.recordedTimes?.[task.id];
+    if (recorded) source.recordedTimes![task.id] = { ...recorded, totalFloat: 0, isCritical: true };
   }
   S().applyLoadedProject(source, { filePath: null, recompute: true });
   const before = S();
@@ -141,7 +142,7 @@ test('MCP-transactie buiten de modus: onveranderd één undo-stap', () => {
 test('contextfactory B verlaat recorded-dates met één B-undo en laat A buiten beeld', () => {
   const A = createAppStoreContext();
   const B = createAppStoreContext();
-  B.store.getState().applyLoadedProject(readIFC(externIfc('factory-B')), { filePath: null, recompute: true });
+  B.store.getState().applyLoadedProject(externSchedule('factory-B'), { filePath: null, recompute: true });
   assertEq(B.store.getState().datesAsRecorded, true, 'opzet: B opent in de modus');
   const bId = B.store.getState().tasks.find((task) => task.wbsCode === '1.2')!.id;
   const aTakenVoor = A.store.getState().tasks.length;
@@ -220,7 +221,7 @@ test('leestools in de modus: kritiek is onbekend, geen verzonnen false (bevindin
 
 test('mislukte MCP-transactie herstelt "ongewijzigd sinds import" zoals het vóór de transactie was', () => {
   S().newProject();
-  S().applyLoadedProject(readIFC(externIfc('m-pristine')), { filePath: null, recompute: true });
+  S().applyLoadedProject(externSchedule('m-pristine'), { filePath: null, recompute: true });
   assertEq([S().datesAsRecorded, S().importPristine, S().isDirty], [true, true, false],
     'voorwaarde: verse import in de modus, vlag aan, niet vuil');
 
@@ -239,7 +240,7 @@ test('mislukte MCP-transactie herstelt "ongewijzigd sinds import" zoals het vó�
   const COST = 'cost-leges';
   function costMode(tag: string) {
     S().newProject();
-    const parsed = readIFC(externIfc(tag));
+    const parsed = externSchedule(tag);
     parsed.resources.push({ id: COST, name: 'Leges', type: 'COST', description: '', maxUnits: 1 });
     parsed.resources.push({ id: 'work-x', name: 'Timmerman', type: 'LABOR', description: '', maxUnits: 1 });
     S().applyLoadedProject(parsed, { filePath: null, recompute: true });

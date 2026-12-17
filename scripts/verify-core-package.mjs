@@ -27,10 +27,9 @@ function must(label, r) {
   return r;
 }
 
-const EXAMPLE = join(root, 'tests', 'fixtures', 'planningen', 'plan-01.ifc');
+const EXAMPLE = join(root, 'tests', 'fixtures', 'planningen', 'plan-01.opn');
 const EXPECTED = { name: 'Plan 01', start: '2027-03-01', finish: '2028-01-12T16:00', tasks: 51 };
-const MODEL = join(root, 'tests', 'fixtures', 'ifc-foreign', 'eigen-plus-model.ifc');
-const MODEL_FOREIGN = { format: 'ifc', schema: 'IFC4X3_ADD2', objectCount: 90 };
+const isOpnFile = (path) => existsSync(path) && readFileSync(path).subarray(0, 16).toString('latin1') === 'SQLite format 3\0';
 
 try {
   const appPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -74,8 +73,8 @@ try {
   ok('3 het pakket staat als gewone map in node_modules (geen link naar de repo)',
     existsSync(join(consumer, 'node_modules/@openaec/open-planner-core/index.mjs')));
 
-  const outIfc = join(work, 'herberekend.ifc');
-  const json = run(process.execPath, ['index.mjs', EXAMPLE, '--json', '--out', outIfc], consumer);
+  const outOpn = join(work, 'herberekend.opn');
+  const json = run(process.execPath, ['index.mjs', EXAMPLE, '--json', '--out', outOpn], consumer);
   ok('4 voorbeeld draait (exit 0)', json.status === 0, json.out.slice(0, 500));
   if (json.status === 0) {
     const s = JSON.parse(json.stdout);
@@ -85,82 +84,55 @@ try {
       `${s.project.start} → ${s.project.finish}`);
     ok('4d aantal taken', s.counts.tasks === EXPECTED.tasks && s.tasks.length === EXPECTED.tasks, String(s.counts.tasks));
     ok('4e taakvelden', ['id', 'name', 'wbs', 'start', 'finish', 'totalFloat', 'critical'].every((k) => k in s.tasks[0]));
-    ok('4f herberekend IFC geschreven', existsSync(outIfc) && readFileSync(outIfc, 'utf8').startsWith('ISO-10303-21;'));
-    ok('4g zonder vreemd deel geen foreignContent in de samenvatting, zoals main', !('foreignContent' in s));
+    ok('4f toOpn() schrijft een .opn (SQLite) met de ingebouwde SQLite', isOpnFile(outOpn));
+    ok('4g de samenvatting heeft geen IFC-velden meer', !('foreignContent' in s));
   }
 
-  const again = run(process.execPath, ['index.mjs', outIfc, '--json'], consumer);
-  ok('5 herberekend IFC opent opnieuw met hetzelfde einde',
-    again.status === 0 && JSON.parse(again.stdout).project.finish === EXPECTED.finish, again.out.slice(0, 300));
+  const again = run(process.execPath, ['index.mjs', outOpn, '--json'], consumer);
+  ok('5 het herberekende .opn opent opnieuw met dezelfde taken en hetzelfde einde',
+    again.status === 0 && json.status === 0 && JSON.parse(again.stdout).project.finish === EXPECTED.finish
+      && JSON.stringify(JSON.parse(again.stdout).tasks) === JSON.stringify(JSON.parse(json.stdout).tasks), again.out.slice(0, 300));
 
   const human = run(process.execPath, ['index.mjs', EXAMPLE], consumer);
   ok('6 leesbare uitvoer noemt versie en einde',
     human.status === 0 && human.stdout.includes(`open-planner-core ${appPkg.version}`) && human.stdout.includes(EXPECTED.finish),
     human.out.slice(0, 300));
 
-  const outOpn = join(work, 'herberekend.opn');
-  const toOpn = run(process.execPath, ['index.mjs', EXAMPLE, '--json', '--out', outOpn], consumer);
-  ok('6a toOpn() schrijft een .opn (SQLite) met de ingebouwde SQLite',
-    toOpn.status === 0 && existsSync(outOpn) && readFileSync(outOpn).subarray(0, 16).toString('latin1') === 'SQLite format 3\0',
-    toOpn.out.slice(0, 300));
-  const fromOpn = run(process.execPath, ['index.mjs', outOpn, '--json', '--out', join(work, 'uit-opn.ifc')], consumer);
-  ok('6b openOpn() leest de .opn terug met dezelfde taken en hetzelfde einde',
-    fromOpn.status === 0 && toOpn.status === 0
-      && JSON.stringify(JSON.parse(fromOpn.stdout).tasks) === JSON.stringify(JSON.parse(toOpn.stdout).tasks)
-      && JSON.parse(fromOpn.stdout).project.finish === EXPECTED.finish, fromOpn.out.slice(0, 300));
   const badOpn = join(work, 'kapot.opn');
   writeFileSync(badOpn, 'geen SQLite');
   const badOpnRun = run(process.execPath, ['index.mjs', badOpn], consumer);
-  ok('6c een .opn die geen OpenPlanner-bestand is ⇒ exit 1 met code INVALID_INPUT',
+  ok('7 een bestand dat geen OpenPlanner-.opn is ⇒ exit 1 met code INVALID_INPUT',
     badOpnRun.status === 1 && badOpnRun.stderr.startsWith('INVALID_INPUT:'), badOpnRun.out);
-
-  const badFile = join(work, 'kapot.ifc');
-  writeFileSync(badFile, 'dit is geen IFC');
-  const bad = run(process.execPath, ['index.mjs', badFile], consumer);
-  ok('7 ongeldige invoer ⇒ exit 1 met code INVALID_INPUT', bad.status === 1 && bad.stderr.startsWith('INVALID_INPUT:'), bad.out);
-
-  const modelOut = join(work, 'met-model.ifc');
-  const model = run(process.execPath, ['index.mjs', MODEL, '--bytes', '--json', '--out', modelOut], consumer);
-  ok('7a een modelbestand opent met --bytes (exit 0)', model.status === 0, model.out.slice(0, 500));
-  if (model.status === 0) {
-    const s = JSON.parse(model.stdout);
-    ok('7b foreignContent noemt het bewaarde gebouwmodel', JSON.stringify(s.foreignContent) === JSON.stringify(MODEL_FOREIGN),
-      JSON.stringify(s.foreignContent));
-    ok('7c het modelbestand komt byte-gelijk terug uit toIfcBytes()',
-      existsSync(modelOut) && readFileSync(modelOut).equals(readFileSync(MODEL)));
-  }
-  const modelAsText = run(process.execPath, ['index.mjs', MODEL], consumer);
-  ok('7d hetzelfde modelbestand als tekst ⇒ exit 1 met code IFC_READ_FAILED, zoals op main',
-    modelAsText.status === 1 && modelAsText.stderr.startsWith('IFC_READ_FAILED:'), modelAsText.out.slice(0, 300));
+  const ifcFile = join(work, 'oud.ifc');
+  writeFileSync(ifcFile, "ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4X3_ADD2'));\nENDSEC;\nDATA;\n#1=IFCPROJECT('0',$,'Oud',$,$,$,$,$,$);\nENDSEC;\nEND-ISO-10303-21;\n");
+  const ifcRun = run(process.execPath, ['index.mjs', ifcFile], consumer);
+  ok('7a een IFC opent niet meer ⇒ exit 1 met code INVALID_INPUT', ifcRun.status === 1 && ifcRun.stderr.startsWith('INVALID_INPUT:'), ifcRun.out);
+  const truncated = join(work, 'afgekapt.opn');
+  writeFileSync(truncated, readFileSync(EXAMPLE).subarray(0, 4096));
+  const truncatedRun = run(process.execPath, ['index.mjs', truncated], consumer);
+  ok('7b een afgekapt .opn ⇒ exit 1 met code OPN_READ_FAILED',
+    truncatedRun.status === 1 && truncatedRun.stderr.startsWith('OPN_READ_FAILED:'), truncatedRun.out);
 
   writeFileSync(join(consumer, 'types-check.ts'), `
 import {
-  openIfc, openIfcBytes, openOpn, PlannerCoreError, VERSION, type CoreErrorCode, type ForeignContentSummary, type ScheduleSummary,
+  openOpn, PlannerCoreError, VERSION, type CoreErrorCode, type PlannerDocument, type ScheduleSummary,
 } from '@openaec/open-planner-core';
-export async function useOpn(bytes: Uint8Array): Promise<number> {
-  const doc = await openOpn(bytes);
+export async function use(bytes: Uint8Array): Promise<string> {
+  const doc: PlannerDocument = await openOpn(bytes);
+  const s: ScheduleSummary = doc.schedule();
   const written: Uint8Array = await doc.toOpn();
   const code: CoreErrorCode = 'OPN_READ_FAILED';
-  return written.length + doc.schedule().counts.tasks + code.length;
-}
-export async function use(text: string): Promise<string> {
-  const doc = await openIfc(text);
-  const s: ScheduleSummary = doc.schedule();
-  const finish: string = s.project.finish;
-  const ifc: string = doc.toIfc();
-  return \`\${VERSION} \${finish} \${ifc.length} \${s.tasks[0]?.totalFloat ?? 0}\`;
-}
-export async function useBytes(bytes: Uint8Array): Promise<number> {
-  const doc = await openIfcBytes(bytes);
-  const foreign: ForeignContentSummary | undefined = doc.schedule().foreignContent;
-  const written: Uint8Array = await doc.toIfcBytes();
-  return written.length + (foreign?.objectCount ?? 0);
+  return \`\${VERSION} \${s.project.finish} \${written.length} \${code} \${s.tasks[0]?.totalFloat ?? 0}\`;
 }
 export function codeOf(e: unknown): CoreErrorCode | null {
   return e instanceof PlannerCoreError ? e.code : null;
 }
 // @ts-expect-error — een onbekende foutcode hoort niet in CoreErrorCode.
 export const wrong: CoreErrorCode = 'NOT_A_CODE';
+// @ts-expect-error — de IFC-codes zijn uit het contract.
+export const ifcCode: CoreErrorCode = 'IFC_READ_FAILED';
+// @ts-expect-error — toIfc() bestaat niet meer.
+export const toIfc = (doc: PlannerDocument) => doc.toIfc();
 `);
   writeFileSync(join(consumer, 'tsconfig.json'), JSON.stringify({
     compilerOptions: {

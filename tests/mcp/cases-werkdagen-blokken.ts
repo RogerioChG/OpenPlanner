@@ -5,14 +5,18 @@ import { batchTools } from '@/services/mcp/tools/batchTool';
 import { registerToolModules } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import type { McpToolResult, McpToolOk } from '@/services/mcp/contracts';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { provideSqliteWasm, readOpn, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { workDaysFromBands, workDaysSetPatch } from '@/services/subdayIo';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
 
 const store = useAppStore;
 const S = () => store.getState();
+const wasm = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
 
 store.getState().addTask({ name: 'warmup' });
 store.getState().undo();
@@ -72,15 +76,15 @@ function assertConsistent(cal: WorkCalendar, label: string): void {
     `${label}: werkdagen en blokken spreken elkaar niet tegen`);
 }
 
-function assertIfcStable(cal: WorkCalendar, label: string): void {
-  const terug = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).calendar;
-  assert(!!terug.workTime, `${label}: de uurkalender overleeft IFC`);
+async function assertSavedStable(cal: WorkCalendar, label: string): Promise<void> {
+  const terug = (await readOpn(await writeOpn(opnDocumentOf(S()), { appVersion: 'test' }))).calendar;
+  assert(!!terug.workTime, `${label}: de uurkalender overleeft opslaan`);
   for (let d = 1; d <= 7; d++) {
     assertEq(terug.workTime!.byWeekday[d as 1] ?? [], cal.workTime!.byWeekday[d as 1] ?? [],
-      `${label}: de blokken van dag ${d} komen gelijk terug uit IFC`);
+      `${label}: de blokken van dag ${d} komen gelijk terug na opslaan`);
   }
-  assertEq(terug.workDays, cal.workDays, `${label}: de werkdagen komen gelijk terug uit IFC`);
-  assertEq(terug.hoursPerDay, cal.hoursPerDay, `${label}: de uren per dag komen gelijk terug uit IFC`);
+  assertEq(terug.workDays, cal.workDays, `${label}: de werkdagen komen gelijk terug na opslaan`);
+  assertEq(terug.hoursPerDay, cal.hoursPerDay, `${label}: de uren per dag komen gelijk terug na opslaan`);
 }
 
 test('alleen workDays [1..5] op een uurkalender ma–wo ⇒ do/vr krijgen blokken zoals in het venster', async () => {
@@ -99,10 +103,10 @@ test('alleen workDays [1..5] op een uurkalender ma–wo ⇒ do/vr krijgen blokke
     'MCP geeft precies wat het kalendervenster geeft (workDaysSetPatch)');
   assertEq(okData(res).calendars[0].hoursPerDayEffective, 8, 'de respons meldt 8 effectieve uren');
   assertConsistent(cal, 'ma–wo → ma–vr');
-  assertIfcStable(cal, 'ma–wo → ma–vr');
+  await assertSavedStable(cal, 'ma–wo → ma–vr');
 });
 
-test('reviewvariant: blok 07–17 met opgegeven hpd 8 ⇒ zelfde uitkomst als het venster, IFC gelijk', async () => {
+test('reviewvariant: blok 07–17 met opgegeven hpd 8 ⇒ zelfde uitkomst als het venster, na opslaan gelijk', async () => {
   const projId = await hourProjectCalendar(bandsOn([1, 2, 3], [{ start: 420, end: 1020 }]), 8);
   const venster = workDaysSetPatch(calById(projId), [1, 2, 3, 4, 5]);
   const res = await call('planner_update_calendar', { calendars: [{ id: projId, workDays: [1, 2, 3, 4, 5] }] });
@@ -112,7 +116,7 @@ test('reviewvariant: blok 07–17 met opgegeven hpd 8 ⇒ zelfde uitkomst als he
     'werkdagen, blokken en uren volgen de regel van het venster');
   assertEq(cal.workTime!.byWeekday[5], [{ start: 420, end: 1020 }], 'vrijdag 07–17, zoals maandag');
   assertConsistent(cal, '07–17');
-  assertIfcStable(cal, '07–17');
+  await assertSavedStable(cal, '07–17');
 });
 
 test('een eigen hoursPerDay in hetzelfde item blijft leidend', async () => {
@@ -142,7 +146,7 @@ test('alleen workDays [1..4] op een uurkalender ma–vr ⇒ vrijdag verliest zij
   assertEq({ workDays: cal.workDays, workTime: cal.workTime, hoursPerDay: cal.hoursPerDay }, venster,
     'MCP geeft precies wat het kalendervenster geeft');
   assertConsistent(cal, 'vrijdag vervalt');
-  assertIfcStable(cal, 'vrijdag vervalt');
+  await assertSavedStable(cal, 'vrijdag vervalt');
 });
 
 test('dag eraf én dag erbij in één item: zaterdag kopieert de eerste werkdag, vrijdag vervalt', async () => {
@@ -163,7 +167,7 @@ test('een al tegenstrijdige kalender (werkdag zonder blokken) wordt hersteld doo
   const cal = calById(projId);
   assertEq(cal.workTime!.byWeekday[4], STANDAARD, 'donderdag krijgt alsnog blokken');
   assertConsistent(cal, 'herstel');
-  assertIfcStable(cal, 'herstel');
+  await assertSavedStable(cal, 'herstel');
 });
 
 test('ongesorteerde workDays met een dubbele dag ⇒ de store bewaart de genormaliseerde lijst', async () => {

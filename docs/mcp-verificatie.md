@@ -71,7 +71,7 @@ legt vast wat de app als MCP-server levert, wat niet, en welke test het bewijst.
 - Elke wijzigende tool is één undo-stap (`createMcpTransactions`); `planner_batch` is één undo-stap voor alle
   stappen samen. Binnen een batch kan meer dan één keer gerekend worden: vóór de transactie bij een lees- of
   nivelleerstap, tussen de stappen en aan het eind (ADR 0240). Een geweigerde mutatie maakt geen undo-stap.
-- Vóór de eerste wijziging per document per bridge-sessie schrijft de app een IFC-backup naar
+- Vóór de eerste wijziging per document per bridge-sessie schrijft de app een `.opn`-backup naar
   `<appDataDir>/ai-backups/<docId>/` (instelling *Auto-backup*, standaard aan). Een batch telt als één backup.
   Uitzondering: een kopie die `planner_duplicate_document` maakte, krijgt geen automatische backup (het
   origineel is de bron); *Nu backup maken* werkt daar wel. Handmatig stoppen en opnieuw starten wist de backuptellers en de kopie-uitzondering; de herstart
@@ -146,7 +146,7 @@ legt vast wat de app als MCP-server levert, wat niet, en welke test het bewijst.
      `notifications/tools/list_changed`, een wijziging wordt geweigerd tot een bestand geopend is, en het werk
      in de app blijft onaangeroerd; de app gaat open terwijl de headless planner nog niet opgeslagen werk heeft
      ⇒ de aanvragen blijven zonder app (met melding); zolang de app draait (`open-files.json`), weigert
-     `planner_export_ifc` met `overwrite: true` het overschrijven en blijft het bestand byte-gelijk;
+     `planner_export_opn` met `overwrite: true` het overschrijven en blijft het bestand byte-gelijk;
      opslaan onder een andere naam lukt, daarna wissel naar de app,
      weigering tot `planner_switch_document`, en het bestand bevat beide taken; het kindproces stopt
      onverwacht ⇒ melding, en wijzigen pas na opnieuw openen;
@@ -236,7 +236,7 @@ headless MCP-server (#572) op een werkmap. Dit is het schakelstuk uit het ontwer
     opslaan vraagt. De bundel weigert daarna elke wijzigende tool tot een geslaagde `planner_import_schedule`,
     `planner_new_document` of `planner_switch_document`: de documenten van de app zijn hier niet open.
   - Zonder app → app (de app ging open): alleen als de headless planner geen wijzigingen meer heeft die nog niet
-    met `planner_export_ifc` op schijf staan. De bundel houdt dat per document bij uit de antwoorden: een
+    met `planner_export_opn` op schijf staan. De bundel houdt dat per document bij uit de antwoorden: een
     geslaagde wijzigende tool markeert het actieve document, een geslaagde export maakt het weer schoon (import,
     nieuw en wisselen niet). Is er nog zulk werk, dan blijven de aanvragen zonder app, met één melding, tot het is
     opgeslagen. Daarna stopt het kindproces en weigert de bundel wijzigingen tot een documentkeuze in de app.
@@ -281,26 +281,3 @@ headless MCP-server (#572) op een werkmap. Dit is het schakelstuk uit het ontwer
 - Geen ondertekende `.mcpb`: de bundel is niet ondertekend, en er is geen downloadknop in het koppelvenster van de app.
 - Geen Claude-connector en geen interactieve MCP App: de bridge is niet publiek bereikbaar en heeft geen OAuth.
 - Geen MCP-resources, -prompts, -sampling of -notificaties van de server naar de client.
-
-## Volledige IFC-export in de app (#804, fase 1c PR 11b)
-
-`planner_export_ifc` gebruikt met `ifcForeignContent` en een bewaarde vreemde bron dezelfde voorbereiding als
-Opslaan als. De app schrijft de bytes via `McpFileFs.writeNewUserBytes` naar een exclusief nieuw einddoel (eerst een eigen
-tijdelijk bestand, dan `place_file_exclusive`; knownbug 1131 stap 4). Met `overwrite: true` vervangt de app een bestaand
-gewoon bestand via `McpFileFs.replaceUserBytes`, langs dezelfde vervanging als Opslaan als (`replaceOwnPathWithRecovery`,
-alleen het herstelrecord; #804). Een export vervangt geen documentbron en legt geen kalenderkeuzes vast. Het antwoord
-bevat `byteLength` voor deze byte-uitvoer; alleen de gewone tekstroute geeft `characters`.
-De echte-app-proef (`mcp-real-app.yml`) exporteert een gebouwmodel naar een nieuwe naam in de thuismap en leest via
-het ops-test-kanaal (`log`) de regel van `writeNewUserBytes` in het app-log (kanaal `nieuweNaam`): voor precies dat
-doel moet het echte `place_file_exclusive` `placed` of `dir-not-synced` hebben gegeven, zonder directe aanmaak. Daarna
-vervangt ze met `overwrite: true` een bestaand bestand: het heeft precies de exportbytes en er blijft geen hulpbestand.
-`cases-doc-file.ts` toetst via de dispatcher import, duuractie, export en volledige heropening, bronidentiteit,
-bestaande/eigen doelen, flag uit na openen, ontbrekende bron en Latin-1 zonder tekstrondgang, en op echte bestanden het
-vervangen met en zonder `overwrite`, een doel dat na het lezen verandert, links, het eigen bestand en een ander tabblad.
-De headless server (#804, fase 2 PR 10b) geeft elke geopende IFC één van drie standen: bewezen eigen (de route van main; sinds herstelronde 3 van #1219 alleen
-als de gewone writer elk slot van de planning teruggeeft, *Bewezen eigen, per slot*),
-bewaarde vreemde bron (de merge naar een nieuwe naam via `writeNewUserBytes` in `nodeFs.ts`: eigen halffabricaat, `fsync`,
-`link`; een bestaande naam weigert hij) of niet vast te stellen (openen zoals main, elke IFC-uitvoer geweigerd vóór I/O, ook
-de MCP-backup, met `backupWithheld` in het antwoord). Uitleg en proeven: *Gegevens van een ander
-programma* in `docs/headless-mcp.md`, `cases-headless-server.ts` en, tegen een werkmap van main,
-`cases-headless-pariteit.ts`.

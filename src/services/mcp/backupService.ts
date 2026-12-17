@@ -1,10 +1,8 @@
 import type { EnsureBackupFn, McpToolDef } from './contracts';
 import type { AppStoreContext } from '@/state/appStoreFactory';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { foreignSourceBackupRecord } from '@/services/ifc/foreign/foreignSourceMark';
 import { DEFAULT_PROJECT_FILE_BASE } from '@/utils/documents';
-import { untilSourceSettled } from '@/state/documentSource';
+import { writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
 
 export const BACKUP_ROOT = 'ai-backups';
 
@@ -21,13 +19,13 @@ export interface BackupFs {
   appDataDir(): Promise<string>;
   join(...parts: string[]): Promise<string>;
   mkdir(dir: string): Promise<void>;
-  writeTextFile(path: string, content: string): Promise<void>;
+  writeFile(path: string, bytes: Uint8Array): Promise<void>;
   readDir(dir: string): Promise<{ name: string; isDirectory?: boolean }[]>;
   remove(path: string): Promise<void>;
 }
 
 export interface BackupDoc {
-  ifc: string;
+  bytes: Uint8Array;
   projectName: string;
   filePath?: string | null;
 }
@@ -62,7 +60,7 @@ function stamp(ts: number): string {
 }
 
 export function backupFileName(projectName: string, ts: number): string {
-  return `${sanitizeProjectName(projectName)}-${stamp(ts)}.ifc`;
+  return `${sanitizeProjectName(projectName)}-${stamp(ts)}.opn`;
 }
 
 export function backupBucket(docId: string, filePath: string | null | undefined): string {
@@ -76,7 +74,7 @@ export function backupBucket(docId: string, filePath: string | null | undefined)
   return `file-${sanitizeProjectName(base).slice(0, 40)}-${hash.toString(16).padStart(8, '0')}`;
 }
 
-const TS_SUFFIX = /-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z\.ifc$/;
+const TS_SUFFIX = /-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)-(\d{3})Z\.(?:opn|ifc)$/;
 export function backupTimeOf(fileName: string): number | null {
   const m = fileName.match(TS_SUFFIX);
   if (!m) return null;
@@ -141,7 +139,7 @@ export function createBackupService(deps: BackupDeps): BackupService {
     const now = deps.now();
     const name = backupFileName(doc.projectName, now);
     const path = await fs.join(docDir, name);
-    await fs.writeTextFile(path, doc.ifc);
+    await fs.writeFile(path, doc.bytes);
     writtenThisSession.add(name);
     try {
       await prune(fs, docDir, bucketKeepsYearly(bucket), now);
@@ -203,29 +201,30 @@ export function createBackupService(deps: BackupDeps): BackupService {
 }
 
 async function realFs(): Promise<BackupFs> {
-  const { writeTextFile, readDir, remove, mkdir } = await import('@tauri-apps/plugin-fs');
+  const { writeFile, readDir, remove, mkdir } = await import('@tauri-apps/plugin-fs');
   const { appDataDir, join } = await import('@tauri-apps/api/path');
   return {
     appDataDir: () => appDataDir(),
     join: (...parts: string[]) => join(...parts),
     mkdir: async (dir: string) => { await mkdir(dir, { recursive: true }); },
-    writeTextFile: (p: string, c: string) => writeTextFile(p, c),
+    writeFile: (p: string, bytes: Uint8Array) => writeFile(p, bytes),
     readDir: async (dir: string) => (await readDir(dir)).map((e) => ({ name: e.name, isDirectory: e.isDirectory })),
     remove: (p: string) => remove(p),
   };
+}
+
+function backupAppVersion(): string {
+  return typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
 }
 
 function realDeps(app: AppStoreContext): BackupDeps {
   return {
     getFs: realFs,
     getDoc: async (docId) => {
-      await untilSourceSettled(app.store.getState, () => docId);
-      const state = app.store.getState();
-      const found = state.getOpenDocumentPayloads().find((d) => d.id === docId);
+      const found = app.store.getState().getOpenDocumentPayloads().find((d) => d.id === docId);
       if (!found) return null;
-      const recoveryForeignSource = foreignSourceBackupRecord(found.payload.foreignSourceMark);
       return {
-        ifc: writeIFC({ ...buildWriteIFCInput(found.payload, 'planOnly'), ...(recoveryForeignSource ? { recoveryForeignSource } : {}) }),
+        bytes: await writeOpn(opnDocumentOf(found.payload), { appVersion: backupAppVersion() }),
         projectName: found.payload.project.name,
         filePath: found.payload.filePath,
       };

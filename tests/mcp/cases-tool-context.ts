@@ -16,6 +16,8 @@ import { calendarResourceTools } from '@/services/mcp/tools/calendarResourceTool
 import { dependencyTools } from '@/services/mcp/tools/dependencyTools';
 import { documentTools } from '@/services/mcp/tools/documentTools';
 import { fileToolDeps, fileTools, type McpFileFs } from '@/services/mcp/tools/fileTools';
+import { readOpn } from '@/services/opn';
+import './opnRoundTrip';
 import { readTools } from '@/services/mcp/tools/readTools';
 import { resourceTools } from '@/services/mcp/tools/resourceTools';
 import { taskTools } from '@/services/mcp/tools/taskTools';
@@ -186,30 +188,31 @@ test('documentTools leest en maakt documenten uitsluitend in B', async () => {
   assertAUnchanged(f, 'documentTools mag A niet wijzigen');
 });
 
-test('fileTools exporteert de IFC-state uit B en laat A exact gelijk', async () => {
+test('fileTools exporteert de state uit B als .opn en laat A exact gelijk', async () => {
   const f = fixture('bestand');
   f.B.store.getState().addTask({ name: 'Bestandstaak B' });
   f.B.store.getState().runCPM();
   f.aBefore = plainState(f.A);
-  let written = '';
+  let written: Uint8Array = new Uint8Array();
   const fakeFs: McpFileFs = {
     homeDir: async () => '/home/test',
     exists: async () => false,
     stat: async () => { throw new Error('Deze export zonder schemavraag vraagt geen identiteit op'); },
-    writeTextFile: async (_path, content) => { written = content; },
+    writeUserBytes: async (_path, bytes) => { written = bytes; },
     readTextFile: async () => '',
     readFile: async () => new Uint8Array(),
   };
   const previousGetFs = fileToolDeps.getFs;
   fileToolDeps.getFs = async () => fakeFs;
   try {
-    const result = await call(fileTools, 'planner_export_ifc', {
-      path: '/home/test/context-b.ifc',
+    const result = await call(fileTools, 'planner_export_opn', {
+      path: '/home/test/context-b.opn',
     }, f.ctxB);
-    assert(result.ok, 'planner_export_ifc hoort met de fake fs te slagen');
-    assert(written.includes('Context B bestand') && written.includes('Bestandstaak B'),
-      'de geschreven IFC hoort project en taak uit B te bevatten');
-    assert(!written.includes('Context A bestand'), 'de geschreven IFC mag geen projectdata uit A bevatten');
+    assert(result.ok, 'planner_export_opn hoort met de fake fs te slagen');
+    const back = await readOpn(written);
+    assert(back.project.name === 'Context B bestand' && back.tasks.some((t) => t.name === 'Bestandstaak B'),
+      'de geschreven .opn hoort project en taak uit B te bevatten');
+    assert(back.project.name !== 'Context A bestand', 'de geschreven .opn mag geen projectdata uit A bevatten');
   } finally {
     fileToolDeps.getFs = previousGetFs;
   }

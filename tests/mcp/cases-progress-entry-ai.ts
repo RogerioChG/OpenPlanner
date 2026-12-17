@@ -1,11 +1,9 @@
 import { appStoreContext, makeMcpContext, useAppStore, test, assert, assertEq, run } from './harness';
 import { registerAllTools } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { TaskTime } from '@/types/task';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const S = () => useAppStore.getState();
 S().addTask({ name: 'warmup' });
@@ -96,8 +94,8 @@ for (const completionValues of [[100], [50, 100]]) {
     assertEq(reasons(res), [], 'geen weigering');
     assertEq(timeOf(V).actualStart, originalStart, 'afgeleide start = geplande start vóór verschuiven');
     assertEq(timeOf(V).actualFinish, originalFinish, 'afgeleid einde = geplande einde vóór verschuiven');
-    const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks.find(task => task.name === 'Vroeg');
-    assertEq(reopened?.time.actualFinish?.slice(0, 10), originalFinish.slice(0, 10), 'IFC bewaart de oorspronkelijke einddag');
+    const reopened = (await opnRoundTrip(S())).tasks.find(task => task.name === 'Vroeg');
+    assertEq(reopened?.time.actualFinish?.slice(0, 10), originalFinish.slice(0, 10), 'de .opn bewaart de oorspronkelijke einddag');
   });
 }
 
@@ -125,11 +123,11 @@ for (const scenario of [
     };
     const expected = [...scenario.dates, 1, 2];
     const recorded = facts();
-    const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+    const reopened = await opnRoundTrip(S());
     S().applyLoadedProject(reopened, { linkedOpen: true, recompute: true, filePath: null });
     const refusals = reasons(result);
     assertEq({ recorded, reopened: facts() }, { recorded: expected, reopened: expected },
-      'aanvaarde datums en duur blijven na IFC-heropening');
+      'aanvaarde datums en duur blijven na heropenen van de .opn');
     assertEq(refusals.length, scenario.refusal ? 1 : 0, `weigeringen: ${refusals.join(', ')}`);
     if (scenario.refusal) assert(scenario.refusal.test(refusals[0]), `verwachte reden: ${refusals[0]}`);
   });

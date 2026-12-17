@@ -47,7 +47,7 @@ const BLOCKED_STEP_NAMES = new Set<string>([
   'planner_switch_document',
   'planner_duplicate_document',
   'planner_list_documents',
-  'planner_export_ifc',
+  'planner_export_opn',
   'planner_import_schedule',
   'planner_save_baseline',
 ]);

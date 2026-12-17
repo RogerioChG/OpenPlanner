@@ -102,11 +102,11 @@ test('een duplicate-born document slaat de auto-backup over', async () => {
       appDataDir: async () => '/app',
       join: async (...p: string[]) => p.join('/'),
       mkdir: async () => {},
-      writeTextFile: async () => { writes += 1; },
+      writeFile: async () => { writes += 1; },
       readDir: async () => [],
       remove: async () => {},
     }),
-    getDoc: () => ({ projectName: 'Test', ifc: 'ISO-10303-21;' }),
+    getDoc: () => ({ projectName: 'Test', bytes: new Uint8Array([1]) }),
     activeDocId: () => 'doc-dup',
     autoBackupEnabled: async () => true,
     now: () => 1_700_000_000_000,
@@ -123,7 +123,7 @@ test('een duplicate-born document slaat de auto-backup over', async () => {
 const NO_CORE_EXPECTED = new Set([
   'planner_save_baseline',
   'planner_undo', 'planner_redo',
-  'planner_export_ifc', 'planner_import_schedule',
+  'planner_export_opn', 'planner_import_schedule',
   'planner_new_document', 'planner_switch_document', 'planner_duplicate_document', 'planner_list_documents',
   'planner_batch',
 ]);

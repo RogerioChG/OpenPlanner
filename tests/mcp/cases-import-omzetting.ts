@@ -5,30 +5,31 @@ import { makeMcpContext, useAppStore, test, assert, assertEq, run } from './harn
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import { fileToolDeps, type McpFileFs } from '@/services/mcp/tools/fileTools';
 import type { McpContext, McpToolResult, McpToolOk } from '@/services/mcp/contracts';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { provideSqliteWasm, readOpn, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import type { Task } from '@/types/task';
 
 const S = () => useAppStore.getState();
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const LEGACY = readFileSync(join(ROOT, 'tests/planning/fixtures/b5-lopend-oude-writer.ifc'), 'utf8');
+const wasm = readFileSync(join(ROOT, 'node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
 
 const HOME = '/home/tester';
-const files = new Map<string, string>();
+const files = new Map<string, Uint8Array>();
 const fs: McpFileFs = {
   homeDir: async () => HOME,
   exists: async (p) => files.has(p),
   stat: async () => { throw new Error('Import vraagt geen bestandsidentiteit op'); },
-  writeTextFile: async (p, c) => { files.set(p, c); },
+  writeUserBytes: async (p, c) => { files.set(p, c); },
   readTextFile: async (p) => {
     const v = files.get(p);
     if (v === undefined) throw new Error(`ENOENT: ${p}`);
-    return v;
+    return new TextDecoder().decode(v);
   },
   readFile: async (p) => {
     const v = files.get(p);
     if (v === undefined) throw new Error(`ENOENT: ${p}`);
-    return new TextEncoder().encode(v);
+    return v;
   },
 };
 fileToolDeps.getFs = async () => fs;
@@ -58,14 +59,35 @@ function resetToSingleEmptyDocument(): void {
   S().closeDocument(S().activeDocumentId);
 }
 
-const LEGACY_PATH = `${HOME}/oud-lopend.ifc`;
-const MODERN_PATH = `${HOME}/nieuw-lopend.ifc`;
-files.set(LEGACY_PATH, LEGACY);
+const LEGACY_PATH = `${HOME}/oud-lopend.opn`;
+const MODERN_PATH = `${HOME}/nieuw-lopend.opn`;
 
-test('de fixture is een oud bestand met het einde van vóór de omzetting', () => {
-  const parsed = readIFC(LEGACY);
-  assertEq(parsed.timeModel, undefined, 'geen TimeModel');
-  assertEq(parsed.tasks[0].time.earlyFinish, '2026-06-05T16:00', 'einde in het bestand');
+const RUNNING: Task = {
+  ...S().tasks[0],
+  id: 'task-lopend', name: 'Lopend 32%', description: '', wbsCode: '1', taskType: 'CONSTRUCTION', status: 'STARTED',
+  isMilestone: false, priority: 500, parentId: null, childIds: [], resourceIds: [],
+  time: {
+    durationType: 'WORKTIME', durationUnit: 'days', scheduleDuration: 5,
+    scheduleStart: '2026-06-01T07:00', scheduleFinish: '2026-06-05T07:00',
+    earlyStart: '2026-06-01T07:00', earlyFinish: '2026-06-05T16:00',
+    lateStart: '2026-06-01T07:00', lateFinish: '2026-06-05T16:00',
+    freeFloat: 0, totalFloat: 0, isCritical: true,
+    actualStart: '2026-06-01T07:00', remainingTime: 3.4, completion: 0.32,
+  },
+};
+
+test('de fixture is een oud bestand met het einde van vóór de omzetting', async () => {
+  const base = S();
+  const legacy = await writeOpn({
+    ...opnDocumentOf(base),
+    project: { ...base.project, startDate: '2026-06-01', statusDate: '2026-06-03' },
+    tasks: [RUNNING], sequences: [], resources: [], assignments: [], baselines: [], activeBaselineId: null,
+    minuteModelPending: true,
+  }, { appVersion: 'test' });
+  files.set(LEGACY_PATH, legacy);
+  const read = await readOpn(legacy);
+  assertEq(read.timeModel, undefined, 'geen TimeModel');
+  assertEq(read.tasks[0].time.earlyFinish, '2026-06-05T16:00', 'einde in het bestand');
 });
 
 test('import van een oud bestand meldt de omzetting: aantal taken en grootste verschuiving', async () => {
@@ -82,8 +104,8 @@ test('import van een oud bestand meldt de omzetting: aantal taken en grootste ve
 });
 
 test('import van een nieuw bestand (met TimeModel) meldt niets', async () => {
-  const modern = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  assertEq(readIFC(modern).timeModel, 'MINUTES-1', 'het nieuwe bestand draagt de markering');
+  const modern = await writeOpn(opnDocumentOf(S()), { appVersion: 'test' });
+  assertEq((await readOpn(modern)).timeModel, 'MINUTES-1', 'het nieuwe bestand draagt de markering');
   files.set(MODERN_PATH, modern);
   resetToSingleEmptyDocument();
   const res = await callOk('planner_import_schedule', { path: MODERN_PATH }, makeMcpContext());

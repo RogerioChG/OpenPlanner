@@ -1,9 +1,7 @@
 export type CoreErrorCode =
   | 'INVALID_INPUT'
-  | 'IFC_READ_FAILED'
   | 'NO_TASKS'
   | 'SCHEDULE_FAILED'
-  | 'IFC_WRITE_FAILED'
   | 'OPN_READ_FAILED'
   | 'OPN_WRITE_FAILED';
 
@@ -15,9 +13,6 @@ export interface ScheduleWarning {
     | 'CALENDAR_CAPPED'
     | 'RELATION_IGNORED'
     | 'HAMMOCK_WITHOUT_FINISH_DRIVER'
-    | 'XER_ARCHIVE_DROPPED'
-    | 'OPS_JSON_UNREADABLE'
-    | 'OPS_01_TEXT_AMBIGUOUS'
     | 'MINUTE_MODEL_CONVERTED';
   ids: string[];
   detail?: string;
@@ -61,21 +56,10 @@ export interface ScheduleSummary {
   tasks: ScheduleTaskSummary[];
   criticalPath: string[];
   warnings: ScheduleWarning[];
-  foreignContent?: ForeignContentSummary;
-}
-
-export type IfcWriteRefusalReason = 'foreign' | 'model' | 'unreadable' | 'merge-needs-phase2';
-
-export interface ForeignContentSummary {
-  format: 'ifc';
-  schema: string;
-  objectCount: number;
 }
 
 export interface PlannerDocument {
   readonly openWarnings: ScheduleWarning[];
   schedule(): ScheduleSummary;
-  toIfc(): string;
-  toIfcBytes(): Promise<Uint8Array>;
   toOpn(): Promise<Uint8Array>;
 }

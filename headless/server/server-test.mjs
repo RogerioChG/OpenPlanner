@@ -61,7 +61,7 @@ function rawRequest(port, text, { ms = 3000, keepOpen = false } = {}) {
 }
 const postHead = (port, length, extra = '') =>
   `POST /v1/schedule HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nAuthorization: Bearer ${TOKEN}\r\n` +
-  `Content-Type: application/x-step\r\nContent-Length: ${length}\r\n${extra}\r\n`;
+  `Content-Type: application/vnd.openplanner.opn\r\nContent-Length: ${length}\r\n${extra}\r\n`;
 const rssKb = (pid) => {
   const path = `/proc/${pid}/status`;
   if (!existsSync(path)) return null;
@@ -69,13 +69,10 @@ const rssKb = (pid) => {
 };
 const health = async (port) => (await fetch(`http://127.0.0.1:${port}/healthz`)).json();
 
-const example = readFileSync(join(here, '..', '..', 'tests', 'fixtures', 'planningen', 'plan-01.ifc'), 'utf8');
-const markerIfc = readFileSync(join(here, 'fixtures', 'log-marker.ifc'), 'utf8');
-const pureOldOpsIfc = readFileSync(join(here, '..', '..', 'tests', 'planning', 'fixtures', 'h7-kalender-oude-writer.ifc'), 'utf8');
-const oldOpsIfc = pureOldOpsIfc.replace(/\nENDSEC;\s*END-ISO-10303-21;/,
-  "\n#99001=IFCAPPLICATION(#4,'1.0','Externe planner','EXTERN');\nENDSEC;\nEND-ISO-10303-21;");
-ok('0 de gemengde OPS 0.1-fixture voegt een applicatie toe', oldOpsIfc !== pureOldOpsIfc);
-ok('0 de fixture bevat het merkteken', markerIfc.includes(MARKER));
+const OPN_TYPE = 'application/vnd.openplanner.opn';
+const example = readFileSync(join(here, '..', '..', 'tests', 'fixtures', 'planningen', 'plan-01.opn'));
+const markerOpn = readFileSync(join(here, 'fixtures', 'log-marker.opn'));
+ok('0 de fixture bevat het merkteken', markerOpn.includes(MARKER));
 
 const srv = startServer();
 try {
@@ -116,7 +113,7 @@ try {
   ok('2e na het afbreken: 0 uploads', (await health(port)).uploads === 0);
 
   const first = fetch(`http://127.0.0.1:${port}/v1/schedule`, {
-    method: 'POST', body: markerIfc, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-step' },
+    method: 'POST', body: markerOpn, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': OPN_TYPE },
   });
   let busySeen = false;
   for (let i = 0; i < 400 && !busySeen; i++) {
@@ -126,7 +123,7 @@ try {
   ok('3 /healthz meldt busy tijdens de berekening', busySeen);
   if (busySeen) {
     const second = await fetch(`http://127.0.0.1:${port}/v1/schedule`, {
-      method: 'POST', body: example, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-step' },
+      method: 'POST', body: example, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': OPN_TYPE },
     });
     const body = await second.json();
     ok('3a tweede verzoek → meteen 503 BUSY', second.status === 503 && body.error?.code === 'BUSY', `${second.status} ${JSON.stringify(body)}`);
@@ -143,26 +140,8 @@ try {
   const nonJson = srv.out.stdout.split('\n').filter((l) => l && !l.startsWith('{'));
   ok('4c elke stdout-regel is JSON', nonJson.length === 0, nonJson.slice(0, 2).join(' | '));
 
-  const oldOps = await fetch(`http://127.0.0.1:${port}/v1/schedule`, {
-    method: 'POST', body: oldOpsIfc, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-step' },
-  });
-  const oldOpsBody = await oldOps.json();
-  const unreadable = oldOpsBody.warnings?.filter((w) => w.code === 'OPS_JSON_UNREADABLE');
-  ok('4d een gemengd OPS 0.1-bestand meldt de onleesbare LibraryOrigin met kalender-id en naam', oldOps.status === 200
-    && unreadable?.length === 1 && unreadable[0].ids.length === 1 && unreadable[0].detail === 'Bouwkalender NL (LibraryOrigin)',
-    `${oldOps.status} ${JSON.stringify(unreadable)}`);
-  ok('4d het gemengde bestand meldt ook de afwijkend gelezen teksten', oldOpsBody.warnings?.some((w) => w.code === 'OPS_01_TEXT_AMBIGUOUS'),
-    JSON.stringify(oldOpsBody.warnings));
-  const pureOps = await fetch(`http://127.0.0.1:${port}/v1/schedule`, {
-    method: 'POST', body: pureOldOpsIfc, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-step' },
-  });
-  const pureOpsBody = await pureOps.json();
-  ok('4d een puur OPS 0.1-bestand leest letterlijk, zonder die twee waarschuwingen', pureOps.status === 200
-    && !pureOpsBody.warnings?.some((w) => w.code === 'OPS_JSON_UNREADABLE' || w.code === 'OPS_01_TEXT_AMBIGUOUS'), JSON.stringify(pureOpsBody.warnings));
-  ok('4e de merkteken-fixture meldt dat niet', !firstBody.warnings?.some((w) => w.code === 'OPS_JSON_UNREADABLE'));
-
   const t0 = Date.now();
-  const slow = await rawRequest(port, `${postHead(port, 1000)}ISO-10303-21;`, { ms: 6000 });
+  const slow = await rawRequest(port, `${postHead(port, 1000)}SQLite format 3`, { ms: 6000 });
   ok('5 onafgemaakte body → 408 binnen de uploadtijd', slow.status === 408 && slow.data.includes('UPLOAD_TIMEOUT') && Date.now() - t0 < 4000,
     `${slow.status} na ${Date.now() - t0} ms`);
 

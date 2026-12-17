@@ -1,7 +1,7 @@
 import { ScopeEscapeError } from '@/services/mcp/fileScopeError';
 export { ScopeEscapeError } from '@/services/mcp/fileScopeError';
 import {
-  closeSync, constants as fsConstants, fchmodSync, fstatSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync,
+  closeSync, constants as fsConstants, fchmodSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync,
   promises as fsp, readFileSync, readlinkSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync,
   type BigIntStats, type Stats,
 } from 'node:fs';
@@ -11,9 +11,6 @@ import { decodeXmlBytes } from './xmlEncoding';
 import type { McpFileFs } from '@/services/mcp/tools/fileTools';
 import type { FileIdentityInfo } from '@/services/fileAccess/fileIdentity';
 import { noAppLock, type AppLock } from './appLock';
-import { scanForeignTargetBytes } from '@/services/ifc/foreign/targetForeignScan';
-import { IFC_FOREIGN_SCAN_MAX_BYTES } from '@/services/ifc/foreign/foreignScan';
-import { ByteWriteError } from '@/services/fileAccess/byteWrite';
 
 export function isInside(parent: string, child: string, sep: string = path.sep): boolean {
   if (child === parent) return true;
@@ -218,7 +215,7 @@ export async function createNodeFileFs(
     }
   }
 
-  async function readChecked(target: string, maxBytes = Infinity): Promise<Buffer> {
+  async function readChecked(target: string): Promise<Buffer> {
     const c = await check(target);
     if (!c.file) {
       const err = new Error(`ENOENT: no such file or directory, open '${target}'`) as Error & { code: string };
@@ -234,9 +231,6 @@ export async function createNodeFileFs(
         const opened = fstatSync(fd, { bigint: true });
         if (!opened.isFile() || opened.nlink > 1n || !sameId(idOf(opened), expected)) throw changed(target);
         assertFdInside(fd, target);
-        if (opened.size > BigInt(Number.isFinite(maxBytes) ? maxBytes : Number.MAX_SAFE_INTEGER)) {
-          throw new Error('The existing target is too large to scan safely');
-        }
         const data = readFileSync(fd);
         assertHere(target);
         assertFdInside(fd, target);
@@ -247,9 +241,8 @@ export async function createNodeFileFs(
     });
   }
 
-  async function writeChecked(target: string, content: string | Uint8Array, exclusive = false): Promise<void> {
+  async function writeChecked(target: string, content: Uint8Array): Promise<void> {
     const c = await check(target);
-    if (exclusive && c.file) throw new ByteWriteError('create-new');
     if (c.file && !c.file.isFile) throw new Error(`'${target}' is a folder, not a file`);
     const locked = await appLock(c.real);
     if (locked !== null) throw new ScopeEscapeError(locked);
@@ -271,27 +264,11 @@ export async function createNodeFileFs(
         process.chdir(name);
         assertHere(target);
       }
-      writeHere(c, target, content, exclusive);
+      writeHere(c, target, content);
     });
   }
 
-  function placeExclusive(tmpName: string, base: string, tmpId: Identity, target: string): void {
-    try {
-      linkSync(tmpName, base);
-    } catch (e) {
-      if (errCode(e) === 'EEXIST') throw new ByteWriteError('create-new', e);
-      throw e;
-    }
-    let placed: Identity;
-    try {
-      placed = idOf(lstatSync(base, { bigint: true }));
-    } catch {
-      throw changed(target);
-    }
-    if (!sameId(placed, tmpId)) throw changed(target);
-  }
-
-  function writeHere(c: Checked, target: string, content: string | Uint8Array, exclusive: boolean): void {
+  function writeHere(c: Checked, target: string, content: Uint8Array): void {
     const tmpName = `.${randomBytes(6).toString('hex')}.ops-save.tmp`;
     const fd = openHere(tmpName, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL, target, c.file?.mode ?? 0o666);
     let tmpId: Identity | null = null;
@@ -301,7 +278,7 @@ export async function createNodeFileFs(
       tmpId = idOf(fstatSync(fd, { bigint: true }));
       assertFdInside(fd, target);
       hooks.fault?.('write');
-      writeFileSync(fd, content, 'utf8');
+      writeFileSync(fd, content);
       if (c.file) fchmodSync(fd, c.file.mode);
       fsyncSync(fd);
       closeSync(fd);
@@ -321,20 +298,8 @@ export async function createNodeFileFs(
       if (!sameId(here, asked) || !sameId(tmpNow, tmpId)) throw changed(target);
       hooks.afterCheck?.('commit', c.real);
       hooks.fault?.('rename');
-      if (exclusive) {
-        placeExclusive(tmpName, c.base, tmpId, target);
-        renamed = true;
-        try {
-          unlinkSync(tmpName);
-        } catch (error) {
-          throw new Error(`'${target}' was placed, but removing its temporary name '${tmpName}' next to it failed `
-            + `(${String(error)}). The final folder check and the folder sync did not run, so crash durability is unconfirmed. `
-            + `If '${tmpName}' still exists, the file has two names and the server refuses to read it until that name is deleted.`);
-        }
-      } else {
-        renameSync(tmpName, c.base);
-        renamed = true;
-      }
+      renameSync(tmpName, c.base);
+      renamed = true;
       try {
         assertHere(target);
       } catch {
@@ -402,16 +367,6 @@ export async function createNodeFileFs(
       return path.extname(p).toLowerCase() === '.xml' ? decodeXmlBytes(bytes) : bytes.toString('utf8');
     },
     readFile: async (p) => new Uint8Array(await readChecked(p)),
-    protectExistingTargets: true,
-    scanTarget: async p => {
-      try { return await scanForeignTargetBytes(await readChecked(p, IFC_FOREIGN_SCAN_MAX_BYTES)); }
-      catch (e) {
-        if (e instanceof ScopeEscapeError) throw e;
-        return errCode(e) === 'ENOENT' ? null : 'unreadable';
-      }
-    },
-    writeTextFile: (p, content) => writeChecked(p, content),
-    writeNewUserBytes: (p, bytes) => writeChecked(p, bytes, true),
     writeUserBytes: (p, bytes) => writeChecked(p, bytes),
   };
 }

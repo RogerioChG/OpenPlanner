@@ -6,6 +6,7 @@ const backing = new Map<string, string>();
 };
 
 import { test, assert, assertEq, run } from './harness';
+import './opnRoundTrip';
 import {
   createAppBackupService,
   createBackupService,
@@ -30,9 +31,9 @@ function makeFakeFs(opts?: { failWrite?: boolean }) {
     appDataDir: async () => '/appdata',
     join: async (...parts: string[]) => parts.join(SEP),
     mkdir: async (dir: string) => { mkdirCalls.push(dir); dirs.add(dir); },
-    writeTextFile: async (p: string, c: string) => {
+    writeFile: async (p: string, c: Uint8Array) => {
       if (opts?.failWrite) throw new Error('schijf vol (fake)');
-      files.set(p, c);
+      files.set(p, new TextDecoder().decode(c));
     },
     readDir: async (dir: string) => {
       const prefix = dir + SEP;
@@ -68,7 +69,7 @@ function makeDeps(fs: BackupFs, over?: Partial<{
   const missing = over?.missingDocs ?? new Set<string>();
   const deps: BackupDeps = {
     getFs: async () => fs,
-    getDoc: (docId) => (missing.has(docId) ? null : { ifc: `IFC-CONTENT:${docId}`, projectName: state.projectName }),
+    getDoc: (docId) => (missing.has(docId) ? null : { bytes: new TextEncoder().encode(`OPN-CONTENT:${docId}`), projectName: state.projectName }),
     autoBackupEnabled: async () => state.autoBackup,
     now: () => state.clock++,
     activeDocId: () => state.activeDoc,
@@ -84,7 +85,7 @@ test('eerste mutate-call per document schrijft een backup en geeft het pad terug
   const path = await svc.ensureBackup('doc-1', 'mutate');
   assert(typeof path === 'string' && path !== null, `verwachtte een pad-string, kreeg ${JSON.stringify(path)}`);
   assertEq(files.size, 1, 'er is precies één backup-bestand geschreven');
-  assertEq(files.get(path!), 'IFC-CONTENT:doc-1', 'het bestand bevat de IFC van dit document');
+  assertEq(files.get(path!), 'OPN-CONTENT:doc-1', 'het bestand bevat de .opn van dit document');
 });
 
 test("kind 'batch' triggert net als 'mutate' een backup", async () => {
@@ -172,12 +173,13 @@ test('uitdunnen: week alles (≤ 20), dan één per week, per maand, per jaar al
   for (let d = 8; d < 30; d++) names.push(nameAt(NOW - d * DAY));
   for (let d = 30; d < 365; d += 3) names.push(nameAt(NOW - d * DAY));
   for (let d = 365; d < 3 * 365; d += 10) names.push(nameAt(NOW - d * DAY));
-  names.push('notitie.ifc', 'P-kapot.ifc');
+  names.push('notitie.opn', 'P-kapot.opn');
 
   for (const keepYearly of [true, false]) {
     const removed = new Set(backupsToRemove(names, NOW, keepYearly));
     const kept = names.filter((n) => !removed.has(n));
-    assert(!removed.has('notitie.ifc') && !removed.has('P-kapot.ifc'), 'een bestand zonder ons tijdstempel blijft altijd staan');
+    assert(!removed.has('notitie.opn') && !removed.has('P-kapot.opn'), 'een bestand zonder ons tijdstempel blijft altijd staan');
+    assertEq(backupTimeOf(nameAt(NOW).replace(/\.opn$/, '.ifc')), NOW, 'een oude IFC-back-up telt mee bij het uitdunnen');
     const ages = kept.map((n) => backupTimeOf(n)).filter((t): t is number => t !== null).map((t) => (NOW - t) / DAY);
     assertEq(ages.filter((a) => a < 7).length, 20, 'de afgelopen week: de 20 nieuwste');
     const weekly = ages.filter((a) => a >= 7 && a < 30).length;
@@ -203,12 +205,12 @@ test('de backups van de lopende sessie blijven altijd staan, ook boven de weekgr
 
 test('een opgeslagen document deelt zijn backupmap over sessies heen; eerdere sessies worden uitgedund', async () => {
   const { fs, files } = makeFakeFs();
-  const filePath = '/home/jan/projecten/Kantoor Zuidas.ifc';
+  const filePath = '/home/jan/projecten/Kantoor Zuidas.opn';
   for (let session = 0; session < 25; session++) {
     const docId = `doc-sessie-${session}`;
     const deps: BackupDeps = {
       getFs: async () => fs,
-      getDoc: () => ({ ifc: `IFC:${session}`, projectName: 'Kantoor', filePath }),
+      getDoc: () => ({ bytes: new TextEncoder().encode(`OPN:${session}`), projectName: 'Kantoor', filePath }),
       autoBackupEnabled: async () => true,
       now: (() => { let t = NOW - (25 - session) * 3600_000; return () => t++; })(),
       activeDocId: () => docId,
@@ -218,11 +220,11 @@ test('een opgeslagen document deelt zijn backupmap over sessies heen; eerdere se
   const dirs = new Set([...files.keys()].map((p) => p.split('/').slice(0, -1).join('/')));
   assertEq(dirs.size, 1, `één map voor het bestand, kreeg ${[...dirs].join(', ')}`);
   assertEq(files.size, 20, 'binnen een week blijven er over de sessies heen 20 over');
-  assert([...files.values()].includes('IFC:24'), 'de nieuwste sessie staat er nog');
-  assert(![...files.values()].includes('IFC:0'), 'de oudste sessie is weg');
+  assert([...files.values()].includes('OPN:24'), 'de nieuwste sessie staat er nog');
+  assert(![...files.values()].includes('OPN:0'), 'de oudste sessie is weg');
   const dir = [...dirs][0];
   assert(dir.includes('file-Kantoor Zuidas-'), `leesbare mapnaam, kreeg ${dir}`);
-  assert(backupBucket('a', '/x/Plan.ifc') !== backupBucket('a', '/y/Plan.ifc'), 'gelijke naam, andere map ⇒ andere emmer');
+  assert(backupBucket('a', '/x/Plan.opn') !== backupBucket('a', '/y/Plan.opn'), 'gelijke naam, andere map ⇒ andere emmer');
   assertEq(backupBucket('doc-9', null), 'unsaved-doc-9', 'nooit opgeslagen ⇒ unsaved-<doc-id>');
 });
 
@@ -244,7 +246,7 @@ test('opruimen loopt ook de andere mappen na: een oude map van een nooit opgesla
 
   const deps: BackupDeps = {
     getFs: async () => fs,
-    getDoc: () => ({ ifc: 'IFC:nu', projectName: 'Nieuw' }),
+    getDoc: () => ({ bytes: new TextEncoder().encode('OPN:nu'), projectName: 'Nieuw' }),
     autoBackupEnabled: async () => true,
     now: () => NOW,
     activeDocId: () => 'doc-nu',
@@ -275,7 +277,7 @@ test('één onleesbare map breekt de sweep niet af: de andere mappen worden toch
   };
   const deps: BackupDeps = {
     getFs: async () => partlyBroken,
-    getDoc: () => ({ ifc: 'IFC:nu', projectName: 'Nieuw' }),
+    getDoc: () => ({ bytes: new TextEncoder().encode('OPN:nu'), projectName: 'Nieuw' }),
     autoBackupEnabled: async () => true,
     now: () => NOW,
     activeDocId: () => 'doc-nu',
@@ -323,9 +325,9 @@ test('het backup-pad bevat de ai-backups-map, de docId-submap en de gesaneerde p
 
   assert(path.includes('/ai-backups/'), `pad mist de ai-backups-map: ${path}`);
   assert(path.includes('/ai-backups/unsaved-doc-xyz/'), `pad mist de docId-submap: ${path}`);
-  assert(path.endsWith('.ifc'), `pad eindigt niet op .ifc: ${path}`);
+  assert(path.endsWith('.opn'), `pad eindigt niet op .opn: ${path}`);
   const fileName = path.split('/').pop()!;
-  assert(!/[\/:*?"<>|]/.test(fileName.replace('.ifc', '')), `bestandsnaam bevat verboden tekens: ${fileName}`);
+  assert(!/[\/:*?"<>|]/.test(fileName.replace('.opn', '')), `bestandsnaam bevat verboden tekens: ${fileName}`);
 });
 
 test('sanitizeProjectName vervangt verboden tekens en valt terug op een default bij leeg', () => {
@@ -359,10 +361,10 @@ test('createAppBackupService(B) serialiseert B en gebruikt B\'s actieve document
 
   const autoPath = await service.ensureBackup(bDocumentId, 'mutate');
   assert(autoPath !== null, 'de eerste B-mutatie hoort een B-backup te schrijven');
-  const autoIfc = files.get(autoPath!);
-  assert(typeof autoIfc === 'string' && autoIfc.includes('Backup context B') && autoIfc.includes('Taak alleen in B'),
+  const autoBackup = files.get(autoPath!);
+  assert(typeof autoBackup === 'string' && autoBackup.includes('Backup context B') && autoBackup.includes('Taak alleen in B'),
     'de automatische backup hoort B\'s project en taak te serialiseren');
-  assert(!autoIfc!.includes('Backup context A') && !autoIfc!.includes('Taak alleen in A'),
+  assert(!autoBackup!.includes('Backup context A') && !autoBackup!.includes('Taak alleen in A'),
     'de automatische B-backup mag geen singletondata uit A bevatten');
 
   const manualPath = await service.makeManualBackup();

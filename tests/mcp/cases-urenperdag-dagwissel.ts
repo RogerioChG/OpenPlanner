@@ -5,13 +5,18 @@ import { batchTools } from '@/services/mcp/tools/batchTool';
 import { registerToolModules } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import type { McpToolResult, McpToolOk } from '@/services/mcp/contracts';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { provideSqliteWasm, readOpn, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { hoursPerDayForBlocks, workDayTogglePatch, workDaysSetPatch } from '@/services/subdayIo';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
 
 const S = () => useAppStore.getState();
+const wasm = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
+const reopenedCalendar = async () => (await readOpn(await writeOpn(opnDocumentOf(S()), { appVersion: 'test' }))).calendar;
 
 S().addTask({ name: 'warmup' });
 S().undo();
@@ -51,7 +56,7 @@ async function lateProjectCalendar(hoursPerDay?: number): Promise<string> {
 const calById = (id: string): WorkCalendar => S().calendars.find((c) => c.id === id)!;
 const fields = (c: Partial<WorkCalendar>) => ({ workDays: c.workDays, workTime: c.workTime, hoursPerDay: c.hoursPerDay });
 
-test('Late ploeg 8 u/dag, alleen workDays [1..6] ⇒ 8, gelijk aan de dagknop Za, ook na IFC', async () => {
+test('Late ploeg 8 u/dag, alleen workDays [1..6] ⇒ 8, gelijk aan de dagknop Za, ook na opslaan', async () => {
   const id = await lateProjectCalendar(8);
   assertEq(calById(id).hoursPerDay, 8, 'testvoorwaarde: 8 u/dag');
   const venster = workDayTogglePatch(calById(id), 6, calById(id));
@@ -63,7 +68,7 @@ test('Late ploeg 8 u/dag, alleen workDays [1..6] ⇒ 8, gelijk aan de dagknop Za
   assertEq(cal.workTime!.byWeekday[6], LATE, 'zaterdag 14–24, zoals maandag');
   assertEq(fields(cal), fields(venster), 'MCP geeft precies wat de dagknop Za in het venster geeft');
 
-  const terug = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).calendar;
+  const terug = await reopenedCalendar();
   assertEq([terug.workDays, terug.hoursPerDay], [[1, 2, 3, 4, 5, 6], 8], 'na opslaan en heropenen: ma–za, 8 u/dag');
 });
 
@@ -94,11 +99,11 @@ test('volgt: ma–wo 8 u en do/vr 10 u (8 = modaal 8), alleen workDays [2..5] �
   const cal = calById(id);
   assertEq(cal.hoursPerDay, 10, 'di/wo 8 u en do/vr 10 u: gelijkspel, de hoogste (10) wint');
   assertEq(fields(cal), fields(venster), 'MCP geeft precies wat dezelfde zet in het venster geeft (workDaysSetPatch)');
-  const terug = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).calendar;
+  const terug = await reopenedCalendar();
   assertEq([terug.workDays, terug.hoursPerDay], [[2, 3, 4, 5], 10], 'na opslaan en heropenen: di–vr, 10 u/dag');
 });
 
-test('Late ploeg 8 u/dag, workTime met een extra Za-blok ⇒ 8, zoals Werktijden in het venster, ook na IFC', async () => {
+test('Late ploeg 8 u/dag, workTime met een extra Za-blok ⇒ 8, zoals Werktijden in het venster, ook na opslaan', async () => {
   const id = await lateProjectCalendar(8);
   assertEq(calById(id).hoursPerDay, 8, 'testvoorwaarde: 8 u/dag');
   const bands = lateWeek([1, 2, 3, 4, 5, 6]);
@@ -112,7 +117,7 @@ test('Late ploeg 8 u/dag, workTime met een extra Za-blok ⇒ 8, zoals Werktijden
   assertEq(cal.workTime!.byWeekday[6], LATE, 'zaterdag 14–24');
   assertEq(cal.hoursPerDay, venster, 'MCP geeft wat het blok Werktijden in het venster geeft (hoursPerDayForBlocks)');
 
-  const terug = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).calendar;
+  const terug = await reopenedCalendar();
   assertEq([terug.workDays, terug.hoursPerDay], [[1, 2, 3, 4, 5, 6], 8], 'na opslaan en heropenen: ma–za, 8 u/dag');
 });
 
@@ -128,7 +133,7 @@ test('volgt: Late ploeg 10 u/dag (= de blokken), workTime ma–za 14–22 ⇒ 8,
   const cal = calById(id);
   assertEq(cal.hoursPerDay, 8, 'de uren per dag volgen de nieuwe blokken: 8');
   assertEq(cal.hoursPerDay, venster, 'MCP geeft wat het blok Werktijden in het venster geeft (hoursPerDayForBlocks)');
-  const terug = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).calendar;
+  const terug = await reopenedCalendar();
   assertEq([terug.workDays, terug.hoursPerDay], [[1, 2, 3, 4, 5, 6], 8], 'na opslaan en heropenen: ma–za, 8 u/dag');
 });
 

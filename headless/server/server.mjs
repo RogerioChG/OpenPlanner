@@ -8,7 +8,7 @@ import { VERSION as CORE_VERSION } from '@openaec/open-planner-core';
 
 const MIB = 1024 * 1024;
 export const OPN_MEDIA_TYPE = 'application/vnd.openplanner.opn';
-const OUTPUTS = new Set(['summary', 'ifc', 'opn']);
+const OUTPUTS = new Set(['summary', 'opn']);
 export const MAX_UPLOAD_MS = 30_000;
 export const MAX_CALCULATION_MS = 85_000;
 
@@ -129,18 +129,15 @@ const STATUS_OF = {
   UPLOAD_TIMEOUT: 408,
   PAYLOAD_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
-  IFC_READ_FAILED: 422,
   NO_TASKS: 422,
   SCHEDULE_FAILED: 422,
-  IFC_WRITE_FAILED: 500,
   OPN_READ_FAILED: 422,
   OPN_WRITE_FAILED: 500,
   INTERNAL: 500,
   BUSY: 503,
   TIMEOUT: 503,
 };
-const ACCEPTED_TYPES = new Set(['application/x-step', 'application/ifc', 'model/ifc', 'text/plain', 'application/octet-stream',
-  OPN_MEDIA_TYPE, 'application/vnd.sqlite3', 'application/x-sqlite3']);
+const ACCEPTED_TYPES = new Set([OPN_MEDIA_TYPE, 'application/vnd.sqlite3', 'application/x-sqlite3', 'application/octet-stream']);
 const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
 
 export function createApiServer(config) {
@@ -201,11 +198,11 @@ export function createApiServer(config) {
     }
     const output = url.searchParams.get('output') ?? 'summary';
     if (!OUTPUTS.has(output)) {
-      return failEarly('BAD_REQUEST', 'Query parameter "output" must be "summary", "ifc" or "opn"');
+      return failEarly('BAD_REQUEST', 'Query parameter "output" must be "summary" or "opn"');
     }
     const type = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
     if (!ACCEPTED_TYPES.has(type)) {
-      return failEarly('UNSUPPORTED_MEDIA_TYPE', `Send the IFC or .opn file as one of: ${[...ACCEPTED_TYPES].join(', ')}`);
+      return failEarly('UNSUPPORTED_MEDIA_TYPE', `Send the .opn file as one of: ${[...ACCEPTED_TYPES].join(', ')}`);
     }
     const declared = Number(req.headers['content-length']);
     if (Number.isFinite(declared) && declared > config.maxBodyBytes) {
@@ -258,14 +255,6 @@ export function createApiServer(config) {
       return fail(result.code in STATUS_OF ? result.code : 'INTERNAL', result.message,
         result.details && Object.keys(result.details).length ? { details: result.details } : {},
         result.code === 'TIMEOUT' ? { 'Retry-After': '30' } : {});
-    }
-    if (output === 'ifc') {
-      res.writeHead(200, {
-        'Content-Type': 'application/x-step; charset=utf-8',
-        'Content-Length': Buffer.byteLength(result.ifc),
-        'Content-Disposition': 'attachment; filename="schedule.ifc"',
-      });
-      return res.end(result.ifc);
     }
     if (output === 'opn') {
       const opn = Buffer.from(result.opn.buffer, result.opn.byteOffset, result.opn.byteLength);

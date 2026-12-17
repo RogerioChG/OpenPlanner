@@ -89,7 +89,7 @@ test('mcp-tools.json: dezelfde definities, zonder de bestandstools, alles met pl
   // Een pure functie: alleen de invoer telt, niet de registry.
   const fake = [
     { name: 'planner_x', description: 'x', inputSchema: {}, annotations: getTools()[0].annotations },
-    { name: 'planner_export_ifc', description: 'y', inputSchema: {}, annotations: getTools()[0].annotations },
+    { name: 'planner_export_opn', description: 'y', inputSchema: {}, annotations: getTools()[0].annotations },
   ] as unknown as McpToolDef[];
   assertEq(siteAppToolDefinitions(fake).map((d) => d.name), ['planner_x'], 'pure functie filtert');
 });
@@ -177,7 +177,7 @@ test('run(): beide bestandstools geven niet_in_browser, direct en in planner_bat
   freshDocument();
   const app = install();
   const argsFor: Record<string, Record<string, unknown>> = {
-    planner_export_ifc: { path: '/tmp/x.ifc' },
+    planner_export_opn: { path: '/tmp/x.opn' },
     planner_import_schedule: { path: '/tmp/x.xml' },
   };
   assertEq([...SITE_APP_UNAVAILABLE_TOOLS].sort(), Object.keys(argsFor).sort(), 'de twee bestandstools');

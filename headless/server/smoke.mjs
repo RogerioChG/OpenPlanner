@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { answerDigest, BYTES_TYPE, corpusCases, REQUESTS } from './smoke-corpus.mjs';
 
 const [baseArg, token] = process.argv.slice(2);
 if (!baseArg || !token) {
@@ -11,7 +10,8 @@ if (!baseArg || !token) {
 }
 const base = baseArg.replace(/\/+$/, '');
 const here = dirname(fileURLToPath(import.meta.url));
-const EXAMPLE = join(here, '..', '..', 'tests', 'fixtures', 'planningen', 'plan-01.ifc');
+const FIXTURES = join(here, '..', '..', 'tests', 'fixtures', 'planningen');
+const EXAMPLE = join(FIXTURES, 'plan-01.opn');
 const EXPECTED = { name: 'Plan 01', start: '2027-03-01', finish: '2028-01-12T16:00', tasks: 51 };
 
 let failures = 0;
@@ -36,15 +36,13 @@ async function call(path, { method = 'GET', body, headers = {}, auth = true } = 
   return { status: res.status, headers: res.headers, text, json };
 }
 const isError = (r, code) => r.json?.error?.code === code && typeof r.json.error.message === 'string';
-const IFC = { 'Content-Type': 'application/x-step' };
-const OPN = { type: 'application/vnd.openplanner.opn' };
-const reference = JSON.parse(readFileSync(join(here, 'main-reference.json'), 'utf8'));
+const OPN_TYPE = 'application/vnd.openplanner.opn';
+const OPN = { 'Content-Type': OPN_TYPE };
+const SQLITE_HEADER = 'SQLite format 3\0';
 const describe = (r) => `${r.status} ${r.headers.get('content-type')}${r.status === 200 ? '' : ` ${r.text.slice(0, 160)}`}`;
-const describeMain = (m) => `${m.status} ${m.type}${m.body === undefined ? '' : ` ${m.body.slice(0, 160)}`}`;
-function sameAsMain(r, main, kind, source) {
-  if (r.status !== main.status || r.headers.get('content-type') !== main.type) return false;
-  if ((r.headers.get('retry-after') ?? undefined) !== main.retryAfter) return false;
-  return main.body !== undefined ? r.text === main.body : answerDigest(r.text, kind, r.status, source) === main.sha256;
+async function callBytes(path, body, type) {
+  const res = await fetch(`${base}${path}`, { method: 'POST', body, headers: { 'Content-Type': type, Authorization: `Bearer ${token}` } });
+  return { status: res.status, headers: res.headers, bytes: Buffer.from(await res.arrayBuffer()) };
 }
 
 try {
@@ -57,12 +55,12 @@ try {
   const maxBody = health.json?.limits?.maxBodyBytes ?? 20 * 1024 * 1024;
   console.log(`    versie ${health.json?.version}, body-grens ${maxBody} bytes`);
 
-  const example = readFileSync(EXAMPLE, 'utf8');
+  const example = readFileSync(EXAMPLE);
 
-  const noToken = await call('/v1/schedule', { method: 'POST', body: example, headers: IFC, auth: false });
+  const noToken = await call('/v1/schedule', { method: 'POST', body: example, headers: OPN, auth: false });
   ok('POST zonder token → 401', noToken.status === 401 && isError(noToken, 'UNAUTHORIZED'), `${noToken.status} ${noToken.text.slice(0, 200)}`);
   ok('401 heeft WWW-Authenticate: Bearer', noToken.headers.get('www-authenticate') === 'Bearer');
-  const badToken = await call('/v1/schedule', { method: 'POST', body: example, headers: IFC, auth: 'Bearer wrong-token-0123456789' });
+  const badToken = await call('/v1/schedule', { method: 'POST', body: example, headers: OPN, auth: 'Bearer wrong-token-0123456789' });
   ok('POST met fout token → 401', badToken.status === 401 && isError(badToken, 'UNAUTHORIZED'), String(badToken.status));
 
   const missing = await call('/v1/does-not-exist');
@@ -70,71 +68,70 @@ try {
   const wrongMethod = await call('/v1/schedule');
   ok('GET /v1/schedule → 405 met Allow: POST', wrongMethod.status === 405 && isError(wrongMethod, 'METHOD_NOT_ALLOWED')
     && wrongMethod.headers.get('allow') === 'POST', String(wrongMethod.status));
-  const wrongType = await call('/v1/schedule', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
-  ok('JSON-body → 415', wrongType.status === 415 && isError(wrongType, 'UNSUPPORTED_MEDIA_TYPE'), String(wrongType.status));
-  const wrongOutput = await call('/v1/schedule?output=pdf', { method: 'POST', body: example, headers: IFC });
-  ok('output=pdf → 400', wrongOutput.status === 400 && isError(wrongOutput, 'BAD_REQUEST'), String(wrongOutput.status));
+  for (const type of ['application/json', 'application/x-step', 'application/ifc', 'model/ifc', 'text/plain']) {
+    const wrongType = await call('/v1/schedule', { method: 'POST', body: example, headers: { 'Content-Type': type } });
+    ok(`${type} → 415`, wrongType.status === 415 && isError(wrongType, 'UNSUPPORTED_MEDIA_TYPE'), describe(wrongType));
+  }
+  for (const output of ['pdf', 'ifc']) {
+    const wrongOutput = await call(`/v1/schedule?output=${output}`, { method: 'POST', body: example, headers: OPN });
+    ok(`output=${output} → 400`, wrongOutput.status === 400 && isError(wrongOutput, 'BAD_REQUEST'), describe(wrongOutput));
+  }
 
   const started = Date.now();
-  const summary = await call('/v1/schedule', { method: 'POST', body: example, headers: { ...IFC, 'X-Request-Id': 'smoke-test-1' } });
-  ok('voorbeeld doorrekenen → 200', summary.status === 200, `${summary.status} ${summary.text.slice(0, 300)}`);
+  const summary = await call('/v1/schedule', { method: 'POST', body: example, headers: { ...OPN, 'X-Request-Id': 'smoke-test-1' } });
+  ok('voorbeeld doorrekenen → 200 JSON', summary.status === 200
+    && (summary.headers.get('content-type') ?? '').startsWith('application/json'), describe(summary));
   ok('X-Request-Id wordt teruggegeven', summary.headers.get('x-request-id') === 'smoke-test-1');
   const s = summary.json;
   ok('samenvatting: formatVersion 1 en projectnaam', s?.formatVersion === 1 && s?.project?.name === EXPECTED.name, s?.project?.name);
   ok(`samenvatting: ${EXPECTED.start} → ${EXPECTED.finish}`, s?.project?.start === EXPECTED.start && s?.project?.finish === EXPECTED.finish,
     `${s?.project?.start} → ${s?.project?.finish}`);
   ok(`samenvatting: ${EXPECTED.tasks} taken`, s?.counts?.tasks === EXPECTED.tasks && s?.tasks?.length === EXPECTED.tasks, String(s?.counts?.tasks));
+  ok('samenvatting: taakvelden en geen IFC-velden', ['id', 'name', 'wbs', 'parentId', 'start', 'finish', 'lateStart', 'lateFinish',
+    'totalFloat', 'critical'].every((k) => k in (s?.tasks?.[0] ?? {})) && Array.isArray(s?.warnings) && !('foreignContent' in (s ?? {})));
   console.log(`    doorgerekend in ${Date.now() - started} ms`);
+  const explicit = await call('/v1/schedule?output=summary', { method: 'POST', body: example, headers: OPN });
+  ok('output=summary geeft dezelfde samenvatting', explicit.status === 200 && JSON.stringify(explicit.json) === JSON.stringify(s), describe(explicit));
 
-  const ifc = await call('/v1/schedule?output=ifc', { method: 'POST', body: example, headers: IFC });
-  ok('output=ifc → 200 met IFC-tekst', ifc.status === 200 && ifc.text.startsWith('ISO-10303-21;')
-    && (ifc.headers.get('content-type') ?? '').startsWith('application/x-step'), `${ifc.status} ${ifc.text.slice(0, 80)}`);
-  const again = await call('/v1/schedule', { method: 'POST', body: ifc.text, headers: IFC });
-  ok('herberekende IFC geeft hetzelfde einde', again.status === 200 && again.json?.project?.finish === EXPECTED.finish, String(again.json?.project?.finish));
-
-  const opnRes = await fetch(`${base}/v1/schedule?output=opn`, { method: 'POST', body: example, headers: { ...IFC, Authorization: `Bearer ${token}` } });
-  const opn = Buffer.from(await opnRes.arrayBuffer());
-  ok('output=opn → 200 met een .opn (SQLite)', opnRes.status === 200 && opnRes.headers.get('content-type') === OPN.type
-    && opn.subarray(0, 16).toString('latin1') === 'SQLite format 3\0'
-    && opnRes.headers.get('content-disposition') === 'attachment; filename="schedule.opn"', `${opnRes.status} ${opnRes.headers.get('content-type')}`);
-  for (const type of [OPN.type, 'application/octet-stream']) {
-    const fromOpn = await call('/v1/schedule', { method: 'POST', body: opn, headers: { 'Content-Type': type } });
-    const sameTasks = JSON.stringify(fromOpn.json?.tasks) === JSON.stringify(s?.tasks);
-    ok(`de .opn als ${type} geeft dezelfde samenvatting`, fromOpn.status === 200 && sameTasks
-      && fromOpn.json?.project?.finish === EXPECTED.finish && fromOpn.json?.counts?.tasks === EXPECTED.tasks, describe(fromOpn));
+  const opn = await callBytes('/v1/schedule?output=opn', example, OPN_TYPE);
+  ok('output=opn → 200 met een .opn (SQLite)', opn.status === 200 && opn.headers.get('content-type') === OPN_TYPE
+    && opn.bytes.subarray(0, 16).toString('latin1') === SQLITE_HEADER
+    && opn.headers.get('content-disposition') === 'attachment; filename="schedule.opn"'
+    && Number(opn.headers.get('content-length')) === opn.bytes.length, `${opn.status} ${opn.headers.get('content-type')}`);
+  for (const type of [OPN_TYPE, 'application/vnd.sqlite3', 'application/x-sqlite3', 'application/octet-stream']) {
+    const fromOpn = await call('/v1/schedule', { method: 'POST', body: opn.bytes, headers: { 'Content-Type': type } });
+    ok(`het herberekende .opn als ${type} geeft dezelfde samenvatting`, fromOpn.status === 200
+      && JSON.stringify(fromOpn.json?.tasks) === JSON.stringify(s?.tasks) && fromOpn.json?.project?.finish === EXPECTED.finish, describe(fromOpn));
   }
-  const opnToIfc = await call('/v1/schedule?output=ifc', { method: 'POST', body: opn, headers: { 'Content-Type': OPN.type } });
-  ok('.opn → output=ifc geeft IFC-tekst', opnToIfc.status === 200 && opnToIfc.text.startsWith('ISO-10303-21;'), describe(opnToIfc));
-  const brokenOpn = await call('/v1/schedule', { method: 'POST', body: opn.subarray(0, 4096), headers: { 'Content-Type': OPN.type } });
-  ok('afgekapte .opn → 422 OPN_READ_FAILED', brokenOpn.status === 422 && isError(brokenOpn, 'OPN_READ_FAILED'), describe(brokenOpn));
 
-  const cases = corpusCases();
-  const unrecorded = cases.filter(c => !reference.cases[c.label]).map(c => c.label);
-  console.log(`    referentie van main ${reference.main}, ${cases.length} gevallen`);
-  ok('de referentie van main dekt het hele corpus en niets anders', unrecorded.length === 0 && Object.keys(reference.cases).length === cases.length,
-    `${unrecorded.length} ontbreken (${unrecorded.slice(0, 3).join(' | ')}), referentie ${Object.keys(reference.cases).length}, corpus ${cases.length}`);
-  for (const c of cases) {
-    const record = reference.cases[c.label];
-    if (!record) continue;
-    const problems = [];
-    for (const type of [...c.textTypes, BYTES_TYPE]) {
-      for (const [path, kind] of REQUESTS) {
-        const r = await call(path, { method: 'POST', body: c.body, headers: { 'Content-Type': type } });
-        if (!sameAsMain(r, record[kind], kind, c.body)) problems.push(`${type} ${path}: ${describe(r)} ≠ main ${describeMain(record[kind])}`);
-      }
+  let fixtures = 0;
+  const problems = [];
+  for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith('.opn')).sort()) {
+    const body = readFileSync(join(FIXTURES, file));
+    const r = await call('/v1/schedule', { method: 'POST', body, headers: OPN });
+    const round = await callBytes('/v1/schedule?output=opn', body, OPN_TYPE);
+    const back = round.status === 200 ? await call('/v1/schedule', { method: 'POST', body: round.bytes, headers: OPN }) : null;
+    fixtures++;
+    if (r.status !== 200 || r.json?.formatVersion !== 1 || r.json?.counts?.tasks !== r.json?.tasks?.length) problems.push(`${file}: ${describe(r)}`);
+    else if (!back || back.status !== 200 || JSON.stringify(back.json?.tasks) !== JSON.stringify(r.json.tasks)) {
+      problems.push(`${file}: de ronde via output=opn ${back ? describe(back) : round.status}`);
     }
-    ok(`${c.label}: elk antwoord is dat van main`, problems.length === 0, problems.join('; '));
   }
+  ok(`elk .opn-voorbeeld (${fixtures}) rekent en komt via output=opn met dezelfde taken terug`, fixtures >= 20 && problems.length === 0,
+    problems.slice(0, 3).join('; '));
 
-  const notIfc = await call('/v1/schedule', { method: 'POST', body: 'dit is geen IFC', headers: { 'Content-Type': 'text/plain' } });
-  ok('geen IFC → 400 INVALID_INPUT', notIfc.status === 400 && isError(notIfc, 'INVALID_INPUT'), `${notIfc.status} ${notIfc.text.slice(0, 200)}`);
-  const empty = await call('/v1/schedule', { method: 'POST', body: 'ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n', headers: IFC });
-  ok('IFC zonder taken → 422', empty.status === 422 && (isError(empty, 'NO_TASKS') || isError(empty, 'IFC_READ_FAILED')), `${empty.status} ${empty.text.slice(0, 200)}`);
+  const brokenOpn = await call('/v1/schedule', { method: 'POST', body: example.subarray(0, 4096), headers: OPN });
+  ok('afgekapte .opn → 422 OPN_READ_FAILED', brokenOpn.status === 422 && isError(brokenOpn, 'OPN_READ_FAILED'), describe(brokenOpn));
+  const notOpn = await call('/v1/schedule', { method: 'POST', body: 'dit is geen .opn', headers: { 'Content-Type': 'application/octet-stream' } });
+  ok('geen .opn → 400 INVALID_INPUT', notOpn.status === 400 && isError(notOpn, 'INVALID_INPUT'), describe(notOpn));
+  const ifcBody = 'ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n';
+  const ifc = await call('/v1/schedule', { method: 'POST', body: ifcBody, headers: { 'Content-Type': 'application/octet-stream' } });
+  ok('een IFC-body → 400 INVALID_INPUT', ifc.status === 400 && isError(ifc, 'INVALID_INPUT'), describe(ifc));
 
   const big = Buffer.alloc(maxBody + 1, 0x20);
-  big.write('ISO-10303-21;\n');
-  const tooBig = await call('/v1/schedule', { method: 'POST', body: big, headers: IFC });
-  ok(`body van ${maxBody + 1} bytes → 413`, tooBig.status === 413 && isError(tooBig, 'PAYLOAD_TOO_LARGE'), `${tooBig.status} ${tooBig.text.slice(0, 200)}`);
+  big.write(SQLITE_HEADER, 'latin1');
+  const tooBig = await call('/v1/schedule', { method: 'POST', body: big, headers: OPN });
+  ok(`body van ${maxBody + 1} bytes → 413`, tooBig.status === 413 && isError(tooBig, 'PAYLOAD_TOO_LARGE'), describe(tooBig));
 
   const after = await call('/healthz', { auth: false });
   ok('/healthz na de test → 200', after.status === 200);

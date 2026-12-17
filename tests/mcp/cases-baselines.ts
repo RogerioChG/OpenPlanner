@@ -3,11 +3,9 @@ import { baselineTools } from '@/services/mcp/tools/baselineTools';
 import { getTool, registerAllTools } from '@/services/mcp/toolRegistry';
 import { handleMcpMessage } from '@/services/mcp/dispatcher';
 import type { McpContext, McpToolResult, McpToolOk, McpToolErr } from '@/services/mcp/contracts';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { prepareLoadedPayload } from '@/state/documentActivation';
 import { payloadFromImport } from '@/state/documentContract';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const store = useAppStore;
 const S = () => store.getState();
@@ -373,14 +371,13 @@ test('14b. save_baseline blijft uitgesloten van planner_batch (ongewijzigd spec-
   assert(err.error.includes('save_baseline'), `de melding noemt de tool: ${err.error}`);
 });
 
-test('15. baselines (meerdere, namen met apostrof) + actief-markering overleven writeIFC→readIFC', async () => {
+test('15. baselines (meerdere, namen met apostrof) + actief-markering overleven opslaan als .opn en heropenen', async () => {
   reset(3);
   const a = await save("Nulmeting 'A', v2");
   const b = await save('Tweede meting');
   await callOk('planner_activate_baseline', { baselineId: a });
 
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const back = prepareLoadedPayload(payloadFromImport(readIFC(ifc), null), { recompute: false });
+  const back = prepareLoadedPayload(payloadFromImport(await opnRoundTrip(S()), null), { recompute: false });
   assertEq(back.baselines?.length, 2, 'beide baselines komen terug');
   assertEq(back.baselines?.map((x) => x.name), ["Nulmeting 'A', v2", 'Tweede meting'], 'namen (incl. apostrof/komma) intact');
   assertEq(back.baselines?.map((x) => x.id), [a, b], "id's intact");
@@ -394,7 +391,7 @@ test('15b. "geen actieve baseline" round-trippt óók (activate null blijft null
   reset(2);
   await save('Eén');
   await callOk('planner_activate_baseline', { baselineId: null });
-  const back = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const back = await opnRoundTrip(S());
   assertEq(back.baselines?.length, 1, 'de baseline blijft bestaan');
   assertEq(back.activeBaselineId, null, 'en er is nog steeds geen actieve');
 });

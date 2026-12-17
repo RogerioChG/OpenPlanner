@@ -242,7 +242,7 @@ test('buildMcpContext accepteert één expliciete contextgebonden backupbinding'
   const calls: Array<{ docId: string; kind: string }> = [];
   const injectedBackup = async (docId: string, kind: McpToolDef['kind']) => {
     calls.push({ docId, kind });
-    return `/backup/${docId}.ifc`;
+    return `/backup/${docId}.opn`;
   };
   const marked: string[] = [];
   const injectedBinding = {
@@ -256,7 +256,7 @@ test('buildMcpContext accepteert één expliciete contextgebonden backupbinding'
   assert(ctx.markDuplicateBorn === injectedBinding.markDuplicateBorn,
     'de requestcontext hoort de markering uit dezelfde backupbinding te gebruiken');
   const path = await ctx.ensureBackup(B.store.getState().activeDocumentId, 'mutate');
-  assertEq(path, `/backup/${B.store.getState().activeDocumentId}.ifc`, 'de hookresultaat hoort door te komen');
+  assertEq(path, `/backup/${B.store.getState().activeDocumentId}.opn`, 'de hookresultaat hoort door te komen');
   assertEq(calls, [{ docId: B.store.getState().activeDocumentId, kind: 'mutate' }],
     'de hook hoort B\'s document-id en kind te ontvangen');
   ctx.markDuplicateBorn('doc-b');
@@ -279,11 +279,11 @@ test('duplicate_document markeert duplicate-born in context B en laat appcontext
       appDataDir: async () => '/app',
       join: async (...parts: string[]) => parts.join('/'),
       mkdir: async () => {},
-      writeTextFile: async () => { writes += 1; },
+      writeFile: async () => { writes += 1; },
       readDir: async () => [],
       remove: async () => {},
     }),
-    getDoc: (docId) => ({ ifc: `IFC:${docId}`, projectName: 'Context B' }),
+    getDoc: (docId) => ({ bytes: new TextEncoder().encode(`OPN:${docId}`), projectName: 'Context B' }),
     autoBackupEnabled: async () => true,
     now: () => 1_700_000_000_000,
     activeDocId: () => B.store.getState().activeDocumentId,

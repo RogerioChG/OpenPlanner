@@ -14,12 +14,7 @@ import { createNodeFileFs } from './nodeFs';
 import { installXmlDomParser } from './xmlDom';
 import { createNodeBackupFs } from './backupFs';
 import { createAppLock, platformDiscoveryDirs, type AppLock } from './appLock';
-import { ifcFullWriteBlocked } from '@/state/ifcForeignGuard';
 import { provideSqliteWasm } from '@/services/opn/sqlite';
-
-export const BACKUP_WITHHELD = 'No AI backup was made: this document comes from a file whose data from other programs this server ' +
-  'cannot keep, so it writes no IFC for this document, not even a backup. The source file is untouched and stays the ' +
-  'unchanged version.';
 
 export interface HostOptions {
   root: string;
@@ -47,8 +42,8 @@ export function headlessInstructions(root: string): string {
   return [
     '',
     'Headless mode: no desktop app and no user interface; the schedule lives in memory and nobody else edits it.',
-    `- Files only inside the working folder '${root}': "home folder" in tool texts means this folder, \`~/name.ifc\` is a file in it.`,
-    '- No save or auto-save: write the active document with planner_export_opn (an OpenPlanner .opn file) or planner_export_ifc (`overwrite: true` replaces only a target without a building model or data from other programs); what you do not export is lost when the server stops.',
+    `- Files only inside the working folder '${root}': "home folder" in tool texts means this folder, \`~/name.opn\` is a file in it.`,
+    '- No save or auto-save: write the active document with planner_export_opn (an OpenPlanner .opn file; `overwrite: true` replaces only an existing .opn file); what you do not export is lost when the server stops.',
     '- While the desktop app runs, the server does not replace an existing file (SCOPE): use a new file name. Reading still works.',
   ].join('\n');
 }
@@ -89,7 +84,6 @@ export async function createHeadlessHost(opts: HostOptions): Promise<HeadlessHos
   installXmlDomParser();
 
   const app = createAppStoreContext({ emitHostEvents: false });
-  app.store.setState((s) => { s.ui.featureFlags = { ifcForeignContent: true, opn: true }; });
   if (opts.sqliteWasm) {
     const wasm = opts.sqliteWasm;
     provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
@@ -98,7 +92,6 @@ export async function createHeadlessHost(opts: HostOptions): Promise<HeadlessHos
   const appLock = opts.isPathOpenInApp ?? createAppLock(opts.discoveryDirs ?? platformDiscoveryDirs());
   const fileFs = await createNodeFileFs(root, appLock);
   fileToolDeps.getFs = async () => fileFs;
-  fileToolDeps.mainRouteUnlessForeign = true;
   guideToolDeps.fetchImpl = embeddedAssetFetch(opts.assets);
   registerAllTools();
 
@@ -109,7 +102,6 @@ export async function createHeadlessHost(opts: HostOptions): Promise<HeadlessHos
   const backup = {
     ensureBackup: backupService.ensureBackup,
     markDuplicateBorn: backupService.markDuplicateBorn,
-    withheld: () => (ifcFullWriteBlocked(app.store.getState()) ? BACKUP_WITHHELD : null),
   };
 
   const buildContext = (): McpContext => createMcpContext(app, createMcpTransactions(app), backup);

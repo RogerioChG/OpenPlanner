@@ -17,7 +17,6 @@ export interface McpEnvelope {
   paused: boolean;
   readOnly: boolean;
   backupCreated?: string;
-  backupWithheld?: string;
   timephasedGuidanceLost?: number;
   remainingWorkRecomputed?: McpRecomputedRemainingWork[];
   scheduleRecalculated?: true;
@@ -53,7 +52,6 @@ type MarkDuplicateBornFn = (docId: string) => void;
 export interface McpBackupBinding {
   ensureBackup: EnsureBackupFn;
   markDuplicateBorn: MarkDuplicateBornFn;
-  withheld?: () => string | null;
 }
 
 export interface McpContext {
@@ -64,7 +62,6 @@ export interface McpContext {
   paused: boolean;
   readOnly: boolean;
   ensureBackup: EnsureBackupFn;
-  backupWithheld?: () => string | null;
   markDuplicateBorn: MarkDuplicateBornFn;
 }
 
@@ -78,7 +75,6 @@ export interface McpToolAnnotations {
 export interface McpToolDef {
   name: string;
   description: string;
-  describe?: (ctx: McpContext) => string;
   kind: 'read' | 'mutate' | 'document' | 'other' | 'batch';
   batchable: boolean;
   inputSchema: object;

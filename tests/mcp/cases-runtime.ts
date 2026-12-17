@@ -131,11 +131,11 @@ test('runMutateTool: backup-hook geeft pad ⇒ backupCreated precies één keer'
   resetFlags();
   let calls = 0;
   const ctx = makeCtx({
-    ensureBackup: async () => { calls++; return '/appdata/ai-backups/doc/proj-123.ifc'; },
+    ensureBackup: async () => { calls++; return '/appdata/ai-backups/doc/proj-123.opn'; },
   });
   const res = await runMutateTool(ctx, 'mutate', addTaskOutcome);
   assert(res.ok, 'de mutatie hoort te slagen');
-  if (res.ok) assertEq(res.envelope.backupCreated, '/appdata/ai-backups/doc/proj-123.ifc', 'het backup-pad hoort in de envelop te staan');
+  if (res.ok) assertEq(res.envelope.backupCreated, '/appdata/ai-backups/doc/proj-123.opn', 'het backup-pad hoort in de envelop te staan');
   assertEq(calls, 1, 'de backup-hook hoort precies één keer aangeroepen te zijn');
 });
 
