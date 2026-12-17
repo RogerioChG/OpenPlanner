@@ -4,6 +4,7 @@ import { expandSummaryRelations, leafTasksForSolve } from '@/engine/scheduler/ex
 import { applyCpmResult } from '@/engine/scheduler/applyCpmResult';
 import { writeIFC } from '@/services/ifc/ifcWriter';
 import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
+import { readOpn, writeOpn, type OpnDocument } from '@/services/opn';
 import { GanttRenderer, type GanttRenderOptions } from '@/engine/renderer/GanttRenderer';
 import { computeViewRows, type ViewRow } from '@/engine/view/visibleRows';
 import type { ViewContext } from '@/engine/view/filterEval';
@@ -12,8 +13,26 @@ import type { CPMResult } from '@/engine/scheduler/CPMSolver';
 import { generateBenchmarkProject, type GeneratedProject } from './generateProject';
 import { formatBytes } from '@/utils/formatBytes';
 
-export type PhaseId = 'generate' | 'cpm' | 'ifcWrite' | 'ifcRead' | 'render';
-const PHASE_ORDER: PhaseId[] = ['generate', 'cpm', 'ifcWrite', 'ifcRead', 'render'];
+export type PhaseId = 'generate' | 'cpm' | 'ifcWrite' | 'ifcRead' | 'opnWrite' | 'opnRead' | 'render';
+export type BenchmarkFileFormat = 'ifc' | 'opn';
+
+function phaseOrder(format: BenchmarkFileFormat): PhaseId[] {
+  return format === 'opn'
+    ? ['generate', 'cpm', 'opnWrite', 'opnRead', 'render']
+    : ['generate', 'cpm', 'ifcWrite', 'ifcRead', 'render'];
+}
+
+function opnDocumentOfGenerated(data: GeneratedProject): OpnDocument {
+  return {
+    project: data.project, calendar: data.calendar, tasks: data.tasks, sequences: data.sequences,
+    resources: data.resources, assignments: data.assignments, calendars: data.resourceCalendars ?? [],
+    activityCodeTypes: data.activityCodeTypes ?? [], customFieldDefs: data.customFieldDefs ?? [],
+    customTaskTypes: data.customTaskTypes ?? [], baselines: data.baselines ?? [],
+    activeBaselineId: null, comparedBaselineIds: [null, null],
+    minuteModelPending: false, importPristine: false, datesAsRecorded: false, recordedDates: null,
+    xerImportMetadata: null, xerSourceArchive: null, xerSourceProjectId: null,
+  };
+}
 
 interface PhaseResult {
   phase: PhaseId;
@@ -30,7 +49,8 @@ export interface BenchmarkResult {
   sequences: number;
   resources: number;
   assignments: number;
-  ifcBytes: number;
+  fileFormat: BenchmarkFileFormat;
+  fileBytes: number;
   roundTripOk: boolean;
   roundTripTasks: number;
   criticalTasks: number;
@@ -86,12 +106,14 @@ export interface RunOptions {
   size: number;
   version: string;
   resourceCount?: number;
+  fileFormat?: BenchmarkFileFormat;
   onProgress?: (u: ProgressUpdate) => void;
 }
 
-export async function runBenchmark({ size, version, resourceCount, onProgress }: RunOptions): Promise<BenchmarkResult> {
+export async function runBenchmark({ size, version, resourceCount, fileFormat = 'ifc', onProgress }: RunOptions): Promise<BenchmarkResult> {
   const phases: PhaseResult[] = [];
-  const totalPhases = PHASE_ORDER.length;
+  const [, , writePhase, readPhase] = phaseOrder(fileFormat);
+  const totalPhases = phaseOrder(fileFormat).length;
 
   const report = (phase: PhaseId, phaseIndex: number, iteration: number, iterations: number) =>
     onProgress?.({ phase, phaseIndex, totalPhases, iteration, iterations });
@@ -130,32 +152,35 @@ export async function runBenchmark({ size, version, resourceCount, onProgress }:
   }
   await yieldToUi();
 
-  const writeIters = iterationsFor(size, 'ifcWrite');
+  const writeIters = iterationsFor(size, writePhase);
   const writeSamples: number[] = [];
+  const opnDocument = fileFormat === 'opn' ? opnDocumentOfGenerated(data) : null;
   let ifc = '';
+  let opn: Uint8Array = new Uint8Array();
   for (let i = 0; i < writeIters; i++) {
-    report('ifcWrite', 2, i + 1, writeIters);
+    report(writePhase, 2, i + 1, writeIters);
     const t0 = performance.now();
-    ifc = writeIFC(data);
+    if (opnDocument) opn = await writeOpn(opnDocument, { appVersion: version });
+    else ifc = writeIFC(data);
     writeSamples.push(performance.now() - t0);
     await yieldToUi();
   }
-  const ifcBytes = ifc.length;
-  phases.push({ phase: 'ifcWrite', iterations: writeIters, ...stats(writeSamples) });
+  const fileBytes = opnDocument ? opn.byteLength : ifc.length;
+  phases.push({ phase: writePhase, iterations: writeIters, ...stats(writeSamples) });
 
-  const readIters = iterationsFor(size, 'ifcRead');
+  const readIters = iterationsFor(size, readPhase);
   const readSamples: number[] = [];
   let parsedTasks = 0;
   for (let i = 0; i < readIters; i++) {
-    report('ifcRead', 3, i + 1, readIters);
+    report(readPhase, 3, i + 1, readIters);
     const t0 = performance.now();
-    const parsed = await readIFCWithXerReconstruction(ifc);
+    const parsed = opnDocument ? await readOpn(opn) : await readIFCWithXerReconstruction(ifc);
     readSamples.push(performance.now() - t0);
     parsedTasks = parsed.tasks.length;
     await yieldToUi();
   }
   const roundTripOk = parsedTasks === data.tasks.length;
-  phases.push({ phase: 'ifcRead', iterations: readIters, ...stats(readSamples) });
+  phases.push({ phase: readPhase, iterations: readIters, ...stats(readSamples) });
 
   const renderIters = iterationsFor(size, 'render');
   const renderSamples: number[] = [];
@@ -204,7 +229,8 @@ export async function runBenchmark({ size, version, resourceCount, onProgress }:
     sequences: data.sequences.length,
     resources: data.resources.length,
     assignments: data.assignments.length,
-    ifcBytes,
+    fileFormat,
+    fileBytes,
     roundTripOk,
     roundTripTasks: parsedTasks,
     criticalTasks,
@@ -222,8 +248,8 @@ function phaseDetailEnglish(phase: PhaseId, r: BenchmarkResult): string {
   switch (phase) {
     case 'generate': return `${r.tasks} tasks · ${r.sequences} relationships`;
     case 'cpm': return `${r.leafTasks} leaf tasks · ${r.sequences} relationships · ${r.criticalTasks} critical`;
-    case 'ifcWrite': return formatBytes(r.ifcBytes);
-    case 'ifcRead': return `${r.roundTripTasks} tasks read back · round-trip ${r.roundTripOk ? 'OK' : 'MISMATCH'}`;
+    case 'ifcWrite': case 'opnWrite': return formatBytes(r.fileBytes);
+    case 'ifcRead': case 'opnRead': return `${r.roundTripTasks} tasks read back · round-trip ${r.roundTripOk ? 'OK' : 'MISMATCH'}`;
     case 'render': return r.renderAvailable
       ? `${r.renderRows} rows · ${r.renderWidth}×${r.renderHeight}`
       : 'render unavailable (no 2D canvas context)';
@@ -240,7 +266,7 @@ export function formatResultsMarkdown(r: BenchmarkResult): string {
   lines.push(`- Date: ${r.timestamp}`);
   lines.push(`- Size: ${r.size} tasks (${r.tasks} total, ${r.leafTasks} leaf)`);
   lines.push(`- Sequences: ${r.sequences} · Resources: ${r.resources} · Assignments: ${r.assignments}`);
-  lines.push(`- IFC size: ${formatBytes(r.ifcBytes)} · Round-trip: ${r.roundTripOk ? 'OK' : 'MISMATCH'} (${r.roundTripTasks} tasks) · Critical: ${r.criticalTasks}`);
+  lines.push(`- ${r.fileFormat === 'opn' ? '.opn' : 'IFC'} size: ${formatBytes(r.fileBytes)} · Round-trip: ${r.roundTripOk ? 'OK' : 'MISMATCH'} (${r.roundTripTasks} tasks) · Critical: ${r.criticalTasks}`);
   lines.push('');
   lines.push(`| Phase | Iterations | Median (ms) | Min (ms) | Max (ms) | Detail |`);
   lines.push(`| --- | ---: | ---: | ---: | ---: | --- |`);

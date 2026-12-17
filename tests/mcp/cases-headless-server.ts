@@ -113,6 +113,7 @@ const dataA = join(tmp, 'data-a');
 // Een lege registermap: de echte map van de app op deze machine telt in de test niet mee.
 const host = await createHeadlessHost({
   root: rootA, dataDir: dataA, backup: true, readOnly: false, assets: publicAssets(), discoveryDirs: [join(tmp, 'geen-register')],
+  sqliteWasm: readFileSync(join(ROOT, 'node_modules', 'sql.js', 'dist', 'sql-wasm-browser.wasm')),
 });
 const httpA = await startHttpTransport({
   token: TOKEN, port: 0, buildContext: host.buildContext, handleMessage: host.handleMessage,
@@ -876,6 +877,7 @@ function mutationSteps(dir: string, source: string): ToolStep[] {
     { tool: 'planner_export_ifc', args: () => ({ path: join(dir, 'export-duplicaat.ifc') }), refused: true },
     { tool: 'planner_switch_document', args: () => ({ documentId: original }) },
     { tool: 'planner_export_ifc', args: () => ({ path: join(dir, 'export.ifc') }), refused: true },
+    { tool: 'planner_export_opn', args: () => ({ path: join(dir, 'export.opn') }) },
     { tool: 'planner_new_document', args: () => ({}) },
     { tool: 'planner_import_schedule', args: () => ({ path: source }) },
     { tool: 'planner_export_ifc', args: () => ({ path: join(dir, 'export-na-heropenen.ifc'), overwrite: true }), refused: true },
@@ -1243,6 +1245,31 @@ test('B stdio: voorbeeld openen via ~/, taken en relatie toevoegen, rekenen, ops
   const reB = (await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks.find((t: { name: string }) => t.name === 'Headless B');
   const detail = await ok(stdio, 'planner_get_task', { taskId: reB.id });
   assertEq(detail.predecessors.length, 1, 'de relatie A → B is bewaard');
+});
+
+test('B stdio: planner_export_opn schrijft een .opn met de ingebouwde SQLite en planner_import_schedule leest hem terug', async () => {
+  await refused(stdio, 'planner_export_opn', { path: '~/villa-opn.ifc' }, 'VALIDATION', 'naam zonder .opn');
+  await refused(stdio, 'planner_export_opn', { path: '~/villa.opn', overwrite: 'ja' }, 'VALIDATION', 'overwrite geen boolean');
+  const written = await ok(stdio, 'planner_export_opn', { path: '~/villa.opn' });
+  assertEq([written.overwritten, written.tasks], [false, before.length], 'nieuw bestand met alle taken');
+  const bytes = readFileSync(join(work, 'villa.opn'));
+  assertEq(bytes.byteLength, written.byteLength, 'byteLength klopt met het bestand');
+  assertEq(bytes.subarray(0, 16).toString('latin1'), 'SQLite format 3\0', 'een SQLite-bestand');
+  assertEq(readdirSync(work).filter((f) => f.endsWith('.tmp')), [], 'geen halffabricaat');
+  await refused(stdio, 'planner_export_opn', { path: '~/villa.opn' }, 'VALIDATION', 'bestaande naam zonder overwrite');
+  cpSync(join(work, 'villa.ifc'), join(work, 'geen-opn.opn'));
+  await refused(stdio, 'planner_export_opn', { path: '~/geen-opn.opn', overwrite: true }, 'VALIDATION', 'over een bestand dat geen .opn is');
+  assertEq(readFileSync(join(work, 'geen-opn.opn')).equals(readFileSync(join(work, 'villa.ifc'))), true, 'het andere bestand bleef staan');
+  const again = await ok(stdio, 'planner_export_opn', { path: '~/villa.opn', overwrite: true });
+  assertEq(again.overwritten, true, 'bestaande .opn vervangen met overwrite');
+
+  const reopened = await ok(stdio, 'planner_import_schedule', { path: '~/villa.opn' });
+  assertEq([reopened.format, reopened.tasks], ['OPN', before.length], 'heropend als OPN met alle taken');
+  const after = ((await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as typeof before)
+    .map(({ name, start, end }) => ({ name, start, end }));
+  assertEq(after, before, 'heropende .opn: dezelfde taken met dezelfde datums');
+  const reB = (await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks.find((t: { name: string }) => t.name === 'Headless B');
+  assertEq((await ok(stdio, 'planner_get_task', { taskId: reB.id })).predecessors.length, 1, 'de relatie A → B is bewaard in de .opn');
 });
 
 test('B stdio: de eerste mutatie schreef een MCP-backup in --data-dir', () => {

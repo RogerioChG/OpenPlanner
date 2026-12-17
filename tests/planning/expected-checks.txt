@@ -365,6 +365,7 @@ check-new-task-measure.ts matrix
 check-notifications.ts matrix
 check-one-file-one-tab.ts matrix
 check-open-failure-detail.ts matrix
+check-opn-formato.ts matrix
 check-p6-ff-day-hour.ts matrix
 check-p6-verified-cases-engine.ts matrix
 check-p6-verified-cases.ts matrix

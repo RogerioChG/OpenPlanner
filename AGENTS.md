@@ -221,7 +221,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   otherwise ⇒ the unchanged headless MCP server (`server/headless.mjs`, from `build:mcp-server`) as a child
   process on the working folder from the install dialog. A switch during a session blocks changes until an
   explicit document choice, and never leaves the headless planner while it has work not written with
-  `planner_export_ifc`. The switch contains no app code except `discoveryContract.ts`; `build:mcpb` fails
+  `planner_export_opn` or `planner_export_ifc`. The switch contains no app code except `discoveryContract.ts`; `build:mcpb` fails
   otherwise. Keep `proxy.ts` free of manifest, transport, file and process code (that lives in `main.ts`,
   `config.ts`, `discovery.ts`, `headlessChild.ts`). Its manifest version is in the bump register;
   `release.yml` (job `build-mcpb`) attaches it to every release. Detail: `docs/mcp-verificatie.md`.
@@ -387,8 +387,11 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   refused (a building model when opening, other programs' data when writing): then `toIfcBytes()` returns that content
   byte for byte and `foreignContent` is set (without foreign content the summary has no such field, as on main). Every
   other input runs exactly the text route of main (`openIfc(text)`/`toIfc()`, unchanged; `docs/headless-kern.md`,
-  *Twee routes*). The HTTP API uses only the text route and answers every request as main does, byte for byte
-  (`headless/server/main-reference.json`, checked by the smoke test). The core builds its own context per document from
+  *Twee routes*). Fork: `openOpn(bytes)` and `toOpn()` read and write `.opn` (SQLite via sql.js; `build:core` embeds
+  the WASM as base64, define `__OPS_CORE_SQLITE_WASM__`; errors `OPN_READ_FAILED`/`OPN_WRITE_FAILED`). The HTTP API
+  uses only the text route for IFC, also takes an `.opn` body (detected by the SQLite header) and `?output=opn`, and
+  answers every IFC request byte for byte as `headless/server/main-reference.json` (checked by the smoke test), which the
+  fork pins from its own server, not from the original's main. The core builds its own context per document from
   `appStoreFactory.ts` and imports no value from `appStore.ts` (`verify:store-boundaries`); the build fails if
   React, Tauri, the singleton or the i18n UI config end up in the bundle. `api.ts` imports nothing and is the
   contract: a change there is a contract change (`docs/headless-kern.md`). Guards: `check-headless-core.ts`
@@ -634,7 +637,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 - 3 locales (`nl, en, pt-BR`), each with four namespaces. The fork offers only `en` and `pt-BR` to the user
   (`USER_LOCALES` in `src/i18n/locales.ts`); `nl` stays as the hidden source language of the translation pipeline.
   `pt`/`pt-PT` in the browser pick `pt-BR`. A missing plural form falls back to English, not to `_other`.
-- MCP: The 42 `planner_*` tools live in `src/services/mcp/tools/`. New tool: `docs/recepten/mcp-tool.md`.
+- MCP: The 43 `planner_*` tools live in `src/services/mcp/tools/`. New tool: `docs/recepten/mcp-tool.md`.
 
 ## Worktrees and self-testing
 

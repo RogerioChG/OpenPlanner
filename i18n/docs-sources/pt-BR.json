@@ -8016,7 +8016,7 @@
     ]
   },
   "ref-ai-tools": {
-    "structure": "be209256721420c8",
+    "structure": "6c17673c496c0203",
     "sections": [
       {
         "hash": "6750bbad56f24e8a",
@@ -8082,7 +8082,7 @@
         "labels": {}
       },
       {
-        "hash": "603c10faabeb46f4",
+        "hash": "1129553f5b1efdcc",
         "labels": {
           "common:documents.newProject": "c260f7a00b7ee5e6",
           "common:save": "aef7cd5b2081351d",

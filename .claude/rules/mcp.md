@@ -26,7 +26,7 @@ binnen `planner_batch` — een draaiboek mag de poort niet omzeilen), `toolRegis
 `staleGuard.ts` (`ensureFreshSchedule`; leestools met berekende waarden rekenen via
 `freshenScheduleForRead` in `tools/runtime.ts` zelf bij, behalve in "datums zoals opgeslagen", tijdens een
 lopende bewerking (`editHold.ts`) en na een mislukte berekening met ongewijzigde invoer (`failedSolveGate.ts`)), `backup.ts` (AI-backups per document onder `<appDataDir>/ai-backups/<docId>/`, uitgedund volgens
-`BACKUP_RETENTION`: alles van de laatste 7 dagen (max. 20), daarna één per week tot 30 dagen, één per maand tot een jaar, daarna één per jaar) en `activityLog.ts` (ring-buffer achter het AI-activiteitenpaneel). De 42
+`BACKUP_RETENTION`: alles van de laatste 7 dagen (max. 20), daarna één per week tot 30 dagen, één per maand tot een jaar, daarna één per jaar) en `activityLog.ts` (ring-buffer achter het AI-activiteitenpaneel). De 43
 `planner_*`-tools staan in `src/services/mcp/tools/` (taken, relaties, resources, kalender, project,
 baselines, documenten/bestanden, leestools, XER/P6-bronprovenance, en `planner_batch` als transactionele executor met
 temp-id-resolutie). Besluiten over de wijzigende tools voor resources, toewijzingen, kalenders, nivelleren en het
@@ -107,15 +107,15 @@ het schakelstuk (`server/index.mjs`, logica in `src/proxy.ts`) en de ongewijzigd
 (`src/discovery.ts`): draait de bridge, dan gaat de aanvraag daarheen; anders naar de headless server als kindproces op
 de werkmap uit het installatievenster (`src/headlessChild.ts`, `src/config.ts`). Na een wissel tijdens een sessie
 weigert hij wijzigingen tot een documentkeuze, en hij verlaat de headless planner niet zolang die werk heeft dat
-niet met `planner_export_ifc` is weggeschreven. `proxy.ts` blijft vrij van manifest-, transport-, bestands- en
+niet met `planner_export_opn` of `planner_export_ifc` is weggeschreven. `proxy.ts` blijft vrij van manifest-, transport-, bestands- en
 procescode. In het schakelstuk zit geen app-code behalve `discoveryContract.ts`; `scripts/build-mcpb.mjs` faalt anders.
 Wijzig je het HTTP-contract van de bridge (statuscodes, sessieheader, `404` bij een onbekende sessie), loop dan ook
 `proxy.ts` na; `tests/mcp/cases-mcpb.ts` start beide servers uit de ZIP, tegen `bridgeMirror.ts` en zonder app. Een
 wijzigende tool wordt na sessieverlies bewust niet herhaald (het drift-anker is dan weg), en daarna blijven wijzigingen
 geweigerd tot een geslaagde `planner_switch_document`, `planner_new_document` of `planner_import_schedule`
 het anker opnieuw bindt. Nieuw/import mogen als losse herstelactie door, maar worden nooit automatisch herhaald; hernoem of verander je die tools
-of `planner_export_ifc` (of het veld `envelope.activeDocumentId`), loop dan `DOCUMENT_CHOICE_TOOL`, `DOCUMENT_RECOVERY_TOOLS`
-en `EXPORT_TOOL` in `proxy.ts` na; welke tools lezen, haalt de bundel uit `readOnlyHint` in `tools/list`.
+of `planner_export_opn`/`planner_export_ifc` (of het veld `envelope.activeDocumentId`), loop dan `DOCUMENT_CHOICE_TOOL`,
+`DOCUMENT_RECOVERY_TOOLS` en `EXPORT_TOOLS` in `proxy.ts` na; welke tools lezen, haalt de bundel uit `readOnlyHint` in `tools/list`.
 Waarom een wijziging met onbekende uitkomst nooit opnieuw gaat: `docs/adr/1010-claude-desktop-bundel-wijziging-met-onbekende-uitkomst.md`.
 
 **Ontdekkingsbestanden voor de MCP-plugin** (issue #570). `runtime.json` (zolang de bridge draait) en

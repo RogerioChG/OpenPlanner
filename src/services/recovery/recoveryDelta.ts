@@ -13,10 +13,12 @@ import { decodeXerSourceArchive } from '@/services/xerSourceArchive';
 import type { RecoverySnapshot } from './recoverySnapshotInput';
 import { pendingIfcSourceSha256, serializeWithReplacementPlan, type RecoveryReplacementSnapshot } from './recoveryPendingSource';
 import { hasSharedGlobalIds, type RecoverySnapshotIdentities } from './recoveryIdentity';
+import { isOpnRecoverySnapshot, opnRecoverySnapshot } from './recoveryOpnSnapshot';
 
 export interface RecoverySourceDocument extends RecoveryDocMetadata {
   source: IFCSaveSource;
   sourceCopy?: RecoverySourceCopy;
+  opnSnapshot?: true;
 }
 
 interface PersistedRecoveryState {
@@ -122,6 +124,15 @@ const identitiesOf = ({ tracked, identities }: SnapshotIdentities): SnapshotIden
 
 const tracksIdentities = (doc: RecoverySourceDocument) => doc.ifcSource !== undefined || !!doc.ifcx?.references;
 
+const inSnapshotFormat = (doc: RecoverySourceDocument, snapshot: { readonly ifc: string }) =>
+  isOpnRecoverySnapshot(snapshot.ifc) === !!doc.opnSnapshot;
+
+function serializeDocument(
+  document: RecoverySourceDocument, serialize: SerializeRecovery, tracked: boolean, stop?: AbortSignal,
+): Promise<string | RecoverySnapshot> {
+  return document.opnSnapshot ? opnRecoverySnapshot(document.source) : serialize(document.source, tracked, stop);
+}
+
 function comparisonSource(source: IFCSaveSource): IFCSaveSource {
   return source.ifcSource ? { ...source, ifcSource: null } : source;
 }
@@ -150,7 +161,7 @@ export class RecoveryDeltaTracker {
       const { source, id } = document;
       const persisted = this.persisted?.sources.get(id), existing = this.prefetched.get(id);
       if ((persisted && sameIFCSource(persisted, source)) || (existing && sameIFCSource(existing.source, source))) continue;
-      const snapshot = Promise.resolve().then(() => serialize(source, false)).catch(() => undefined);
+      const snapshot = Promise.resolve().then(() => serializeDocument(document, serialize, false)).catch(() => undefined);
       this.prefetched.set(id, { source: comparisonSource(source), snapshot });
     }
   }
@@ -169,10 +180,11 @@ export class RecoveryDeltaTracker {
         try {
           const prefetched = this.prefetched.get(document.id);
           this.prefetched.delete(document.id);
-          const prepared = !tracked && prefetched && sameIFCSource(prefetched.source, document.source) ? await prefetched.snapshot : undefined;
-          const output = prepared ?? (document.source.ifcSource?.foreign
+          const prefetchedOutput = !tracked && prefetched && sameIFCSource(prefetched.source, document.source) ? await prefetched.snapshot : undefined;
+          const prepared = prefetchedOutput && inSnapshotFormat(document, snapshotOf(prefetchedOutput, tracked)) ? prefetchedOutput : undefined;
+          const output = prepared ?? (document.source.ifcSource?.foreign && !document.opnSnapshot
             ? await serializeWithReplacementPlan(document.id, document.source, stop => serialize(document.source, tracked, stop))
-            : await serialize(document.source, tracked));
+            : await serializeDocument(document, serialize, tracked));
           const snapshot = snapshotOf(output, tracked);
           this.serialized.set(document.id, { source: comparisonSource(document.source), ...snapshot });
         } catch (error) {
@@ -205,16 +217,22 @@ export class RecoveryDeltaTracker {
   private delta(activeDocumentId: string | null, documents: readonly RecoverySourceDocument[]): RecoveryDelta {
     const delta = planRecoveryDelta(activeDocumentId, documents, this.persisted);
     const changed = new Set(delta.changedDocuments);
-    const untracked = documents.filter(d => !changed.has(d) && d.ifcSource !== undefined && this.committed.get(d.id)?.tracked === false
-      && hasSharedGlobalIds(d.source.ifcGlobalIds));
+    const untracked = documents.filter(d => !changed.has(d) && ((d.ifcSource !== undefined && this.committed.get(d.id)?.tracked === false
+      && hasSharedGlobalIds(d.source.ifcGlobalIds)) || this.otherSnapshotFormat(d)));
     if (untracked.length === 0) return delta;
     for (const document of untracked) changed.add(document);
     return { changedDocuments: documents.filter(d => changed.has(d)), manifestChanged: delta.manifestChanged, needsPersist: true };
   }
 
+  private otherSnapshotFormat(document: RecoverySourceDocument): boolean {
+    const cached = this.serialized.get(document.id);
+    return !!cached && !inSnapshotFormat(document, cached);
+  }
+
   private cachedSnapshot(document: RecoverySourceDocument): CachedSnapshot | undefined {
     const cached = this.serialized.get(document.id);
-    if (!cached || !sameIFCSource(cached.source, document.source) || (tracksIdentities(document) && !cached.tracked)) return undefined;
+    if (!cached || !sameIFCSource(cached.source, document.source) || (tracksIdentities(document) && !cached.tracked)
+      || !inSnapshotFormat(document, cached)) return undefined;
     return { ifc: cached.ifc, ...identitiesOf(cached), ...(cached.pendingSha256 ? { pendingSha256: cached.pendingSha256 } : {}) };
   }
 

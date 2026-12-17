@@ -31,12 +31,14 @@ function embeddedAssets() {
 }
 
 const assets = embeddedAssets();
+const sqliteWasmBase64 = readFileSync(join(root, 'node_modules/sql.js/dist/sql-wasm-browser.wasm')).toString('base64');
 const assetsPlugin = {
   name: 'ops-embedded-assets',
   setup(build) {
     build.onResolve({ filter: /^ops:embedded-assets$/ }, (args) => ({ path: args.path, namespace: 'ops-embedded-assets' }));
     build.onLoad({ filter: /.*/, namespace: 'ops-embedded-assets' }, () => ({
-      contents: `export const EMBEDDED_ASSETS = Object.freeze(${JSON.stringify(assets)});`,
+      contents: `export const EMBEDDED_ASSETS = Object.freeze(${JSON.stringify(assets)});\n`
+        + `export const SQLITE_WASM_BASE64 = ${JSON.stringify(sqliteWasmBase64)};`,
       loader: 'js',
     }));
   },

@@ -4,7 +4,7 @@ import { writeIFC } from '@/services/ifc/ifcWriter';
 import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { ifcSaveBlocked, refusedWriteTarget, type WriteTargetDeps } from '@/state/ifcForeignGuard';
 import { isIfcxName, namesFollowFormat } from '@/state/ifcxGuard';
-import { ifcxEnabled } from '@/utils/featureFlags';
+import { ifcxEnabled, opnEnabled } from '@/utils/featureFlags';
 import { fileIdentityFs, writeTargetReaders } from '@/services/fileAccess';
 import {
   parseOpenedFile,
@@ -85,7 +85,9 @@ async function saveToPath(path: string) {
 }
 
 export async function openFromPathWithIO(path: string, io: FormatIO) {
-  const readOptions = ifcxEnabled(useAppStore.getState().ui.featureFlags) ? { ifcx: true } : undefined;
+  const flags = useAppStore.getState().ui.featureFlags;
+  const readOptions = ifcxEnabled(flags) || opnEnabled(flags)
+    ? { ...(ifcxEnabled(flags) ? { ifcx: true } : {}), ...(opnEnabled(flags) ? { opn: true } : {}) } : undefined;
   const input = await readFormatInput(path, io, readOptions);
   const parsed = await parseOpenedFile(input, undefined, readOptions);
   const ref = { kind: 'path', path } as const;

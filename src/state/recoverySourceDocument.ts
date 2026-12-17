@@ -2,7 +2,8 @@ import { isTauri } from '@/utils/platform';
 import type { DocumentPayload } from './documentContract';
 import type { AppState } from './appStoreFactory';
 import { ifcxSaveRevisionOf } from './documentSaveState';
-import { ifcxEnabled } from '@/utils/featureFlags';
+import { ifcxEnabled, type FeatureFlagValues } from '@/utils/featureFlags';
+import { savesAsOpn } from './opnSave';
 import { recoverySaveTarget } from './ifcForeignGuard';
 import { recoveryIfcSourceFields } from '@/services/recovery/recoveryIfcSource';
 import { pendingIfcSourceSha256 } from '@/services/recovery/recoveryPendingSource';
@@ -15,7 +16,9 @@ import { recentIdForHandle } from '@/services/fileAccess/recentFiles';
 import { saveTargetRef } from '@/services/fileAccess';
 
 /** De momentopname voor de hook: actuele bronmetadata, nooit een hash uit de serialisatiecache. */
-export function recoverySourceDocument(id: string, payload: DocumentPayload, enabled: boolean, withIfcx = false): RecoverySourceDocument {
+export function recoverySourceDocument(
+  id: string, payload: DocumentPayload, enabled: boolean, withIfcx = false, featureFlags?: Readonly<FeatureFlagValues>,
+): RecoverySourceDocument {
   const references = withIfcx && payload.ifcxReferences;
   const copyRequired = !isTauri() && (!!payload.siteFileId || !payload.foreignSourceMark?.handle);
   const model = references && ifcxModelSession(references)?.ref;
@@ -36,9 +39,10 @@ export function recoverySourceDocument(id: string, payload: DocumentPayload, ena
       } } : {}),
     foreignSource: foreignSourceTargetOf(payload.foreignSourceMark),
     isDirty: payload.isDirty, datesAsRecorded: payload.datesAsRecorded,
+    ...(featureFlags && savesAsOpn(payload, featureFlags) ? { opnSnapshot: true as const } : {}),
     ...(payload.fileFormat === 'ifcx' || references ? { ifcx: {
       known: payload.knownTargetFingerprint,
-      ...(references && payload.fileFormat !== 'ifcx' ? { format: payload.fileFormat } : {}),
+      ...(references && payload.fileFormat === 'ifc' ? { format: payload.fileFormat } : {}),
       ...(references ? { references: storeIfcxReferences(references) } : {}),
       ...(targetRecentId ? { targetRecentId } : {}),
       ...(model && model.kind !== 'handle' ? { modelLocation: model } : {}),

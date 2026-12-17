@@ -37,6 +37,7 @@ async function call(path, { method = 'GET', body, headers = {}, auth = true } = 
 }
 const isError = (r, code) => r.json?.error?.code === code && typeof r.json.error.message === 'string';
 const IFC = { 'Content-Type': 'application/x-step' };
+const OPN = { type: 'application/vnd.openplanner.opn' };
 const reference = JSON.parse(readFileSync(join(here, 'main-reference.json'), 'utf8'));
 const describe = (r) => `${r.status} ${r.headers.get('content-type')}${r.status === 200 ? '' : ` ${r.text.slice(0, 160)}`}`;
 const describeMain = (m) => `${m.status} ${m.type}${m.body === undefined ? '' : ` ${m.body.slice(0, 160)}`}`;
@@ -90,6 +91,22 @@ try {
     && (ifc.headers.get('content-type') ?? '').startsWith('application/x-step'), `${ifc.status} ${ifc.text.slice(0, 80)}`);
   const again = await call('/v1/schedule', { method: 'POST', body: ifc.text, headers: IFC });
   ok('herberekende IFC geeft hetzelfde einde', again.status === 200 && again.json?.project?.finish === EXPECTED.finish, String(again.json?.project?.finish));
+
+  const opnRes = await fetch(`${base}/v1/schedule?output=opn`, { method: 'POST', body: example, headers: { ...IFC, Authorization: `Bearer ${token}` } });
+  const opn = Buffer.from(await opnRes.arrayBuffer());
+  ok('output=opn → 200 met een .opn (SQLite)', opnRes.status === 200 && opnRes.headers.get('content-type') === OPN.type
+    && opn.subarray(0, 16).toString('latin1') === 'SQLite format 3\0'
+    && opnRes.headers.get('content-disposition') === 'attachment; filename="schedule.opn"', `${opnRes.status} ${opnRes.headers.get('content-type')}`);
+  for (const type of [OPN.type, 'application/octet-stream']) {
+    const fromOpn = await call('/v1/schedule', { method: 'POST', body: opn, headers: { 'Content-Type': type } });
+    const sameTasks = JSON.stringify(fromOpn.json?.tasks) === JSON.stringify(s?.tasks);
+    ok(`de .opn als ${type} geeft dezelfde samenvatting`, fromOpn.status === 200 && sameTasks
+      && fromOpn.json?.project?.finish === EXPECTED.finish && fromOpn.json?.counts?.tasks === EXPECTED.tasks, describe(fromOpn));
+  }
+  const opnToIfc = await call('/v1/schedule?output=ifc', { method: 'POST', body: opn, headers: { 'Content-Type': OPN.type } });
+  ok('.opn → output=ifc geeft IFC-tekst', opnToIfc.status === 200 && opnToIfc.text.startsWith('ISO-10303-21;'), describe(opnToIfc));
+  const brokenOpn = await call('/v1/schedule', { method: 'POST', body: opn.subarray(0, 4096), headers: { 'Content-Type': OPN.type } });
+  ok('afgekapte .opn → 422 OPN_READ_FAILED', brokenOpn.status === 422 && isError(brokenOpn, 'OPN_READ_FAILED'), describe(brokenOpn));
 
   const cases = corpusCases();
   const unrecorded = cases.filter(c => !reference.cases[c.label]).map(c => c.label);

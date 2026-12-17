@@ -1,20 +1,46 @@
 import type { DependentCandidate, DependentLink } from '@/engine/dependentProjects';
 import { findDependentLinks, tightDependentAnchors, type TightAnchor } from '@/engine/dependentProjects';
 import { externalSourceFromImport } from './externalSource';
-import { parseOpenedFile } from '@/services/formatRegistry';
+import { parseOpenedFile, type FormatInput, type FormatReadOptions } from '@/services/formatRegistry';
 import { activeImportResult, type ImportLabels, type ImportResult } from '@/services/importTypes';
 import { ensureUniqueImportIds } from '@/services/importNormalize';
 import { payloadFromImport, type DocumentPayload } from './documentContract';
 import type { DependentProjectsResult } from './slices/types';
-import { basename } from '@/utils/filePath';
+import { basename, withOpnExtension } from '@/utils/filePath';
 import { writeIFC } from '@/services/ifc/ifcWriter';
 import { buildWriteIFCInput, type IFCSaveSource } from './ifcSaveInput';
+import { isOpnDocument, opnBytesOf } from './opnSave';
+import type { DocumentFileFormat } from './documentContractTypes';
 
-export async function candidateFromIfcText(
-  name: string, text: string, labels?: ImportLabels,
-): Promise<(DependentCandidate & { ifcPlanningRepairs?: ImportResult['ifcPlanningRepairs'] }) | null> {
+type AsSavedSource = IFCSaveSource & {
+  readonly fileFormat?: DocumentFileFormat;
+  readonly filePath?: string | null;
+  readonly fileHandle?: FileSystemFileHandle | null;
+};
+
+export async function importAsSaved(document: AsSavedSource, fileName: string, labels?: ImportLabels): Promise<{ name: string; result: ImportResult }> {
+  if (document.fileFormat && isOpnDocument({ fileFormat: document.fileFormat, filePath: document.filePath ?? null, fileHandle: document.fileHandle ?? null })) {
+    const name = withOpnExtension(fileName);
+    const bytes = await opnBytesOf(document);
+    return { name, result: activeImportResult(await parseOpenedFile({ name, bytes }, labels, { opn: true })) };
+  }
+  const name = fileName.toLowerCase().endsWith('.ifc') ? fileName : `${fileName}.ifc`;
+  const text = writeIFC(buildWriteIFCInput(document, 'planOnly'));
+  return { name, result: activeImportResult(await parseOpenedFile({ name, text }, labels)) };
+}
+
+type FileCandidate = DependentCandidate & { ifcPlanningRepairs?: ImportResult['ifcPlanningRepairs'] };
+
+export function candidateFromIfcText(name: string, text: string, labels?: ImportLabels): Promise<FileCandidate | null> {
+  return candidateFromFile({ name, text }, labels);
+}
+
+export async function candidateFromFile(
+  input: FormatInput, labels?: ImportLabels, opts?: FormatReadOptions,
+): Promise<FileCandidate | null> {
+  const { name } = input;
   try {
-    const { result } = ensureUniqueImportIds(activeImportResult(await parseOpenedFile({ name, text }, labels)));
+    const { result } = ensureUniqueImportIds(activeImportResult(await parseOpenedFile(input, labels, opts)));
     const payload = payloadFromImport(result, name);
     return {
       projectId: payload.project.id,
@@ -69,12 +95,14 @@ export async function dependentAnchorsAsSaved(
 }
 
 export async function tightAnchorsIfSaved(
-  results: readonly DependentProjectsResult[], documentId: string, document: IFCSaveSource,
+  results: readonly DependentProjectsResult[], documentId: string, document: AsSavedSource,
 ): Promise<TightAnchor[]> {
   const result = results.find(r => r.documentId === documentId);
   if (!result || result.projectId !== document.project.id || result.links.length === 0) return [];
   try {
-    return await dependentAnchorsAsSaved(result.links, writeIFC(buildWriteIFCInput(document, 'planOnly')));
+    const { name, result: read } = await importAsSaved(document, 'opslaan');
+    const source = externalSourceFromImport(read, name);
+    return tightDependentAnchors(result.links, source.tasks, source);
   } catch (err) {
     console.warn('Afhankelijke projecten: bron als opgeslagen niet te lezen:', err);
     return tightDependentAnchors(result.links, document.tasks);

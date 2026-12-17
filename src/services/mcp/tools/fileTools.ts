@@ -48,7 +48,9 @@ import { exportHitsOwnFile } from '@/state/savedLiteralCalendars';
 import { runProjectFileWrite } from '@/services/fileAccess/writeCoordinator';
 import { ifcSchemaBlocksSilentWrite, ifcSchemaQuestionFor } from '@/services/ifc/ifcSchemaQuestion';
 import { DEFAULT_IFC_SCHEMA, projectIfcSchema } from '@/types/project';
-import { extensionOf, isIfcxName } from '@/utils/filePath';
+import { extensionOf, isIfcxName, isOpnName } from '@/utils/filePath';
+import { isOpnBytes } from '@/services/opn';
+import { opnBytesOf } from '@/state/opnSave';
 import { isMultiDocumentImport, type OpenedImport } from '@/services/importTypes';
 import { findIfcxModel } from '@/services/ifc/ifcxModelSession';
 import { bindExpectedDoc, buildEnvelope, guardNonTransactional, postAwaitGuards, toolError } from './runtime';
@@ -386,8 +388,9 @@ const IFCX_EXPORT_REFUSAL = 'planner_export_ifc writes IFC (STEP), never IFCX: c
  *  `detectXmlFlavor` — dezelfde beslissing als de lezerkeuze in `formatRegistry`, nooit vrije tekst).
  *  `MPP14`: de enige binaire indeling die dit pad kent — `.mpp` (MS Project 2010-2021,
  *  alleen-lezen native lezer, zie `src/services/mpp/`). */
-function formatOf(path: string, content: string): 'IFC' | 'CSV' | 'P6-XML' | 'MSPDI-XML' | 'MPP14' | 'XER' {
+function formatOf(path: string, content: string): 'IFC' | 'OPN' | 'CSV' | 'P6-XML' | 'MSPDI-XML' | 'MPP14' | 'XER' {
   const ext = extensionOf(path);
+  if (ext === 'opn') return 'OPN';
   if (ext === 'csv') return 'CSV';
   if (ext === 'mpp') return 'MPP14';
   if (ext === 'xer') return 'XER';
@@ -678,9 +681,109 @@ export const fileTools: McpToolDef[] = [
     },
   },
   {
+    name: 'planner_export_opn',
+    description:
+      'Write the active document to an OpenPlanner project file (.opn, one SQLite database per project) inside the home ' +
+      'folder. The path must end in .opn. An existing file is only replaced with `overwrite: true`, and only when it is ' +
+      'already an OpenPlanner .opn file. The document itself does not change: its save target and unsaved state stay as ' +
+      'they are. Open the file again with planner_import_schedule.',
+    kind: 'other',
+    batchable: false,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Absolute, or starting with ~. Ends in .opn.' },
+        overwrite: { type: 'boolean' },
+      },
+      required: ['path'],
+      additionalProperties: false,
+    },
+    annotations: EXPORT_ANNOTATIONS,
+    handler: async (args, ctx): Promise<McpToolResult> => {
+      const blocked = guardNonTransactional(ctx);
+      if (blocked) return blocked;
+      const asking = ctx.app.store.getState();
+      if (!(await settledUnchanged(ctx.app.store.getState, documentContentOf(asking, asking.activeDocumentId)!))) {
+        return postAwaitGuards(ctx) ?? guardNonTransactional(ctx) ?? toolError(ctx, 'VALIDATION', DOCUMENT_CHANGED_DURING_EXPORT);
+      }
+      const raw = (args ?? {}) as { path?: unknown; overwrite?: unknown };
+      if (typeof raw.path !== 'string' || raw.path.trim() === '') {
+        return toolError(ctx, 'VALIDATION', 'Parameter \'path\' (text) is required: the absolute target path of the .opn file.');
+      }
+      if (raw.overwrite !== undefined && typeof raw.overwrite !== 'boolean') {
+        return toolError(ctx, 'VALIDATION', 'Parameter \'overwrite\' must be true or false.');
+      }
+      if (!isOpnName(raw.path.trim())) {
+        return toolError(ctx, 'VALIDATION', 'The path must end in .opn: this tool writes an OpenPlanner project file.');
+      }
+      const overwrite = raw.overwrite === true;
+      let fs: McpFileFs;
+      try {
+        fs = await fileToolDeps.getFs();
+      } catch (e) {
+        return toolError(ctx, 'INTERNAL', errorText(e));
+      }
+      if (!fs.writeUserBytes) return toolError(ctx, 'INTERNAL', 'This file host cannot write a byte file. Nothing was written.');
+      let path: string;
+      let existed: boolean;
+      try {
+        const scope = checkScope(await fs.homeDir(), raw.path);
+        if (!scope.ok) return toolError(ctx, 'SCOPE', scope.reason);
+        path = scope.path;
+        const escaped = await fs.confine?.(path);
+        if (escaped) return toolError(ctx, 'SCOPE', escaped);
+        existed = await fs.exists(path);
+        if (existed && !overwrite) {
+          return toolError(ctx, 'VALIDATION', `A file already exists at '${path}'. Pass 'overwrite': true to replace it, or choose another ` +
+            'path — the AI does not overwrite on its own.');
+        }
+        if (existed && !isOpnBytes(await fs.readFile(path))) {
+          return toolError(ctx, 'VALIDATION', `'${path}' exists and is not an OpenPlanner .opn file. Nothing was written. Choose another path.`);
+        }
+      } catch (e) {
+        return toolError(ctx, e instanceof ScopeEscapeError ? 'SCOPE' : 'INTERNAL', `Could not check the target path: ${errorText(e)}`);
+      }
+      const lateBlocked = postAwaitGuards(ctx) ?? guardNonTransactional(ctx);
+      if (lateBlocked) return lateBlocked;
+      const state = ctx.app.store.getState();
+      const identity = await refusedTargetIdentity(state, { kind: 'path', path },
+        { identityFs: async () => fs, openDocumentsExcept: state.activeDocumentId, protectExistingTargets: fs.protectExistingTargets });
+      const identityBlocked = postAwaitGuards(ctx) ?? guardNonTransactional(ctx);
+      if (identityBlocked) return identityBlocked;
+      const identityError = identity === 'check-content' ? null : writeTargetError(ctx, path, identity);
+      if (identityError) return identityError;
+      let bytes: Uint8Array;
+      try {
+        bytes = await opnBytesOf(state);
+      } catch (e) {
+        return toolError(ctx, 'INTERNAL', `The .opn file could not be made: ${errorText(e)}`);
+      }
+      const writeError = await runProjectFileWrite(async () => {
+        const waitBlocked = postAwaitGuards(ctx) ?? guardNonTransactional(ctx);
+        if (waitBlocked) return waitBlocked;
+        const now = ctx.app.store.getState();
+        if (now.activeDocumentId !== state.activeDocumentId || !sameIFCSource(state, now)) {
+          return toolError(ctx, 'VALIDATION', 'The document changed while the export waited for another save. Nothing was written. Retry the export.');
+        }
+        try {
+          await fs.writeUserBytes!(path, bytes);
+        } catch (e) {
+          return toolError(ctx, e instanceof ScopeEscapeError ? 'SCOPE' : 'INTERNAL', `Writing to '${path}' failed: ${errorText(e)}`);
+        }
+        return null;
+      }, () => toolError(ctx, 'VALIDATION', 'The app is closing or installing an update. Nothing was written.'));
+      if (writeError) return writeError;
+      return {
+        ok: true,
+        envelope: buildEnvelope(ctx),
+        data: { path, byteLength: bytes.byteLength, tasks: state.tasks.length, overwritten: existed },
+      };
+    },
+  },
+  {
     name: 'planner_import_schedule',
     description:
-      'Open a schedule file (.ifc, .xml from P6 or MS Project, .csv, .xer, .mpp) inside the home folder in a ' +
+      'Open a schedule file (.opn, .ifc, .xml from P6 or MS Project, .csv, .xer, .mpp) inside the home folder in a ' +
       'new active tab (an empty, unchanged active tab is reused); nothing is merged. In the app, with the experimental ' +
       'setting "Open IFC with a building model" on, an IFC path that is already open in a tab (the same path text after it is resolved ' +
       'inside the home folder) switches to that tab instead and returns it with `alreadyOpen: true`; that tab keeps its own content. ' +
@@ -689,7 +792,8 @@ export const fileTools: McpToolDef[] = [
       'know which version that tab has, the ' +
       'file opens in a new tab. Tell the user what is lost: CSV has no calendar (dates can ' +
       'shift), resources or assignments; P6 XML maps Nonlabor resources to EQUIPMENT; MPP has no baselines or custom fields. ' +
-      'Also pass on `notice`. Use `documents` in the response (one file can open several). Ids are per ' +
+      'Also pass on `notice`. In the desktop app, .opn opens only with the experimental setting for .opn project files on. ' +
+      'Use `documents` in the response (one file can open several). Ids are per ' +
       'document; rebuild calendars with planner_update_calendar.',
     kind: 'other',
     batchable: false,

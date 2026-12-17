@@ -16,6 +16,7 @@ import {
 import { recoverySnapshotInput, writeRecoverySnapshotParts } from '@/services/recovery/recoverySnapshotInput';
 import { ifcxMetaFields, readIfcxReferences } from '@/services/recovery/recoveryIfcx';
 import { RecoveryManifestError } from '@/services/recovery/recoveryManifest';
+import { opnRecoverySnapshotBytes } from '@/services/recovery/recoveryOpnSnapshot';
 import { isTauri } from '@/utils/platform';
 import { supersededSince } from '@/services/ifc/ifcWriter';
 import { createAppStoreContext } from './appStoreFactory';
@@ -80,6 +81,25 @@ function sharedTaskGlobalIds(rows: readonly RecoveryIdentityRow[]): ReadonlySet<
     else seen.add(guid);
   }
   return shared;
+}
+
+async function readOpnRecoveryDocument(document: LoadedRecoveryDoc, bytes: Uint8Array): Promise<RecoveryDocInput> {
+  const { readOpn } = await import('@/services/opn/opnReader');
+  return {
+    ...recoveryInputFromParsed(await readOpn(bytes), {
+      id: document.id, filePath: document.filePath, siteFileId: document.siteFileId ?? null,
+      siteFileVersion: document.siteFileVersion ?? null, foreignSource: document.foreignSource ?? null,
+      isDirty: document.isDirty, datesAsRecorded: document.datesAsRecorded,
+    }),
+    opnRead: true,
+  };
+}
+
+export async function readRecoveryEntry(
+  document: LoadedRecoveryDoc, archives: ReadonlyMap<string, Uint8Array>, enabled: boolean, labels?: ImportLabels,
+): Promise<RecoveryDocInput> {
+  const opnBytes = opnRecoverySnapshotBytes(document.ifc);
+  return opnBytes ? readOpnRecoveryDocument(document, opnBytes) : readRecoveryDocument(document, archives, enabled, labels);
 }
 
 /** De hook gebruikt precies deze lezing; een ontbrekende/gewijzigde bron bewaart de planning. */

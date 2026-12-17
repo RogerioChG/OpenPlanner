@@ -3,7 +3,9 @@ export type CoreErrorCode =
   | 'IFC_READ_FAILED'
   | 'NO_TASKS'
   | 'SCHEDULE_FAILED'
-  | 'IFC_WRITE_FAILED';
+  | 'IFC_WRITE_FAILED'
+  | 'OPN_READ_FAILED'
+  | 'OPN_WRITE_FAILED';
 
 export interface ScheduleWarning {
   code:
@@ -75,4 +77,5 @@ export interface PlannerDocument {
   schedule(): ScheduleSummary;
   toIfc(): string;
   toIfcBytes(): Promise<Uint8Array>;
+  toOpn(): Promise<Uint8Array>;
 }

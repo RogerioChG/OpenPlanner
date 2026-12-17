@@ -222,6 +222,8 @@ export type NotificationMessageKey =
   | 'ifcx.open.unsupportedVersion'
   | 'ifcx.open.invalid'
   | 'ifcx.open.notIfcx'
+  | 'opn.open.newer'
+  | 'opn.open.invalid'
   | 'ifcx.writeRefused'
   | 'ifcx.flagOff'
   | 'ifcx.model.opened'

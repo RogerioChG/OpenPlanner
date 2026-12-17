@@ -557,6 +557,8 @@
     "foreignChangesQuestionHint": "For a file with a building model. When off, the app saves right away and reports the number afterwards.",
     "ifcx": "Open and save IFCX",
     "ifcxHint": "Opens and saves IFCX schedules. You can open a model from another program with local building elements and no scheduling data to start a separate schedule file. Save that schedule manually as IFCX to keep the model reference and the links to building elements. Crash recovery keeps the model references and element links. Once the schedule has its own writable IFCX file, you can turn on Auto-save. On desktop, Save As lets you choose between IFC and IFCX. IFCX is under development. A later version may refuse a file you save today. Use Export → IFC to keep a P6 source archive (XER) or an embedded resource library.",
+    "opn": "Project file .opn (SQLite)",
+    "opnHint": "Opens .opn files and saves a new project, and every Save As, as .opn: one SQLite database per project. An .ifc file that already has a save target keeps writing IFC on Ctrl+S.",
     "tourHint": "Take the app's introductory tour again.",
     "theme": "Theme",
     "themeHint": "The interface's colour scheme.",
@@ -1631,6 +1633,7 @@
     "summaryResources": "Resources · assignments",
     "summaryCritical": "Critical tasks",
     "summaryIfc": "IFC size",
+    "summaryOpn": ".opn size",
     "summaryRoundtrip": "Round-trip",
     "roundtripOk": "OK",
     "roundtripFail": "Mismatch",
@@ -1639,6 +1642,8 @@
       "cpm": "CPM calculation",
       "ifcWrite": "Write IFC",
       "ifcRead": "Read IFC",
+      "opnWrite": "Write .opn",
+      "opnRead": "Read .opn",
       "render": "Gantt render"
     },
     "detailGenerate": "{{tasks}} tasks · {{sequences}} relationships",
@@ -2233,6 +2238,12 @@
       "hydrotestPump": "Hydrostatic test pump",
       "ndtContractor": "Non-destructive testing contractor (NDT)",
       "scaffoldContractor": "Scaffolding contractor"
+    }
+  },
+  "opn": {
+    "open": {
+      "newer": "This .opn file was made by a newer version of OpenPlanner. Open it with a newer version.",
+      "invalid": "This file is not a readable OpenPlanner project (.opn). It may be damaged."
     }
   }
 }

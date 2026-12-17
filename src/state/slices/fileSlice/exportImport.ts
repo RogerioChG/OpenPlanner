@@ -12,7 +12,7 @@ import { exportProfileNotice } from '@/state/exportProfileAdvice';
 import { exportP6XmlLossNotice } from '@/state/p6XmlExportNotice';
 import { countSplitTasksWithoutContour } from '@/services/contourIo';
 import {
-  fileIdentityFs, openFileDialog, readBytesFromRef, readFromRef, readOpenedPath, saveDataDialog, saveFileDialog, saveNewBytesDialog, saveTargetRef,
+  fileIdentityFs, openFileDialog, readBytesFromRef, readFromRef, readOpenedPath, saveDataDialog, saveNewBytesDialog, saveTargetRef,
   stampOpenedReadLater,
   type FileData, type FileFilter, type FileRef, type OpenedFile, type SaveOutcome, type SaveTargetCheck,
 } from '@/services/fileAccess';
@@ -33,7 +33,9 @@ import {
   binaryExtensions, importErrorMessageKey, openDialogFilters, parseOpenedFile, readFormatForFile, readIfcFromText, readsAsBytes, saveTargetFor,
   writeXerExport, type ExportFormat, type FormatReadOptions,
 } from '@/services/formatRegistry';
-import { ifcForeignContentEnabled, ifcxEnabled } from '@/utils/featureFlags';
+import { ifcForeignContentEnabled, ifcxEnabled, opnEnabled } from '@/utils/featureFlags';
+import { OPNLIB_EXTENSION, OPNLIB_FILE_FILTERS } from '@/services/library/libraryOpn';
+import { opnLibBytesOf } from '../../opnSave';
 import { exportReplaceFailedNotice, exportReplaceNotices, remnantNotices } from '../../ownFileReplace';
 import {
   IFC_EXPORT_CHANGED_WHILE_WAITING_NOTICE, exportNewTargetWriteNotice, exportTargetPermission, ifcFullWriteBlocked, ifcWriteBlockedNotice,
@@ -119,6 +121,8 @@ export function isActivePristine(s: AppState): boolean {
 }
 
 export const OPEN_WAIT_POLL_MS = 200;
+
+interface LibraryFile { readonly name: string; readonly content: FileData; readonly filters: FileFilter[] }
 
 type Reread = 'applied' | 'conflict' | 'failed';
 const settling = new WeakMap<SourceScan, Promise<void>>();
@@ -450,12 +454,22 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
 
   // In de ene schrijfrij, zoals elke schrijfactie naar een projectbestand (inclusief de kiezer, zoals `exportAs`): een
   // startbestand dat intussen gelezen werd, leest de app dan opnieuw (`projectFileWriteTurns`, review ronde 5 van #1116).
-  const saveLibraryFile = (documentId: string, name: string, content: string) => runProjectFileWrite(async () => {
-    const outcome = await saveFileDialog(name, content, IFC_FILE_FILTERS, { refuseTarget: foreignTargetCheck(null) });
+  const saveLibraryFile = (documentId: string, file: LibraryFile) => runProjectFileWrite(async () => {
+    const { name, content, filters } = file;
+    const outcome = await saveDataDialog(name, content, filters, { refuseTarget: foreignTargetCheck(null) });
     const settling = outcome ? settleAfterExport(documentId, outcome, content) : undefined;
     if (settling) await settling;
     return outcome;
   }, () => null);
+
+  const libraryFileOf = async (state: AppState, companyId: string, base: string): Promise<LibraryFile | null> => {
+    if (opnEnabled(state.ui.featureFlags)) {
+      const pool = state.pools[companyId];
+      return pool ? { name: `${base}.${OPNLIB_EXTENSION}`, content: await opnLibBytesOf(pool), filters: OPNLIB_FILE_FILTERS } : null;
+    }
+    const content = state.exportPoolIFC(companyId);
+    return content ? { name: `${base}.ifc`, content, filters: IFC_FILE_FILTERS } : null;
+  };
 
   const settleAfterExport = (documentId: string, outcome: SaveOutcome, written: FileData) =>
     outcome.viaDownload ? undefined : get().settleFingerprintAfterExport(documentId, written);
@@ -879,7 +893,7 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         payload.siteFileId = null;
         payload.siteFileVersion = null;
       }
-      payload.fileFormat = editing || inheritsTarget ? current.fileFormat : parsed.ifcxRead || parsed.ifcxModel ? 'ifcx' : 'ifc';
+      payload.fileFormat = editing || inheritsTarget ? current.fileFormat : parsed.opnRead ? 'opn' : parsed.ifcxRead || parsed.ifcxModel ? 'ifcx' : 'ifc';
       if (parsed.ifcxModel) {
         payload.filePath = null;
         payload.fileHandle = null;
@@ -1495,19 +1509,20 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       if (referencesLost) get().notify(referencesLost);
       const companyId = state.project.companyId;
       if (!companyId) return { ok: true, warnings: [] };
-      const poolContent = state.exportPoolIFC(companyId);
-      if (!poolContent) return { ok: true, warnings: [] };
-      const poolOutcome = await saveLibraryFile(state.activeDocumentId, `${base}-${exportFileSuffix('library')}.ifc`, poolContent);
+      const poolFile = await libraryFileOf(state, companyId, `${base}-${exportFileSuffix('library')}`);
+      if (!poolFile) return { ok: true, warnings: [] };
+      const poolOutcome = await saveLibraryFile(state.activeDocumentId, poolFile);
       if (!poolOutcome) return { ok: true, warnings: [], cancelled: true };
       noticeIfDownloaded(poolOutcome);
       return { ok: true, warnings: [] };
     },
 
     exportLibrary: async (companyId) => {
-      const company = get().companies.find(c => c.id === companyId);
-      const content = get().exportPoolIFC(companyId);
-      if (!company || !content) return;
-      noticeIfDownloaded(await saveLibraryFile(get().activeDocumentId, `bibliotheek-${company.name}.ifc`, content));
+      const state = get();
+      const company = state.companies.find(c => c.id === companyId);
+      const file = company ? await libraryFileOf(state, companyId, `bibliotheek-${company.name}`) : null;
+      if (!file) return;
+      noticeIfDownloaded(await saveLibraryFile(state.activeDocumentId, file));
     },
 
     hydrateRecentFiles: async () => {

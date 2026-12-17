@@ -33,10 +33,14 @@ Het volledige contract staat in `headless/server/openapi.yaml`.
 | route | auth | wat |
 |---|---|---|
 | `GET /healthz` | nee | `200 {"status":"ok","version":"2026.9.0","limits":{…},"busy":false,"uploads":0}` |
-| `POST /v1/schedule` | ja | IFC-tekst in de body. Uit: de JSON-samenvatting (`?output=summary`, standaard) of de herberekende IFC (`?output=ifc`, `Content-Type: application/x-step`). |
+| `POST /v1/schedule` | ja | IFC-tekst of een `.opn` (fork) in de body. Uit: de JSON-samenvatting (`?output=summary`, standaard), de herberekende IFC (`?output=ifc`, `Content-Type: application/x-step`) of o `.opn` recalculado (`?output=opn`, `Content-Type: application/vnd.openplanner.opn`, `Content-Disposition: attachment; filename="schedule.opn"`). |
 
 - Body-types: `application/x-step`, `application/ifc`, `model/ifc`, `text/plain` of
   `application/octet-stream`. Een ander type geeft 415.
+- (fork) Um `.opn` pode ir como `application/vnd.openplanner.opn`, `application/vnd.sqlite3`,
+  `application/x-sqlite3` ou `application/octet-stream`. O servidor decide pelo conteúdo, não pelo tipo: um corpo
+  que começa com o cabeçalho SQLite (`SQLite format 3\0`) abre com `openOpn` da kern; todo o resto é lido como
+  texto IFC, como antes.
 - De samenvatting heeft dezelfde vorm als `ScheduleSummary` van de kern (`formatVersion: 1`).
 - Elk antwoord heeft een header `X-Request-Id`. Stuur zelf een `X-Request-Id`
   (1–64 tekens `A-Z a-z 0-9 . _ -`) om een verzoek in de logs terug te vinden.
@@ -52,15 +56,15 @@ Een fout heeft altijd deze vorm. `code` is vast; `message` is Engels en voor men
 | status | code | wanneer |
 |---|---|---|
 | 400 | `INVALID_INPUT` | de body is geen ISO-10303-21-tekst |
-| 400 | `BAD_REQUEST` | `output` is niet `summary` of `ifc`, of het request-target is geen geldige URL |
+| 400 | `BAD_REQUEST` | `output` is niet `summary`, `ifc` of `opn`, of het request-target is geen geldige URL |
 | 401 | `UNAUTHORIZED` | token ontbreekt of is fout (met `WWW-Authenticate: Bearer`) |
 | 404 | `NOT_FOUND` | onbekend pad |
 | 405 | `METHOD_NOT_ALLOWED` | verkeerde methode (met `Allow`) |
 | 408 | `UPLOAD_TIMEOUT` | de body kwam niet binnen de uploadtijd binnen |
 | 413 | `PAYLOAD_TOO_LARGE` | body groter dan de grens |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | verkeerd `Content-Type` |
-| 422 | `IFC_READ_FAILED`, `NO_TASKS`, `SCHEDULE_FAILED` | IFC, maar niet te plannen (bijv. een kring) |
-| 500 | `IFC_WRITE_FAILED`, `INTERNAL` | fout in de server |
+| 422 | `IFC_READ_FAILED`, `OPN_READ_FAILED`, `NO_TASKS`, `SCHEDULE_FAILED` | IFC of `.opn`, maar niet te lezen of niet te plannen (bijv. een kring, een afgekapt `.opn`) |
+| 500 | `IFC_WRITE_FAILED`, `OPN_WRITE_FAILED`, `INTERNAL` | fout in de server |
 | 503 | `BUSY`, `TIMEOUT` | er loopt al een berekening of er komen al te veel bodies binnen (beslist vóór de body), of de berekening duurde te lang (met `Retry-After`) |
 
 De volgorde van de controles is: pad (404), methode (405), token (401), `output` (400), type (415),
@@ -140,7 +144,14 @@ node headless/server/server.mjs              # luistert op 127.0.0.1:8080
 node headless/server/smoke.mjs http://127.0.0.1:8080 "$OPS_API_TOKEN"
 
 curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/x-step' \
-  --data-binary @examples/01-grachtenpand-amsterdam.ifc http://127.0.0.1:8080/v1/schedule
+  --data-binary @tests/fixtures/planningen/plan-01.ifc http://127.0.0.1:8080/v1/schedule
+
+# (fork) IFC → .opn, en daarna het .opn terug als samenvatting
+curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/x-step' \
+  --data-binary @tests/fixtures/planningen/plan-01.ifc -o /tmp/plan-01.opn \
+  'http://127.0.0.1:8080/v1/schedule?output=opn'
+curl -s -H "Authorization: Bearer $OPS_API_TOKEN" -H 'Content-Type: application/vnd.openplanner.opn' \
+  --data-binary @/tmp/plan-01.opn http://127.0.0.1:8080/v1/schedule
 ```
 
 ## Container
@@ -287,7 +298,13 @@ node headless/server/main-reference.mjs http://127.0.0.1:3871 "$TOKEN" "$M" head
 ```
 
 `main-reference.mjs` stuurt het corpus van deze branch naar de server van main en weigert te schrijven als main zelf
-per ingang of bij herhaling verschillend antwoordt. De huidige referentie is gemaakt op main `5b3c1756e`.
+per ingang of bij herhaling verschillend antwoordt. 
+**Fork (decisão do dono, 2026-12-17).** O projeto original serve só como fonte de melhorias; o fork não precisa
+responder como o `main` original. Por isso a referência atual foi fixada a partir do servidor do próprio fork
+(rótulo `fork 0f1f07061 + werkboom 2026-12-17`, 187 casos), depois que os exemplos de construção foram removidos e
+os casos do corpus renomeados. Para refazê-la, rode o mesmo `main-reference.mjs` contra um servidor construído do
+commit do fork que deve valer como referência, não contra `origin/main`. Os casos `.opn` da smoke-test não entram na
+referência: eles conferem o próprio conteúdo (cabeçalho SQLite, tipos, ida e volta, `OPN_READ_FAILED`).
 
 ## Wat er nog niet is
 

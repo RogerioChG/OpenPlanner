@@ -8,4 +8,4 @@ export interface TargetFingerprint {
   readonly plainStep?: true;
 }
 
-export type DocumentFileFormat = 'ifc' | 'ifcx';
+export type DocumentFileFormat = 'ifc' | 'ifcx' | 'opn';

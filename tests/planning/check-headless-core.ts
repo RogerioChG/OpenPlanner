@@ -19,7 +19,10 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openIfc, openIfcBytes, PlannerCoreError, type PlannerDocument, type ScheduleSummary } from '@/core';
+import { createRequire } from 'node:module';
+import { openIfc, openIfcBytes, openOpn, PlannerCoreError, type PlannerDocument, type ScheduleSummary } from '@/core';
+import { provideSqliteWasm, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
 import { createAppStoreContext } from '@/state/appStore';
 import { readIFC } from '@/services/ifc/ifcReader';
 import { writeIFC } from '@/services/ifc/ifcWriter';
@@ -47,6 +50,16 @@ async function main(): Promise<void> {
     ...readdirSync(join(root, 'tests/fixtures/planningen')).filter(f => f.endsWith('.ifc')).map(f => join(root, 'tests/fixtures/planningen', f)),
   ];
   ok('0 er zijn voorbeeldbestanden', files.length >= 20, `${files.length}`);
+
+  {
+    const first = await openIfc(readFileSync(files[0], 'utf8'));
+    let err: unknown;
+    try { await first.toOpn(); } catch (e) { err = e; }
+    ok('10a zonder SQLite ⇒ OPN_WRITE_FAILED met reden sqlite-unavailable',
+      err instanceof PlannerCoreError && err.code === 'OPN_WRITE_FAILED' && err.details.reason === 'sqlite-unavailable', String(err));
+    const wasm = readFileSync(createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm-browser.wasm'));
+    provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
+  }
 
   type Dates = Record<string, string>;
   function datesOf(s: ScheduleSummary): Dates {
@@ -133,6 +146,18 @@ async function main(): Promise<void> {
     const textDocBytes = await atOneWriteTime(() => doc.toIfcBytes());
     ok(`9d ${name}: toIfcBytes() van een tekstdocument = byte voor byte de UTF-8 van toIfc()`,
       sameBytes(textDocBytes, encoded(textIfc)), firstLineDiff(utf8(textDocBytes), textIfc));
+
+    const opn = await doc.toOpn();
+    const opnDoc = await openOpn(opn);
+    const opnSummary = opnDoc.schedule();
+    const opnDiff = firstDiff(datesOf(opnSummary), coreDates);
+    ok(`10 ${name}: toOpn → openOpn → schedule geeft dezelfde datums`, opnDiff === '', opnDiff);
+    ok(`10b ${name}: .opn houdt project, tellingen en kritiek pad`,
+      JSON.stringify([opnSummary.project, opnSummary.counts, opnSummary.criticalPath])
+        === JSON.stringify([summary.project, summary.counts, summary.criticalPath]));
+    const backToIfc = (await openIfc(opnDoc.toIfc())).schedule();
+    const ifcDiff = firstDiff(datesOf(backToIfc), coreDates);
+    ok(`10c ${name}: openOpn → toIfc → openIfc geeft dezelfde datums`, ifcDiff === '', ifcDiff);
   }
 
   // 3. Twee documenten tegelijk: los van elkaar.
@@ -157,6 +182,15 @@ async function main(): Promise<void> {
   ok('4b geen STEP ⇒ INVALID_INPUT', await codeOf(() => openIfc('{"tasks": []}')) === 'INVALID_INPUT');
   ok('4c geen tekst ⇒ INVALID_INPUT', await codeOf(() => openIfc(42 as unknown as string)) === 'INVALID_INPUT');
   ok('4c2 afgekapt STEP ⇒ IFC_READ_FAILED', await codeOf(() => openIfc('ISO-10303-21;\nHEADER;')) === 'IFC_READ_FAILED');
+  {
+    const opn = await (await openIfc(readFileSync(files[0], 'utf8'))).toOpn();
+    ok('10d openOpn zonder bytes ⇒ INVALID_INPUT', await codeOf(() => openOpn('x' as unknown as Uint8Array)) === 'INVALID_INPUT');
+    ok('10e openOpn op IFC-bytes ⇒ INVALID_INPUT', await codeOf(() => openOpn(new TextEncoder().encode(readFileSync(files[0], 'utf8')))) === 'INVALID_INPUT');
+    ok('10f afgekapte .opn ⇒ OPN_READ_FAILED', await codeOf(() => openOpn(opn.slice(0, 4096))) === 'OPN_READ_FAILED');
+    const empty = createAppStoreContext({ emitHostEvents: false }).store.getState();
+    const emptyOpn = await writeOpn(opnDocumentOf(empty), { appVersion: 'test' });
+    ok('10g .opn zonder taken ⇒ NO_TASKS', await codeOf(() => openOpn(emptyOpn)) === 'NO_TASKS');
+  }
   {
     const empty = createAppStoreContext({ emitHostEvents: false }).store.getState();
     const emptyIfc = writeIFC(buildWriteIFCInput(empty, 'planOnly'));

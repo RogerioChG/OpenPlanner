@@ -91,6 +91,13 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     writesNewIfcData: true,
     texts: ['common:ifcx.*', 'menu:ifcx.*'],
   },
+  {
+    id: 'opn',
+    nameKey: 'settings.opn',
+    descriptionKey: 'settings.opnHint',
+    writesNewIfcData: false,
+    texts: ['common:opn.*', 'common:settings.opn', 'common:settings.opnHint'],
+  },
 ];
 
 export type FeatureFlagValues = Record<string, boolean>;
@@ -114,4 +121,8 @@ export function ifcForeignContentEnabled(values: Readonly<FeatureFlagValues>): b
 
 export function ifcxEnabled(values: Readonly<FeatureFlagValues>): boolean {
   return isFeatureEnabled(values, 'ifcx');
+}
+
+export function opnEnabled(values: Readonly<FeatureFlagValues>): boolean {
+  return isFeatureEnabled(values, 'opn');
 }

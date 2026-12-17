@@ -1,6 +1,6 @@
 import { promises as fsp } from 'node:fs';
 import { MCP_SERVER_VERSION } from '@/services/mcp/dispatcher';
-import { EMBEDDED_ASSETS } from 'ops:embedded-assets';
+import { EMBEDDED_ASSETS, SQLITE_WASM_BASE64 } from 'ops:embedded-assets';
 import { parseOptions, validateToken, OPTION_HELP, type ServerOptions } from './options';
 import { createHeadlessHost } from './host';
 import { platformDiscoveryDirs } from './appLock';
@@ -66,6 +66,7 @@ async function main(): Promise<number> {
   const discoveryDirs = opts.discoveryDir !== null ? [opts.discoveryDir] : platformDiscoveryDirs();
   const host = await createHeadlessHost({
     root: opts.root, dataDir, backup: opts.backup, readOnly: opts.readOnly, assets: EMBEDDED_ASSETS, open: opts.open,
+    sqliteWasm: Buffer.from(SQLITE_WASM_BASE64, 'base64'),
     discoveryDirs,
   });
   log(`version ${MCP_SERVER_VERSION}; working folder ${host.root}; ` +

@@ -6,6 +6,7 @@ import { installSiteAppTools } from '@/services/mcp/siteAppTools';
 import { PLATFORM_BUILD } from '@/utils/buildFlags';
 import { hydrateSiteHostSettings } from '@/services/fileAccess/siteHostSettings';
 import { showFatalError } from './startup/fatalError';
+import { provideAppSqliteWasm } from '@/services/opn/appSqliteWasm';
 
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -21,6 +22,7 @@ import './styles/globals.css';
 import './components/icons/icons.css';
 
 appLog.init();
+provideAppSqliteWasm();
 
 const hostSettingsReady = hydrateSiteHostSettings();
 

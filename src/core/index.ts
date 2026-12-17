@@ -6,7 +6,9 @@ import { MergeNeedsPhase2Error } from '@/services/ifc/foreign/mergeErrors';
 import { hasForeignContent, type IfcSource } from '@/services/ifc/foreign/ifcSource';
 import { utf8BomLength } from '@/services/ifc/foreign/stepScanner';
 import { noticedUnreadableJson, writeIFC } from '@/services/ifc/ifcWriter';
-import type { ImportResult } from '@/services/importTypes';
+import type { ReadImportResult } from '@/services/importTypes';
+import { isOpnBytes, OpnError, provideSqliteWasm, readOpn, sqliteWasmProvided, writeOpn } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
 import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { prepareIfcOutput, type IfcOutput } from '@/state/prepareIfcOutput';
 import type { CPMResult } from '@/engine/scheduler/CPMSolver';
@@ -26,6 +28,7 @@ export type {
 export const VERSION: string = typeof __OPS_CORE_VERSION__ === 'string' ? __OPS_CORE_VERSION__ : '0.0.0-dev';
 
 declare const __OPS_CORE_VERSION__: string | undefined;
+declare const __OPS_CORE_SQLITE_WASM__: string | undefined;
 
 export class PlannerCoreError extends Error {
   readonly code: CoreErrorCode;
@@ -82,6 +85,46 @@ export async function openIfcBytes(bytes: Uint8Array): Promise<PlannerDocument> 
     ?? openIfc(new TextDecoder('utf-8', { ignoreBOM: true }).decode(ownBytes));
 }
 
+export async function openOpn(bytes: Uint8Array): Promise<PlannerDocument> {
+  if (!(bytes instanceof Uint8Array)) {
+    throw new PlannerCoreError('INVALID_INPUT', 'OPN input must be a Uint8Array');
+  }
+  if (!isOpnBytes(bytes)) {
+    throw new PlannerCoreError('INVALID_INPUT', 'OPN input must be an OpenPlanner .opn file');
+  }
+  provideEmbeddedSqlite();
+  let parsed: ReadImportResult;
+  try {
+    parsed = { ...(await readOpn(new Uint8Array(bytes))), opnRead: true };
+  } catch (err) {
+    throw new PlannerCoreError('OPN_READ_FAILED', `Could not read .opn: ${errorText(err)}`, opnErrorDetails(err));
+  }
+  const opened = openParsed(parsed, undefined, OPN_OPENING);
+  const toIfc = (): string => plainIfc(opened.state());
+  return plannerDocument(opened, { toIfc, toIfcBytes: async () => new TextEncoder().encode(toIfc()) });
+}
+
+function provideEmbeddedSqlite(): void {
+  if (sqliteWasmProvided() || typeof __OPS_CORE_SQLITE_WASM__ !== 'string') return;
+  const binary = atob(__OPS_CORE_SQLITE_WASM__);
+  const wasm = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) wasm[i] = binary.charCodeAt(i);
+  provideSqliteWasm({ wasmBinary: wasm.buffer });
+}
+
+function opnErrorDetails(err: unknown): Record<string, unknown> {
+  return err instanceof OpnError ? { reason: err.code } : {};
+}
+
+async function opnBytes(s: AppState): Promise<Uint8Array> {
+  provideEmbeddedSqlite();
+  try {
+    return await writeOpn(opnDocumentOf(s), { appVersion: VERSION });
+  } catch (err) {
+    throw new PlannerCoreError('OPN_WRITE_FAILED', `Could not write .opn: ${errorText(err)}`, opnErrorDetails(err));
+  }
+}
+
 async function documentKeepingForeignContent(bytes: Uint8Array): Promise<PlannerDocument | null> {
   if (!startsWithStepHeader(bytes)) return null;
   let opened: OpenedCoreDocument;
@@ -129,9 +172,18 @@ interface OpenedCoreDocument {
   readonly importWarnings: readonly ScheduleWarning[];
 }
 
-function openParsed(parsed: ImportResult, featureFlags?: FeatureFlagValues): OpenedCoreDocument {
+interface Opening {
+  readonly label: string;
+  readonly name: string;
+  readonly readFailed: CoreErrorCode;
+}
+
+const IFC_OPENING: Opening = { label: 'IFC', name: 'document.ifc', readFailed: 'IFC_READ_FAILED' };
+const OPN_OPENING: Opening = { label: '.opn', name: 'document.opn', readFailed: 'OPN_READ_FAILED' };
+
+function openParsed(parsed: ReadImportResult, featureFlags?: FeatureFlagValues, opening: Opening = IFC_OPENING): OpenedCoreDocument {
   if (parsed.tasks.length === 0) {
-    throw new PlannerCoreError('NO_TASKS', 'The IFC file contains no tasks');
+    throw new PlannerCoreError('NO_TASKS', `The ${opening.label} file contains no tasks`);
   }
 
   const importWarnings: ScheduleWarning[] = parsed.xerArchiveIssue
@@ -152,9 +204,9 @@ function openParsed(parsed: ImportResult, featureFlags?: FeatureFlagValues): Ope
   if (featureFlags) ctx.store.setState(s => { s.ui.featureFlags = { ...featureFlags }; });
   let opened: ReturnType<AppState['openAsDocument']>;
   try {
-    opened = ctx.store.getState().openAsDocument(parsed, { name: 'document.ifc', ref: null, saveTarget: false });
+    opened = ctx.store.getState().openAsDocument(parsed, { name: opening.name, ref: null, saveTarget: false });
   } catch (err) {
-    throw new PlannerCoreError('IFC_READ_FAILED', `Could not open IFC: ${errorText(err)}`);
+    throw new PlannerCoreError(opening.readFailed, `Could not open ${opening.label}: ${errorText(err)}`);
   }
   for (const conversion of opened.minuteModelConversions) {
     importWarnings.push({ code: 'MINUTE_MODEL_CONVERTED', ids: [...conversion.shifted],
@@ -204,6 +256,7 @@ function plannerDocument(
     },
     toIfc: output.toIfc,
     toIfcBytes: output.toIfcBytes,
+    toOpn: () => opnBytes(state()),
   };
 }
 

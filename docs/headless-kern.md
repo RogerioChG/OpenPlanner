@@ -52,6 +52,8 @@ const bytes = await metModel.toIfcBytes();       // alles naast de planning byte
 | `PlannerDocument.schedule(): ScheduleSummary` | Draait `runCPM` op de store van dit document: dezelfde route als F5, met de werkregels en het rekenprofiel van het project. Geeft de samenvatting. |
 | `PlannerDocument.toIfc(): string` | Schrijft het document als IFC-tekst (`writeIFC(buildWriteIFCInput(...))`), in het IFC-schema van het project. Weigert een document met een vreemd deel. |
 | `PlannerDocument.toIfcBytes(): Promise<Uint8Array>` | Schrijft het document als bytes, met dezelfde beslissing en samenvoeging als Ctrl+S in de app (`prepareIfcOutput`). Elke aanroep geeft een eigen buffer. |
+| `openOpn(bytes): Promise<PlannerDocument>` | (fork) Abre um arquivo de projeto `.opn` do OpenPlanner (`Uint8Array`, SQLite) como o Arquivo → Abrir do app com a flag `opn`. Veja *O formato `.opn` (fork)*. |
+| `PlannerDocument.toOpn(): Promise<Uint8Array>` | (fork) Grava o documento como `.opn`, como o Ctrl+S de um documento `.opn` no app. Cada chamada dá um buffer próprio. |
 | `PlannerCoreError` | Het enige fouttype. Heeft `code` en `details` (zie *Foutmodel*). |
 | `VERSION` | De versie van het pakket (gelijk aan de appversie). |
 | typen | `ScheduleSummary`, `ScheduleTaskSummary`, `ScheduleWarning`, `ForeignContentSummary`, `IfcWriteRefusalReason`, `PlannerDocument`, `CoreErrorCode` |
@@ -177,6 +179,25 @@ De samenvatting (`formatVersion: 1`) bevat alleen gewone JSON-waarden:
 Datums zijn ISO-8601-tekst zoals de app ze bewaart: een datum (`2027-03-01`) of, bij urenplanning,
 datum en tijd.
 
+## O formato `.opn` (fork)
+
+O fork troca o IFC pelo `.opn`: um banco SQLite por projeto (plano em `docs/plano-formato-opn.md`, fase F5b).
+
+- `openOpn(bytes)` exige um `Uint8Array` com o cabeçalho SQLite e o `application_id` do OpenPlanner (`isOpnBytes`);
+  qualquer outra coisa é `INVALID_INPUT`. Lê com `readOpn` e abre como o app (`openAsDocument`, formato `opn`). Um
+  `.opn` sem tarefas é `NO_TASKS`.
+- `toOpn()` grava com `writeOpn(opnDocumentOf(estado))` (`src/state/opnDocumentOf.ts`, o mesmo conjunto de campos do
+  Ctrl+S do app), com `appVersion` = `VERSION`. Funciona para todo documento, também os abertos de IFC; um modelo de
+  construção ou dados de outro programa (`foreignContent`) não vão para o `.opn`, como o Salvar como `.opn` no app.
+- `toIfc()` de um documento aberto de `.opn` grava só a planilha, como a rota de texto.
+- O SQLite vem dentro do pacote: `build-core.mjs` embute `sql-wasm-browser.wasm` em base64 (`__OPS_CORE_SQLITE_WASM__`)
+  e a kern o entrega a `provideSqliteWasm` na primeira chamada. Rodando a partir do código-fonte (os testes) não há
+  WASM embutido: o chamador usa `provideSqliteWasm` de `@/services/opn`, e sem isso a gravação dá `OPN_WRITE_FAILED`
+  com `details.reason` `sqlite-unavailable`.
+- Prova: `check-headless-core.ts` (10–10g: para cada exemplo `toOpn` → `openOpn` → mesmas datas, projeto, contagens e
+  caminho crítico, também de volta para IFC; os códigos de erro) e `verify:core-package` (6a–6c: o pacote instalado
+  grava e relê `.opn` com o SQLite embutido).
+
 ## Foutmodel
 
 Elke fout is een `PlannerCoreError` met een vaste `code`. Ook een onverwachte fout in de app-route
@@ -189,6 +210,8 @@ niet om te parsen.
 | `IFC_READ_FAILED` | De IFC-lezer kan het bestand niet lezen, of het openen in de store mislukt (bijv. bij een extreem diepe WBS, knownbugs.md). Ook: een gebouwmodel op de tekstroute, zoals main. `openIfcBytes` opent zo'n bestand als de bytes-route het model bewaart en er een planning in staat; een model zonder taken of in een schema dat de bytes-route niet bewaart (bijv. IFC2X3) geeft ook daar deze fout. `openIfcBytes` geeft de fouten van de tekstroute van main, behalve voor een bestand waarvan de bytes-route het vreemde deel bewaart. |
 | `NO_TASKS` | Het bestand heeft geen taken. |
 | `SCHEDULE_FAILED` | De planning is niet te berekenen, bijv. door een kring in de relaties, of de berekening gooit een fout. `details.reason` heeft de solvertekst, `details.taskIds` de taken van de kring. |
+| `OPN_READ_FAILED` | (fork) O `.opn` não pode ser lido: danificado (`details.reason` `corrupt`), de uma versão mais nova do formato (`newer-version`) ou sem SQLite (`sqlite-unavailable`); ou abrir no store falha. |
+| `OPN_WRITE_FAILED` | (fork) Gravar o `.opn` falha; `details.reason` como acima quando vem do SQLite. |
 | `IFC_WRITE_FAILED` | Het schrijven naar IFC mislukt of wordt vóór uitvoer geweigerd. `details.reason` (type `IfcWriteRefusalReason`): `foreign` (een vreemd deel dat deze route niet bewaart), `model` of `unreadable` (de andere scanuitkomsten van de tekstroute), `merge-needs-phase2` (de samenvoeging kan het vreemde deel bij deze wijziging nog niet bewaren). |
 
 ## Versiemodel
@@ -206,7 +229,7 @@ niet om te parsen.
 Het pakket heeft dezelfde licentie als de repository: `LGPL-3.0-or-later`. De bouw kopieert
 `LICENSE` en `LICENSE.GPL` in het pakket.
 
-De bundel bevat ook code van dependencies: nu zustand, immer en i18next, alle drie MIT. De bouw
+De bundel bevat ook code van dependencies: nu zustand, immer, i18next en sql.js, alle vier MIT (sql.js bevat SQLite, public domain). De bouw
 leidt die lijst af uit de esbuild-metafile en schrijft per pakket naam, versie, licentie en de
 volledige licentietekst uit `node_modules` in `THIRD-PARTY-NOTICES.md`. Een gebundeld pakket zonder
 licentiebestand laat de bouw falen. `verify:core-package` controleert dat het bestand in de tarball
@@ -218,15 +241,17 @@ zit, met de licentietekst van elk pakket.
 npm run build:core                       # → dist-core/ (index.mjs, index.d.ts, api.d.ts, package.json, THIRD-PARTY-NOTICES.md, …)
 cd headless/consumer-example
 npm install                              # installeert dist-core als pakket
-node index.mjs ../../examples/01-grachtenpand-amsterdam.ifc
-node index.mjs ../../examples/01-grachtenpand-amsterdam.ifc --json --out /tmp/herberekend.ifc
+node index.mjs ../../tests/fixtures/planningen/plan-01.ifc
+node index.mjs ../../tests/fixtures/planningen/plan-01.ifc --json --out /tmp/herberekend.ifc
+node index.mjs ../../tests/fixtures/planningen/plan-01.ifc --out /tmp/plano.opn
+node index.mjs /tmp/plano.opn --json
 node index.mjs ../../tests/fixtures/ifc-foreign/eigen-plus-model.ifc --bytes --out /tmp/met-model.ifc
 ```
 
-Met `--bytes` gebruikt het voorbeeld `openIfcBytes` en `toIfcBytes()`. Het voorbeeld importeert alleen `@openaec/open-planner-core`, nooit code uit `src/`.
+Met `--bytes` gebruikt het voorbeeld `openIfcBytes` en `toIfcBytes()`. (fork) Um arquivo de entrada `.opn` abre com `openOpn`, e `--out` com nome `.opn` grava com `toOpn()`. Het voorbeeld importeert alleen `@openaec/open-planner-core`, nooit code uit `src/`.
 
 - Node 22 of nieuwer, alleen ESM.
-- Het pakket heeft geen runtime-dependencies; de bundel is ongeveer 2 MB.
+- Het pakket heeft geen runtime-dependencies; de bundel is ongeveer 4,4 MB (fork: inclusief het SQLite-WebAssembly van sql.js, ongeveer 0,9 MB als base64).
 
 ## Tests
 

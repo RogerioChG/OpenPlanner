@@ -1,13 +1,11 @@
 import { externalSourceKey, type ExternalSourceLocator } from '@/engine/externalLinks';
 import type { ExternalAnchorChange } from '@/engine/externalRefreshPreview';
 import { normalizeExternalSourcePath } from '@/engine/taskGrid/relationFormat';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { parseOpenedFile } from '@/services/formatRegistry';
-import { activeImportResult, type ImportLabels } from '@/services/importTypes';
+import type { ImportLabels } from '@/services/importTypes';
 import { basename } from '@/utils/filePath';
 import type { DocumentPayload } from './documentContract';
 import { externalSourceFromImport, type ExternalSourceRead } from './externalSource';
-import { buildWriteIFCInput } from './ifcSaveInput';
+import { importAsSaved } from './dependentCandidates';
 
 interface OpenDocumentForSource {
   id: string;
@@ -69,11 +67,8 @@ export async function externalSourceFromOpenDocument(
   now: () => Date = () => new Date(),
 ): Promise<ExternalSourceRead> {
   const fileName = openSourceName(locator, payload);
-  const name = fileName.toLowerCase().endsWith('.ifc') ? fileName : `${fileName}.ifc`;
-  const text = writeIFC(buildWriteIFCInput(payload, 'planOnly'));
-  const { filePath: _path, version: _version, ...read } = externalSourceFromImport(
-    activeImportResult(await parseOpenedFile({ name, text }, labels)), name,
-  );
+  const { name, result } = await importAsSaved(payload, fileName, labels);
+  const { filePath: _path, version: _version, ...read } = externalSourceFromImport(result, name);
   void _path; void _version;
   return {
     ...read,

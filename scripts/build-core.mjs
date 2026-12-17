@@ -17,6 +17,7 @@ const appPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 export const CORE_PACKAGE_NAME = '@openaec/open-planner-core';
 
 const stubPlugin = headlessStubPlugin(root, CORE_PACKAGE_NAME);
+const sqliteWasmBase64 = readFileSync(join(root, 'node_modules', 'sql.js', 'dist', 'sql-wasm-browser.wasm')).toString('base64');
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -35,7 +36,10 @@ const result = await esbuild.build({
   legalComments: 'eof',
   logLevel: 'warning',
   banner: { js: `// ${CORE_PACKAGE_NAME} ${appPkg.version} — ${appPkg.license}. Gebouwd met scripts/build-core.mjs; niet met de hand bewerken.` },
-  define: esbuildNodeDefines('core', { '__OPS_CORE_VERSION__': JSON.stringify(appPkg.version) }),
+  define: esbuildNodeDefines('core', {
+    '__OPS_CORE_VERSION__': JSON.stringify(appPkg.version),
+    '__OPS_CORE_SQLITE_WASM__': JSON.stringify(sqliteWasmBase64),
+  }),
 });
 
 const inputs = metafileInputs(result.metafile);

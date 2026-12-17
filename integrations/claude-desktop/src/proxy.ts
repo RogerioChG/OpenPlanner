@@ -69,7 +69,7 @@ export function offlineMessage(headless: ProxyFailure, app: ProxyFailure, port: 
 
 export const DOCUMENT_CHOICE_TOOL = 'planner_switch_document';
 const DOCUMENT_RECOVERY_TOOLS = new Set([DOCUMENT_CHOICE_TOOL, 'planner_new_document', 'planner_import_schedule']);
-export const EXPORT_TOOL = 'planner_export_ifc';
+export const EXPORT_TOOLS: ReadonlySet<string> = new Set(['planner_export_opn', 'planner_export_ifc']);
 
 export const SESSION_RESET_MESSAGE =
   'The connection to OpenPlanner was reset (the app or its MCP bridge restarted), so this change was NOT carried out. '
@@ -87,13 +87,13 @@ export const SWITCH_TO_APP_MESSAGE =
 export function switchToHeadlessMessage(root: string | null): string {
   return 'The OpenPlanner app closed (or its MCP bridge stopped), so requests now go to the planner without the app, '
     + `which works on files in ${inFolder(root)}. This change was NOT carried out: the documents from the app are not open here. `
-    + 'Open a file with planner_import_schedule (a path like ~/plan.ifc is a file in that folder) or start a new plan with '
-    + 'planner_new_document, then send the change again. Changes here are only kept when you write them with planner_export_ifc.';
+    + 'Open a file with planner_import_schedule (a path like ~/plan.opn is a file in that folder) or start a new plan with '
+    + 'planner_new_document, then send the change again. Changes here are only kept when you write them with planner_export_opn or planner_export_ifc.';
 }
 
 export function headlessLostMessage(root: string | null, detail: string): string {
   return `The planner without the app (${inFolder(root)}) stopped unexpectedly (${detail}). It is not known whether the `
-    + 'last request was carried out, and changes that were not written with planner_export_ifc are lost. Changes stay blocked '
+    + 'last request was carried out, and changes that were not written with planner_export_opn or planner_export_ifc are lost. Changes stay blocked '
     + 'until you open a file again with planner_import_schedule (or start a new plan with planner_new_document).';
 }
 
@@ -105,10 +105,10 @@ export function switchToHeadlessNote(root: string | null): string {
     + `${inFolder(root)}. Documents from the app are not open here.`;
 }
 export const HEADLESS_RESTART_NOTE = `${NOTE_PREFIX}the planner without the app stopped unexpectedly and started again, `
-  + 'so this answer comes from a new, empty planner. Changes that were not written with planner_export_ifc are lost.';
+  + 'so this answer comes from a new, empty planner. Changes that were not written with planner_export_opn or planner_export_ifc are lost.';
 export const UNSAVED_STAY_NOTE = `${NOTE_PREFIX}the OpenPlanner app is open now, but the planner without the app `
   + 'still has changes that are not written to a file. Requests stay with the planner without the app until you write them '
-  + 'with planner_export_ifc. While the app runs, that planner does not replace an existing file, so choose a new file name. '
+  + 'with planner_export_opn or planner_export_ifc. While the app runs, that planner does not replace an existing file, so choose a new file name. '
   + 'After that, requests go to the app.';
 export const HEADLESS_BUSY_MESSAGE = 'The planner without the app did not answer an earlier change in time, and it does '
   + 'not answer yet. This request was NOT carried out, so that the earlier change stays with the right document. Try '
@@ -119,7 +119,7 @@ export const UNKNOWN_OUTCOME_MESSAGE = 'The connection to the OpenPlanner app br
 
 export function bundleInstructions(root: string | null): string {
   return '\n\nThis extension uses the OpenPlanner app while its MCP bridge runs; otherwise a planner without the app on '
-    + `files in ${inFolder(root)} (~/plan.ifc is a file there; no auto-save: keep changes with planner_export_ifc). It `
+    + `files in ${inFolder(root)} (~/plan.opn is a file there; no auto-save: keep changes with planner_export_opn). It `
     + 'switches by itself when the app opens or closes and says so in the next tool answer; then choose the document again '
     + 'before you change anything.';
 }
@@ -445,7 +445,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
     && !(isObject(result.structuredContent) && result.structuredContent.ok === false);
 
   const changesDocument = (toolName: string | null): toolName is string => toolName !== null
-    && !readOnlyTools.has(toolName) && !DOCUMENT_RECOVERY_TOOLS.has(toolName) && toolName !== EXPORT_TOOL;
+    && !readOnlyTools.has(toolName) && !DOCUMENT_RECOVERY_TOOLS.has(toolName) && !EXPORT_TOOLS.has(toolName);
 
   function activeDocument(result: Json): string | null {
     const envelope = isObject(result.structuredContent) && isObject(result.structuredContent.envelope)
@@ -456,7 +456,7 @@ export function createPlannerProxy(opts: PlannerProxyOptions, send: (message: JS
   function trackUnsaved(toolName: string, result: Json): void {
     if (!succeeded(result)) return;
     const docId = activeDocument(result) ?? '(unknown)';
-    if (toolName === EXPORT_TOOL) unsaved.delete(docId);
+    if (EXPORT_TOOLS.has(toolName)) unsaved.delete(docId);
     else if (changesDocument(toolName)) unsaved.add(docId);
   }
 

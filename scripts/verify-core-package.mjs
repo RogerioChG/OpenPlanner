@@ -53,14 +53,14 @@ try {
     packedFiles.join(', '));
 
   const notices = readFileSync(join(pkgDir, 'THIRD-PARTY-NOTICES.md'), 'utf8');
-  for (const dep of ['zustand', 'immer', 'i18next']) {
+  for (const dep of ['zustand', 'immer', 'i18next', 'sql.js']) {
     const meta = JSON.parse(readFileSync(join(root, 'node_modules', dep, 'package.json'), 'utf8'));
     const license = readFileSync(join(root, 'node_modules', dep, 'LICENSE'), 'utf8').trim();
     ok(`2a THIRD-PARTY-NOTICES noemt ${dep} ${meta.version} met de volledige licentietekst`,
       notices.includes(`## ${dep} ${meta.version}`) && notices.includes(license));
   }
   const listed = /Bundled packages: ([^\n]+)\./.exec(notices)?.[1] ?? '';
-  ok('2b de notices noemen precies de gebundelde pakketten', listed === 'i18next, immer, zustand', listed);
+  ok('2b de notices noemen precies de gebundelde pakketten', listed === 'i18next, immer, sql.js, zustand', listed);
 
   const consumer = join(work, 'consumer');
   cpSync(join(root, 'headless/consumer-example'), consumer, {
@@ -98,6 +98,22 @@ try {
     human.status === 0 && human.stdout.includes(`open-planner-core ${appPkg.version}`) && human.stdout.includes(EXPECTED.finish),
     human.out.slice(0, 300));
 
+  const outOpn = join(work, 'herberekend.opn');
+  const toOpn = run(process.execPath, ['index.mjs', EXAMPLE, '--json', '--out', outOpn], consumer);
+  ok('6a toOpn() schrijft een .opn (SQLite) met de ingebouwde SQLite',
+    toOpn.status === 0 && existsSync(outOpn) && readFileSync(outOpn).subarray(0, 16).toString('latin1') === 'SQLite format 3\0',
+    toOpn.out.slice(0, 300));
+  const fromOpn = run(process.execPath, ['index.mjs', outOpn, '--json', '--out', join(work, 'uit-opn.ifc')], consumer);
+  ok('6b openOpn() leest de .opn terug met dezelfde taken en hetzelfde einde',
+    fromOpn.status === 0 && toOpn.status === 0
+      && JSON.stringify(JSON.parse(fromOpn.stdout).tasks) === JSON.stringify(JSON.parse(toOpn.stdout).tasks)
+      && JSON.parse(fromOpn.stdout).project.finish === EXPECTED.finish, fromOpn.out.slice(0, 300));
+  const badOpn = join(work, 'kapot.opn');
+  writeFileSync(badOpn, 'geen SQLite');
+  const badOpnRun = run(process.execPath, ['index.mjs', badOpn], consumer);
+  ok('6c een .opn die geen OpenPlanner-bestand is ⇒ exit 1 met code INVALID_INPUT',
+    badOpnRun.status === 1 && badOpnRun.stderr.startsWith('INVALID_INPUT:'), badOpnRun.out);
+
   const badFile = join(work, 'kapot.ifc');
   writeFileSync(badFile, 'dit is geen IFC');
   const bad = run(process.execPath, ['index.mjs', badFile], consumer);
@@ -119,8 +135,14 @@ try {
 
   writeFileSync(join(consumer, 'types-check.ts'), `
 import {
-  openIfc, openIfcBytes, PlannerCoreError, VERSION, type CoreErrorCode, type ForeignContentSummary, type ScheduleSummary,
+  openIfc, openIfcBytes, openOpn, PlannerCoreError, VERSION, type CoreErrorCode, type ForeignContentSummary, type ScheduleSummary,
 } from '@openaec/open-planner-core';
+export async function useOpn(bytes: Uint8Array): Promise<number> {
+  const doc = await openOpn(bytes);
+  const written: Uint8Array = await doc.toOpn();
+  const code: CoreErrorCode = 'OPN_READ_FAILED';
+  return written.length + doc.schedule().counts.tasks + code.length;
+}
 export async function use(text: string): Promise<string> {
   const doc = await openIfc(text);
   const s: ScheduleSummary = doc.schedule();

@@ -65,61 +65,6 @@ test('Recent: leesfout meldt de reden en behoudt project en item; opnieuw prober
     await page.evaluate(() => { delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__; });
   });
 
-test('Recent: een project uit de lijst halen en de lijst wissen, ook na opnieuw laden', async ({ page, ops: _ops }) => {
-  const names = ['Fabriek A.ifc', 'Fabriek B.ifc', 'Fabriek C.ifc'];
-  await page.locator('.ribbon-tab').filter({ hasText: /^(File|Bestand)$/ }).click();
-  await expect(page.locator('.backstage-empty')).toBeVisible();
-  await page.evaluate(async (names) => {
-    await new Promise<void>((resolve, reject) => {
-      const open = indexedDB.open('ops-recent-files');
-      open.onerror = () => reject(open.error);
-      open.onsuccess = () => {
-        const tx = open.result.transaction('recents', 'readwrite');
-        names.forEach((name, i) => tx.objectStore('recents').put({
-          id: `recent-${i}`, name, ref: { kind: 'path', path: `/home/planner/${name}` }, addedAt: 1000 + i,
-        }));
-        tx.oncomplete = () => { open.result.close(); resolve(); };
-        tx.onerror = () => reject(tx.error);
-      };
-    });
-    await window.__OPS__!.store.getState().hydrateRecentFiles();
-  }, names);
-  const stored = () => page.evaluate(() => new Promise<string[]>((resolve, reject) => {
-    const open = indexedDB.open('ops-recent-files');
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const read = open.result.transaction('recents', 'readonly').objectStore('recents').getAll();
-      read.onerror = () => reject(read.error);
-      read.onsuccess = () => {
-        open.result.close();
-        resolve((read.result as { name: string; addedAt: number }[])
-          .sort((a, b) => b.addedAt - a.addedAt).map(entry => entry.name));
-      };
-    };
-  }));
-
-  const items = page.locator('.backstage-recent-item');
-  await expect(items).toHaveCount(3);
-  const row = page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.ifc' });
-  await row.hover();
-  await row.locator('.backstage-recent-remove').click();
-  await expect(items).toHaveCount(2);
-  await expect(page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.ifc' })).toHaveCount(0);
-  expect(await stored()).toEqual(['Fabriek C.ifc', 'Fabriek A.ifc']);
-
-  await page.reload();
-  await waitForOps(page);
-  await waitForWelcomeDialog(page);
-  await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showWelcomeDialog: false, showTourOverlay: false }));
-  await page.locator('.ribbon-tab').filter({ hasText: /^(File|Bestand)$/ }).click();
-  await expect(items).toHaveCount(2);
-  await page.locator('[data-ops-recent-clear]').click();
-  await expect(items).toHaveCount(0);
-  await expect(page.locator('.backstage-empty')).toContainText(/(Nog geen recent geopende projecten|No recently opened projects)/);
-  await expect(page.locator('[data-ops-recent-clear]')).toHaveCount(0);
-  expect(await stored()).toEqual([]);
-});
-
 test('Recent: twee browsertabbladen delen recency en migreren zonder dubbelen of gedeeltelijke opslag',
   async ({ page, context }) => {
     const other = await context.newPage();
@@ -287,3 +232,58 @@ test('Recent: twee browsertabbladen delen recency en migreren zonder dubbelen of
 
     await other.close();
   });
+
+test('Recent: een project uit de lijst halen en de lijst wissen, ook na opnieuw laden', async ({ page, ops: _ops }) => {
+  const names = ['Fabriek A.ifc', 'Fabriek B.ifc', 'Fabriek C.ifc'];
+  await page.locator('.ribbon-tab').filter({ hasText: /^(File|Bestand)$/ }).click();
+  await expect(page.locator('.backstage-empty')).toBeVisible();
+  await page.evaluate(async (names) => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('ops-recent-files');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('recents', 'readwrite');
+        names.forEach((name, i) => tx.objectStore('recents').put({
+          id: `recent-${i}`, name, ref: { kind: 'path', path: `/home/planner/${name}` }, addedAt: 1000 + i,
+        }));
+        tx.oncomplete = () => { open.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+    await window.__OPS__!.store.getState().hydrateRecentFiles();
+  }, names);
+  const stored = () => page.evaluate(() => new Promise<string[]>((resolve, reject) => {
+    const open = indexedDB.open('ops-recent-files');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const read = open.result.transaction('recents', 'readonly').objectStore('recents').getAll();
+      read.onerror = () => reject(read.error);
+      read.onsuccess = () => {
+        open.result.close();
+        resolve((read.result as { name: string; addedAt: number }[])
+          .sort((a, b) => b.addedAt - a.addedAt).map(entry => entry.name));
+      };
+    };
+  }));
+
+  const items = page.locator('.backstage-recent-item');
+  await expect(items).toHaveCount(3);
+  const row = page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.ifc' });
+  await row.hover();
+  await row.locator('.backstage-recent-remove').click();
+  await expect(items).toHaveCount(2);
+  await expect(page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.ifc' })).toHaveCount(0);
+  expect(await stored()).toEqual(['Fabriek C.ifc', 'Fabriek A.ifc']);
+
+  await page.reload();
+  await waitForOps(page);
+  await waitForWelcomeDialog(page);
+  await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showWelcomeDialog: false, showTourOverlay: false }));
+  await page.locator('.ribbon-tab').filter({ hasText: /^(File|Bestand)$/ }).click();
+  await expect(items).toHaveCount(2);
+  await page.locator('[data-ops-recent-clear]').click();
+  await expect(items).toHaveCount(0);
+  await expect(page.locator('.backstage-empty')).toContainText(/(Nog geen recent geopende projecten|No recently opened projects)/);
+  await expect(page.locator('[data-ops-recent-clear]')).toHaveCount(0);
+  expect(await stored()).toEqual([]);
+});

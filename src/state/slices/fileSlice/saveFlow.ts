@@ -3,6 +3,8 @@ import {
   saveDataToPath, saveNewBytesDialog, saveNewBytesToRef, saveTargetRef, saveToRef, sourceTargetContent, writeTargetReaders,
   type FileRef, type PickedSaveTarget, type SaveOutcome, type SaveTargetCheck,
 } from '@/services/fileAccess';
+import { OPN_FILE_FILTERS } from '@/services/formatRegistry';
+import { opnBytesOf, saveAsWritesOpn, savesAsOpn } from '../../opnSave';
 import type { SourceTargetContent } from '@/services/fileAccess/sourceTargetContent';
 import { ownPathReplaceNotices, replaceOwnHandleWithRecovery, replaceOwnPathWithRecovery } from '../../ownFileReplace';
 import { isSiteConflict, siteErrorMessage, siteStorageAvailable } from '@/services/fileAccess/siteHost';
@@ -36,7 +38,7 @@ import { tightAnchorsIfSaved } from '../../dependentCandidates';
 import { askDependentAnchors } from '../../dependentAnchorQuestion';
 import { applyIfcSchemaChoice } from '../../ifcSchemaChoice';
 import { browserSaveNotice } from '../../browserSaveNotice';
-import { basename, ensureExtension } from '@/utils/filePath';
+import { basename, ensureExtension, withOpnExtension } from '@/utils/filePath';
 import {
   documentFileFilters, fileNameWithFormat, formatOfName, IFCX_NAME_MISMATCH_NOTICE, ifcxInputWithoutXerArchive, nameFitsFormat, namesFollowFormat, nameWithFormat,
   outputFormat, saveAsFileFilters, type DocumentFileFormat,
@@ -269,6 +271,171 @@ export function createFileSaveFlow(shared: FileSliceShared): FileSaveFlow {
     siteFileVersion: null,
     fileFormat,
   });
+
+  const opnFileName = (state: AppState): string =>
+    withOpnExtension(state.filePath ? basename(state.filePath) : suggestedFileBase(state));
+
+  const opnTargetCheck = (documentId: string): SaveTargetCheck => async target => {
+    const taken = get().getOpenDocumentPayloads().some(({ id, payload }) => {
+      if (id === documentId) return false;
+      const ref = saveTargetRef(payload);
+      return !!ref && sameFileRefSync(ref, target);
+    });
+    if (taken) get().notify(IFC_FOREIGN_TARGET_OPEN_IN_TAB_NOTICE);
+    return taken;
+  };
+
+  const refuseReplacedOpnContent = (requested: DocumentContentRef) => (): boolean => {
+    if (sameDocumentContent(get(), requested)) return false;
+    get().notify(SAVE_CHANGED_NOTICE);
+    return true;
+  };
+
+  const notifyOpnWriteError = (err: unknown) => {
+    console.error('Save failed:', err);
+    get().notify({
+      severity: 'error', messageKey: 'notifications.saveFailed', detail: saveErrorDetail(err), dedupeKey: 'opn-save', replaceOnDedupe: true,
+    });
+  };
+
+  const saveOpnToNewSiteFile = async (
+    requested: DocumentContentRef, state: AppState, bytes: Uint8Array, name: string,
+  ): Promise<boolean> => {
+    const info = await saveNewSiteFileBytes(name, bytes);
+    const saved = commitSavedDocument(requested, state, {
+      filePath: info.name, fileHandle: null, siteFileId: info.id, siteFileVersion: info.version, fileFormat: 'opn',
+    });
+    await pushRecent({ kind: 'site', id: info.id }, info.name);
+    return saved;
+  };
+
+  const saveOpnViaDialog = async (
+    requested: DocumentContentRef, state: AppState, bytes: Uint8Array, afterSave: (outcome: SaveOutcome) => void,
+  ): Promise<boolean> => {
+    const refuse = refuseReplacedOpnContent(requested);
+    const outcome = await saveDataDialog(opnFileName(state), bytes, [...OPN_FILE_FILTERS], {
+      refuseTarget: opnTargetCheck(requested.id), refuseDownload: refuse, refuseBeforePlace: isTauri() ? refuse : null,
+    });
+    if (!outcome) return false;
+    const saved = commitSavedDocument(requested, state, localDestination(outcome, 'opn'));
+    if (!sameDocumentContent(get(), requested)) return false;
+    await pushRecent(outcome.ref, outcome.name);
+    afterSave(outcome);
+    return saved;
+  };
+
+  const writeOpnDocument = async (
+    requested: DocumentContentRef, before: AppState, sleeping: boolean, existingOnly: boolean,
+  ): Promise<boolean> => {
+    if (!(await settleDependentAnchors(sleeping ? before : get(), !sleeping))) return false;
+    const live = get();
+    if ((!sleeping && live.activeDocumentId !== requested.id) || !sameDocumentContent(live, requested)) {
+      live.notify(SAVE_CHANGED_NOTICE);
+      return false;
+    }
+    const state = sleeping ? before : live;
+    const ref = saveTargetRef(state);
+    const refuse = refuseReplacedOpnContent(requested);
+    let siteName: string | null = null;
+    let handleWriteFailed = false;
+    try {
+      const bytes = await opnBytesOf(state);
+      if (ref?.kind === 'site' && siteStorageAvailable()) {
+        siteName = opnFileName(state);
+        if (refuse()) return false;
+        const saved = await saveSiteFileVersionBytes(ref.id, siteName, bytes, state.siteFileVersion);
+        const committed = commitSavedDocument(requested, state, {
+          filePath: saved.conflictCopy ? saved.name : state.filePath ?? saved.name, fileHandle: null,
+          siteFileId: saved.id, siteFileVersion: saved.version, fileFormat: 'opn',
+        });
+        if (saved.conflictCopy) {
+          await pushRecent({ kind: 'site', id: saved.id }, saved.name);
+          get().notify({
+            severity: 'info', sticky: true, messageKey: 'notifications.siteSaveConflictCopy',
+            params: { name: saved.name, original: siteName },
+          });
+        }
+        return committed;
+      }
+      if (sleeping) return notifyUnperformedSave(state);
+      if (ref && ref.kind !== 'site') {
+        let writable = false;
+        try {
+          writable = ref.kind === 'path' || await (existingOnly ? canWriteToRefWithoutPrompt(ref) : handleWritePermission(ref));
+        } catch (err) {
+          handleWriteFailed = true;
+          notifyOpnWriteError(err);
+        }
+        if (writable) {
+          if (refuse()) return false;
+          try {
+            if (await saveToRef(ref, bytes, refuse, ref.kind === 'handle')) {
+              return commitSavedDocument(requested, state, {
+                filePath: state.filePath ?? localTargetName(ref), fileHandle: state.fileHandle,
+                siteFileId: null, siteFileVersion: null, fileFormat: 'opn',
+              }, undefined, false, null, localTargetName(ref));
+            }
+            if (!sameDocumentContent(get(), requested)) return false;
+          } catch (err) {
+            if (isTauri() || ref.kind !== 'handle') throw err;
+            handleWriteFailed = true;
+            notifyOpnWriteError(err);
+          }
+        }
+      }
+      if (existingOnly) return false;
+      if (siteStorageAvailable()) {
+        const choice = await askSiteSave({ defaultName: opnFileName(state) });
+        if (!choice) return false;
+        if (choice.kind === 'site') {
+          siteName = withOpnExtension(choice.name);
+          if (refuse()) return false;
+          return await saveOpnToNewSiteFile(requested, state, bytes, siteName);
+        }
+      }
+      const hadFile = !isTauri() && (state.fileHandle !== null || !!state.filePath);
+      return await saveOpnViaDialog(requested, state, bytes, outcome => {
+        if (isTauri() || (handleWriteFailed && !outcome.viaDownload)) return;
+        const notice = browserSaveNotice({ hadFile, existingName: state.filePath ? basename(state.filePath) : null, outcome });
+        if (notice) get().notify(notice);
+      });
+    } catch (err) {
+      if (siteName !== null) {
+        notifySiteSaveError(err, siteName, 'opn-save');
+        return false;
+      }
+      notifyOpnWriteError(err);
+      return false;
+    }
+  };
+
+  const saveOpnAs = async (requested: DocumentContentRef): Promise<void> => {
+    if (!(await settleDependentAnchors())) return;
+    const state = get();
+    if (state.activeDocumentId !== requested.id || !sameDocumentContent(state, requested)) return;
+    let siteName: string | null = null;
+    try {
+      const bytes = await opnBytesOf(state);
+      if (refuseReplacedOpnContent(requested)()) return;
+      if (siteStorageAvailable()) {
+        const choice = await askSiteSave({ defaultName: opnFileName(state) });
+        if (!choice) return;
+        if (choice.kind === 'site') {
+          siteName = withOpnExtension(choice.name);
+          await saveOpnToNewSiteFile(requested, state, bytes, siteName);
+          return;
+        }
+      }
+      await saveOpnViaDialog(requested, state, bytes, noticeIfDownloaded);
+    } catch (err) {
+      if (siteName !== null) {
+        notifySiteSaveError(err, siteName);
+        return;
+      }
+      console.error('Save As failed:', err);
+      get().notify({ severity: 'error', messageKey: 'notifications.saveFailed', detail: saveErrorDetail(err) });
+    }
+  };
 
   const notifySiteSaveError = (err: unknown, name: string, dedupeKey?: string) => {
     console.error('Opslaan op de site mislukt:', err);
@@ -513,10 +680,10 @@ export function createFileSaveFlow(shared: FileSliceShared): FileSaveFlow {
       applySaveDestination(target, destination);
     };
     const sourceStamp = {
-      clearIfcxReferences: destination?.fileFormat === 'ifc' && !!savedSource.ifcxReferences
+      clearIfcxReferences: (destination?.fileFormat === 'ifc' || destination?.fileFormat === 'opn') && !!savedSource.ifcxReferences
         && savedSource.ifcxReferences === currentSource.ifcxReferences,
       dropXerSource: destination?.fileFormat === 'ifcx',
-      clearForeignMark: missingSourceSaveAs || destination?.fileFormat === 'ifcx',
+      clearForeignMark: missingSourceSaveAs || destination?.fileFormat === 'ifcx' || destination?.fileFormat === 'opn',
       foreignSourceMark: savedSource.foreignSourceMark,
       prepared,
     };
@@ -629,6 +796,7 @@ export function createFileSaveFlow(shared: FileSliceShared): FileSaveFlow {
     if (existingOnly && (!target || target.kind === 'site' || hasForeignContent(before.ifcSource) || before.ifcxReferences)) {
       return sleeping ? notifyUnperformedSave(before) : false;
     }
+    if (savesAsOpn(before, before.ui.featureFlags)) return await writeOpnDocument(requested, before, sleeping, existingOnly);
     if (refuseForeignDocumentWrite(before)) return false;
     if (refuseIfcxWithoutFlag(before)) return false;
     if (!(await settleIfcSchemaQuestion(before, !sleeping))) return false;
@@ -875,6 +1043,10 @@ export function createFileSaveFlow(shared: FileSliceShared): FileSaveFlow {
     if (startDocumentId !== requested.id) {
       const source = saveSourceForDocument(before, requested.id);
       if (source) notifyUnperformedSave(source);
+      return;
+    }
+    if (saveAsWritesOpn(before, before.ui.featureFlags)) {
+      await saveOpnAs(requested);
       return;
     }
     const missingSourceSaveAs = missingSourceSaveAsAllowed(before);

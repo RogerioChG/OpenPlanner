@@ -29,3 +29,11 @@ export function dirnameOf(path: string): string {
 export function isIfcxName(name: string | null | undefined): boolean {
   return !!name && /\.ifcx$/i.test(name);
 }
+
+export function isOpnName(name: string | null | undefined): boolean {
+  return !!name && /\.opn$/i.test(name);
+}
+
+export function withOpnExtension(name: string): string {
+  return isOpnName(name) ? name : `${stripExtension(name)}.opn`;
+}

@@ -22,6 +22,7 @@ import { isIfcxName } from '@/utils/filePath';
 import { IfcSaveWorkerError } from '@/services/ifc/saveWorker/ifcSaveWorkerError';
 import { IfcxWriteRefusedError } from '@/services/ifc/ifcx/ifcxErrors';
 import { IFCX_FLAG_OFF_NOTICE, ifcxWriteBlocked, ifcxWriteRefusedNotice, outputFormat } from '@/state/ifcxGuard';
+import { isOpnDocument, opnBytesOf } from '@/state/opnSave';
 import type { IfcxClassify } from '@/services/fileAccess/foreignSourceTarget';
 import {
   canWriteToRefWithoutPrompt, fileIdentityFs, localTargetName, sameFileRefSync, saveTargetRef, saveToRefWithoutPrompt, sourceTargetContent,
@@ -480,6 +481,17 @@ export function createFileAutoSaveController(deps: {
       const document = { id: candidate.id, content: candidate.content };
       if (!sameDocumentContent(getState(), document)) return 'stale';
       if (candidate.source.ifcSource !== current.ifcSource || !sameIFCSource(candidate.source, current)) return 'stale';
+      if (isOpnDocument(current)) {
+        const bytes = await opnBytesOf(current);
+        let opnReplaced = false;
+        const opnContentReplaced = () => (opnReplaced = !sameDocumentContent(getState(), document));
+        if (opnContentReplaced()) return 'stale';
+        const written = await saveToRefWithoutPrompt(candidate.ref!, bytes, opnContentReplaced);
+        if (opnReplaced) return 'stale';
+        if (!written) return false;
+        getState().markAutoSaveVersionSaved(document, current, undefined, null);
+        return true;
+      }
       // #804 stap 6: de momentopname en het rekenen onder het schrijfslot, via dezelfde berekenfunctie als Ctrl+S
       // (de opslagworker). Typt de planner intussen, dan schrijft de ronde deze momentopname en blijft het document
       // gewijzigd (`commitSavedDocument`); de volgende ronde neemt het latere werk mee.

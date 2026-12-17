@@ -438,7 +438,8 @@ test('wijziging zonder app zonder antwoord op tijd: telt bij het juiste document
       if (msg.id === undefined) return { type: 'none' };
       if (msg.method === 'tools/list') {
         return answer(msg, { tools: [tool('planner_get_project_info', true), tool('planner_list_documents', true),
-          tool('planner_add_tasks', false), tool('planner_export_ifc', false), tool('planner_new_document', false)] });
+          tool('planner_add_tasks', false), tool('planner_export_ifc', false), tool('planner_export_opn', false),
+          tool('planner_new_document', false)] });
       }
       if (name === 'planner_add_tasks') return { type: 'timeout' };
       if (name === 'planner_list_documents') {
@@ -447,7 +448,7 @@ test('wijziging zonder app zonder antwoord op tijd: telt bij het juiste document
         if (checks === 2) await new Promise<void>((resolve) => { releaseCheck = resolve; });
       }
       if (name === 'planner_new_document') active = 'doc-B';
-      if (name === 'planner_export_ifc') exported.push(active);
+      if (name === 'planner_export_ifc' || name === 'planner_export_opn') exported.push(active);
       return answer(msg, toolResult(active));
     },
     async close() { closed = true; },
@@ -496,7 +497,7 @@ test('wijziging zonder app zonder antwoord op tijd: telt bij het juiste document
     await callTool(7, 'planner_get_project_info');
     assertEq(closed, false, 'nog steeds zonder app tot het opslaan');
 
-    await callTool(8, 'planner_export_ifc');
+    await callTool(8, 'planner_export_opn');
     assertEq(exported, ['doc-A'], 'het juiste document is weggeschreven');
     await callTool(9, 'planner_get_project_info');
     assertEq(closed, true, 'na het opslaan van A naar de app');

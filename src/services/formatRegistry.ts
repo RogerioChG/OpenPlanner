@@ -8,7 +8,7 @@ import type { ImportLabels, ImportResult, OpenedImport } from '@/services/import
 import type { FileFilter, FileRef } from '@/services/fileAccess/fileAccessTypes';
 import { basename, extensionOf, isIfcxName } from '@/utils/filePath';
 import { openStarted } from '@/services/fileAccess/fileStamps';
-import { ifcForeignContentEnabled, ifcxEnabled, type FeatureFlagValues } from '@/utils/featureFlags';
+import { ifcForeignContentEnabled, ifcxEnabled, opnEnabled, type FeatureFlagValues } from '@/utils/featureFlags';
 
 export interface FormatInput { name: string; text?: string; bytes?: Uint8Array }
 
@@ -24,12 +24,17 @@ interface ReadFormat {
 export interface FormatReadOptions {
   ifcBytes?: boolean;
   ifcx?: boolean;
+  opn?: boolean;
   deferForeignScan?: boolean;
   scanIfcForSave?: import('@/services/ifc/foreign/foreignScan').ScanIfcForSave;
 }
 
 export function readOptionsFor(featureFlags: Readonly<FeatureFlagValues>): FormatReadOptions {
-  return { ifcBytes: ifcForeignContentEnabled(featureFlags), ...(ifcxEnabled(featureFlags) ? { ifcx: true } : {}) };
+  return {
+    ifcBytes: ifcForeignContentEnabled(featureFlags),
+    ...(ifcxEnabled(featureFlags) ? { ifcx: true } : {}),
+    ...(opnEnabled(featureFlags) ? { opn: true } : {}),
+  };
 }
 
 function xmlRootElement(content: string): { localName: string; namespace: string } | null {
@@ -155,10 +160,20 @@ const IFCX_FORMAT: ReadFormat = {
   },
 };
 
+const OPN_FORMAT: ReadFormat = {
+  id: 'opn', extensions: ['opn'], kind: 'binary', filterName: 'OpenPlanner Files', canBeSaveTarget: true,
+  read: async (i) => {
+    if (!i.bytes) throw new Error('OPN requires binary content');
+    const { readOpn } = await import('@/services/opn');
+    return { ...(await readOpn(i.bytes)), opnRead: true };
+  },
+};
+
 const READ_FORMATS_WITH_IFCX: readonly ReadFormat[] = [IFC_FORMAT, IFCX_FORMAT, ...READ_FORMATS.slice(1)];
 
 function readFormats(opts?: FormatReadOptions): readonly ReadFormat[] {
-  return opts?.ifcx ? READ_FORMATS_WITH_IFCX : READ_FORMATS;
+  const formats = opts?.ifcx ? READ_FORMATS_WITH_IFCX : READ_FORMATS;
+  return opts?.opn ? [OPN_FORMAT, ...formats] : formats;
 }
 
 export function readFormatForFile(name: string, opts?: FormatReadOptions): ReadFormat {
@@ -167,6 +182,8 @@ export function readFormatForFile(name: string, opts?: FormatReadOptions): ReadF
 }
 
 export const IFCX_FILE_FILTERS: readonly FileFilter[] = [{ name: IFCX_FORMAT.filterName, extensions: IFCX_FORMAT.extensions }];
+
+export const OPN_FILE_FILTERS: readonly FileFilter[] = [{ name: OPN_FORMAT.filterName, extensions: OPN_FORMAT.extensions }];
 
 export function isReadableFileName(name: string, opts?: FormatReadOptions): boolean {
   const base = basename(name);
@@ -239,6 +256,8 @@ export function importErrorMessageKey(
   | 'ifcx.open.unsupportedVersion'
   | 'ifcx.open.invalid'
   | 'ifcx.open.notIfcx'
+  | 'opn.open.newer'
+  | 'opn.open.invalid'
   | 'notifications.openFailed'
   | 'notifications.xmlUnknownSchedule'
   | 'notifications.mppEncrypted'
@@ -266,6 +285,11 @@ export function importErrorMessageKey(
     if (typed.code === 'newer-profile') return 'ifcx.open.newer';
     if (typed.code === 'not-ifcx') return 'ifcx.open.notIfcx';
     return 'ifcx.open.invalid';
+  }
+  if (typed?.name === 'OpnError') {
+    if (typed.code === 'newer-version') return 'opn.open.newer';
+    if (typed.code === 'not-opn' || typed.code === 'corrupt') return 'opn.open.invalid';
+    return 'notifications.openFailed';
   }
   if (typed?.code === 'IFC_FOREIGN_OPEN_REFUSED') return typed.fallback?.kind === 'schema'
     ? 'notifications.ifcForeignOpenSchema' : 'notifications.ifcForeignOpenUnsafe';

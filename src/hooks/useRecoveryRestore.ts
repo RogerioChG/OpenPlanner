@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/state/appStore';
-import { readRecoveryDocument } from '@/state/readRecoveryDocument';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
 import { ifcForeignContentEnabled } from '@/utils/featureFlags';
 import { documentTitle } from '@/utils/documents';
 import { documentProjectCode } from '@/utils/documentProjectCode';
@@ -65,7 +65,7 @@ export function useRecoveryRestore(): RecoveryRestore {
         let failed = readFailures.length;
         for (const d of loaded.docs) {
           try {
-            const input = await readRecoveryDocument(d, loaded.archives,
+            const input = await readRecoveryEntry(d, loaded.archives,
               ifcForeignContentEnabled(useAppStore.getState().ui.featureFlags), buildImportLabels(startupTRef.current));
             restored.push(input);
             entries.push({

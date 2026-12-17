@@ -671,6 +671,8 @@
     "foreignChangesQuestionHint": "Para um arquivo com modelo de edificação. Quando desativado, o aplicativo salva imediatamente e informa o número depois.",
     "ifcx": "Abrir e salvar IFCX",
     "ifcxHint": "Abre e salva planejamentos IFCX. Você pode abrir um modelo de outro programa, com elementos de construção locais e sem dados de planejamento, para iniciar um arquivo de planejamento separado. Salve esse planejamento manualmente como IFCX para manter a referência ao modelo e os vínculos com os elementos de construção. A recuperação após falha mantém as referências ao modelo e os vínculos com os elementos. Quando o planejamento tiver seu próprio arquivo IFCX gravável, você poderá ativar o Salvamento automático. No desktop, em Salvar como, você pode escolher entre IFC e IFCX. O IFCX ainda está em desenvolvimento. Uma versão futura pode recusar um arquivo que você salvar hoje. Use Exportar → IFC para manter um arquivo de origem do P6 (XER) ou uma biblioteca de recursos incorporada.",
+    "opn": "Arquivo de projeto .opn (SQLite)",
+    "opnHint": "Abre arquivos .opn e salva um projeto novo, e todo Salvar como, em .opn: um banco SQLite por projeto. Um arquivo .ifc que já tem destino continua gravando IFC no Ctrl+S.",
     "tourHint": "Refaça o tour introdutório do aplicativo.",
     "theme": "Tema",
     "themeHint": "O esquema de cores da interface.",
@@ -1761,6 +1763,7 @@
     "summaryResources": "Recursos · atribuições",
     "summaryCritical": "Tarefas críticas",
     "summaryIfc": "Tamanho IFC",
+    "summaryOpn": "Tamanho do .opn",
     "summaryRoundtrip": "Ida e volta",
     "roundtripOk": "OK",
     "roundtripFail": "Divergência",
@@ -1769,6 +1772,8 @@
       "cpm": "Cálculo CPM",
       "ifcWrite": "Salvar IFC",
       "ifcRead": "Ler IFC",
+      "opnWrite": "Gravar .opn",
+      "opnRead": "Ler .opn",
       "render": "Renderização Gantt"
     },
     "detailGenerate": "{{tasks}} tarefas · {{sequences}} relações",
@@ -2377,6 +2382,12 @@
       "hydrotestPump": "Bomba de teste hidrostático",
       "ndtContractor": "Empresa de ensaios não destrutivos (END)",
       "scaffoldContractor": "Empresa de andaimes"
+    }
+  },
+  "opn": {
+    "open": {
+      "newer": "Este arquivo .opn foi criado por uma versão mais nova do OpenPlanner. Abra-o com uma versão mais nova.",
+      "invalid": "Este arquivo não é um projeto OpenPlanner (.opn) legível. Ele pode estar danificado."
     }
   }
 }

@@ -557,6 +557,8 @@
     "foreignChangesQuestionHint": "Bij een bestand met een gebouwmodel. Staat dit uit, dan slaat de app meteen op en meldt het aantal daarna.",
     "ifcx": "IFCX openen en opslaan",
     "ifcxHint": "Opent en bewaart IFCX-planningen. Een model van een ander programma met lokale bouwdelen en zonder planningsgegevens kun je openen als basis voor een apart planningsbestand. Sla die planning zelf op als IFCX om de modelverwijzing en de bouwdeelkoppelingen te bewaren. Crashherstel bewaart de modelverwijzingen en bouwdeelkoppelingen. Zodra de planning een eigen schrijfbaar IFCX-bestand heeft, kun je Automatisch opslaan gebruiken. Op de desktop kun je bij Opslaan als kiezen tussen IFC en IFCX. IFCX is nog in ontwikkeling. Een latere versie kan een bestand weigeren. Een P6-bronarchief (XER) of een meegeleverde resourcebibliotheek bewaar je met Exporteren → IFC.",
+    "opn": "Projectbestand .opn (SQLite)",
+    "opnHint": "Opent .opn-bestanden en slaat een nieuw project, en elk Opslaan als, op als .opn: één SQLite-database per project. Een .ifc-bestand dat al een opslagdoel heeft, blijft bij Ctrl+S IFC schrijven.",
     "tourHint": "Loop de introductie-rondleiding van de app nog eens door.",
     "theme": "Thema",
     "themeHint": "Het kleurenschema van de interface.",
@@ -1631,6 +1633,7 @@
     "summaryResources": "Resources · toewijzingen",
     "summaryCritical": "Kritieke taken",
     "summaryIfc": "IFC-grootte",
+    "summaryOpn": ".opn-grootte",
     "summaryRoundtrip": "Round-trip",
     "roundtripOk": "OK",
     "roundtripFail": "Mismatch",
@@ -1639,6 +1642,8 @@
       "cpm": "CPM-berekening",
       "ifcWrite": "IFC schrijven",
       "ifcRead": "IFC inlezen",
+      "opnWrite": ".opn schrijven",
+      "opnRead": ".opn lezen",
       "render": "Gantt-render"
     },
     "detailGenerate": "{{tasks}} taken · {{sequences}} relaties",
@@ -2233,6 +2238,12 @@
       "hydrotestPump": "Persproefpomp",
       "ndtContractor": "Aannemer niet-destructief onderzoek (NDO)",
       "scaffoldContractor": "Steigerbouwbedrijf"
+    }
+  },
+  "opn": {
+    "open": {
+      "newer": "Dit .opn-bestand is gemaakt door een nieuwere versie van OpenPlanner. Open het met een nieuwere versie.",
+      "invalid": "Dit bestand is geen leesbaar OpenPlanner-project (.opn). Het kan beschadigd zijn."
     }
   }
 }
