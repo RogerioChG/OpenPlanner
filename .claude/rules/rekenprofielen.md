@@ -6,7 +6,7 @@ paths:
   - "src/engine/scheduler/CalendarEngine.ts"
   - "src/engine/scheduler/relationMath.ts"
   - "src/engine/scheduler/p6*"
-  - "src/services/ifc/schedulingProfileMigration.ts"
+  - "src/services/scheduleIo/schedulingProfileMigration.ts"
   - "src/services/schedulingProfiles/**"
   - "src/services/leveling/**"
   - "src/state/schedulingProfileDraft.ts"
@@ -32,7 +32,7 @@ basis `p6 | msproject | ops` + overrides) levert negenentwintig **conventies** (
 `progressMode` blijft een eigen projectveld. De bron voor beide is `src/engine/scheduler/conventions/registry.ts`
 (`CONVENTIONS` met per conventie drie ingebouwde waarden, `legacyValue` en `gatedByP6Source`); de migratie
 van oude optieblokken (`legacyOptionsToProfile`) staat bewust buiten de motor, in
-`src/services/ifc/schedulingProfileMigration.ts`. Geen conventie komt per bestand uit de bron (het vroegere
+`src/services/scheduleIo/schedulingProfileMigration.ts`. Geen conventie komt per bestand uit de bron (het vroegere
 per-bestand-mechanisme voor A19 is op 2026-09-24 vervallen: A19 staat gewoon aan in P6); wat per bestand
 verschilt is een projectoptie. Afwijkingen op een ingebouwd id blijven bij een wissel letterlijk staan
 (`switchProfile`), en `isDefaultProfile` is letterlijk "ops zonder enige afwijking" — zo geeft P6 → OPS → P6
@@ -43,10 +43,9 @@ De solver krijgt uitsluitend `EffectiveSchedulingOptions` via `solveOptionsFor`/
 aanroeper die het profiel overslaat compileert niet. Lezers stellen het profiel voor
 (`ImportResult.suggestedProfileId`: XER en P6 XML ⇒ p6 (P6 XML sinds #775, met `<ScheduleOptions>` via `deriveXerScheduleOptions`), `.mpp` ⇒ msproject, MSPDI/CSV ⇒ ops);
 openen meldt het profiel met een actie naar Projectinstellingen (`src/state/schedulingProfileNotice.ts`; bij een
-onbruikbaar XER-archief stapelt `withXerArchiveIssueNotice` er als buitenste laag omheen). IFC:
-`OPS_SchedulingProfile` (alle negenentwintig opgelost plus de letterlijke afwijkingen, alleen ≠
-standaardprofiel) naast `OPS_SchedulingOptions` (opties + A22/A23 alleen als true) — door
-`writeIFC`/`readIFC` geschreven en gelezen. Eigen profielen zijn app-globale sjablonen
+onbruikbaar XER-archief stapelt `withXerArchiveIssueNotice` er als buitenste laag omheen). `.opn`:
+`Project.schedulingProfile` en `Project.schedulingOptions` reizen mee in het project-JSON (tabel `project`,
+`writeOpn`/`readOpn`). Eigen profielen zijn app-globale sjablonen
 (`ops-schedulingProfiles`, `services/schedulingProfiles/profileStore.ts`); een project draagt zijn eigen
 kopie. UI: het blok *Rekenprofiel en reken-opties* in Projectinstellingen (`SchedulingProfileSection.tsx`,
 bewerkmodel `state/schedulingProfileDraft.ts`, actie `applySchedulingSettings`). Extensies lezen het

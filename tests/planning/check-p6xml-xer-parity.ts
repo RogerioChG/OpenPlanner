@@ -15,7 +15,7 @@
  *  S   de geschreven rekenoptielabels zijn waarden die het P6-schema toestaat (onafhankelijke lijst).
  */
 import './domStub';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readXER } from '@/services/xer/xerReader';
@@ -23,7 +23,7 @@ import { writeXER } from '@/services/xer/xerWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readOpnFile } from './opnRoundTrip';
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { solveInputFor } from '@/engine/scheduler/solveInput';
 import { builtInProfile } from '@/engine/scheduler/conventions/registry';
@@ -253,10 +253,10 @@ for (const variant of VARIANTS) {
 // ── Voorbeeldprojecten, met het P6-profiel ───────────────────────────────────────────────────────
 {
   const dir = join(ROOT, 'tests/fixtures/planningen');
-  const files = readdirSync(dir).filter(f => f.endsWith('.ifc')).sort();
+  const files = readdirSync(dir).filter(f => f.endsWith('.opn')).sort();
   eq('P0 voorbeeldprojecten gevonden', files.length >= 5, true);
   for (const file of files) {
-    const doc = docOf(readIFC(readFileSync(join(dir, file), 'utf8')));
+    const doc = docOf(await readOpnFile(join(dir, file)));
     doc.project = { ...doc.project, schedulingProfile: builtInProfile('p6') };
     differingTotal += compare(file, doc);
   }

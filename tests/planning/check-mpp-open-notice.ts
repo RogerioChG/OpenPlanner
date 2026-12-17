@@ -15,9 +15,7 @@ import { useAppStore } from '@/state/appStore';
 import { msProjectImportNotice } from '@/state/msProjectImportNotice';
 import { rtfHasVisibleText } from '@/services/mpp/mppImportLoss';
 import { CfbFile } from '@/services/mpp/cfb';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { readMPP } from '@/services/mpp/mppReader';
 import { Var2Data } from '@/services/mpp/mppPrimitives';
 import { activeImportResult, isMultiDocumentImport, type OpenedImport } from '@/services/importTypes';
@@ -543,7 +541,6 @@ async function main(): Promise<void> {
   eq('4e2 metadata: geen melding', msProjectImportNotice(resultsOf(parsed)), undefined);
   eq('4e3 metadata: geen melding in de store', S().ui.notifications.some(n => n.messageKey === 'notifications.msProjectImportLoss'), false);
 
-  // Knownbug 46: echte MPP-bytes → open/store → F5 → IFC → heropenen.
   for (const [raw, expected] of [[undefined, 0], [0, 0], [3, 3], [-2, -2], [36500, 36500], [36501, 0]] as const) {
     const imported = activeImportResult(await open('kritiek.mpp', buildMpp({ ...CLEAN, criticalSlackLimit: raw })));
     const want = { mode: 'totalFloat', threshold: expected };
@@ -556,8 +553,8 @@ async function main(): Promise<void> {
     eq(`46 ${raw}: twee bladtaken getoetst`, S().tasks.length, 2);
     eq(`46 ${raw}: berekende kritiekvlag gebruikt de grens`,
       S().tasks.map(task => task.time.isCritical), S().tasks.map(task => task.time.totalFloat <= expected));
-    const restored = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-    eq(`46 ${raw}: IFC-round-trip behoudt de grens`, restored.project.schedulingOptions?.criticalDefinition, want);
+    const restored = await opnRoundTrip(S());
+    eq(`46 ${raw}: opslaan en heropenen behoudt de grens`, restored.project.schedulingOptions?.criticalDefinition, want);
     S().applyOpenedImport(restored, { filePath: null, recompute: true, fit: false, linkedOpen: true });
     eq(`46 ${raw}: heropend project behoudt de grens`, S().project.schedulingOptions?.criticalDefinition, want);
   }

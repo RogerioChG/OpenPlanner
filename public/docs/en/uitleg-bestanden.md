@@ -4,31 +4,27 @@ What is actually in the file you save? And what happens to your schedule when yo
 
 ## The concept
 
-By default the app saves a schedule in the **IFC format** (`.ifc`), an open exchange format for construction information. The app writes the IFC schema of the project, IFC 4.3 ADD2 by default (see [Choosing the IFC schema](docs://howto-ifc-schema-kiezen)). The *IFC* tab shows the IFC text of the schedule. *Generate IFC* refreshes the text and *Copy* puts it on the clipboard. Use *Apply* to replace the schedule in the current tab with the edited text. The button is disabled for a building model or data from another program.
-
-With the experimental setting *Open and save IFCX* on, you can also save a schedule in the **IFCX format** (`.ifcx`), an exchange format for construction information that is still in development. On the desktop, use *Save As* to save your schedule in a new IFCX file and reopen it in OpenPlanner. The building model or P6 source archive stays in the original file. To exchange files with another program, use the IFC format if that program reads IFC. A later version of the app may refuse an experimental IFCX file.
+By default the app saves a schedule in a **project file** (`.opn`): one file per project, with everything that belongs to the project.
 
 CSV, XML, MPP and XER are for exchanging data with other programs. The app reads CSV, MS Project XML, Primavera P6 XML, MS Project files (`.mpp`) and Primavera files (`.xer`). It writes CSV, MS Project XML, Primavera P6 XML, Primavera files (`.xer`) and a progress sheet for Excel. You cannot export to `.mpp`.
 
-When you export to another package, the selected export format determines which data goes along. A CSV export, for example, contains the task list. The IFC format also keeps the schedule's logic, resources and calendars.
+When you export to another package, the selected export format determines which data goes along. A CSV export, for example, contains the task list. A project file (.opn) also keeps the schedule's logic, resources and calendars.
 
 ## How the app deals with files
 
 ### What opening does
 
-When you use *File › Open*, the app picks the reader by the extension. With an `.xml` file it looks inside the file to see whether it is MS Project XML or Primavera P6 XML. For an unknown extension, the app tries to read the file as IFC. If that fails, the app shows the reason.
+When you use *File › Open*, the app picks the reader by the extension. With an `.xml` file it looks inside the file to see whether it is MS Project XML or Primavera P6 XML. A file with an unknown extension does not open: the app reports *OpenPlanner can't open this type of file.* For an `.ifc` file it reports that IFC files are no longer supported.
 
 Every file opens in a tab of its own. The exception is a tab that is still empty and unchanged: that tab takes over the file. A single Primavera file can produce several tabs, one for each project that has tasks.
 
 After opening, the app always recalculates. If the file comes from another package, the dates can differ from what the file said. That is described in [Dates as recorded](docs://uitleg-datums-zoals-opgeslagen).
 
-The **save target** is the file that *Save* updates. This can be the IFC file you opened, if the app can write to it. After importing CSV, XML, `.mpp` or `.xer`, *Save* writes the schedule to a new IFC file. In Firefox, saving locally downloads a copy.
-
-With the experimental setting *Open and save IFCX* on, *Save* updates the open IFCX file if the app has write access. For a new local IFCX file, the browser downloads a copy. To change the type, use [Save As in the desktop app](docs://howto-bestand-openen-en-opslaan).
+The **save target** is the file that *Save* updates. This can be the project file (.opn) you opened, if the app can write to it. After importing CSV, XML, `.mpp` or `.xer`, *Save* writes the schedule to a new project file (.opn). In Firefox, saving locally downloads a copy.
 
 ### What saving writes
 
-When saving in the IFC format, the app keeps data such as:
+In a project file (.opn), the app keeps data such as:
 
 - tasks with structure, duration, dates and progress;
 - relations with lag, constraints and deadlines;
@@ -52,9 +48,9 @@ Every adapter carries over what its format knows.
 
 **CSV** is a task list. The file has these columns for each task: task id, WBS, level, name, duration, start, finish, predecessors, work category, the id of a custom work category (`OPS Custom Task Type ID`), status, completion, actual start and finish, critical, total float and description. Resources, assignments, calendars, constraints, deadlines, baselines and the status date are not in it. The column headings are always in English.
 
-**An IFC export carries the calculation profile and all calculation options.** If you export to CSV or MS Project XML, the profile is not in the file; of the calculation options, MS Project XML writes at most the critical threshold. Such a file reopens as *OpenPlanner*. An `.xer` and a Primavera P6 XML reopen as *Primavera P6*, with the scheduling settings of P6 that are in the file. If your project calculated with *Primavera P6* or *Microsoft Project*, for example because it came from an `.xer` or `.mpp`, the dates can shift because of that. What a calculation profile is, is explained in [Calculation profiles and conventions](docs://uitleg-rekenprofielen).
+**A project file (.opn) keeps the calculation profile and all calculation options.** If you export to CSV or MS Project XML, the profile is not in the file; of the calculation options, MS Project XML writes at most the critical threshold. Such a file reopens as *OpenPlanner*. An `.xer` and a Primavera P6 XML reopen as *Primavera P6*, with the scheduling settings of P6 that are in the file. If your project calculated with *Primavera P6* or *Microsoft Project*, for example because it came from an `.xer` or `.mpp`, the dates can shift because of that. What a calculation profile is, is explained in [Calculation profiles and conventions](docs://uitleg-rekenprofielen).
 
-If your project comes from a Primavera file (`.xer`), even if you saved it as IFC in between, the app reports after an export to CSV, MS Project XML or P6 XML: *Exporting to CSV loses XER source information.* For MS Project XML it says *MSPDI* instead of *CSV*, for P6 XML it says *P6*. You do not get that message for IFC: the IFC file carries Primavera's source file along. See [Opening a Primavera P6 file (.xer)](docs://howto-xer-openen).
+If your project comes from a Primavera file (`.xer`), even if you saved it as a project file (.opn) in between, the app reports after an export to CSV, MS Project XML or P6 XML: *Exporting to CSV loses XER source information.* For MS Project XML it says *MSPDI* instead of *CSV*, for P6 XML it says *P6*. When you save as a project file (.opn), you do not get that message: the project file carries Primavera's source file along. See [Opening a Primavera P6 file (.xer)](docs://howto-xer-openen).
 
 Two more things the app does with an export. If the schedule is out of date, it recalculates first and exports afterwards. And it does not export a schedule with a circular dependency: you get a message containing the loop, for example *Circular dependency between tasks: Set up site → Demolish existing extension → Set up site*.
 
@@ -78,7 +74,7 @@ On the desktop the app works with real paths. *Save* writes straight to your fil
 
 In a browser that can keep files wherever you want (such as Chrome and Edge) you get an ordinary open and save window. After that, *Save* writes straight to the file; for a file you opened, the browser asks for permission once. The *Recent* list works, with file names only.
 
-In a browser without that ability (such as Firefox) the app opens a file through the file picker and saves through a download. With *Save*, the message *Saved as a download: 'name.ifc' is in your downloads folder. …* explains this once per session; with *Save As* and exports you see *Saved as a download: 'name.ifc' is now in your downloads folder. This environment does not let the app write directly to the location you picked.* If the browser can show a save window but cannot write back to the project's file, *Save* asks for a place again every time. A message explains that once per session as well. *File › Recent* is there, but opens an empty page, and AutoSave is not available. You get the same message in any environment that does not let the app write to the place you picked.
+In a browser without that ability (such as Firefox) the app opens a file through the file picker and saves through a download. With *Save*, the message *Saved as a download: 'name.opn' is in your downloads folder. …* explains this once per session; with *Save As* and exports you see *Saved as a download: 'name.opn' is now in your downloads folder. This environment does not let the app write directly to the location you picked.* If the browser can show a save window but cannot write back to the project's file, *Save* asks for a place again every time. A message explains that once per session as well. *File › Recent* is there, but opens an empty page, and AutoSave is not available. You get the same message in any environment that does not let the app write to the place you picked.
 
 ## Example: exporting a project
 
@@ -86,7 +82,7 @@ Take a small project for the shutdown of a production line. It has 20 tasks, of 
 
 This is how the project comes back from each format, after you open the export file again:
 
-- The IFC file gives everything back: tasks, relations, resources, assignments, the baseline, the constraint, the deadline and the library link. The finish date stays the same.
+- A project file (.opn), saved and opened again, gives everything back: tasks, relations, resources, assignments, the baseline, the constraint, the deadline and the library link. The finish date stays the same.
 - The MS Project XML file also gives everything back, except the library link. The finish date stays the same.
 - The P6 XML file gives back the tasks, relations, resources, assignments and the constraint. The baseline and the deadline are missing. The finish date stays the same, because the constraint is still in it.
 - The CSV file gives back only the tasks and relations. Resources, assignments, baseline, constraint and deadline are missing, and the project is called *CSV Import*. Without the constraint the work moves forward and the schedule ends earlier.
@@ -95,7 +91,7 @@ If you remove the constraint in the original project, it ends on the same date a
 
 ## Consequences and misunderstandings
 
-**Keeping your project.** Use *Save* to keep the schedule you are working on. The IFC format also keeps the source archive from a XER import. Use *Export* to make a copy for the program that will receive the schedule.
+**Keeping your project.** Use *Save* to keep the schedule you are working on. The project file (.opn) also keeps the source archive from a XER import. Use *Export* to make a copy for the program that will receive the schedule.
 
 **Opening an export again does not always give the same schedule.** The app always recalculates on opening, with the calculation profile that belongs to the format. If logic is missing, like the constraint in the CSV example, or the profile calculates differently, the outcome changes.
 

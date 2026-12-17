@@ -91,7 +91,7 @@ async function fixture(page, size, documents) {
       p.calendar.holidays = [];
       p.calendars = [p.calendar];
       p.view.viewStartDate = '2026-09-07';
-      p.filePath = d === 2 ? 'project-c.ifc' : null;
+      p.filePath = d === 2 ? 'project-c.opn' : null;
       p.isDirty = d === 1;
       p.tasks = Array.from({ length: size }, (_, i) => {
         const date = new Date(Date.UTC(2026, 8, 7 + (i === 0 ? 0 : 1 + i % 20) + d));

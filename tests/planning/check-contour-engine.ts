@@ -24,8 +24,7 @@ import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { freshPayload } from '@/state/documentContract';
 import { createDefaultProject } from '@/state/slices/projectSlice';
 import { useAppStore } from '@/state/appStore';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
@@ -36,6 +35,7 @@ import { installDOMParser } from './xmldom-shim';
 import { legacyCpmOptions } from './legacySolveOptions';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 installDOMParser();
 
@@ -338,7 +338,7 @@ console.log('-- (e) adapters: P6 round-trip --');
     backLegacy.assignments.map((a) => a.curve), ['BELL', undefined, undefined]);
 }
 
-console.log('-- (e) IFC: contour-koppeling overleeft de resource-id-regeneratie --');
+console.log('-- (e) .opn: contour-koppeling overleeft opslaan en heropenen --');
 {
   const project = createDefaultProject();
   project.startDate = '2026-06-01';
@@ -348,19 +348,13 @@ console.log('-- (e) IFC: contour-koppeling overleeft de resource-id-regeneratie 
   });
   const resources = [res('r1', 1), res('r2', 1)];
   const assignments = [assign('a', 't', 'r2', 1), assign('b', 't', 'r1', 1)];
-  const ifc = writeIFC({ project, calendar: CAL, tasks: [t], sequences: [], resources, assignments });
-  const back = readIFC(ifc);
+  const back = await opnRoundTrip({ ...freshPayload(), project, calendar: CAL, tasks: [t], resources, assignments });
   const bt = back.tasks[0];
   const contour = bt.timephasedContours?.[0];
   const toR1 = back.assignments.find((a) => back.resources.find((r) => r.id === a.resourceId)?.name === 'r1');
-  ok('e22 resource-id wijkt na het eerste inlezen af (uit het GlobalId; de test toetst iets echts)', toR1 !== undefined && toR1.resourceId !== 'r1');
-  eq('e23 contour.resourceId wijst na herladen naar de NIEUWE id van r1', contour?.resourceId, toR1?.resourceId);
+  eq('e23 contour.resourceId wijst na herladen naar r1', contour?.resourceId, toR1?.resourceId);
   const m = matchContoursToAssignments(bt.timephasedContours, back.assignments.filter((a) => a.taskId === bt.id));
   eq('e24 koppeling landt op de r1-toewijzing, niet op de eerste', m.get(toR1!.id)?.periods.length, 2);
-  const back2 = readIFC(writeIFC(back));
-  const toR1b = back2.assignments.find((a) => back2.resources.find((r) => r.id === a.resourceId)?.name === 'r1');
-  eq('e25 tweede ronde: zelfde resource-id als na de eerste', toR1b?.resourceId, toR1?.resourceId);
-  eq('e26 tweede ronde: contour wijst nog naar r1', back2.tasks[0].timephasedContours?.[0]?.resourceId, toR1b?.resourceId);
 }
 
 console.log('-- (d) store: updateTask herschaalt de contour, een naam-/datumwijziging niet --');
@@ -385,7 +379,7 @@ console.log('-- (d) store: updateTask herschaalt de contour, een naam-/datumwijz
   S().newProject();
 }
 
-console.log('-- (h) DOUBLE_PEAK/TURTLE als OPS-curve: MSPDI-, P6- en IFC-round-trip --');
+console.log('-- (h) DOUBLE_PEAK/TURTLE als OPS-curve: MSPDI-, P6- en .opn-round-trip --');
 {
   const project = createDefaultProject();
   project.startDate = '2026-06-01';
@@ -403,9 +397,8 @@ console.log('-- (h) DOUBLE_PEAK/TURTLE als OPS-curve: MSPDI-, P6- en IFC-round-t
   const backP = readP6XML(p6);
   const asgnP = ['dp', 'tu'].map((n) => backP.assignments.find((a) => a.taskId === backP.tasks.find((x) => x.name === n)!.id)!);
   eq('h4 P6 leest ze terug als OPS-curve (tabelmatch) mét de 21 waarden', [asgnP[0].curve, asgnP[1].curve, asgnP[1].curveValues], ['DOUBLE_PEAK', 'TURTLE', CONTOUR_SHAPE_VALUES.TURTLE]);
-  const ifc = writeIFC({ project, calendar: CAL, tasks: [t1, t2], sequences: [], resources: [r1], assignments });
-  const backI = readIFC(ifc);
-  eq('h5 IFC-validator accepteert de twee nieuwe curves', backI.assignments.map((a) => a.curve).sort(), ['DOUBLE_PEAK', 'TURTLE']);
+  const backI = await opnRoundTrip({ ...freshPayload(), project, calendar: CAL, tasks: [t1, t2], resources: [r1], assignments });
+  eq('h5 .opn bewaart de twee nieuwe curves', backI.assignments.map((a) => a.curve).sort(), ['DOUBLE_PEAK', 'TURTLE']);
   const load = computeResourceLoad(backI.resources, backI.assignments, backI.tasks, backI.calendar, backI.resourceCalendars ?? [], effectiveSchedulingOptions({}));
   const dpLoad = Object.keys(load.load[backI.resources[0].id]).sort().slice(0, 5).map((k) => load.load[backI.resources[0].id][k]);
   eq('h6 lastlezer: DOUBLE_PEAK bij geheel tempo over 5 dagen = hele eenheden, som 5', [dpLoad.reduce((a, b) => a + b, 0), dpLoad.every((v) => Number.isInteger(v))], [5, true]);

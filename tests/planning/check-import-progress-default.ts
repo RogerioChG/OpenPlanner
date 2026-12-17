@@ -3,13 +3,11 @@ import { useAppStore } from '@/state/appStore';
 import { applyProgressInvariants } from '@/engine/taskMutationRules';
 import { normalizeImportedProgress } from '@/services/importNormalize';
 import { readCSV } from '@/services/csv/csvReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { ImportResult } from '@/services/importTypes';
 import type { Task } from '@/types/task';
@@ -100,7 +98,7 @@ function open(parsed: ImportResult, name: string): void {
     && !byName(S().tasks, 'A').time.actualFinish);
 
   const s = S();
-  const ifc = writeIFC(buildWriteIFCInput(s, 'planOnly'));
+  const fromOpn = await opnRoundTrip(s);
   const mspdi = writeMSPDI(s.project, s.calendar, s.tasks, s.sequences, s.resources, s.assignments, s.calendars);
 
   S().setTaskProgress(idA, 1);
@@ -109,24 +107,19 @@ function open(parsed: ImportResult, name: string): void {
   eq('3 store: setTaskProgress(1) zonder statusdatum ⇒ AF = geplande finish', storeAF, plannedFinish);
   eq('3 store: setTaskProgress(1) zonder AS ⇒ AS = geplande start', storeAS, "2015-01-05T07:00");
 
-  const fromIfc = byName(readIFC(ifc).tasks, 'A');
-  eq('3a IFC-lezer: AF === store-AF (geplande finish)', fromIfc.time.actualFinish, '2015-01-09');
-  ok(`3b IFC-lezer: AF is niet "vandaag" (${fromIfc.time.actualFinish})`, !fromIfc.time.actualFinish?.startsWith(THIS_YEAR));
-  eq('3b2 IFC-lezer: AS === store-AS (geplande start)', fromIfc.time.actualStart, '2015-01-05');
-
   const fromMspdi = byName(readMSPDI(mspdi).tasks, 'A');
   eq('3c MSPDI-lezer: AF === store-AF (geplande finish)', fromMspdi.time.actualFinish, storeAF);
   ok(`3d MSPDI-lezer: AF is niet "vandaag" (${fromMspdi.time.actualFinish})`, !fromMspdi.time.actualFinish?.startsWith(THIS_YEAR));
   eq('3d2 MSPDI-lezer: AS === store-AS (geplande start)', fromMspdi.time.actualStart, storeAS);
 
-  open(readIFC(ifc), 'eigen.ifc');
-  eq('3e IFC → Openen: opvolger B start direct ná A, niet ná vandaag', byName(S().tasks, 'B').time.earlyStart, "2015-01-12T07:00");
-  eq('3f IFC → Openen: A eindigt op zijn geplande finish, niet vandaag', byName(S().tasks, 'A').time.earlyFinish, "2015-01-09T16:00");
-  eq('3g IFC → Openen: opvolger B eindigt waar het bestand hem had', byName(S().tasks, 'B').time.earlyFinish, "2015-01-16T16:00");
-  eq('3h IFC → Openen: document ongewijzigd', S().isDirty, false);
-  eq('3i IFC → Openen: de voltooide balk krimpt niet (A start nog op 2015-01-05)',
+  open(fromOpn, 'eigen.opn');
+  eq('3e OPN → Openen: opvolger B start direct ná A, niet ná vandaag', byName(S().tasks, 'B').time.earlyStart, "2015-01-12T07:00");
+  eq('3f OPN → Openen: A eindigt op zijn geplande finish, niet vandaag', byName(S().tasks, 'A').time.earlyFinish, "2015-01-09T16:00");
+  eq('3g OPN → Openen: opvolger B eindigt waar het bestand hem had', byName(S().tasks, 'B').time.earlyFinish, "2015-01-16T16:00");
+  eq('3h OPN → Openen: document ongewijzigd', S().isDirty, false);
+  eq('3i OPN → Openen: de voltooide balk krimpt niet (A start nog op 2015-01-05)',
     byName(S().tasks, 'A').time.earlyStart, "2015-01-05T07:00");
-  eq('3j IFC → Openen: herberekening verschuift geen taak t.o.v. het bestand (geen "datums zoals opgeslagen"-aanbod)',
+  eq('3j OPN → Openen: herberekening verschuift geen taak t.o.v. het bestand (geen "datums zoals opgeslagen"-aanbod)',
     S().recordedDates?.shifted ?? 0, 0);
 }
 
@@ -153,7 +146,6 @@ function open(parsed: ImportResult, name: string): void {
     && byName(S().tasks, 'F').time.earlyStart === '2015-01-12T07:00');
   const s = S();
   const routes: [string, ImportResult][] = [
-    ['IFC', readIFC(writeIFC(buildWriteIFCInput(s, 'planOnly')))],
     ['MSPDI', readMSPDI(writeMSPDI(s.project, s.calendar, s.tasks, s.sequences, s.resources, s.assignments, s.calendars))],
     ['P6', readP6XML(writeP6XML(s.project, s.calendar, s.tasks, s.sequences, s.resources, s.assignments, s.calendars))],
   ];
@@ -163,9 +155,9 @@ function open(parsed: ImportResult, name: string): void {
       { actualStart: f.actualStart, actualFinish: f.actualFinish },
       { actualStart: '2015-01-07', actualFinish: '2015-01-07' });
   }
-  open(routes[0][1], 'statusdatum.ifc');
+  open(routes[0][1], 'statusdatum.xml');
   const opened = byName(S().tasks, 'F').time;
-  ok(`5 IFC → Openen: AS niet ná AF (${opened.actualStart} / ${opened.actualFinish})`,
+  ok(`5 MSPDI → Openen: AS niet ná AF (${opened.actualStart} / ${opened.actualFinish})`,
     !!opened.actualStart && !!opened.actualFinish && opened.actualStart <= opened.actualFinish);
 
   const late: Task = {

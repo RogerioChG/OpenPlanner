@@ -41,9 +41,8 @@ import type { SiteVersionInfo } from '@/services/fileAccess/siteHost';
 import { remainingUnreadSources } from '@/engine/externalLinks';
 import { idbGetAll } from '@/utils/idb';
 import { captureRecordedDates } from '@/engine/scheduler/recordedDates';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { shownFinish, shownStart } from '@/utils/taskDates';
 import type { ExternalSourceRead } from '@/state/externalSource';
@@ -260,7 +259,7 @@ async function main(): Promise<void> {
   // 17 maart rekenen. De planner ziet einde 19 maart. Het voorstel begint daar, niet bij een nieuwe berekening.
   {
     const { S } = plan();
-    const parsed = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+    const parsed = await opnRoundTrip(S());
     const times = captureRecordedDates(parsed.tasks, parsed.recordedFields).times;
     const idB = parsed.tasks.find(t => t.name === 'B')!.id;
     times[idB] = { ...times[idB], start: '2027-03-17T07:00', finish: '2027-03-19T16:00' };
@@ -399,12 +398,12 @@ async function main(): Promise<void> {
   {
     const { S } = plan();
     S().setProject({ id: 'proj-bron', name: 'Bron' });
-    const text = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+    const bytes = new Uint8Array(await opnBytes(S()));
     const lastModified = Date.UTC(2026, 10, 9, 8, 30);
     const read = await readExternalSourceFile({
-      name: 'Bron.ifc', lastModified, text: async () => text, arrayBuffer: async () => new TextEncoder().encode(text).buffer,
+      name: 'Bron.opn', lastModified, text: async () => '', arrayBuffer: async () => bytes.buffer,
     });
-    eq('7a geen pad, wel de bestandsnaam en het project-id', [read.filePath, read.fileName, read.projectId], [undefined, 'Bron.ifc', 'proj-bron']);
+    eq('7a geen pad, wel de bestandsnaam en het project-id', [read.filePath, read.fileName, read.projectId], [undefined, 'Bron.opn', 'proj-bron']);
     eq('7b de versie is de wijzigingstijd van het bestand', read.version, '2026-11-09T08:30:00.000Z');
     eq('7c een leestijd', typeof read.readAt, 'string');
     eq('7d de taken zijn gelezen', read.tasks.map(t => t.name).sort(), ['A', 'B', 'Z']);
@@ -416,16 +415,16 @@ async function main(): Promise<void> {
     const ACTIVATION_MS = 60;
     const ANSWER_MS = 150;
     const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-    const sourceText = (id: string) => {
+    const sourceBytes = async (id: string) => {
       const { S } = plan();
       S().setProject({ id, name: id });
-      return writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+      return new Uint8Array(await opnBytes(S()));
     };
-    const sourceTaskId = (text: string) => readIFC(text).tasks.find(t => t.name === 'B')!.id;
+    const sourceTaskId = async (bytes: Uint8Array) => (await readOpn(bytes)).tasks.find(t => t.name === 'B')!.id;
     let clickAt = 0;
     const requests: Array<[string, number, string]> = [];
-    const fakeHandle = (id: string, text: string) => ({
-      kind: 'file', name: `${id}.ifc`,
+    const fakeHandle = (id: string, bytes: Uint8Array<ArrayBuffer>) => ({
+      kind: 'file', name: `${id}.opn`,
       queryPermission: async () => 'prompt',
       requestPermission: async () => {
         const at = Date.now() - clickAt;
@@ -438,20 +437,20 @@ async function main(): Promise<void> {
         return 'granted';
       },
       getFile: async () => ({
-        name: `${id}.ifc`, lastModified: Date.UTC(2026, 10, 9, 9, 0),
-        text: async () => text, arrayBuffer: async () => new TextEncoder().encode(text).buffer,
+        name: `${id}.opn`, lastModified: Date.UTC(2026, 10, 9, 9, 0),
+        text: async () => '', arrayBuffer: async () => bytes.buffer,
       }),
     });
-    const textA = sourceText('bron-a');
-    const textB = sourceText('bron-b');
+    const textA = await sourceBytes('bron-a');
+    const textB = await sourceBytes('bron-b');
     const { store, S, a, b } = plan();
     const old = '2027-01-04T07:00';
     const ext = (projectId: string, taskId: string): ExternalLink => ({
       id: `x-${projectId}`, direction: 'predecessor', relType: 'FS', lagDays: 0, anchorDate: old, sourceMissing: false,
       sourceRef: { projectId, projectName: projectId, taskId, taskName: 'B' },
     });
-    S().updateTask(a, { externalLinks: [ext('bron-a', sourceTaskId(textA))] });
-    S().updateTask(b, { externalLinks: [ext('bron-b', sourceTaskId(textB))] });
+    S().updateTask(a, { externalLinks: [ext('bron-a', await sourceTaskId(textA))] });
+    S().updateTask(b, { externalLinks: [ext('bron-b', await sourceTaskId(textB))] });
     store.setState({
       externalSourceHandles: async () => new Map([
         ['bron-a', fakeHandle('bron-a', textA)], ['bron-b', fakeHandle('bron-b', textB)],
@@ -760,14 +759,14 @@ async function main(): Promise<void> {
   {
     const { S } = plan();
     S().setProject({ id: 'proj-bron', name: 'Bron' });
-    const text = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+    const bytes = await opnBytes(S());
     const read = await readExternalSiteSource({
-      id: 'site-7', name: 'Bron.ifc', version: '12', text: async () => text, bytes: async () => new TextEncoder().encode(text),
+      id: 'site-7', name: 'Bron.opn', version: '12', text: async () => '', bytes: async () => bytes,
     });
-    eq('12a geen pad, wel het site-id, de bestandsnaam en het project-id', [read.filePath, read.siteFileId, read.fileName, read.projectId], [undefined, 'site-7', 'Bron.ifc', 'proj-bron']);
+    eq('12a geen pad, wel het site-id, de bestandsnaam en het project-id', [read.filePath, read.siteFileId, read.fileName, read.projectId], [undefined, 'site-7', 'Bron.opn', 'proj-bron']);
     eq('12b de versie is de versie op de site, met een leestijd', [read.version, typeof read.readAt], ['12', 'string']);
     eq('12c de sleutel van deze bron is site:<id>', externalSourceKeyOfDoc(read), 'site:site-7');
-    const noVersion = await readExternalSiteSource({ id: 'site-7', name: 'Bron.ifc', text: async () => text, bytes: async () => new Uint8Array() });
+    const noVersion = await readExternalSiteSource({ id: 'site-7', name: 'Bron.opn', text: async () => '', bytes: async () => bytes });
     eq('12d zonder versie van de site ⇒ geen versie', noVersion.version, undefined);
   }
 
@@ -1080,7 +1079,7 @@ async function main(): Promise<void> {
   {
     const source = plan();
     source.S().setProject({ id: 'picked-project' });
-    const text = writeIFC(buildWriteIFCInput(source.S(), 'planOnly'));
+    const bytes = new Uint8Array(await opnBytes(source.S()));
     const { store, S, a } = plan();
     const old = link('picked', undefined, '2027-03-05T16:00');
     S().updateTask(a, { externalLinks: [{
@@ -1096,11 +1095,11 @@ async function main(): Promise<void> {
       Object.defineProperty({ name, kind: 'file' }, 'getFile', {
         value: async () => {
           await beforeRead();
-          return new File([text], name, { lastModified: Date.parse(date) });
+          return new File([bytes], name, { lastModified: Date.parse(date) });
         },
       });
-    const oldHandle = handle('Oud.ifc', firstDate, async () => { entered(); await blocked; });
-    const newHandle = handle('Nieuw.ifc', secondDate, async () => {});
+    const oldHandle = handle('Oud.opn', firstDate, async () => { entered(); await blocked; });
+    const newHandle = handle('Nieuw.opn', secondDate, async () => {});
     const g = globalThis as unknown as { window: Record<string, unknown> };
     let choice = 0;
     g.window.showOpenFilePicker = async () => [choice++ === 0 ? oldHandle : newHandle];
@@ -1112,7 +1111,7 @@ async function main(): Promise<void> {
     const current = () => S().tasks.find(task => task.id === a)!.externalLinks![0];
     const saved = sourceHandlesDb.store('handles', 'ops-external-sources').get('picked-project') as { handle: { name: string } } | undefined;
     eq('#1474 De nieuwe browserkeuze wint voor zowel het anker als het onthouden bestand',
-      [current().sourceVersion, saved?.handle.name], [secondDate, 'Nieuw.ifc']);
+      [current().sourceVersion, saved?.handle.name], [secondDate, 'Nieuw.opn']);
 
     let startedRefresh = () => {};
     let releaseRefresh = () => {};
@@ -1123,7 +1122,7 @@ async function main(): Promise<void> {
         startedRefresh();
         await refreshBlocked;
         return new Map([['picked-project', await readExternalSourceFile(
-          new File([text], 'Van-schijf.ifc', { lastModified: Date.parse('2027-02-03T09:00:00.000Z') }),
+          new File([bytes], 'Van-schijf.opn', { lastModified: Date.parse('2027-02-03T09:00:00.000Z') }),
         )]]);
       },
     });
@@ -1162,8 +1161,8 @@ async function main(): Promise<void> {
     let releaseAnother = () => {};
     const anotherWaiting = new Promise<void>(resolve => { anotherEntered = resolve; });
     const anotherBlocked = new Promise<void>(resolve => { releaseAnother = resolve; });
-    const preferenceOld = handle('Eerste-tab.ifc', firstDate, async () => { anotherEntered(); await anotherBlocked; });
-    const preferenceNew = handle('Tweede-tab.ifc', secondDate, async () => {});
+    const preferenceOld = handle('Eerste-tab.opn', firstDate, async () => { anotherEntered(); await anotherBlocked; });
+    const preferenceNew = handle('Tweede-tab.opn', secondDate, async () => {});
     g.window.showOpenFilePicker = async () => [preferenceOld];
     const firstChoice = S().refreshExternalAnchorsFromChosenFiles();
     await anotherWaiting;
@@ -1182,7 +1181,7 @@ async function main(): Promise<void> {
     const inSecond = S().tasks.find(task => task.id === secondTask)!.externalLinks![0];
     const sharedHandle = (await S().externalSourceHandles()).get('picked-project');
     eq('Ronde 1: de later gekozen bron blijft het gedeelde handvat',
-      [inSecond.sourceVersion, sharedHandle?.name], [secondDate, 'Tweede-tab.ifc']);
+      [inSecond.sourceVersion, sharedHandle?.name], [secondDate, 'Tweede-tab.opn']);
   }
 
   if (failures.length) {

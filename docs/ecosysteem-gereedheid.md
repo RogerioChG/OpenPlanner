@@ -48,7 +48,7 @@ quarantaine-attribuut en een update van versie A naar B.
 
 ### 3. Herbruikbare kern zonder UI
 
-Het Node-pakket `@openaec/open-planner-core` opent een IFC, rekent door zoals de app en schrijft terug.
+Het Node-pakket `@openaec/open-planner-core` opent een `.opn`, rekent door zoals de app en schrijft terug.
 `npm run verify` bouwt het pakket, installeert het in een lege map en draait het consumeervoorbeeld.
 Bewijs en grens van de library: [headless kern](headless-kern.md).
 
@@ -58,7 +58,7 @@ Open: publiceren op npm is een besluit van de organisatie.
 
 Niet van toepassing. De productkern is TypeScript en draait in een JavaScript-runtime. Er is geen
 Rust- of C-kern om als DLL of `.so` met een C-ABI aan te bieden. Het Rust-deel (`src-tauri/`) is alleen
-de desktopschil met drie commando's; dat is geen product-SDK.
+de desktopschil met vier commando's; dat is geen product-SDK.
 
 Een DLL zou een JavaScript-engine moeten meeleveren en geheugen en fouten over de C-grens moeten
 vertalen. Daar is nu geen afnemer voor. Een native programma gebruikt de [HTTP-API](headless-api.md); een
@@ -67,7 +67,7 @@ Node-programma gebruikt het pakket. Vraagt een concrete afnemer om een DLL, dan 
 ### 5. Headless API
 
 `GET /healthz` en `POST /v1/schedule` op de kern, met een OpenAPI-contract, Bearer-token, één foutvorm,
-grenzen voor upload en rekentijd en logs zonder IFC-inhoud. De smoke-test draait in CI tegen de server
+grenzen voor upload en rekentijd en logs zonder projectinhoud. De smoke-test draait in CI tegen de server
 en de container. Zie [headless API](headless-api.md).
 
 ### 6. MCP-server met een externe client
@@ -79,7 +79,7 @@ wel en niet beschermt, staat in [MCP-verificatie](mcp-verificatie.md).
 Beperking: de toetsing is gedaan op `main`. In v2026.9.0 heeft de server 39 tools en nog geen
 MCP-sessies (`Mcp-Session-Id`); dat komt met de volgende release.
 
-Zonder app: de [headless MCP-server](headless-mcp.md) biedt dezelfde tools op Node, op een IFC-bestand op
+Zonder app: de [headless MCP-server](headless-mcp.md) biedt dezelfde tools op Node, op een `.opn`-bestand op
 schijf. `tests/mcp/cases-headless-server.ts` draait dezelfde SDK-controles ertegen, en ook tegen het gebouwde
 bestand in een lege map, over stdio en HTTP. Niet gepubliceerd als los pakket; de `.mcpb`-bundel bevat hem sinds #730 als stand zonder app. Een plugin
 voor Claude Code en Codex is vervolgwerk (#570).

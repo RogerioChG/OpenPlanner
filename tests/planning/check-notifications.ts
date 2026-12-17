@@ -18,7 +18,7 @@
 // Draait via run.sh. Exit 0 = alles groen.
 import { useAppStore } from '@/state/appStore';
 import { MAX_NOTIFICATIONS } from '@/state/slices/uiSlice';
-import { sameIFCSource } from '@/state/ifcSaveInput';
+import { sameSaveSource } from '@/state/saveSource';
 import { createRelationWithFeedback } from '@/state/relationActions';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
@@ -241,7 +241,7 @@ eq('49 newProject wist de meldingen niet', N().length, 1);
 // Een onleesbaar voorbeeldbestand: `readIFC` gooit sinds K4 een IfcParseError. Vroeger ging dat
 // naar `console.error` en zag de gebruiker een leeg scherm zonder uitleg.
 clearAll();
-await S().openExampleFromString('dit is geen IFC', 'kapot.ifc');
+await S().openExampleFromBytes(new TextEncoder().encode('dit is geen projectbestand'), 'kapot.opn');
 eq('50 een onleesbaar bestand meldt zich', N().length, 1);
 eq('51 als fout', N()[0]?.severity, 'error');
 eq('52 met de open-sleutel', N()[0]?.messageKey, 'notifications.openFailed');
@@ -272,15 +272,15 @@ truthy('59 de taak staat er nog', !!S().tasks.find(t => t.id === sv));
 // zeggen. Referentievergelijking volstaat omdat Immer elk gemuteerd veld vervangt.
 S().newProject();
 const voor = S();
-truthy('60 dezelfde state is aan zichzelf gelijk', sameIFCSource(voor, S()));
+truthy('60 dezelfde state is aan zichzelf gelijk', sameSaveSource(voor, S()));
 const bewerkt = S().addTask({ name: 'tijdens de dialoog getypt' });
 truthy('61 opzet: de taak is toegevoegd', !!S().tasks.find(t => t.id === bewerkt));
-truthy('62 een taakmutatie tijdens de await wordt gezien', !sameIFCSource(voor, S()));
+truthy('62 een taakmutatie tijdens de await wordt gezien', !sameSaveSource(voor, S()));
 // Een puur UI-wijziging is GEEN inhoudswijziging — anders zou `isDirty` nooit meer gewist worden
 // zodra de gebruiker tijdens de dialoog ook maar een paneel opent.
 const naTaak = S();
 S().setUI({ rightPanelCollapsed: !S().ui.rightPanelCollapsed });
-truthy('63 een UI-wijziging telt niet als inhoudswijziging', sameIFCSource(naTaak, S()));
+truthy('63 een UI-wijziging telt niet als inhoudswijziging', sameSaveSource(naTaak, S()));
 
 // ── 9. Relatie leggen: alleen een weigering meldt zich (issue #40, eigenaarsbesluit 2026-10-12) ──
 // De Relatie-knop legde bij 2 selecties wél een relatie aan, maar volstrekt geluidloos — en een
@@ -674,7 +674,7 @@ eq('118 ook de tweede melding is de samengestelde XER-melding', N()[1]?.messageK
 S().applyOpenedImport({ ...x10Result(0), xerOrigin: 'xer-archive' }, {
   filePath: null, fileHandle: null, recompute: false, fit: false, linkedOpen: true,
 });
-eq('118c heropende IFC met XER-archief geeft geen extra melding', N().length, 2);
+eq('118c heropend .opn met XER-archief geeft geen extra melding', N().length, 2);
 
 // De host roept deze pure helper rechtstreeks in zijn React-renderlus aan. Dit bewijst dat een
 // detailregel nooit via `detail` of een eigen formatter ontsnapt, maar met sleutel én params door

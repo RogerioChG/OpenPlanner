@@ -15,8 +15,8 @@ Er is geen vitest/jest; `tsc` is de statische hoofdcheck — draai `npm run type
 
 | suite | wat | runner |
 |---|---|---|
-| `tests/planning/` | data-driven CPM/kalender-cases + losse `check-*.ts`-batterijen (IFC-round-trip en STEP-stringveiligheid, recovery-integriteit en -isolatie, documentcontract, meldingen, undo-begrenzing, export-guard, werkdagen-as, i18n-pluralvormen, renderer, `.mpp`-lezer-datumgetrouwheid met de `GOAL_ZERO_DEVIATIONS`-poort, …), afgesloten met een tijdzone-matrix | `run.sh`, esbuild → Node |
-| `tests/library/` | bibliotheek, pool-IFC, vijandige IFC-invoer, i18n-meervouden | `run.sh` |
+| `tests/planning/` | data-driven CPM/kalender-cases + losse `check-*.ts`-batterijen (`.opn`-round-trip, recovery-integriteit en -isolatie, documentcontract, meldingen, undo-begrenzing, export-guard, werkdagen-as, i18n-pluralvormen, renderer, `.mpp`-lezer-datumgetrouwheid met de `GOAL_ZERO_DEVIATIONS`-poort, …), afgesloten met een tijdzone-matrix | `run.sh`, esbuild → Node |
+| `tests/library/` | bibliotheek, pool-bestanden (`.opnlib`), i18n-meervouden | `run.sh` |
 | `tests/mcp/` | de MCP-tools headless tegen de echte store | `run.sh` |
 | `tests/dev-server/` | poortallocatie en flock-races van de dev-server | `node:test` + `integration.sh` |
 | `tests/browser/` | echte muis-, toets-, wheel- en DOM-handelingen voor Gantt, documenten, de Tabel-weergave, dialogen en panelen; state-/paintasserties via de dev-only brug | Playwright Chromium headless shell |
@@ -57,8 +57,6 @@ Draai de planningssuite na elke wijziging aan planningscode. Tussenregels als "(
 De checks over werkregels, voortgang en het voortgangsblad, vastgelegde datums, het minutenmodel en de takentabel halen hun verwachting niet uit de code die ze toetsen en laten rondgangen door de echte schrijver en lezer lopen (deel 5 van `check-progress-import.ts` gebruikt de gedeelde kolomherkenning zonder de bestandslezer); de keuzes die daar verrassen (eigen "vandaag", vaste kopteksten, de oude voorbeelden van vóór het minutenmodel, asserties die niet leeg mogen lopen) staan in ADR 1270.
 
 Waarom de rekentests in `tests/planning/` kalenderwerk tellen in plaats van wandkloktijd, en waarom sommige fixtures hun prioriteit, kalender of datum zo kiezen: `docs/adr/1280-rekentests-kalenderwerk-tellen-en-fixtures-die-het-verschil-maken.md`.
-
-De IFC-tests in `tests/planning/` (eigen STEP-lezer als meetlat, uitvoer van een oudere writer, grenzen die niet van de machine afhangen): `docs/adr/1250-ifc-tests-eigen-step-lezer-oude-uitvoer-en-machinevrije-grenzen.md`.
 
 De tests van datums, werkdagen en CPM (eigen orakels, bronguards, gekozen grenzen, de tijdzonematrix voor `check-date-format.ts`): `docs/adr/1310-tests-van-datums-en-werkdagen-eigen-orakels-bronguards-en-gekozen-grenzen.md`.
 

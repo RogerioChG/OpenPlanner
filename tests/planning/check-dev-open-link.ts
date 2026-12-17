@@ -17,7 +17,7 @@ const check = (ok: boolean, label: string) => {
   if (!ok) failures++;
 };
 
-check(devFilePath('tests/fixtures/planningen/plan-03.ifc') === 'tests/fixtures/planningen/plan-03.ifc', 'voorbeeld uit examples/');
+check(devFilePath('tests/fixtures/planningen/plan-03.opn') === 'tests/fixtures/planningen/plan-03.opn', 'voorbeeld uit examples/');
 check(devFilePath('ronde 2/plan #1.xer') === 'ronde%202/plan%20%231.xer', 'submap en tekens gecodeerd');
 for (const bad of [null, '', '../package.json', 'a/../../x', '/etc/passwd', 'a//b', './a', 'a\\b']) {
   check(devFilePath(bad) === null, `geweigerd: ${JSON.stringify(bad)}`);

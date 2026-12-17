@@ -3,7 +3,7 @@
 De AI-assistent (zie *AI-assistent* in `.claude/rules/mcp.md`) stuurt de app aan via een vaste set
 `planner_*`-tools. Rust is daarbij een dom doorgeefluik (`src-tauri/src/mcp_bridge.rs`); de hele
 protocol- en toollaag zit in TypeScript, `src/services/mcp/`. Een tool toevoegen raakt altijd
-dezelfde zes plekken (de stappen hieronder), en drie ervan geven — anders dan bij het IFC-recept — pas een falende
+dezelfde zes plekken (de stappen hieronder), en drie ervan geven — anders dan bij het documentcontract — pas een falende
 **test** te zien, niet een compileerfout: `contracts.ts` legt alleen het *type* `McpToolDef` vast,
 niet de lijst tool-namen zelf.
 

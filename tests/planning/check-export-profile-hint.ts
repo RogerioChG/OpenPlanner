@@ -26,7 +26,7 @@ const targetOf = (format: ExportFormat, profile: SchedulingProfile | undefined) 
 // De drie gevallen uit het besluit.
 eq('XER met ops → P6', targetOf('xer', ops), 'p6');
 eq('MS Project XML met p6 → MS Project', targetOf('mspdi', p6), 'msproject');
-eq('IFC met ops: geen hint', targetOf('ifc', ops), null);
+eq('CSV met ops: geen hint', targetOf('csv', ops), null);
 
 // Geen hint als het profiel al past.
 eq('XER met p6: geen hint', targetOf('xer', p6), null);
@@ -35,7 +35,7 @@ eq('MS Project XML met msproject: geen hint', targetOf('mspdi', msp), null);
 
 // Elk formaat tegen elk profiel: alleen de drie formaten met een bijpassend profiel krijgen ooit een hint.
 const WANT: Record<ExportFormat, string | null> = {
-  'progress-xlsx': null, csv: null, mspdi: 'msproject', p6: 'p6', xer: 'p6', ifc: null,
+  'progress-xlsx': null, csv: null, mspdi: 'msproject', p6: 'p6', xer: 'p6',
 };
 for (const { format } of EXPORT_FORMATS) {
   for (const profile of [ops, p6, msp]) {
@@ -101,7 +101,7 @@ for (const locale of locales) {
   eq('P6 XML met eigen profiel: één advies, in de regel Rekenregels', await advice('p6', custom), { params: [], rules: 1 });
   eq('melding MS Project XML met eigen profiel', await advice('mspdi', custom), { params: [{ name: 'Eigen', target: 'Microsoft Project' }], rules: 0 });
   eq('melding P6 XML met passend profiel: geen', await advice('p6', p6), { params: [], rules: 0 });
-  eq('melding IFC: geen', await advice('ifc', undefined), { params: [], rules: 0 });
+  eq('melding CSV: geen', await advice('csv', undefined), { params: [], rules: 0 });
   eq('XER met ops: één advies, in de regel Rekenregels', await advice('xer', undefined), { params: [], rules: 1 });
 }
 

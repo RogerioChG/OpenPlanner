@@ -34,7 +34,7 @@ async function cpmError(page: Page): Promise<string | null> {
 }
 
 async function openShowcaseTask(page: Page, opts: { notStarted?: boolean } = {}): Promise<string> {
-  await openPlanningFixture(page, 'showcase-groot.ifc');
+  await openPlanningFixture(page, 'showcase-groot.opn');
   await expect.poll(
     () => page.evaluate(name => window.__OPS__!.store.getState().tasks.some(task => task.name === name), TASK),
     { timeout: 20_000 },

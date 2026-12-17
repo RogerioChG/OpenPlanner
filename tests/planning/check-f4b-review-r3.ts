@@ -1,7 +1,5 @@
 import './domStub';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { opnRoundTrip } from './opnRoundTrip';
 import { durationEditProgress } from '@/engine/work/workRuleApply';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { createAppStoreContext } from '@/state/appStore';
@@ -421,7 +419,7 @@ for (const profile of ['ops', 'p6', 'msproject'] as const) {
       rows++;
       if (JSON.stringify(state()) !== JSON.stringify(expect)) failures.push(`${label}: redo verliest de rest`);
       const reopened = createAppStoreContext().store;
-      reopened.getState().loadState(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))));
+      reopened.getState().loadState(await opnRoundTrip(S()));
       reopened.getState().runCPM();
       const saved = reopened.getState().tasks.find(t => t.name === 'Expliciete rest')!.time;
       rows++;

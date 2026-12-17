@@ -1,6 +1,6 @@
 import { activeImportResult } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { readXER } from '@/services/xer/xerReader';
 import { checkVoltooid } from './checkKit';
 
@@ -52,16 +52,13 @@ falseTask.p6SuspendResume = false;
 const absentTask = opened.tasks.find(task => task.id === 'T-ABSENT');
 if (!absentTask) throw new Error('T-ABSENT ontbreekt');
 delete absentTask.p6SuspendResume;
-const ifc = writeIFC(opened);
-equal('2 IFC schrijft expliciet false als .F. en niet als afwezig',
-  (ifc.match(/'SuspendResume',\$,IFCBOOLEAN\(\.F\.\)/g) ?? []).length, 1);
-const reloaded = readIFC(ifc);
+const reloaded = await opnRoundTrip(documentDataFromImport(opened));
 const byCode = new Map(reloaded.tasks.map(task => [task.wbsCode, task]));
-equal('3 IFC-read onderscheidt expliciet false van een afwezige P6-vlag',
+equal('2 .opn-read onderscheidt expliciet false van een afwezige P6-vlag',
   [byCode.get('FALSE')?.p6SuspendResume, byCode.get('ABSENT')?.p6SuspendResume],
   [false, undefined]);
-equal('4 raw presentie blijft na XER→IFC→IFC byte- en celgetrouw beschikbaar',
-  (readIFC(writeIFC(reloaded)).xerSourceArchive?.readModel.taskSourceRowsByProject.P ?? [])
+equal('3 raw presentie blijft na XER→.opn→.opn byte- en celgetrouw beschikbaar',
+  ((await opnRoundTrip(documentDataFromImport(reloaded))).xerSourceArchive?.readModel.taskSourceRowsByProject.P ?? [])
     .find(row => row.cells.task_id === 'T-FALSE')?.cells,
   rawFalse?.cells);
 

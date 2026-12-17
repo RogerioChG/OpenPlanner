@@ -1,3 +1,4 @@
+import { provideNodeSqlite } from './opnRoundTrip';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { checkVoltooid } from './checkKit';
 declare const process: { exit(code: number): never; getuid?: () => number };
@@ -27,6 +28,7 @@ async function main(): Promise<void> {
   g.sessionStorage = storage;
   g.localStorage = storage;
   installFakeRecoveryIndexedDb();
+  provideNodeSqlite();
 
   const { replaceUserFile, OwnFileWriteError, USER_FILE_TMP_SUFFIX } = await import('@/services/fileAccess/atomicWrite');
   type UserFileFs<D> = import('@/services/fileAccess/atomicWrite').UserFileFs<D>;
@@ -210,7 +212,8 @@ async function main(): Promise<void> {
               mode: 0o100000 | (e.readonly ? 0o444 : 0o644), nlink: 1, uid: 1000, gid: 1000, rdev: 0, blksize: 4096, blocks: 1,
             };
           }
-          case 'plugin:fs|write_text_file': {
+          case 'plugin:fs|write_text_file':
+          case 'plugin:fs|write_file': {
             const p = decodeURIComponent(options?.headers?.path ?? '');
             const o = JSON.parse(options?.headers?.options ?? 'null') as { createNew?: boolean; mode?: number } | null;
             if (o?.createNew) {
@@ -252,8 +255,8 @@ async function main(): Promise<void> {
 
   {
     installTauri();
-    const RO = '/home/u/alleen-lezen/project.ifc';
-    const RW = '/home/u/werk/project.ifc';
+    const RO = '/home/u/alleen-lezen/project.opn';
+    const RW = '/home/u/werk/project.opn';
 
     tauri.files.set(RW, { data: OUD, readonly: false });
     S().newProject();
@@ -262,10 +265,10 @@ async function main(): Promise<void> {
     useAppStore.setState({ filePath: RW });
     await S().saveFile();
     eq('2-controle schrijfbaar doel: opgeslagen (isDirty false)', S().isDirty, false);
-    truthy('2-controle het bestand heeft de nieuwe IFC-inhoud', tauri.files.get(RW)!.data.includes('Fundering'));
+    truthy('2-controle het bestand heeft de nieuwe inhoud', tauri.files.get(RW)!.data.includes('Fundering'));
     eq('2-controle geen saveFailed', S().ui.notifications.filter((n) => n.messageKey === 'notifications.saveFailed').length, 0);
     truthy('2-controle de route liep via plugin-fs (halffabricaat + rename)',
-      tauri.calls.includes('plugin:fs|write_text_file') && tauri.calls.includes('plugin:fs|rename'));
+      tauri.calls.includes('plugin:fs|write_file') && tauri.calls.includes('plugin:fs|rename'));
 
     for (const windows of [false, true]) {
       const naam = windows ? 'Windows-kenmerk' : 'Unix-rechten';
@@ -319,7 +322,7 @@ async function main(): Promise<void> {
       fail('createWritable');
       let pending = state.data;
       return {
-        write: async (data: string) => { fail('write'); pending = data; },
+        write: async (data: string | Uint8Array) => { fail('write'); pending = typeof data === 'string' ? data : new TextDecoder().decode(data); },
         close: async () => { fail('close'); state.data = pending; },
       };
     },

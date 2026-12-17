@@ -7,38 +7,30 @@
 //
 // Draait via run.sh (esbuild-bundel). Exit 0 = alles groen — alleen de exitcode telt.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { ownRecoveryNames, type RecoveryManifest } from '@/services/recovery/recoveryPaths';
 import {
   clearOwnRecovery, clearRecovery, fullRecoverySave, holdRecoveryForLater, loadRecovery, saveRecovery,
   RECOVERY_MANIFEST_VERSION, RecoveryManifestError, RecoveryHoldError, recoveryPauseReason, subscribeToRecoveryPause,
   retainRestoredRecovery,
 } from '@/services/recovery/recoveryStore';
-import { readRecoverySourceCopy } from '@/services/recovery/recoverySourceCopies';
 import { IndexedDbUpgradeBlockedError, openDb, openDbStores } from '@/utils/idb';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { createDefaultProject } from '@/state/defaults';
-import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
-import { IfcCalendarTimePrecisionError } from '@/services/ifc/ifcErrors';
 import { createAppStoreContext } from '@/state/appStoreFactory';
-import { capturePayload } from '@/state/documentContract';
-import { RecoveryDeltaTracker, type RecoverySourceDocument } from '@/services/recovery/recoveryDelta';
-import { runRecoveryTick, serializeRecoverySnapshot } from '@/services/recovery/recoverySnapshot';
+import { opnRecoverySnapshot, opnRecoverySnapshotBytes } from '@/services/recovery/recoveryOpnSnapshot';
+import { readOpn } from '@/services/opn';
+import { provideNodeSqlite } from './opnRoundTrip';
 
 import { createCheckKit } from './checkKit';
 const { eq, finish } = createCheckKit();
+provideNodeSqlite();
 
 let failRecordRead = false;
 let failManifestWrite = false;
-let failSourceReference = false;
 const idb = installFakeRecoveryIndexedDb({
   onRead: (store, method) => {
     if (failRecordRead && store === 'records' && method === 'getAll') throw new Error('Gesimuleerde IDB-leesfout');
   },
   onPut: (store, value) => {
-    if (failSourceReference && store === 'references') throw new DOMException('Gesimuleerde bronverwijzingsfout', 'QuotaExceededError');
     if (failManifestWrite && store === 'records' && value.id.endsWith('::manifest')) throw new Error('Gesimuleerde IDB-schrijffout');
   },
 });
@@ -151,72 +143,6 @@ eq('geen records meer over', idb.store('records').size + idb.store('xer-archives
     (await loadRecovery()).docs.map(({ id, ifc }) => [id, ifc]).sort(),
     [fresh, replacement].map(({ id, ifc }) => [id, ifc]).sort());
   await clearRecovery();
-}
-
-{
-  const bytes = new Uint8Array(readFileSync(new URL('../fixtures/ifc-foreign/eigen-plus-model.ifc', import.meta.url)));
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
-  const model = { ...doc('1575-gedeeltelijk-model'), isDirty: false,
-    ifcSource: { sha256, byteLength: bytes.byteLength, foreign: true as const } };
-  const skipped = doc('1575-gedeeltelijk-overgeslagen');
-  const healthy = doc('1575-gedeeltelijk-gezond');
-  const copies = new Map([[model.id, { bytes, siteFileId: null, siteFileVersion: null }]]);
-  const oldSid = session.get('ops-recovery-session')!;
-  const oldManifestKey = oldSid + '::manifest';
-  const records = idb.store('records');
-  await saveRecovery({ ...fullRecoverySave(model.id, [model, skipped]), ifcSourceCopies: copies });
-  const oldManifest = { ...records.get(oldManifestKey) as object, addedAt: Date.now() - 8 * 86400_000 };
-  records.set(oldManifestKey, oldManifest);
-  const unrelated = '1575-verlopen-vreemd';
-  records.set(unrelated + '::manifest', { ...oldManifest, id: unrelated + '::manifest', sessionId: unrelated, documents: [] });
-  const loaded = await loadRecovery();
-  const accepted = loaded.docs.filter(document => document.id === model.id);
-  eq('1575 gedeeltelijk: het aanvaarde document heeft de oorspronkelijke bronkopie',
-    accepted[0]?.sourceCopyDocumentKey, oldSid + '::doc::' + model.id);
-  await retainRestoredRecovery(accepted, 'partial');
-  eq('1575 gedeeltelijk: de vorige generatie wordt vastgehouden', session.get('ops-recovery-session:held'), JSON.stringify([oldSid]));
-
-  const replacementBytes = new Uint8Array(bytes.byteLength + 1);
-  replacementBytes.set(bytes);
-  replacementBytes[bytes.byteLength] = 10;
-  const replacementSha = createHash('sha256').update(replacementBytes).digest('hex');
-  const edited = { ...model, ifc: 'Vervangende planning met gewijzigde modelbron',
-    ifcSource: { ...model.ifcSource, sha256: replacementSha, byteLength: replacementBytes.byteLength } };
-  const replacementCopies = new Map([[model.id, { bytes: replacementBytes, siteFileId: null, siteFileVersion: null }]]);
-  const replace = () => saveRecovery({ ...fullRecoverySave(healthy.id, [edited, healthy]), ifcSourceCopies: replacementCopies });
-  let backupId: string | undefined;
-  failSourceReference = true;
-  try {
-    eq('1575 gedeeltelijk: alleen de gewijzigde bronverwijzing vraagt een herpoging', [...(await replace()).retryCopies], [model.id]);
-    const offered = (await loadRecovery()).docs;
-    eq('1575 gedeeltelijk: gezond werk is al opgeslagen', offered.find(document => document.id === healthy.id)?.ifc, healthy.ifc);
-    eq('1575 gedeeltelijk: de nieuwste planning heropent tijdens de schrijfweigering',
-      offered.find(document => document.id === model.id)?.ifc, edited.ifc);
-    const backup = offered.find(document => document.id !== model.id && document.ifcSource?.sha256 === sha256);
-    backupId = backup?.id;
-    eq('1575 gedeeltelijk: de vorige planning met model blijft apart beschikbaar', backup?.ifc, model.ifc);
-    eq('1575 gedeeltelijk: de losgekoppelde kopie vraagt om opslaan', backup?.isDirty, true);
-    const old = backup?.sourceCopyDocumentKey;
-    eq('1575 gedeeltelijk: de oorspronkelijke bronbytes zijn opnieuw leesbaar',
-      old && (await readRecoverySourceCopy(old, sha256))?.bytes.byteLength, bytes.byteLength);
-    await replace();
-    eq('1575 gedeeltelijk: een tweede weigering bewaart dezelfde oude kopie',
-      (await loadRecovery()).docs.filter(document => document.ifcSource?.sha256 === sha256).map(document => document.id), [backupId]);
-    eq('1575 gedeeltelijk: acht dagen oud uitstelmanifest blijft ongewijzigd', records.get(oldManifestKey), oldManifest);
-    eq('1575 gedeeltelijk: alleen de niet-vastgehouden oude generatie verloopt', records.has(unrelated + '::manifest'), false);
-  } finally { failSourceReference = false; }
-  eq('1575 gedeeltelijk: de volgende vervangende bronverwijzing slaagt', [...(await replace()).retryCopies], []);
-  const replaced = (await loadRecovery()).docs;
-  eq('1575 gedeeltelijk: de aparte kopie verdwijnt na een geslaagde vervanging',
-    replaced.some(document => document.id === backupId), false);
-  eq('1575 gedeeltelijk: nieuwe planning wint na een geslaagde bronverwijzing',
-    replaced.find(document => document.id === model.id)?.ifc, edited.ifc);
-  const replacementKey = replaced.find(document => document.id === model.id)?.sourceCopyDocumentKey;
-  eq('1575 gedeeltelijk: de vervangende momentopname verwijst naar de gewijzigde bron',
-    replacementKey && (await readRecoverySourceCopy(replacementKey, replacementSha))?.bytes.byteLength, replacementBytes.byteLength);
-  eq('1575 gedeeltelijk: het niet aanvaarde document blijft aangeboden',
-    replaced.find(document => document.id === skipped.id)?.ifc, skipped.ifc);
-  eq('1575 gedeeltelijk: opruimen blijft mogelijk na expliciet verwerpen', await clearRecovery().then(ids), []);
 }
 
 {
@@ -428,7 +354,7 @@ eq('sparse docIds-fixture heeft één afwezige positie na structured clone',
 
 // Elke geweigerde vorm blijft ook zonder voorafgaande read beschermd tegen schrijven/wissen/rotatie.
 const invalidWebManifests = [
-  ...[6, 999, 0, -1, 1.5, NaN, Infinity, '5', null, true, undefined].map(version => ({ ...webManifest, version })),
+  ...[7, 999, 0, -1, 1.5, NaN, Infinity, '5', null, true, undefined].map(version => ({ ...webManifest, version })),
   { ...webManifest, documents: sparseDocuments },
   { ...webManifest, documents: new Array<unknown>(1) }, // ook een uitsluitend ontbrekende positie is ongeldig
   ...[null, 1, 2].flatMap(version => [sparseDocIds, new Array<unknown>(1)].map(docIds => ({
@@ -825,8 +751,7 @@ for (const version of [1, 2, 3, 4, 5]) {
 const diskBytes = () => [...disk].sort(([a], [b]) => a.localeCompare(b)).map(([name, bytes]) => [name, [...bytes]]);
 
 const saveDesktopDoc = () => saveRecovery(fullRecoverySave('doc-a', [restored('ISO-10303-21; /* Nieuw werk */')]));
-const deferredIfc = writeIFC({ project: { ...createDefaultProject(), name: 'Uitgestelde planning' },
-  calendar: createDefaultCalendar(), tasks: [], sequences: [], resources: [], assignments: [] });
+const deferredIfc = 'OPN-SNAPSHOT;base64,Uitgestelde planning';
 for (const legacy of [false, true]) {
   const id = legacy ? 'legacy' : 'doc-a';
   const filename = legacy ? N.legacy : N.generationIfcName(id, 'vorige-start');
@@ -862,66 +787,6 @@ for (const legacy of [false, true]) {
   await retainRestoredRecovery((await loadRecovery()).docs);
   await clearOwnRecovery();
   eq('1575 herstel: schone afsluiting kan bevestigde kopie vóór eerste ronde opruimen', diskBytes(), []);
-}
-
-for (const resolution of ['vervangen', 'gesloten'] as const) {
-  const fixture = readFileSync(new URL('./fixtures/periode-oude-minuutfractie.ifc', import.meta.url), 'utf8')
-    .replace("IFCTIMEPERIOD('07:30.5:00','16:00:00')", "IFCTIMEPERIOD('07:30:01Z','16:00:00Z')");
-  const calendarName = N.generationIfcName('doc-a', 'vorige-start');
-  const otherName = N.generationIfcName('ander', 'vorige-start');
-  const brokenName = N.generationIfcName('doc-b', 'vorige-start');
-  put(calendarName, fixture);
-  put(otherName, deferredIfc);
-  put(brokenName, BROKEN);
-  put(N.manifest, JSON.stringify({ version: 5, activeDocumentId: 'doc-a', ownerId: 'vorige-start', documents: [
-    { id: 'doc-a', ifc: calendarName, filePath: null, isDirty: true },
-    { id: 'ander', ifc: otherName, filePath: null, isDirty: true },
-    { id: 'doc-b', ifc: brokenName, filePath: null, isDirty: true },
-  ] }));
-  const loaded = await loadRecovery();
-  const source = (id: string) => {
-    const { store } = createAppStoreContext();
-    store.getState().applyLoadedProject(readIFC(loaded.docs.find(d => d.id === id)!.ifc), { filePath: null, recompute: false });
-    return capturePayload(store.getState());
-  };
-  const calendar: RecoverySourceDocument = { ...doc('doc-a'), source: source('doc-a') };
-  const other: RecoverySourceDocument = { ...doc('ander'), source: source('ander') };
-  const tracker = new RecoveryDeltaTracker();
-  await holdRecoveryForLater([calendar.id, other.id]);
-  const before = bytesOf(N.manifest);
-  failManifestCommit = true;
-  try {
-    eq(`1575 kalender ${resolution}: eerste nieuwe ronde weigert alleen op de manifestcommit`,
-      await runRecoveryTick(tracker, calendar.id, [calendar, other]).then(() => false,
-        error => error instanceof Error && error.message.includes('mislukte manifestcommit')), true);
-  } finally { failManifestCommit = false; }
-  eq(`1575 kalender ${resolution}: de mislukte commit laat het manifest intact`, bytesOf(N.manifest), before);
-
-  const editedCalendar = readIFC(fixture).calendar;
-  editedCalendar.workTime!.byWeekday[1][0].start += 1;
-  const unwriteable = { ...calendar, source: { ...calendar.source, calendar: editedCalendar } };
-  let precisionRefusal = false;
-  try { serializeRecoverySnapshot(unwriteable.source); }
-  catch (error) { precisionRefusal = error instanceof IfcCalendarTimePrecisionError; }
-  eq(`1575 kalender ${resolution}: de echte IFC-writer weigert de bewerkte bronklok`, precisionRefusal, true);
-  eq(`1575 kalender ${resolution}: retry legt de andere planning vast`,
-    await runRecoveryTick(tracker, other.id, [unwriteable, other]), true);
-  eq(`1575 kalender ${resolution}: andere planning heeft een nieuwe herstelgeneratie`, bytesOf(otherName), null);
-  eq(`1575 kalender ${resolution}: overgeslagen geopende planning houdt haar oorspronkelijke bytes`, bytesOf(calendarName), fixture);
-  eq(`1575 kalender ${resolution}: het nieuwe manifest biedt die oorspronkelijke planning na herstart aan`,
-    (await loadRecovery()).docs.find(d => d.id === calendar.id)?.ifc, fixture);
-  await expectHeld(`1575 kalender ${resolution}`, brokenName);
-
-  const next = { ...calendar, source: { ...calendar.source, project: { ...calendar.source.project, name: 'Nieuwe herstelplanning' } } };
-  const editedOther = { ...other, source: { ...other.source, project: { ...other.source.project, name: 'Andere bewerkte planning' } } };
-  eq(`1575 kalender ${resolution}: de volgende volledige ronde wordt vastgelegd`,
-    await runRecoveryTick(tracker, other.id, resolution === 'vervangen' ? [next, other] : [editedOther]), true);
-  eq(`1575 kalender ${resolution}: de oude kopie verdwijnt na de vastgelegde oplossing`, bytesOf(calendarName), null);
-  const after = (await loadRecovery()).docs.find(d => d.id === calendar.id);
-  eq(`1575 kalender ${resolution}: de volgende start biedt alleen de geldige versie aan`,
-    after && readIFC(after.ifc).project.name, resolution === 'vervangen' ? 'Nieuwe herstelplanning' : undefined);
-  await expectHeld(`1575 kalender ${resolution} afgerond`, brokenName);
-  await clearRecovery();
 }
 
 for (const stage of ['vreemd manifest', 'overgenomen manifest', 'schone afsluiting'] as const) {
@@ -1087,7 +952,7 @@ for (const shared of [false, true]) {
 }
 
 const invalidTauriManifests = [
-  ...[6, 999, 0, -1, 1.5, '5', null, true, undefined].map(version => JSON.stringify({ version,
+  ...[7, 999, 0, -1, 1.5, '5', null, true, undefined].map(version => JSON.stringify({ version,
     documents: [{ id: 'contract', ifc: N.ifcName('contract') }] })),
   '{"version":5,"documents":{}}', '{"version":5,"documents":[null]}',
   '{"version":5,"documents":[{"id":"contract"}]}', '[]', 'null',
@@ -1115,12 +980,13 @@ for (const [index, raw] of invalidTauriManifests.entries()) {
   disk.clear();
 }
 // R1: twee verschillende, geldige snapshots met dezelfde documentidentiteit mogen niet samenvallen.
-const duplicateSnapshots = ['Generatie Alfa', 'Generatie Beta'].map((name, index) => {
-  const ifc = writeIFC({ project: { ...createDefaultProject(), name }, calendar: createDefaultCalendar(),
-    tasks: [], sequences: [], resources: [], assignments: [] });
-  eq('dubbele-id fixture ' + name + ' is afzonderlijk leesbare IFC', readIFC(ifc).project.name, name);
+const duplicateSnapshots = await Promise.all(['Generatie Alfa', 'Generatie Beta'].map(async (name, index) => {
+  const { store } = createAppStoreContext();
+  store.getState().setProject({ name });
+  const ifc = await opnRecoverySnapshot(store.getState());
+  eq('dubbele-id fixture ' + name + ' is een afzonderlijk leesbare momentopname', (await readOpn(opnRecoverySnapshotBytes(ifc)!)).project.name, name);
   return { name: N.generationIfcName('dup', 'generatie-' + index), ifc };
-});
+}));
 for (const reverse of [false, true]) {
   const snapshots = reverse ? [...duplicateSnapshots].reverse() : duplicateSnapshots;
   put(N.manifest, JSON.stringify({ version: 5, activeDocumentId: 'dup', documents: snapshots.map(snapshot =>

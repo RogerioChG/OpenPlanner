@@ -9,17 +9,13 @@ import {
   buildVarMetaBytes,
 } from './mppFixtures';
 import { createAppStoreContext } from '@/state/appStore';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { createDefaultTaskTime } from '@/utils/taskDefaults';
+import { opnRoundTrip } from './opnRoundTrip';
 import {
   calendarScalarBreakIssue, inferredSimpleBreak, makeBands, scalarTimesValid,
 } from '@/utils/effectiveWorkTime';
 import { shiftPresetPatch } from '@/utils/shiftPresets';
 import { withRepairedFirstBlockScalar, workDayTogglePatch, workDaysSetPatch } from '@/services/subdayIo';
-import { parseOpenedFile } from '@/services/formatRegistry';
-import { applyCalendarUpdate, bumpPool, classifyCalendarOnOpen, normalizePoolShape } from '@/services/library/libraryOps';
+import { normalizePoolShape } from '@/services/library/libraryOps';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -134,65 +130,6 @@ function mppCalendar(bands: { startMinutes: number; durationMinutes: number }[])
   same('§2 .mpp één blok 07–16: ongewijzigd 7/16, hpd 9', scalar(single), { start: 7, end: 16, hpd: 9 });
 }
 
-function ifcWith(patch: Partial<WorkCalendar>, hourTask = false): string {
-  const store = createAppStoreContext().store;
-  const S = () => store.getState();
-  S().setProject({ startDate: '2026-06-01' });
-  S().setCalendar({ ...S().calendar, ...patch });
-  S().addTask({ name: 'Dagtaak', time: createDefaultTaskTime('2026-06-01', 2) });
-  if (hourTask) S().addTask({ name: 'Urentaak', time: createDefaultTaskTime('2026-06-01', 10, 'hours', S().calendar) });
-  S().runCPM();
-  return writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-}
-const hourCal = (start: number, end: number): Partial<WorkCalendar> => ({
-  workTime: makeBands([1, 2, 3, 4, 5], MSP_DAY), workDays: [1, 2, 3, 4, 5],
-  workStartHour: start, workEndHour: end, hoursPerDay: 8,
-});
-{
-  const oldIfc = ifcWith(hourCal(8, 12));
-  same('§3a oud bestand draagt geen WorkStartHour/WorkEndHour', ['WorkStartHour', 'WorkEndHour'].filter(n => oldIfc.includes(n)), []);
-  same('§3a oud bestand (alleen periodes) ⇒ 8/17, hpd 8', scalar(readIFC(oldIfc).calendar), { start: 8, end: 17, hpd: 8 });
-
-  const am = "IFCTIMEPERIOD('08:00:00','12:00:00')", pm = "IFCTIMEPERIOD('13:00:00','17:00:00')";
-  same('§3b fixture: beide periodes staan in het bestand', [oldIfc.includes(am), oldIfc.includes(pm)], [true, true]);
-  const swapped = oldIfc.replace(am, '@AM@').replace(pm, am).replace('@AM@', pm);
-  same('§3b periodes in omgekeerde volgorde ⇒ 8/17', scalar(readIFC(swapped).calendar), { start: 8, end: 17, hpd: 8 });
-
-  const threeShift = ifcWith(shiftPresetPatch('three-shift'))
-    .replace(/'WorkStartHour'/g, "'GeenEigenschap1'").replace(/'WorkEndHour'/g, "'GeenEigenschap2'");
-  same('§3c fixture: drie periodes met een nachtblok', threeShift.includes("IFCTIMEPERIOD('22:00:00','06:00:00')"), true);
-  const ts = readIFC(threeShift).calendar;
-  same('§3c drieploegen zonder eigenschappen ⇒ 6/24, hpd 24', scalar(ts), { start: 6, end: 24, hpd: 24 });
-  same('§3c drieploegen met eigenschappen ⇒ 0/24', scalar(readIFC(ifcWith(shiftPresetPatch('three-shift'))).calendar),
-    { start: 0, end: 24, hpd: 24 });
-
-  const halfDay: Partial<WorkCalendar> = { workTime: undefined, workDays: [1, 2, 3, 4, 5], workStartHour: 8, workEndHour: 12, hoursPerDay: 4 };
-  same('§3d dagkalender 08–12 blijft 8/12, hpd 4', scalar(readIFC(ifcWith(halfDay)).calendar), { start: 8, end: 12, hpd: 4 });
-  const halfDayHour = readIFC(ifcWith(halfDay, true)).calendar;
-  same('§3d dagkalender 08–12 met urentaak blijft scalair 8/12, hpd 4', [scalar(halfDayHour), halfDayHour.workTime ?? null],
-    [{ start: 8, end: 12, hpd: 4 }, null]);
-  const night = readIFC(ifcWith(shiftPresetPatch('night'))).calendar;
-  same('§3d één nachtblok 22–06 houdt 22/6', [night.workStartHour, night.workEndHour], [22, 6]);
-
-  const scalarDay: Partial<WorkCalendar> = { workTime: undefined, workDays: [1, 2, 3, 4, 5], workStartHour: 8, workEndHour: 17, hoursPerDay: 8 };
-  const scalarIfc = ifcWith(scalarDay, true);
-  same('§3e fixture: scalaire kalender met gematerialiseerde blokken en IsHourCalendar .F.',
-    [scalarIfc.includes(pm), scalarIfc.includes("'IsHourCalendar',$,IFCBOOLEAN(.F.)")], [true, true]);
-  const scalarRead = readIFC(scalarIfc).calendar;
-  same('§3e scalaire dagkalender 08–17 blijft 8/17 scalair', [scalar(scalarRead), scalarRead.workTime ?? null],
-    [{ start: 8, end: 17, hpd: 8 }, null]);
-  const contradictory = ifcWith({ ...scalarDay, hoursPerDay: 9, simpleBreakStartMinute: 720, simpleBreakDurationMinutes: 60 }, true);
-  same('§3e fixture: tegenstrijdige scalaire kalender zonder HoursPerDay, met IsHourCalendar .F. en twee periodes',
-    [contradictory.includes("'HoursPerDay'"), contradictory.includes("'IsHourCalendar',$,IFCBOOLEAN(.F.)"), contradictory.includes(pm)],
-    [false, true, true]);
-  same('§3e .F. met pauzevelden en hpd = einde − begin houdt hpd 9 (geen netto)', readIFC(contradictory).calendar.hoursPerDay, 9);
-
-  const HERE = fileURLToPath(new URL('.', import.meta.url));
-  const tussen = readIFC(readFileSync(join(HERE, 'fixtures', 'werkdag-einde-tussenwaarde.ifc'), 'utf8'));
-  const a = tussen.tasks.find(t => t.name === 'A')!;
-  same('§3f tussenwaarde netto: PT72H ⇒ 9 dagen (actualDuration, freeFloat)', [a.time.actualDuration, a.time.freeFloat], [9, 9]);
-}
-
 {
   const cal = readMSPDI(mspdi({ minutesPerDay: 480 })).calendar;
   same('§4 dialoog: begin 08:00, einde 17:00, netto 8 h',
@@ -207,35 +144,13 @@ const hourCal = (start: number, end: number): Partial<WorkCalendar> => ({
 
 {
   const HERE = fileURLToPath(new URL('.', import.meta.url));
-  const ifc = readFileSync(join(HERE, 'fixtures', 'werkdag-einde-main-bibliotheek.ifc'), 'utf8');
   const fx = JSON.parse(readFileSync(join(HERE, 'fixtures', 'werkdag-einde-main-bibliotheek.json'), 'utf8')) as {
     pool: CompanyPool; companies: Company[];
   };
   const rawPool = fx.pool;
-  const cid = rawPool.companyId;
-  same('§5 fixture: poolkalender 8/12, bestand zonder WorkEndHour',
-    [rawPool.calendars[0].workStartHour, rawPool.calendars[0].workEndHour, ifc.includes('WorkEndHour')], [8, 12, false]);
-
-  const opened = readIFC(ifc).calendar;
-  same('§5 heropend: projectkalender 8/17 met herkomst', [opened.workStartHour, opened.workEndHour, !!opened.libraryOrigin], [8, 17, true]);
-  same('§5 ruwe pool (buiten de laadroute): in-sync', classifyCalendarOnOpen(opened, rawPool), 'in-sync');
-  const loaded = normalizePoolShape(cid, structuredClone(rawPool), fx.companies);
+  same('§5 fixture: poolkalender 8/12', [rawPool.calendars[0].workStartHour, rawPool.calendars[0].workEndHour], [8, 12]);
+  const loaded = normalizePoolShape(rawPool.companyId, structuredClone(rawPool), fx.companies);
   same('§5 geladen pool (normalizePoolShape) herstelt naar 8/17', loaded.calendars[0].workEndHour, 17);
-  same('§5 geladen pool: in-sync', classifyCalendarOnOpen(opened, loaded), 'in-sync');
-
-  const ctx = createAppStoreContext();
-  ctx.store.setState({ companies: fx.companies, pools: { [cid]: structuredClone(rawPool) } });
-  ctx.store.getState().applyOpenedImport(await parseOpenedFile({ name: 'oud.ifc', text: ifc }), {
-    filePath: null, recompute: true, linkedOpen: true,
-  });
-  same('§5 openroute: kalender 8/17 en geen afwijkingsdialoog',
-    [ctx.store.getState().calendar.workEndHour, ctx.store.getState().ui.showLibraryLinkDialog ?? false], [17, false]);
-
-  const moved = bumpPool({ ...rawPool, calendars: rawPool.calendars.map(c => ({ ...c, description: 'bijgewerkt' })) });
-  same('§5 bibliotheek bewoog: behind', classifyCalendarOnOpen(opened, moved), 'behind');
-  const refreshed = applyCalendarUpdate(opened, moved);
-  same('§5 verversen: omschrijving uit de bibliotheek, einde blijft 17', [refreshed.description, refreshed.workEndHour], ['bijgewerkt', 17]);
-  same('§5 lokaal bewerkte kopie (andere naam) blijft deviated', classifyCalendarOnOpen({ ...opened, name: 'Eigen' }, moved), 'deviated');
 }
 
 {
@@ -251,7 +166,7 @@ const hourCal = (start: number, end: number): Partial<WorkCalendar> => ({
   S().setCalendar({ ...S().calendar, ...off });
   S().runCPM();
   same('§6 vrijdag uit: taak eindigt maandag 12 jan 17:00', finish(), '2026-01-12T17:00');
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).calendar;
+  const reopened = (await opnRoundTrip(S())).calendar;
   same('§6 vrijdag uit: na opslaan en heropenen geen vrijdag', [reopened.workDays, reopened.workTime?.byWeekday[5] ?? []], [[1, 2, 3, 4], []]);
 
   const on = workDayTogglePatch(S().calendar, 5);

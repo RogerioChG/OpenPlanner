@@ -15,8 +15,8 @@ Exemplo de pedido, depois de conectar:
 | Forma | Onde roda | O agente trabalha em | Quem alcança |
 | --- | --- | --- | --- |
 | **A. App desktop aberto** | Seu computador | O plano aberto na tela, ao vivo | Só programas do mesmo computador |
-| **B. Desktop sem o app** | Seu computador (Node.js) | Arquivos IFC numa pasta | Só programas do mesmo computador |
-| **C. Web em Docker** | Um servidor | Arquivos IFC no volume `planejamentos` | Qualquer cliente com o endereço e o token, ou com login OAuth |
+| **B. Desktop sem o app** | Seu computador (Node.js) | Arquivos `.opn` numa pasta | Só programas do mesmo computador |
+| **C. Web em Docker** | Um servidor | Arquivos `.opn` no volume `planejamentos` | Qualquer cliente com o endereço e o token, ou com login OAuth |
 
 Regra que decide quase tudo: **aplicativos que rodam na nuvem do fornecedor** (ChatGPT, claude.ai, Gemini na web,
 Copilot no Microsoft 365) chamam o servidor MCP **a partir da internet**. Eles não enxergam o `localhost` do seu
@@ -55,7 +55,7 @@ que o agente faz pode ser desfeito com Ctrl+Z.
 
 ## B. Desktop sem o app aberto
 
-É o servidor MCP *headless*: as mesmas ferramentas, sem tela, trabalhando em arquivos IFC de uma pasta (a pasta de
+É o servidor MCP *headless*: as mesmas ferramentas, sem tela, trabalhando em arquivos `.opn` de uma pasta (a pasta de
 trabalho; ele não lê nem grava fora dela). Precisa de Node.js 22 ou mais novo.
 
 ```bash
@@ -115,9 +115,9 @@ Regras:
 - Dez senhas erradas em 15 minutos bloqueiam a página de autorização por 15 minutos.
 - O token fixo (`OPS_MCP_TOKEN`) continua valendo ao lado do OAuth, para Claude Code, Codex e os outros clientes.
 
-**Onde ficam os planos.** O agente lê e grava arquivos IFC no volume `planejamentos` (pasta `/data` do contêiner).
+**Onde ficam os planos.** O agente lê e grava arquivos `.opn` no volume `planejamentos` (pasta `/data` do contêiner).
 A interface web no navegador **não** abre esse volume diretamente: para ver no navegador um plano feito pelo
-agente, copie o arquivo para o seu computador (`docker compose -f deploy/web/compose.yaml cp mcp:/data/plano.ifc .`)
+agente, copie o arquivo para o seu computador (`docker compose -f deploy/web/compose.yaml cp mcp:/data/plano.opn .`)
 e abra-o em *Arquivo › Abrir*. O caminho inverso também vale: copie um arquivo para `/data` para o agente
 trabalhar nele.
 

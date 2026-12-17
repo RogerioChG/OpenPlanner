@@ -60,7 +60,7 @@ Um cliente MCP conectado define interrupções com a ferramenta `planner_set_tas
 
 **O nivelamento também cria interrupções.** Elas aparecem no bloco *Interrupções* com o rótulo *nivelamento*. *Recursos › Nivelamento › Limpar nivelamento* as remove de novo. Se você editar as interrupções dessa tarefa por conta própria, todas as suas pausas de nivelamento passam a ser suas, e *Limpar nivelamento* não as remove mais.
 
-**As interrupções não vão para o MS Project nem para o Primavera.** Se você exportar para *MS Project XML* ou *Primavera P6 XML*, esse programa conhece uma interrupção apenas como distribuição do trabalho de uma atribuição. Sem essa distribuição, a tarefa chega sem interrupção, e o aplicativo informa quantas tarefas são: *1 tarefa com interrupções foi exportada sem elas: o MS Project/P6 só reconhece interrupções como distribuição do trabalho.* No arquivo IFC do aplicativo, elas são mantidas.
+**As interrupções não vão para o MS Project nem para o Primavera.** Se você exportar para *MS Project XML* ou *Primavera P6 XML*, esse programa conhece uma interrupção apenas como distribuição do trabalho de uma atribuição. Sem essa distribuição, a tarefa chega sem interrupção, e o aplicativo informa quantas tarefas são: *1 tarefa com interrupções foi exportada sem elas: o MS Project/P6 só reconhece interrupções como distribuição do trabalho.* No arquivo de projeto (.opn), elas são mantidas.
 
 **Um arquivo com interrupções que o aplicativo não consegue editar.** Interrupções de um arquivo de origem que não cabem na forma do aplicativo mostram, no painel, a mensagem *Estas interrupções vêm do arquivo de origem em um formato que não pode ser editado aqui*, com apenas *Remover todas as interrupções*.
 

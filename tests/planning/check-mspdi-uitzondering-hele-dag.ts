@@ -19,8 +19,7 @@ import './domStub';
 //
 // Draait via run.sh (esbuild-bundel). Exit 0 = alles groen — alleen de exitcode telt.
 import { readMSPDI } from '@/services/msproject/mspdiReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnBytes } from './opnRoundTrip';
 import { parseOpenedFile } from '@/services/formatRegistry';
 import { createAppStoreContext } from '@/state/appStore';
 import type { DocumentPayload } from '@/state/documentContract';
@@ -130,12 +129,11 @@ const calView = (p: DocumentPayload) => Object.fromEntries([p.calendar, ...p.cal
     'Over de werkende zaterdag (nieuw)': ['2026-10-23T08:00', '2026-10-24T16:00'],
     'Over de werkende zaterdag (oud)': ['2026-10-23T08:00', '2026-10-24T16:00'],
   });
-  const ifc = writeIFC(buildWriteIFCInput(before, 'planOnly'));
-  const after = openAndRecalc(await parseOpenedFile({ name: 'hele-dag.ifc', text: ifc }));
-  same('§3 kalenders gelijk na opslaan als IFC en heropenen', calView(after), calView(before));
-  same('§3 F5 ná de IFC-rondgang = F5 ervóór', dates(after), dates(before));
+  const after = openAndRecalc(await parseOpenedFile({ name: 'hele-dag.opn', bytes: await opnBytes(before) }));
+  same('§3 kalenders gelijk na opslaan als .opn en heropenen', calView(after), calView(before));
+  same('§3 F5 ná de .opn-rondgang = F5 ervóór', dates(after), dates(before));
   // Tweede ronde: de canonieke vorm is een vast punt.
-  const again = openAndRecalc(await parseOpenedFile({ name: 'hele-dag-2.ifc', text: writeIFC(buildWriteIFCInput(after, 'planOnly')) }));
+  const again = openAndRecalc(await parseOpenedFile({ name: 'hele-dag-2.opn', bytes: await opnBytes(after) }));
   same('§3 tweede rondgang: kalenders en F5 ongewijzigd', [calView(again), dates(again)], [calView(before), dates(before)]);
 }
 
@@ -155,8 +153,7 @@ const calView = (p: DocumentPayload) => Object.fromEntries([p.calendar, ...p.cal
     let restored: DocumentPayload = payload;
     const rounds = [];
     for (const round of [1, 2]) {
-      const text = writeIFC(buildWriteIFCInput(restored, 'planOnly'));
-      restored = openAndRecalc(await parseOpenedFile({ name: `walk-${kind}-${round}.ifc`, text }));
+      restored = openAndRecalc(await parseOpenedFile({ name: `walk-${kind}-${round}.opn`, bytes: await opnBytes(restored) }));
       const t = restored.tasks.find(x => x.name === task.name)!;
       const walks = t.timephasedDurationWalks?.map(w => w.workMinutes);
       same(`443 ${kind}/${round}: opgeslagen waarden behouden`, walks, [minutes, minutes]);

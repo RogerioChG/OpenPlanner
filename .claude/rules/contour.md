@@ -62,9 +62,7 @@ boekingsregel, `contourBookings` (`workPlacement.ts`): `contourCut` telt haar bo
 de MSPDI-writer schrijft dezelfde boekingen op de plaatsing van `taskWorkPlacement` als records; werk dat op geen dag
 geboekt wordt, meldt hij als verlies (`exportContourWorkLost`). Belofte: de dagtotalen, voor een urenverdeling die past
 op de actieve werkstroken van de geschreven taak, in de urenmodus (ADR 1080).
-De IFC-lezer leidt resource-ids af uit het GlobalId (`res-ifc-<GlobalId>`) en mapt `contour.resourceId`
-daarom terug (`remapContourResourceIds` → `mappedResourceId`: zelfde id, anders
-`ifcGuid128(ifcObjectSeed('res', id))`, anders de oude `ifcGuid(id)`). Bewerken in de UI (etappe contour-UI + fasen-editor): `ContourDialog.tsx`
+Bewerken in de UI (etappe contour-UI + fasen-editor): `ContourDialog.tsx`
 achter de knop **Urenverdeling…** per toewijzing in `TaskAssignmentsSection` (onder de uitklapknop op de
 resourcenaam, `data-ops-assignment-expand`) — in FASEN (aaneengesloten
 werkdagen met één inzet, `src/engine/contour/contourPhases.ts`: run-length over de werkdagslots,

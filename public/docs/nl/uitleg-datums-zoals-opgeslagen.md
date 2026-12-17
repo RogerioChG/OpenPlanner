@@ -14,7 +14,7 @@ Komt de eigen berekening op andere datums uit dan het bestand noemt, dan weet je
 
 ### Met welk rekenprofiel de app rekent
 
-De app rekent met een **rekenprofiel**: een set rekenregels (conventies) die bepaalt hoe ze bijvoorbeeld omgaat met de geplande start van een taak en met constraints. Zie [Rekenprofielen en conventies](docs://uitleg-rekenprofielen). Er zijn drie ingebouwde profielen: *Primavera P6*, *Microsoft Project* en *OpenPlanner*. Een `.xer` opent met *Primavera P6* en een `.mpp` met *Microsoft Project*. CSV, MS Project XML en Primavera P6 XML openen met *OpenPlanner*. Het profiel van een project staat onder *Bestand › Projectinstellingen*, bij *Rekenprofiel en reken-opties*. Een IFC-bestand van de app bewaart zijn profiel.
+De app rekent met een **rekenprofiel**: een set rekenregels (conventies) die bepaalt hoe ze bijvoorbeeld omgaat met de geplande start van een taak en met constraints. Zie [Rekenprofielen en conventies](docs://uitleg-rekenprofielen). Er zijn drie ingebouwde profielen: *Primavera P6*, *Microsoft Project* en *OpenPlanner*. Een `.xer` opent met *Primavera P6* en een `.mpp` met *Microsoft Project*. CSV, MS Project XML en Primavera P6 XML openen met *OpenPlanner*. Het profiel van een project staat onder *Bestand › Projectinstellingen*, bij *Rekenprofiel en reken-opties*. Een projectbestand (.opn) bewaart zijn profiel.
 
 ### Wanneer de app vergelijkt
 
@@ -22,10 +22,9 @@ De app legt bij het openen vast wat het bestand zei en vergelijkt dat met haar e
 
 - een Primavera-bestand (`.xer`) en Primavera P6 XML;
 - MS Project XML en MS Project-bestanden (`.mpp`);
-- een IFC-bestand van een ander programma, voor de taken waarvan het bestand vroege datums bevat;
-- een IFC-bestand van de app zelf dat zijn herkomst onthouden heeft. Hieronder lees je wanneer dat zo is.
+- een projectbestand (.opn) dat zijn herkomst onthouden heeft. Hieronder lees je wanneer dat zo is.
 
-Een CSV-bestand vergelijkt de app nooit: de startdatum in een CSV is invoer, geen uitkomst van een berekening. Ook een IFC-bestand van de app zonder onthouden herkomst wordt niet vergeleken.
+Een CSV-bestand vergelijkt de app nooit: de startdatum in een CSV is invoer, geen uitkomst van een berekening. Ook een projectbestand (.opn) zonder onthouden herkomst wordt niet vergeleken.
 
 Wijkt geen enkele taak af, dan merk je niets. Wijkt minstens één taak af bij een bestand dat je net importeert, dan zet de app de weergave meteen aan.
 
@@ -60,7 +59,7 @@ Je verlaat de weergave op twee manieren:
 
 Een kalenderwijziging uit de resourcebibliotheek laat de weergave aan en de datums uit het bestand staan, maar werkt het getal in de strook bij.
 
-Na het verlaten is er geen knop meer om naar de weergave terug te schakelen. Ctrl+Z brengt hem wel terug, direct na het herberekenen of direct na zo'n bewerking. Verder kun je het bronbestand opnieuw openen. Bij een `.xer` zet ook het heropenen van een IFC-bestand dat je na het herberekenen opsloeg, maar niet bewerkte, de weergave weer aan.
+Na het verlaten is er geen knop meer om naar de weergave terug te schakelen. Ctrl+Z brengt hem wel terug, direct na het herberekenen of direct na zo'n bewerking. Verder kun je het bronbestand opnieuw openen. Bij een `.xer` zet ook het heropenen van een projectbestand (.opn) dat je na het herberekenen opsloeg, maar niet bewerkte, de weergave weer aan.
 
 ### Crashherstel
 
@@ -68,7 +67,7 @@ Herstel je na een crash een project dat in de weergave stond, dan blijft de weer
 
 ### Opslaan en heropenen
 
-Sla je op terwijl je de weergave gebruikt, dan schrijft de app de getoonde datums in het IFC-bestand, samen met het bronformaat. Open je dat IFC-bestand later opnieuw, dan staat de weergave weer aan, zonder nieuwe melding. Dat geldt ook als je in de weergave iets wijzigde dat de datums niet raakt, zoals een naam. De app opent het bestand zoals je het achterliet.
+Sla je op terwijl je de weergave gebruikt, dan schrijft de app de getoonde datums in het projectbestand (.opn), samen met het bronformaat. Open je dat projectbestand later opnieuw, dan staat de weergave weer aan, zonder nieuwe melding. Dat geldt ook als je in de weergave iets wijzigde dat de datums niet raakt, zoals een naam. De app opent het bestand zoals je het achterliet.
 
 Sla je op nadat je de weergave verliet, door te herberekenen of door een bewerking die de datums kan veranderen, dan staat de eigen berekening in het bestand. Bij het heropenen zie je die berekening, zonder strook en zonder blok in het paneel *Eigenschappen*. Er is één uitzondering: een `.xer` die je alleen herberekende en niet bewerkte (zie hierboven). Je bewerkte planning is nu de planning; de oude datums uit het bronpakket horen daar niet meer bij. Wil je ze toch zien, open dan het bronbestand opnieuw.
 
@@ -84,8 +83,8 @@ Wat als het anders is?
 
 - Staat Metselwerk in het bestand ook gepland op maandag 17 mei, dan houdt het rekenprofiel *Primavera P6* die start aan. De berekening komt uit op 17 tot en met 28 mei, er is geen verschil en de weergave gaat niet aan.
 - Je voegt in de weergave een taak toe: dezelfde herberekening. Metselwerk gaat naar 10 tot en met 21 mei.
-- Je slaat op in de weergave en opent het IFC-bestand opnieuw, zonder bewerking: Metselwerk staat weer op 17 tot en met 28 mei.
-- Je herberekent, slaat op zonder verder te bewerken en opent het IFC-bestand opnieuw: de weergave staat weer aan en Metselwerk staat op 17 tot en met 28 mei.
+- Je slaat op in de weergave en opent het projectbestand opnieuw, zonder bewerking: Metselwerk staat weer op 17 tot en met 28 mei.
+- Je herberekent, slaat op zonder verder te bewerken en opent het projectbestand opnieuw: de weergave staat weer aan en Metselwerk staat op 17 tot en met 28 mei.
 - Je wijzigt in de weergave alleen de naam van Metselwerk, slaat op en opent opnieuw: de weergave staat weer aan en Metselwerk staat op 17 tot en met 28 mei.
 - Je voegt in de weergave een taak toe, slaat op en opent opnieuw: de app vergeet de datums uit het bestand. Metselwerk staat op 10 tot en met 21 mei, zonder strook en zonder blok.
 - Fundering is in het bestand al klaar: werkelijk gestart op 3 mei en werkelijk klaar op 7 mei. Het bestand legt als vroege start de statusdatum vast. De balk van Fundering staat toch op 3 tot en met 7 mei, in de weergave en na herberekenen. Fundering telt niet mee als afwijking.
@@ -96,7 +95,7 @@ Wat als het anders is?
 
 **De weergave is geen rekenuitkomst.** De app heeft de datums niet uitgerekend. Neem ze niet zonder meer over als uitkomst van je eigen planning.
 
-**Opslaan in de weergave bewaart de datums van het bronpakket.** Het IFC-bestand bevat dan wat het bronpakket zei, niet wat de app zou uitrekenen.
+**Opslaan in de weergave bewaart de datums van het bronpakket.** Het projectbestand (.opn) bevat dan wat het bronpakket zei, niet wat de app zou uitrekenen.
 
 **Na een bewerking die de datums kan veranderen, komen de datums uit het bestand niet terug.** Verliet je de weergave door zo'n bewerking, dan zie je na bewaren en heropenen alleen nog de eigen berekening. Een naam wijzigen telt niet: dan blijft de weergave staan (zie *Opslaan en heropenen*). Open het bronbestand opnieuw als je de datums uit het bronpakket wilt zien.
 

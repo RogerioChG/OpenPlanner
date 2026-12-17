@@ -2695,9 +2695,7 @@ dependencies = [
 name = "open-planner-studio"
 version = "2026.50.101"
 dependencies = [
- "glob",
  "gtk",
- "libc",
  "serde",
  "serde_json",
  "tauri",
@@ -2714,7 +2712,6 @@ dependencies = [
  "tauri-plugin-store",
  "tauri-plugin-updater",
  "tiny_http",
- "windows-sys 0.61.2",
  "zip",
 ]
 

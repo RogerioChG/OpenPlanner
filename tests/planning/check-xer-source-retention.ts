@@ -1,13 +1,14 @@
 import { activeImportResult } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { clearRecovery, fullRecoverySave, loadRecovery, saveRecovery } from '@/services/recovery/recoveryStore';
 import { readXER } from '@/services/xer/xerReader';
 import { detectXerExportLoss } from '@/services/xerExportLoss';
 import { decodeXerSourceArchive, sha256Hex } from '@/services/xerSourceArchive';
 import { createAppStore, type AppState } from '@/state/appStore';
-import { payloadFromImport, recoveryInputFromParsed } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { payloadFromImport, type RecoveryDocInput } from '@/state/documentContract';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import { recoveryArchivesOf, xerArchiveRef } from './recoveryArchiveRefs';
+import { opnRecoverySnapshot } from '@/services/recovery/recoveryOpnSnapshot';
+import { opnRoundTrip } from './opnRoundTrip';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { checkVoltooid } from './checkKit';
 
@@ -20,8 +21,6 @@ const mutantNames = [
   'document-switch',
   'duplicate',
   'recovery-write-load-restore',
-  'ifc-writer-reader',
-  'independent-step',
 ] as const;
 type MutantName = typeof mutantNames[number];
 const mutant = process.env.OPS_XER_RETENTION_MUTANT as MutantName | undefined;
@@ -245,96 +244,6 @@ const scheduleProjection = (state: AppState) => state.tasks
   }))
   .sort((a, b) => a.id.localeCompare(b.id));
 
-interface StepEntity { id: string; type: string; args: string[]; line: string }
-const splitStepArgs = (value: string): string[] => {
-  const args: string[] = [];
-  let current = '';
-  let depth = 0;
-  let quoted = false;
-  for (let index = 0; index < value.length; index += 1) {
-    const char = value[index]!;
-    if (char === "'" && quoted && value[index + 1] === "'") {
-      current += "''";
-      index += 1;
-      continue;
-    }
-    if (char === "'") quoted = !quoted;
-    if (!quoted && char === '(') depth += 1;
-    if (!quoted && char === ')') depth -= 1;
-    if (!quoted && depth === 0 && char === ',') {
-      args.push(current);
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  args.push(current);
-  return args;
-};
-const parseStep = (step: string): Map<string, StepEntity> => {
-  const entities = new Map<string, StepEntity>();
-  for (const line of step.split(/\r?\n/)) {
-    const match = line.match(/^#(\d+)=([A-Z0-9_]+)\((.*)\);$/);
-    if (match) entities.set(match[1]!, {
-      id: match[1]!,
-      type: match[2]!,
-      args: splitStepArgs(match[3]!),
-      line,
-    });
-  }
-  return entities;
-};
-const refs = (value: string) => [...value.matchAll(/#(\d+)/g)].map(match => match[1]!);
-const ifcString = (value: string) => {
-  const match = value.match(/^'(.*)'$/);
-  return match ? match[1]!.replace(/''/g, "'") : value;
-};
-const ifcValue = (value: string): string | number | boolean => {
-  const typed = value.match(/^[A-Z0-9_]+\((.*)\)$/);
-  const raw = typed?.[1] ?? value;
-  if (raw === '.T.') return true;
-  if (raw === '.F.') return false;
-  if (/^-?\d+(?:\.\d+)?$/.test(raw)) return Number(raw);
-  return ifcString(raw);
-};
-const psetsNamed = (entities: Map<string, StepEntity>, name: string) =>
-  [...entities.values()].filter(entity =>
-    entity.type === 'IFCPROPERTYSET' && ifcString(entity.args[2] ?? '') === name);
-const psetView = (entities: Map<string, StepEntity>, pset: StepEntity) => {
-  const properties = refs(pset.args[4] ?? '').map(id => entities.get(id))
-    .filter((entity): entity is StepEntity => entity?.type === 'IFCPROPERTYSINGLEVALUE');
-  return {
-    names: properties.map(property => ifcString(property.args[0] ?? '')),
-    values: Object.fromEntries(properties.map(property => [
-      ifcString(property.args[0] ?? ''),
-      ifcValue(property.args[2] ?? ''),
-    ])),
-  };
-};
-const attachedObjectIds = (entities: Map<string, StepEntity>, psetId: string) =>
-  [...entities.values()]
-    .filter(entity =>
-      entity.type === 'IFCRELDEFINESBYPROPERTIES'
-      && refs(entity.args[5] ?? '').includes(psetId))
-    .flatMap(entity => refs(entity.args[4] ?? ''));
-const reorderArchiveProperties = (step: string) => {
-  const entities = parseStep(step);
-  const archive = psetsNamed(entities, 'OPS_XerSourceArchive')[0];
-  if (!archive) throw new Error('Mutant kan OPS_XerSourceArchive niet vinden');
-  const propertyIds = refs(archive.args[4] ?? '');
-  if (propertyIds.length < 2) throw new Error('Mutant kan archiefproperties niet verwisselen');
-  [propertyIds[0], propertyIds[1]] = [propertyIds[1]!, propertyIds[0]!];
-  const mutatedArgs = [...archive.args];
-  mutatedArgs[4] = `(${propertyIds.map(id => `#${id}`).join(',')})`;
-  return step.replace(archive.line, `#${archive.id}=${archive.type}(${mutatedArgs.join(',')});`);
-};
-const mutateDurationType = (step: string) => {
-  const original = "IFCLABEL('DT_FixedDUR2')";
-  const replacement = "IFCLABEL('DT_FixedRate')";
-  if (!step.includes(original)) throw new Error('Mutant kan DurationType niet vinden');
-  return step.replace(original, replacement);
-};
-
 const directActive = activeImportResult(readXER(bytes));
 equal('0 readXER leidt kalenderstate, kalenderbron en sequence-boundary uit bronregels af',
   p6Projection(payloadFromImport(directActive, null)), expectedP6);
@@ -463,13 +372,14 @@ retains('17 duplicatie behoudt de volledige bronretentie');
 if (mutant === 'duplicate') app.setState({ xerSourceProjectId: 'P-RET' });
 
 const openDocs = state().getOpenDocumentPayloads();
-const recoveryWrites = openDocs.map(document => ({
+const recoveryWrites = await Promise.all(openDocs.map(async document => ({
   id: document.id,
-  ifc: writeIFC(buildWriteIFCInput(document.payload, 'planOnly')),
+  ifc: await opnRecoverySnapshot(document.payload),
   filePath: null,
   isDirty: true,
   datesAsRecorded: false,
-}));
+  ...xerArchiveRef(document.payload),
+})));
 const expectedRecovery = recoveryWrites.map((document, index) => ({
   id: document.id,
   ifcSha256: sha256Hex(new TextEncoder().encode(document.ifc)),
@@ -477,10 +387,10 @@ const expectedRecovery = recoveryWrites.map((document, index) => ({
 }));
 await clearRecovery();
 if (mutant !== 'recovery-write-load-restore') {
-  await saveRecovery(fullRecoverySave(duplicateId, recoveryWrites));
+  await saveRecovery(fullRecoverySave(duplicateId, recoveryWrites, recoveryArchivesOf(openDocs.map(document => document.payload))));
 }
 const loadedRecovery = await loadRecovery();
-equal('18 recovery write/load pinnt exacte aantallen, ids, actieve id en IFC-inhoud', {
+equal('18 recovery write/load pinnt exacte aantallen, ids, actieve id en .opn-inhoud', {
   count: loadedRecovery.docs.length,
   ids: loadedRecovery.docs.map(document => document.id),
   activeId: loadedRecovery.activeDocumentId,
@@ -494,10 +404,12 @@ equal('18 recovery write/load pinnt exacte aantallen, ids, actieve id en IFC-inh
 const recoveryShapeOk =
   loadedRecovery.docs.length === expectedRecovery.length
   && loadedRecovery.docs.every((document, index) => document.id === expectedRecovery[index]?.id);
+const loadedInputs = (await Promise.all(loadedRecovery.docs.map(document => readRecoveryEntry(document))))
+  .filter((input): input is RecoveryDocInput => input !== null);
 if (recoveryShapeOk) {
-  loadedRecovery.docs.forEach((document, index) => {
+  loadedInputs.forEach((input, index) => {
     equal(`19 recovery load pinnt bronhandtekening document ${index + 1}`,
-      sourceSignature(payloadFromImport(readIFC(document.ifc), null)), expectedRecovery[index]!.source);
+      sourceSignature(payloadFromImport(input, null)), expectedRecovery[index]!.source);
   });
 }
 const recoveredApp = createAppStore();
@@ -506,11 +418,7 @@ recoveredApp.getState().newDocument();
 const freshDocumentId = recoveredApp.getState().activeDocumentId;
 recoveredApp.getState().closeDocument(initialFreshDocumentId);
 if (recoveryShapeOk) {
-  const recoveryInputs = loadedRecovery.docs.map(document => recoveryInputFromParsed(
-    readIFC(document.ifc),
-    { id: document.id, filePath: null, isDirty: true, datesAsRecorded: false },
-  ));
-  recoveredApp.getState().restoreDocuments(recoveryInputs, duplicateId);
+  recoveredApp.getState().restoreDocuments(loadedInputs, duplicateId);
 }
 equal('20 recovery restore vervangt de verse lege toestand volledig', {
   count: recoveredApp.getState().documents.length,
@@ -532,125 +440,8 @@ if (recoveryShapeOk) {
 await clearRecovery();
 
 const finalState = recoveryShapeOk ? recoveredApp.getState() : state();
-const writtenIfc = writeIFC(buildWriteIFCInput(finalState, 'planOnly'));
-const inspectedIfc = mutant === 'independent-step'
-  ? reorderArchiveProperties(writtenIfc)
-  : writtenIfc;
-const entities = parseStep(inspectedIfc);
-const projects = [...entities.values()].filter(entity => entity.type === 'IFCPROJECT');
-const archivePsets = psetsNamed(entities, 'OPS_XerSourceArchive');
-const selectorPsets = psetsNamed(entities, 'OPS_XerDocument');
-equal('22 STEP bevat unieke bronpsets op het bedoelde IFCPROJECT', {
-  projects: projects.length,
-  archivePsets: archivePsets.length,
-  selectorPsets: selectorPsets.length,
-  archiveAttachments: archivePsets[0] ? attachedObjectIds(entities, archivePsets[0].id) : [],
-  selectorAttachments: selectorPsets[0] ? attachedObjectIds(entities, selectorPsets[0].id) : [],
-}, {
-  projects: 1,
-  archivePsets: 1,
-  selectorPsets: 1,
-  archiveAttachments: projects[0] ? [projects[0].id] : [],
-  selectorAttachments: projects[0] ? [projects[0].id] : [],
-});
-if (!archivePsets[0] || !selectorPsets[0]) throw new Error('STEP mist bronpropertyset');
-const archiveView = psetView(entities, archivePsets[0]);
-const selectorView = psetView(entities, selectorPsets[0]);
-const expectedArchiveNames = [
-  'SchemaVersion', 'Format', 'StorageFormat', 'ByteLength', 'Sha256',
-  'ByteChunkSize', 'ByteChunkCount', 'ByteChunk000000', 'ByteChunk000001', 'ByteChunk000002',
-];
-equal('23 STEP pinnt propertyvolgorde en exact drie chunks', archiveView.names, expectedArchiveNames);
-const directChunkValues = expectedArchiveNames.slice(7).map(name => String(archiveView.values[name]));
-equal('24 STEP pinnt bronmanifest, chunkvolgorde en selector onafhankelijk', {
-  byteLength: archiveView.values.ByteLength,
-  sha256: archiveView.values.Sha256,
-  chunkCount: archiveView.values.ByteChunkCount,
-  chunks: chunkPins(directChunkValues),
-  selectorNames: selectorView.names,
-  selector: selectorView.values.SourceProjectId,
-  selectorDigest: selectorView.values.ArchiveSha256,
-}, {
-  byteLength: bytes.byteLength,
-  sha256: baseline.raw.sha256,
-  chunkCount: 3,
-  chunks: baseline.raw.chunks,
-  selectorNames: ['ArchiveSha256', 'SourceProjectId'],
-  selector: 'P-RET',
-  selectorDigest: baseline.raw.sha256,
-});
-
-const p6Psets = psetsNamed(entities, 'OPS_P6Progress');
-const expectedP6Names = [
-  'ProjectId', 'TaskId', 'ExplicitTargetWindow', 'CompletePctType',
-  'ExpectedFinish', 'DurationType', 'ActivityType', 'SuspendResume',
-];
-equal('25 STEP bevat voor beide taken exact alle acht P6-properties in vaste volgorde',
-  p6Psets.map(pset => psetView(entities, pset).names),
-  [expectedP6Names, expectedP6Names]);
-const directTaskP6 = p6Psets.map(pset => {
-  const view = psetView(entities, pset);
-  const attachments = attachedObjectIds(entities, pset.id);
-  return {
-    attachmentTypes: attachments.map(id => entities.get(id)?.type),
-    p6DurationType: view.values.DurationType,
-    p6ActivityType: view.values.ActivityType,
-    p6ProjectId: view.values.ProjectId,
-    p6TaskId: view.values.TaskId,
-    p6ExplicitTargetWindow: view.values.ExplicitTargetWindow,
-    p6CompletePctType: view.values.CompletePctType,
-    p6ExpectedFinish: view.values.ExpectedFinish,
-    p6SuspendResume: view.values.SuspendResume,
-  };
-}).sort((a, b) => String(a.p6TaskId).localeCompare(String(b.p6TaskId)));
-equal('26 STEP pinnt alle acht P6-taakwaarden en IFCTASK-attachment',
-  directTaskP6,
-  expectedP6.taskFields.map(fields => ({ attachmentTypes: ['IFCTASK'], ...fields })));
-
-const calendarPsets = psetsNamed(entities, 'OPS_Calendar');
-equal('27 STEP bevat één kalenderpset op IFCWORKCALENDAR', {
-  count: calendarPsets.length,
-  attachmentTypes: calendarPsets[0]
-    ? attachedObjectIds(entities, calendarPsets[0].id).map(id => entities.get(id)?.type)
-    : [],
-}, { count: 1, attachmentTypes: ['IFCWORKCALENDAR'] });
-if (!calendarPsets[0]) throw new Error('STEP mist kalenderpropertyset');
-const calendarView = psetView(entities, calendarPsets[0]);
-const calendarP6Names = calendarView.names.filter(name => name.startsWith('P6'));
-const calendarPenaltyDates = JSON.parse(String(calendarView.values.P6NonWorkPenaltyDates)) as unknown;
-equal('28 STEP pinnt kalender-P6-vlaggen en hun volgorde onafhankelijk', {
-  names: calendarP6Names,
-  p6Source: calendarView.values.P6Source,
-  p6NonWorkPenaltyDates: calendarPenaltyDates,
-  p6NonWorkPenaltyDatesState:
-    calendarView.values.P6Source === 'XER' && Array.isArray(calendarPenaltyDates)
-      ? 'VALID_VALUES'
-      : 'REJECTED',
-}, { names: ['P6Source', 'P6NonWorkPenaltyDates'], ...expectedP6.calendar });
-
-const sequencePsets = psetsNamed(entities, 'OPS_Sequences');
-equal('29 STEP bevat één sequence-pset op IFCWORKSCHEDULE', {
-  count: sequencePsets.length,
-  attachmentTypes: sequencePsets[0]
-    ? attachedObjectIds(entities, sequencePsets[0].id).map(id => entities.get(id)?.type)
-    : [],
-}, { count: 1, attachmentTypes: ['IFCWORKSCHEDULE'] });
-if (!sequencePsets[0]) throw new Error('STEP mist sequencepropertyset');
-const sequenceView = psetView(entities, sequencePsets[0]);
-const boundaryGuids = JSON.parse(String(
-  sequenceView.values.P6StartAtPredecessorFinishBoundarySequenceGuids,
-)) as unknown;
-const relationGuids = [...entities.values()]
-  .filter(entity => entity.type === 'IFCRELSEQUENCE')
-  .map(entity => ifcString(entity.args[0] ?? ''));
-equal('30 STEP pinnt sequence-boundary tegen de echte IFCRELSEQUENCE-GUID',
-  boundaryGuids, relationGuids);
-
-const ifcForReader = mutant === 'ifc-writer-reader'
-  ? mutateDurationType(writtenIfc)
-  : writtenIfc;
-const reloaded = readIFC(ifcForReader);
-equal('31 IFC writer/read reconstructie behoudt volledige bronretentie',
+const reloaded = await opnRoundTrip(finalState);
+equal('31 .opn writer/read behoudt volledige bronretentie',
   sourceSignature(payloadFromImport(reloaded, null)), baseline);
 equal('32 onafhankelijke raw digest blijft gelijk aan originele bronbytes',
   baseline.raw.sha256, sha256Hex(bytes));

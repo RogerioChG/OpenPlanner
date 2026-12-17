@@ -21,11 +21,11 @@ Zie *Rekenprofielen* in `.claude/rules/rekenprofielen.md` en de spec `docs/super
    of `C`; de groep zet niets aan in oude bestanden, zie hieronder), de drie
    ingebouwde waarden, `gatedByP6Source: false` (nieuwe conventies hebben geen `p6Source`-verleden),
    en `since` = vandaag.
-   `legacyValue` = het gedrag vóór vandaag (bijna altijd de OPS-waarde): dat geldt voor bestanden mét
-   `OPS_SchedulingProfile` die de sleutel nog niet kennen. De volgorde in de lijst is de sleutelvolgorde
-   in de IFC-JSON: voeg achteraan toe. **Let op de groep:** kies je groep `B`, dan gaat de conventie
-   daarmee NIET vanzelf aan in oude XER-IFC's — die migratie (`legacyOptionsToProfile`) zet alleen de
-   gepinde A19 en B1–B5 uit `LEGACY_XER_ALWAYS_ON` (`src/services/ifc/schedulingProfileMigration.ts`) aan, want
+   `legacyValue` = het gedrag vóór vandaag (bijna altijd de OPS-waarde): dat geldt voor een opgeslagen profiel
+   (`sanitizeSchedulingProfile`) dat de sleutel nog niet kent. De volgorde in de lijst is de sleutelvolgorde
+   in de profiel-JSON: voeg achteraan toe. **Let op de groep:** kies je groep `B`, dan gaat de conventie
+   daarmee NIET vanzelf aan in oude optieblokken van XER-projecten — die migratie (`legacyOptionsToProfile`) zet alleen de
+   gepinde A19 en B1–B5 uit `LEGACY_XER_ALWAYS_ON` (`src/services/scheduleIo/schedulingProfileMigration.ts`) aan, want
    een nieuwe conventie bestond in zo'n bestand niet. De regel: een nieuwe conventie gaat voor oude
    bestanden NOOIT vanzelf aan, welke groep ook, tenzij ze met een meting expliciet in een gepinde set
    wordt gezet — zoals C1–C9, C11, C12 en C14 in `LEGACY_XER_ALSO_ON_X12` (orkestratorbesluit 2026-09-23, X12
@@ -34,8 +34,8 @@ Zie *Rekenprofielen* in `.claude/rules/rekenprofielen.md` en de spec `docs/super
    `p6Source`, A19 staat sinds 2026-09-24 in de P6-basis —, `LEGACY_XER_ALSO_ON_X12` (C1–C9, C11, C12 en C14) geeft `d.builtIn.p6`, de P6-profielwaarde (zo'n bestand
    rekent als een herimport). Een expliciet gezette vlag in het oude blok wint altijd, ook `false`.
    Bewaakt door 99e–99i in `check-conventions-registry.ts` en 28/28b in
-   `check-scheduling-profile-roundtrip.ts` (echte IFC-leesroute).
-2a. **IFC-sanitizer.** Voeg de sleutel toe aan `BOOLEAN_KEYS` in `src/services/ifc/schedulingOptionsRead.ts`;
+   `check-scheduling-profile-roundtrip.ts`.
+2a. **Sanitizer.** Voeg de sleutel toe aan `BOOLEAN_KEYS` in `src/services/scheduleIo/schedulingOptionsRead.ts`;
    anders gooit de lezer van het legacy-optieblok (`sanitizeSchedulingOptions`) hem stil weg.
 3. **Motor.** Lees uitsluitend `schedulingOptions.<id>`. Nooit het bronformaat, nooit een lezer-import:
    `npm run verify:conventions` faalt anders. Een nieuwe lezing van een herkomstveld (`p6ProjectId`
@@ -63,5 +63,5 @@ Zie *Rekenprofielen* in `.claude/rules/rekenprofielen.md` en de spec `docs/super
    de zes stappen in `scripts/README.md` (*Herpinnen na een VERBETERD-uitslag*, incl. de tweede-orde pins
    met de hand) en zet je het getal in het commitbericht; bij alleen `kleiner>0` volstaat de cellenherpin.
 
-IFC hoeft niets: `OPS_SchedulingProfile` schrijft alle conventies opgelost; oude bestanden vallen via
-`legacyValue` terug. Zie `docs/ifc-round-trip.md`.
+Het `.opn` hoeft niets: het project gaat als JSON mee, met zijn `schedulingProfile` (`src/services/opn/`); een
+opgeslagen profiel zonder de nieuwe sleutel valt via `legacyValue` terug.

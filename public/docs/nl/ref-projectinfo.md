@@ -22,13 +22,13 @@ De velden van het venster *Nieuw project* en van *Projectinstellingen*: wat elk 
 
 **Projectnaam** — de naam van het project in de titelbalk, op het tabblad en in de bestandsnaam bij opslaan. Standaard: leeg. Een leeg veld mag: het project heet dan *Nieuwe planning*, en dat staat als grijze tekst in het veld. Waar: het hele scherm.
 
-**Beschrijving** — vrije tekst. Standaard: leeg. Effect: wordt met het project bewaard, in het IFC-bestand en in de export naar Primavera P6 XML, en heeft geen invloed op de planning.
+**Beschrijving** — vrije tekst. Standaard: leeg. Effect: wordt met het project bewaard, in het projectbestand (.opn) en in de export naar Primavera P6 XML, en heeft geen invloed op de planning.
 
-**Auteur** — vrije tekst. Standaard: leeg. Effect: gaat mee in het IFC-bestand en staat als *Auteur:* in de kop van een rapport, waar je hem niet kunt overtypen.
+**Auteur** — vrije tekst. Standaard: leeg. Effect: gaat mee in het projectbestand (.opn) en staat als *Auteur:* in de kop van een rapport, waar je hem niet kunt overtypen.
 
 **Resourcebibliotheek** — met welke resourcebibliotheek het project is gekoppeld. Keuze uit *geen bibliotheek (los project)*, je bestaande bibliotheken, *Industriële resources (nieuwe bibliotheek)* en *+ Nieuwe resourcebibliotheek…*. Standaard: in *Nieuw project* de standaardbibliotheek, in *Projectinstellingen* de huidige koppeling. Effect: zie [Een resourcebibliotheek gebruiken](docs://howto-resourcebibliotheek-gebruiken). Met *+ Nieuwe resourcebibliotheek…* typ je een naam in een veld eronder; de bibliotheek wordt pas gemaakt bij *Aanmaken* of *Toepassen*, dus annuleren laat niets achter. Met *Industriële resources (nieuwe bibliotheek)* maakt de app bij *Aanmaken* of *Toepassen* de kant-en-klare bibliotheek met industriële vakmensen, ploegen, materieel en ploegkalenders, en koppelt het project eraan; zie [Resourcebibliotheken beheren en delen](docs://howto-bibliotheken-beheren). Een koppeling in *Projectinstellingen* wordt alleen gewijzigd als je dit veld zelf aanraakt.
 
-**Opdrachtgever/organisatie** — vrije tekst. Standaard: leeg. Effect: gaat mee in het IFC-bestand en staat als *Bedrijf:* in de kop van een rapport.
+**Opdrachtgever/organisatie** — vrije tekst. Standaard: leeg. Effect: gaat mee in het projectbestand (.opn) en staat als *Bedrijf:* in de kop van een rapport.
 
 **Startdatum** — het begin van het project. Standaard: in *Nieuw project* vandaag. Wat het veld doet, staat hieronder bij *Wat de startdatum doet*.
 
@@ -40,13 +40,9 @@ De velden van het venster *Nieuw project* en van *Projectinstellingen*: wat elk 
 
 ## Alleen in Projectinstellingen
 
-**Standaardtaaktype** — kies *Vaste duur en inzet*, *Vaste duur en werk*, *Vast werk* of *Vaste inzet*. Zonder eigen projectkeuze geldt *Vaste duur en inzet*. Na *Toepassen* volgen alle bestaande en nieuwe taken op *Projectstandaard* deze keuze; taken met een eigen taaktype behouden hun keuze. De instelling wordt in het IFC-bestand bewaard en de wijziging is één stap in *Ongedaan*. Zie [Een taaktype kiezen](docs://howto-werkregel-kiezen).
+**Standaardtaaktype** — kies *Vaste duur en inzet*, *Vaste duur en werk*, *Vast werk* of *Vaste inzet*. Zonder eigen projectkeuze geldt *Vaste duur en inzet*. Na *Toepassen* volgen alle bestaande en nieuwe taken op *Projectstandaard* deze keuze; taken met een eigen taaktype behouden hun keuze. De instelling wordt in het projectbestand (.opn) bewaard en de wijziging is één stap in *Ongedaan*. Zie [Een taaktype kiezen](docs://howto-werkregel-kiezen).
 
-**Bestandstype** — met de experimentele instelling *IFCX openen en opslaan* aan toont dit veld IFC of IFCX. Je kiest een ander type met [Bestand › Opslaan als](docs://howto-bestand-openen-en-opslaan) in de desktop-app. Bij een IFCX-planning bepaalt *IFC-schema bij opslaan* welk schema de app gebruikt als je de planning als IFC opslaat of naar IFC exporteert.
-
-**IFC-schema bij opslaan** — welk IFC-schema in de kop van het opgeslagen IFC-bestand staat. Keuze uit *IFC 4.3 ADD2 (standaard)*, *IFC 4.3* en *IFC4*. Standaard: *IFC 4.3 ADD2 (standaard)*; bij een geopende planning het schema van het bestand als de app dat kan schrijven. Effect: alleen de kop van het bestand verandert, niet de inhoud. Gebruik het om de planning samen te voegen met een bouwmodel in hetzelfde schema. Is het schema van een gewone IFC-planning nog niet bevestigd en wijkt het af van de standaard, dan vraagt de app bij de eerste keer opslaan welk schema je wilt gebruiken. Een keuze hier telt als antwoord. Bij een gebouwmodel of gegevens van een ander programma ligt het schema vast. Een andere keuze hier is geen stap in *Ongedaan*: het schema hoort bij het bestand. Zie [Het IFC-schema kiezen](docs://howto-ifc-schema-kiezen).
-
-**Ankers uit geopende documenten halen** — een vinkje, standaard uit. Aan: staat een bronproject van een externe relatie ook open in de app met niet-opgeslagen wijzigingen, dan komen de ankers uit dat geopende document. Uit: de ankers komen uit het opgeslagen bestand. De instelling wordt in het IFC-bestand bewaard en de wijziging is één stap in *Ongedaan*. Zie [Externe relaties naar een ander project](docs://howto-externe-relaties).
+**Ankers uit geopende documenten halen** — een vinkje, standaard uit. Aan: staat een bronproject van een externe relatie ook open in de app met niet-opgeslagen wijzigingen, dan komen de ankers uit dat geopende document. Uit: de ankers komen uit het opgeslagen bestand. De instelling wordt in het projectbestand (.opn) bewaard en de wijziging is één stap in *Ongedaan*. Zie [Externe relaties naar een ander project](docs://howto-externe-relaties).
 
 ## Alleen in het venster Nieuw project
 
@@ -71,4 +67,3 @@ De startdatum is het anker van het project. Drie regels:
 - [Project verplaatsen](docs://howto-project-verplaatsen): de hele planning naar een andere start.
 - [Taken en mijlpalen toevoegen](docs://howto-taken-en-mijlpalen-toevoegen): beginnen met de eerste taken.
 - [Feestdagen genereren](docs://howto-feestdagen-genereren): de feestdagenset in detail.
-- [Het IFC-schema kiezen](docs://howto-ifc-schema-kiezen): opslaan voor een bouwmodel in IFC4.

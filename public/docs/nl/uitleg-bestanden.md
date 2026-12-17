@@ -4,31 +4,27 @@ Wat staat er eigenlijk in het bestand dat je opslaat? En wat gebeurt er met je p
 
 ## Het begrip
 
-De app bewaart een planning standaard in het **IFC-formaat** (`.ifc`), een open uitwisselformaat voor bouwinformatie. De app schrijft het IFC-schema van het project, standaard IFC 4.3 ADD2 (zie [Het IFC-schema kiezen](docs://howto-ifc-schema-kiezen)). Het tabblad *IFC* toont de IFC-tekst van de planning. *Genereer IFC* ververst die tekst en *Kopieer* zet haar op het klembord. Met *Toepassen* kun je de planning in het huidige tabblad vervangen door de bewerkte tekst. Bij een gebouwmodel of gegevens van een ander programma is die knop uitgeschakeld.
-
-Met de experimentele instelling *IFCX openen en opslaan* aan kun je een planning ook bewaren in het **IFCX-formaat** (`.ifcx`), een uitwisselformaat voor bouwinformatie dat nog in ontwikkeling is. Op de desktop kun je je planning met *Opslaan als* in een nieuw IFCX-bestand bewaren en dat weer openen in OpenPlanner. Het gebouwmodel of P6-bronarchief blijft in het oorspronkelijke bestand. Voor uitwisseling met een ander programma gebruik je het IFC-formaat als dat programma IFC leest. Een latere versie van de app kan een experimenteel IFCX-bestand weigeren.
+De app bewaart een planning standaard in een **projectbestand** (`.opn`): één bestand per project, met alles wat bij het project hoort.
 
 CSV, XML, MPP en XER dienen voor uitwisseling met andere programma's. De app leest CSV, MS Project XML, Primavera P6 XML, MS Project-bestanden (`.mpp`) en Primavera-bestanden (`.xer`). Ze schrijft CSV, MS Project XML, Primavera P6 XML, Primavera-bestanden (`.xer`) en een voortgangsblad voor Excel. Naar `.mpp` kun je niet exporteren.
 
-Bij export naar een ander pakket gaan de gegevens mee die het gekozen exportformaat kan vastleggen. Een CSV-export bevat bijvoorbeeld de taaklijst. Het IFC-formaat bewaart ook de logica, resources en kalenders van de planning.
+Bij export naar een ander pakket gaan de gegevens mee die het gekozen exportformaat kan vastleggen. Een CSV-export bevat bijvoorbeeld de taaklijst. Een projectbestand (.opn) bewaart ook de logica, resources en kalenders van de planning.
 
 ## Hoe de app met bestanden omgaat
 
 ### Wat openen doet
 
-Bij *Bestand › Openen* kiest de app de lezer op de extensie. Bij een `.xml`-bestand kijkt ze in het bestand zelf of het MS Project XML of Primavera P6 XML is. Voor een onbekende extensie probeert de app het bestand als IFC te lezen. Lukt dat niet, dan toont de app de reden.
+Bij *Bestand › Openen* kiest de app de lezer op de extensie. Bij een `.xml`-bestand kijkt ze in het bestand zelf of het MS Project XML of Primavera P6 XML is. Een bestand met een onbekende extensie opent niet: de app meldt *Dit bestandstype kan OpenPlanner niet openen.* Bij een `.ifc`-bestand meldt ze dat IFC-bestanden niet meer worden ondersteund.
 
 Elk bestand opent in een eigen tabblad. De uitzondering is een tabblad dat nog leeg en ongewijzigd is: dat neemt het bestand over. Eén Primavera-bestand kan meerdere tabbladen opleveren, één per project met taken.
 
 Na het openen rekent de app altijd door. Komt het bestand uit een ander pakket, dan kunnen de datums afwijken van wat het bestand zei. Dat staat beschreven in [Datums zoals opgeslagen](docs://uitleg-datums-zoals-opgeslagen).
 
-Het **opslagdoel** is het bestand dat *Opslaan* bijwerkt. Dat kan het IFC-bestand zijn dat je opende, als de app ernaar kan schrijven. Na een import uit CSV, XML, `.mpp` of `.xer` schrijft *Opslaan* de planning in een nieuw IFC-bestand. In Firefox krijg je bij lokaal opslaan een download.
-
-Met de experimentele instelling *IFCX openen en opslaan* aan werkt *Opslaan* een geopend IFCX-bestand bij als de app schrijftoegang heeft. Voor een nieuw lokaal IFCX-bestand downloadt de browser een kopie. Een ander type kies je met [Opslaan als in de desktop-app](docs://howto-bestand-openen-en-opslaan).
+Het **opslagdoel** is het bestand dat *Opslaan* bijwerkt. Dat kan het projectbestand (.opn) zijn dat je opende, als de app ernaar kan schrijven. Na een import uit CSV, XML, `.mpp` of `.xer` schrijft *Opslaan* de planning in een nieuw projectbestand (.opn). In Firefox krijg je bij lokaal opslaan een download.
 
 ### Wat opslaan schrijft
 
-Bij opslaan in het IFC-formaat bewaart de app onder meer:
+In een projectbestand (.opn) bewaart de app onder meer:
 
 - taken met structuur, duur, datums en voortgang;
 - relaties met lag, constraints en deadlines;
@@ -52,9 +48,9 @@ Elke adapter neemt mee wat zijn formaat kent.
 
 **CSV** is een taaklijst. Het bestand heeft per taak deze kolommen: taak-id, WBS, niveau, naam, duur, start, einde, voorgangers, werksoort, het id van een eigen werksoort (`OPS Custom Task Type ID`), status, voltooiing, werkelijke start en einde, kritiek, totale speling en beschrijving. Resources, toewijzingen, kalenders, constraints, deadlines, baselines en de statusdatum staan er niet in. De kolomkoppen zijn altijd Engels.
 
-**Een IFC-export neemt het rekenprofiel en alle reken-opties mee.** Exporteer je naar CSV of MS Project XML, dan staat het profiel niet in het bestand; van de reken-opties schrijft MS Project XML hooguit de kritiek-drempel. Zo'n bestand heropent als *OpenPlanner*. Een `.xer` en een Primavera P6 XML heropenen als *Primavera P6*, met de planningsinstellingen van P6 die in het bestand staan. Rekende je project met *Primavera P6* of *Microsoft Project*, bijvoorbeeld omdat het uit een `.xer` of `.mpp` kwam, dan kunnen de datums daardoor verschuiven. Wat een rekenprofiel is, staat in [Rekenprofielen en conventies](docs://uitleg-rekenprofielen).
+**Een projectbestand (.opn) bewaart het rekenprofiel en alle reken-opties.** Exporteer je naar CSV of MS Project XML, dan staat het profiel niet in het bestand; van de reken-opties schrijft MS Project XML hooguit de kritiek-drempel. Zo'n bestand heropent als *OpenPlanner*. Een `.xer` en een Primavera P6 XML heropenen als *Primavera P6*, met de planningsinstellingen van P6 die in het bestand staan. Rekende je project met *Primavera P6* of *Microsoft Project*, bijvoorbeeld omdat het uit een `.xer` of `.mpp` kwam, dan kunnen de datums daardoor verschuiven. Wat een rekenprofiel is, staat in [Rekenprofielen en conventies](docs://uitleg-rekenprofielen).
 
-Komt je project uit een Primavera-bestand (`.xer`), ook als je het tussendoor als IFC hebt opgeslagen, dan meldt de app na een export naar CSV, MS Project XML of P6 XML: *Bij export naar CSV gaat XER-broninformatie verloren.* Bij MS Project XML staat er *MSPDI* in plaats van *CSV*, bij P6 XML staat er *P6*. Naar IFC krijg je die melding niet: het IFC-bestand bewaart Primavera's bronbestand mee. Zie [Een Primavera P6-bestand (.xer) openen](docs://howto-xer-openen).
+Komt je project uit een Primavera-bestand (`.xer`), ook als je het tussendoor als projectbestand (.opn) hebt opgeslagen, dan meldt de app na een export naar CSV, MS Project XML of P6 XML: *Bij export naar CSV gaat XER-broninformatie verloren.* Bij MS Project XML staat er *MSPDI* in plaats van *CSV*, bij P6 XML staat er *P6*. Bij opslaan als projectbestand (.opn) krijg je die melding niet: het projectbestand bewaart Primavera's bronbestand mee. Zie [Een Primavera P6-bestand (.xer) openen](docs://howto-xer-openen).
 
 Nog twee dingen die de app bij een export doet. Is de planning verouderd, dan rekent ze eerst door en exporteert daarna. En een planning met een kringverwijzing exporteert ze niet: je krijgt een melding met de kring erin, bijvoorbeeld *Kringverwijzing tussen taken: Set up site → Demolish existing extension → Set up site*.
 
@@ -78,7 +74,7 @@ Op de desktop werkt de app met echte paden. *Opslaan* schrijft rechtstreeks naar
 
 In een browser die bestanden kan bewaren waar jij wilt (zoals Chrome en Edge) krijg je een gewoon open- en opslaanvenster. Daarna schrijft *Opslaan* rechtstreeks naar het bestand; bij een bestand dat je opende vraagt de browser daarvoor eenmalig toestemming. De lijst *Recent* werkt, met alleen bestandsnamen.
 
-In een browser zonder die mogelijkheid (zoals Firefox) opent de app een bestand via de bestandskiezer en bewaart ze via een download. Bij *Opslaan* legt de melding *Opgeslagen als download: 'naam.ifc' staat in je downloadmap. …* dat één keer per sessie uit; bij *Opslaan als* en exporteren zie je *Opgeslagen als download: 'naam.ifc' staat nu in je downloadmap. Deze omgeving staat de app niet toe rechtstreeks naar de gekozen locatie te schrijven.* Kan de browser wel een opslaanvenster tonen maar niet terugschrijven naar het bestand van het project, dan vraagt *Opslaan* elke keer opnieuw om een plek. Ook dat legt een melding één keer per sessie uit. *Bestand › Recent* staat er dan wel, maar opent een lege pagina, en automatisch opslaan is niet beschikbaar. Dezelfde melding krijg je in elke omgeving die de app het schrijven naar je gekozen plek niet toestaat.
+In een browser zonder die mogelijkheid (zoals Firefox) opent de app een bestand via de bestandskiezer en bewaart ze via een download. Bij *Opslaan* legt de melding *Opgeslagen als download: 'naam.opn' staat in je downloadmap. …* dat één keer per sessie uit; bij *Opslaan als* en exporteren zie je *Opgeslagen als download: 'naam.opn' staat nu in je downloadmap. Deze omgeving staat de app niet toe rechtstreeks naar de gekozen locatie te schrijven.* Kan de browser wel een opslaanvenster tonen maar niet terugschrijven naar het bestand van het project, dan vraagt *Opslaan* elke keer opnieuw om een plek. Ook dat legt een melding één keer per sessie uit. *Bestand › Recent* staat er dan wel, maar opent een lege pagina, en automatisch opslaan is niet beschikbaar. Dezelfde melding krijg je in elke omgeving die de app het schrijven naar je gekozen plek niet toestaat.
 
 ## Voorbeeld: een project exporteren
 
@@ -86,7 +82,7 @@ Neem een klein project voor de stilstand van een productielijn. Het heeft 20 tak
 
 Zo komt het project terug uit elk formaat, nadat je het exportbestand weer opent:
 
-- Het IFC-bestand geeft alles terug: taken, relaties, resources, toewijzingen, de baseline, de constraint, de deadline en de bibliotheekkoppeling. De einddatum blijft gelijk.
+- Een projectbestand (.opn), opgeslagen en opnieuw geopend, geeft alles terug: taken, relaties, resources, toewijzingen, de baseline, de constraint, de deadline en de bibliotheekkoppeling. De einddatum blijft gelijk.
 - Het MS Project XML-bestand geeft ook alles terug, op de bibliotheekkoppeling na. De einddatum blijft gelijk.
 - Het P6 XML-bestand geeft de taken, relaties, resources, toewijzingen en de constraint terug. De baseline en de deadline ontbreken. De einddatum blijft gelijk, want de constraint zit er nog in.
 - Het CSV-bestand geeft alleen de taken en relaties terug. Resources, toewijzingen, baseline, constraint en deadline ontbreken, en het project heet *CSV Import*. Zonder de constraint schuift het werk naar voren en eindigt de planning eerder.
@@ -95,7 +91,7 @@ Haal je in het oorspronkelijke project de constraint weg, dan komt het op dezelf
 
 ## Gevolgen en misverstanden
 
-**Je project bewaren.** Met *Opslaan* bewaar je de planning waaraan je werkt. Het IFC-formaat bewaart ook het bronarchief van een XER-import. Met *Exporteren* maak je een kopie voor het programma dat de planning ontvangt.
+**Je project bewaren.** Met *Opslaan* bewaar je de planning waaraan je werkt. Het projectbestand (.opn) bewaart ook het bronarchief van een XER-import. Met *Exporteren* maak je een kopie voor het programma dat de planning ontvangt.
 
 **Een export opnieuw openen levert niet altijd dezelfde planning.** De app rekent bij het openen altijd door, met het rekenprofiel dat bij het formaat hoort. Mist er logica, zoals de constraint in het CSV-voorbeeld, of rekent het profiel anders, dan verandert de uitkomst.
 

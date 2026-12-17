@@ -9,7 +9,7 @@ Uma empreiteira, um consultor ou um cliente envia o planejamento como arquivo `.
 ## Passos
 
 1. Escolha *Página Inicial › Arquivo › Abrir* ou pressione Ctrl+O. Escolha o arquivo `.mpp`.
-2. O projeto abre em uma nova aba ou na aba atual, se ela ainda estava vazia e inalterada. O projeto não tem arquivo: *Salvar* depois grava um novo arquivo IFC. Uma janela então explica brevemente o que o aplicativo aproveitou do arquivo e como o salvamento funciona; veja [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan).
+2. O projeto abre em uma nova aba ou na aba atual, se ela ainda estava vazia e inalterada. O projeto não tem arquivo: *Salvar* depois grava um novo arquivo de projeto (.opn). Uma janela então explica brevemente o que o aplicativo aproveitou do arquivo e como o salvamento funciona; veja [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan).
 3. Leia a mensagem na parte inferior: *Este projeto é calculado como Microsoft Project. Altere em Arquivo → Informações do projeto → Perfil de cálculo e opções.* O aplicativo calcula este projeto com as regras de cálculo do MS Project: o perfil de cálculo *Microsoft Project*. Com *Abrir perfil de cálculo* você vai até a configuração; *Saiba mais* abre a Ajuda sobre perfis de cálculo.
 4. Verifique se há uma barra sob a faixa de opções: *Você está vendo as datas como estão registradas no arquivo; recalcular deslocaria 4 tarefas.* Então, nessas tarefas, o resultado do aplicativo difere das datas que o MS Project salvou. Abaixo da mensagem da etapa 3 há também uma linha: *4 tarefas mostram as datas como foram registradas no arquivo (sem recálculo).* O que isso significa e como você alterna para o cálculo próprio do aplicativo está em [Datas como registradas](docs://uitleg-datums-zoals-opgeslagen).
 
@@ -30,7 +30,7 @@ Se o arquivo contiver tarefas com divisões, nivelamento ou planejamento control
 - as taxas dos recursos: de um `.mpp` nenhuma taxa, do XML do MS Project só a taxa padrão;
 - só com XML do MS Project: tarefas agendadas manualmente que já começaram, não têm um par válido de datas manuais, têm datas manuais que diferem do seu início e término ou do início mais cedo e término mais cedo delas (`EarlyStart`, `EarlyFinish`, quando presentes), ou têm trabalho registrado que começa em um dia de calendário anterior ao da tarefa ou que não mantém horário quando medido a partir do início da tarefa no calendário dela (o aplicativo as agenda automaticamente), texto digitado como início, término ou duração de uma tarefa agendada manualmente (o aplicativo usa as datas do arquivo), tarefas inativas (elas entram no cálculo) e o atraso de nivelamento.
 
-O limiar crítico do MS Project é importado como configuração do projeto, tanto para `.mpp` quanto para XML. Ele continua valendo após o recálculo e o salvamento como IFC.
+O limiar crítico do MS Project é importado como configuração do projeto, tanto para `.mpp` quanto para XML. Ele continua valendo após o recálculo e o salvamento como arquivo de projeto (.opn).
 
 Um código EAP que você preencheu no MS Project é aproveitado; caso contrário, o aplicativo numera as tarefas conforme a estrutura.
 
@@ -44,7 +44,7 @@ Um código EAP que você preencheu no MS Project é aproveitado; caso contrário
 
 **Uma edição faz o MS Project perder o controle.** Se você editar uma tarefa cujo planejamento era controlado pela janela de datas do MS Project, o aplicativo informa uma vez por projeto: *A janela de datas do MS Project não controla mais 2 tarefas após esta edição; a distribuição de horas em si continua valendo e permanece no arquivo.* Para uma tarefa, a mensagem fica no singular.
 
-**Salvar nunca sobrescreve o seu `.mpp`.** O projeto não tem arquivo. *Salvar* pergunta onde deve ficar o novo arquivo IFC.
+**Salvar nunca sobrescreve o seu `.mpp`.** O projeto não tem arquivo. *Salvar* pergunta onde deve ficar o novo arquivo de projeto (.opn).
 
 ## Veja também
 

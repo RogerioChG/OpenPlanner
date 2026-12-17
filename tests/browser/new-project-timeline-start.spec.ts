@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, state, test, waitForOps, waitForWelcomeDialog } from './fixtures/ops';
 import { ORIGIN_PADDING_DAYS } from '@/utils/ganttViewport';
 
-const EXAMPLE = join(process.cwd(), 'tests/fixtures/planningen/plan-03.ifc');
+const EXAMPLE = join(process.cwd(), 'tests/fixtures/planningen/plan-03.opn');
 const canvas = (page: Page) => page.getByTestId('gantt-primary-canvas');
 
 const dateX = (page: Page, isoDate: string) => page.evaluate(
@@ -27,7 +27,7 @@ async function openExample(page: Page): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ }).click();
   await (await chooser).setFiles({
-    name: 'plan-03.ifc',
+    name: 'plan-03.opn',
     mimeType: 'application/octet-stream',
     buffer: readFileSync(EXAMPLE),
   });

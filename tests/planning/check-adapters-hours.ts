@@ -1,8 +1,5 @@
 // Bron: MPXJ `MSPDIWriter` en `ConstraintTypeHelper` als referentie voor de MSPDI-fixtures en de P6-constraintlabels (LGPL-2.1, github.com/joniles/mpxj).
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { IfcParseError } from '@/services/ifc/ifcErrors';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { payloadFromImport } from '@/state/documentContract';
+import { freshPayload } from '@/state/documentContract';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
@@ -10,9 +7,6 @@ import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeCSV } from '@/services/csv/csvWriter';
 import { readCSV } from '@/services/csv/csvReader';
 import { MAX_TOTAL_HOLIDAY_SLOTS, MAX_RECURRENCE_DATES, MAX_CALENDAR_EXCEPTIONS } from '@/services/calendarRecurrence';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Task, ConstraintType } from '@/types/task';
 import type { Sequence } from '@/types/sequence';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
@@ -25,10 +19,10 @@ import { opsSolveInput } from './legacySolveOptions';
 import { p6SchedulingRulesDiffer } from '@/services/p6SchedulingRules';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip, readFixturePlan } from './opnRoundTrip';
 
 installDOMParser();
 
-const HERE = fileURLToPath(new URL('.', import.meta.url));
 
 let checks = 0;
 let fails = 0;
@@ -106,8 +100,8 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
 }
 
 {
-  const p = readIFC(writeIFC({ project, calendar: H8, tasks, sequences, resources, assignments, resourceCalendars: lib }));
-  roundTrip('IFC', p.tasks, p.sequences, p.calendar, p.resourceCalendars ?? [], true);
+  const p = await opnRoundTrip({ ...freshPayload(), project, calendar: H8, tasks, sequences, resources, assignments, calendars: lib });
+  roundTrip('OPN', p.tasks, p.sequences, p.calendar, p.resourceCalendars ?? [], true);
 }
 {
   const p = readP6XML(writeP6XML(project, H8, tasks, sequences, resources, assignments, lib));
@@ -210,125 +204,6 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
 }
 
 {
-  const dayCalMix: WorkCalendar = {
-    id: 'cal-mix', name: 'Mix', description: 'ma-vr', workDays: [1, 2, 3, 4, 5],
-    workStartHour: 7, workEndHour: 15, hoursPerDay: 8, holidays: [],
-  };
-  const projMix: Project = {
-    id: 'p-mix', name: 'Mix', description: '', startDate: '2026-06-01', endDate: '2026-06-30',
-    calendarId: 'cal-mix', createdAt: '2026-06-01T00:00', modifiedAt: '2026-06-01T00:00', author: 'T', company: 'C',
-  };
-  const D = '2026-06-08';
-  const mkMix = (id: string, name: string, wbs: string): Task => ({
-    id, name, description: '', wbsCode: wbs, taskType: 'CONSTRUCTION', status: 'NOT_STARTED',
-    isMilestone: false, priority: 500, parentId: null, childIds: [],
-    time: {
-      durationType: 'WORKTIME', durationUnit: 'days', scheduleDuration: 2, scheduleStart: D, scheduleFinish: '2026-06-09',
-      earlyStart: D, earlyFinish: '2026-06-09', lateStart: D, lateFinish: '2026-06-09',
-      freeFloat: 0, totalFloat: 0, isCritical: false, completion: 0,
-    },
-    resourceIds: [],
-  });
-  const mixTasks = [mkMix('mix-a', 'Mix-A', '1'), mkMix('mix-b', 'Mix-B', '2')];
-  const mixSeq: Sequence[] = [{ id: 'mix-s', predecessorId: 'mix-a', successorId: 'mix-b', type: 'FINISH_START', lagDays: 0, lagMinutes: 30 }];
-  const ifc = writeIFC({ project: projMix, calendar: dayCalMix, tasks: mixTasks, sequences: mixSeq, resources: [], assignments: [] });
-  const needle = "IFCDURATION('PT0H30M0S')";
-  assert(ifc.includes(needle), 'setup: eigen schrijver emitteert PT0H30M0S voor lagMinutes 30');
-
-  const mixedBack = readIFC(ifc.replace(needle, "IFCDURATION('P1DT2H0M0S')")).sequences[0];
-  eq('gemengd P1DT2H0M0S: lagMinutes = 1 werkdag(480)+2H(120)', mixedBack?.lagMinutes, 600);
-  eq('gemengd P1DT2H0M0S: lagDays blijft 0 (geen dubbeltelling)', mixedBack?.lagDays, 0);
-
-  const pureHourBack = readIFC(ifc).sequences[0];
-  eq('bestaande vorm ongewijzigd: PT0H30M0S ⇒ lagMinutes 30', pureHourBack?.lagMinutes, 30);
-  eq('bestaande vorm ongewijzigd: PT0H30M0S ⇒ lagDays 0', pureHourBack?.lagDays, 0);
-
-  const pureDayBack = readIFC(ifc.replace(needle, "IFCDURATION('P3D')")).sequences[0];
-  eq('bestaande vorm ongewijzigd: P3D ⇒ lagDays 3', pureDayBack?.lagDays, 3);
-  eq('bestaande vorm ongewijzigd: P3D ⇒ lagMinutes undefined', pureDayBack?.lagMinutes, undefined);
-
-  for (const [iso, want] of [['P2DT2H0M0S', 1080], ['-P1DT2H0M0S', -600], ['P1DT30M', 510]] as const) {
-    const back = readIFC(ifc.replace(needle, `IFCDURATION('${iso}')`)).sequences[0];
-    eq(`gemengd ${iso}: werktijdminuten`, back?.lagMinutes, want);
-    eq(`gemengd ${iso}: geen dubbele dagen`, back?.lagDays, 0);
-  }
-  const elapsedIfc = writeIFC({ project: projMix, calendar: dayCalMix, tasks: mixTasks,
-    sequences: [{ ...mixSeq[0], lagUnit: 'ELAPSEDTIME' }], resources: [], assignments: [] });
-  eq('gemengd P1DT2H in kalendertijd is 1560 minuten',
-    readIFC(elapsedIfc.replace(needle, "IFCDURATION('P1DT2H')")).sequences[0]?.lagMinutes, 1560);
-  for (const iso of ['P1.5DT2H0M0S', '-P1.5DT2H0M0S', 'P0.3333DT0H0M0S']) {
-    let reason: string | undefined;
-    try { readIFC(ifc.replace(needle, `IFCDURATION('${iso}')`)); }
-    catch (error) { if (error instanceof IfcParseError) reason = error.reason; else throw error; }
-    eq(`gemengde fractie ${iso}: expliciete leesfout`, reason, 'duration');
-  }
-}
-
-{
-  const own = readFileSync('tests/fixtures/planningen/showcase-groot.ifc', 'utf8');
-  const cpt = (text: string) => readIFC(text).tasks.find(t => t.name === 'Task 0654')!.time;
-  const slot = "IFCTASKTIME('CPT soundings & soil investigation Time',.PREDICTED.,$,.WORKTIME.,'P0Y0M3D',";
-  assert(own.includes(slot), 'setup: de taak heeft de duur P0Y0M3D');
-  const withDuration = (iso: string) => own.replace(slot, slot.replace("'P0Y0M3D'", `'${iso}'`));
-  const mixed = cpt(withDuration('P2DT12H'));
-  eq('1027, 8 u/dag: P2DT12H is 2 werkdagen + 12 uur = 1680 minuten (3,5 werkdag), niet 720',
-    [mixed.durationUnit, mixed.durationMinutes, mixed.scheduleDuration], ['hours', 1680, 3.5]);
-  const zeroTime = cpt(withDuration('P2DT0H'));
-  const pureDays = cpt(withDuration('P2D'));
-  eq('1027, 8 u/dag: P2DT0H is even lang als P2D (960 minuten, 2 werkdagen)',
-    [zeroTime.durationMinutes, zeroTime.scheduleDuration, pureDays.scheduleDuration], [960, 2, 2]);
-  eq('1027: kale PT12H0M0S blijft 720 minuten', cpt(withDuration('PT12H0M0S')).durationMinutes, 720);
-  eq('1027: eigen bestand ongewijzigd (P0Y0M3D blijft een dagtaak van 3 dagen)',
-    [cpt(own).durationUnit, cpt(own).scheduleDuration, cpt(own).durationMinutes], ['days', 3, undefined]);
-
-  const H10: WorkCalendar = { ...H8, id: 'cal-h10', name: 'H10', workStartHour: 7, workEndHour: 17, hoursPerDay: 10,
-    workTime: { byWeekday: weekBands([[420, 1020]]) } };
-  const projectH10: Project = { ...project, calendarId: 'cal-h10' };
-  const work = mk('t-w', 'Werk', '1', '2026-07-06T07:00', '2026-07-06T13:00', 360);
-  const elapsed = mk('t-e', 'Uitharden', '2', '2026-07-06T07:00', '2026-07-06T13:00', 360);
-  elapsed.time = { ...elapsed.time, durationType: 'ELAPSEDTIME' };
-  const running = mk('t-r', 'Lopend', '3', '2026-07-06T07:00', '2026-07-06T13:00', 360);
-  running.status = 'STARTED';
-  running.time = { ...running.time, actualStart: '2026-07-06T07:00', completion: 0.5, remainingMinutes: 180 };
-  const h10Ifc = writeIFC({ project: projectH10, calendar: H10, tasks: [work, elapsed, running], sequences: [], resources: [], assignments: [] });
-  const tamper = (name: string, from: string, to: string) => (text: string) => {
-    const line = text.split('\n').find(l => l.includes(`IFCTASKTIME('${name} Time'`))!;
-    assert(line.includes(`'${from}'`), `setup: ${name} heeft ${from}`);
-    return text.replace(line, line.replace(`'${from}'`, `'${to}'`));
-  };
-  const h10 = (text: string, name: string) => readIFC(text).tasks.find(t => t.name === name)!.time;
-  eq('1027, 10 u/dag: P1DT6H (werktijd) is 600 + 360 = 960 minuten',
-    h10(tamper('Werk', 'PT6H0M0S', 'P1DT6H')(h10Ifc), 'Werk').durationMinutes, 960);
-  eq('1027, 10 u/dag: P2DT0H (werktijd) is 2 werkdagen (1200 minuten)',
-    [h10(tamper('Werk', 'PT6H0M0S', 'P2DT0H')(h10Ifc), 'Werk').durationMinutes,
-      h10(tamper('Werk', 'PT6H0M0S', 'P2DT0H')(h10Ifc), 'Werk').scheduleDuration], [1200, 2]);
-  eq('1027: P1DT2H (kalendertijd) is 1440 + 120 = 1560 minuten',
-    h10(tamper('Uitharden', 'PT6H0M0S', 'P1DT2H')(h10Ifc), 'Uitharden').durationMinutes, 1560);
-  const restText = h10Ifc.replace(/(IFCTASKTIME\('Lopend Time',(?:[^,]*,){17})'PT3H0M0S'/, "$1'P1DT2H'");
-  assert(restText !== h10Ifc, 'setup: de rest van Lopend staat als PT3H0M0S');
-  eq('1027, 10 u/dag: rest P1DT2H is 600 + 120 = 720 minuten, niet 120', h10(restText, 'Lopend').remainingMinutes, 720);
-
-  const D10: WorkCalendar = { id: 'cal-d10', name: 'D10', description: 'ma-vr 07-17', workDays: [1, 2, 3, 4, 5],
-    workStartHour: 7, workEndHour: 17, hoursPerDay: 10, holidays: [] };
-  const dayTask = (id: string, name: string, wbs: string, start: string, finish: string): Task => ({
-    ...mk(id, name, wbs, start, finish, 600),
-    time: { ...mk(id, name, wbs, start, finish, 600).time, durationUnit: 'days', scheduleDuration: 1, durationMinutes: undefined },
-  });
-  const d10Ifc = writeIFC({ project: { ...project, calendarId: 'cal-d10' }, calendar: D10,
-    tasks: [dayTask('t-x', 'A', '1', '2026-07-06', '2026-07-06'), dayTask('t-y', 'B', '2', '2026-07-06', '2026-07-06')],
-    sequences: [], resources: [], assignments: [] }).replace(/'IsHourCalendar'/g, "'GeenMarkering'");
-  const bTimes = (text: string) => {
-    const b = payloadFromImport(readIFC(text), null).tasks.find(t => t.name === 'B')!.time;
-    return [b.scheduleStart, b.scheduleFinish, b.earlyStart, b.earlyFinish];
-  };
-  const aSlot = (iso: string) => d10Ifc.replace(/(IFCTASKTIME\('A Time',(?:[^,]*,){3})'P0Y0M1D'/, `$1'${iso}'`);
-  assert(aSlot('X') !== d10Ifc, 'setup: A heeft de duur P0Y0M1D');
-  for (const [mixedIso, timeIso] of [['P1DT6H', 'PT6H0M0S'], ['P1DT10H', 'PT10H0M0S']]) {
-    eq(`1027, buurtaak: B heeft dezelfde tijden bij ${mixedIso} als bij ${timeIso}`, bTimes(aSlot(mixedIso)), bTimes(aSlot(timeIso)));
-  }
-}
-
-{
   const projS: Project = { ...project, statusDate: '2026-07-06T10:00' };
   const running = mk('t-run', 'Lopend', '1', '2026-07-06T08:00', '2026-07-06T14:00', 360);
   running.status = 'STARTED';
@@ -340,19 +215,12 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
   const efBefore = efAfterSolve([structuredClone(running)], H8, projS.statusDate);
   eq('statusdatum-tijd: voorwaarde EF vóór opslaan', efBefore, '2026-07-06T13:00');
 
-  const ifc = writeIFC({ project: projS, calendar: H8, tasks: [running], sequences: [], resources: [], assignments: [] });
-  assert(ifc.includes("IFCPROPERTYSINGLEVALUE('StatusDate',$,IFCDATETIME('2026-07-06T10:00:00'),$)"),
-    `statusdatum-tijd: geschreven als IFCDATETIME, kreeg ${ifc.split('\n').find(l => l.includes("'StatusDate'"))}`);
-  const back = readIFC(ifc);
+  const back = await opnRoundTrip({ ...freshPayload(), project: projS, calendar: H8, tasks: [structuredClone(running)] });
   eq('statusdatum-tijd: komt mét tijd terug', back.project.statusDate, '2026-07-06T10:00');
   eq('statusdatum-tijd: EF lopende urentaak na opslaan + openen', efAfterSolve(back.tasks, back.calendar, back.project.statusDate), efBefore);
 
-  const legacy = ifc.replace("IFCDATETIME('2026-07-06T10:00:00')", "IFCDATE('2026-07-06T10:00')");
-  eq('statusdatum-tijd: oud bestand (tijd in IFCDATE) houdt zijn tijd', readIFC(legacy).project.statusDate, '2026-07-06T10:00');
-
-  const ifcDay = writeIFC({ project: { ...project, statusDate: '2026-07-06' }, calendar: H8, tasks: [running], sequences: [], resources: [], assignments: [] });
-  assert(ifcDay.includes("IFCPROPERTYSINGLEVALUE('StatusDate',$,IFCDATE('2026-07-06'),$)"), 'statusdatum zonder tijd: blijft IFCDATE');
-  eq('statusdatum zonder tijd: blijft date-only', readIFC(ifcDay).project.statusDate, '2026-07-06');
+  const opnDay = await opnRoundTrip({ ...freshPayload(), project: { ...project, statusDate: '2026-07-06' }, calendar: H8, tasks: [structuredClone(running)] });
+  eq('statusdatum zonder tijd: blijft date-only', opnDay.project.statusDate, '2026-07-06');
 
   const xmlFormats: [string, string, (p: Project) => string, (xml: string) => { project: Project; tasks: Task[]; calendar: WorkCalendar }][] = [
     ['MSPDI', 'StatusDate', p => writeMSPDI(p, H8, [structuredClone(running)], [], [], []), readMSPDI],
@@ -405,12 +273,7 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
   const efBefore = efOf(structuredClone([lopend, terug, dag]), H8, projS.statusDate);
   eq('restduur: voorwaarde EF lopende urentaak (08:00 + 3 u)', efBefore, '2026-07-06T11:00');
 
-  const input = { project: projS, calendar: H8, tasks: [lopend, terug, dag], sequences: [], resources: [], assignments: [] };
-  const ifc = writeIFC(input);
-  const restSlot = (text: string, name: string) =>
-    new RegExp(`IFCTASKTIME\\('${name} Time'.*,('[^']*'|\\$),[0-9.]+\\);`).exec(text)?.[1];
-  eq('restduur IFC: geschreven slot urentaak', restSlot(ifc, 'Lopend'), "'PT3H0M0S'");
-  eq('restduur IFC: geschreven slot dagtaak (PT…, geen gebroken P…D)', restSlot(ifc, 'Dagtaak'), "'PT28H0M0S'");
+  const opn = await opnRoundTrip({ ...freshPayload(), project: projS, calendar: H8, tasks: structuredClone([lopend, terug, dag]) });
   const mspdi = writeMSPDI(projS, H8, [lopend, terug, dag], [], [], [], []);
   const p6 = writeP6XML(projS, H8, [lopend, terug, dag], [], [], [], []);
   const remXml = (xml: string, name: string) =>
@@ -423,7 +286,7 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
   eq('restduur P6: geschreven dagtaak (uren)', remXml(p6, 'Dagtaak'), '28');
 
   for (const [label, back] of [
-    ['IFC', readIFC(ifc)], ['MSPDI', readMSPDI(mspdi)], ['P6', readP6XML(p6)],
+    ['OPN', opn], ['MSPDI', readMSPDI(mspdi)], ['P6', readP6XML(p6)],
   ] as const) {
     const byName = (n: string) => back.tasks.find(t => t.name === n);
     eq(`restduur ${label}: urentaak terug`, rest(byName('Lopend')), [180, 0.375]);
@@ -431,20 +294,11 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
     eq(`restduur ${label}: dagtaak terug`, rest(byName('Dagtaak')), [undefined, 3.5]);
     eq(`restduur ${label}: EF lopende urentaak na opslaan + openen`, efOf(back.tasks, back.calendar, back.project.statusDate), efBefore);
   }
-  eq('restduur IFC: teruggezette urentaak terug (werkdagfractie)', readIFC(ifc).tasks.find(t => t.name === 'Teruggezet')?.time.remainingTime, 0.625);
-  const again = readIFC(ifc);
-  eq('restduur IFC: tweede keer opslaan identiek slot', restSlot(writeIFC({ ...input, tasks: again.tasks, calendar: again.calendar }), 'Lopend'), "'PT3H0M0S'");
-
-  const legacy = ifc.replace(/(IFCTASKTIME\('Lopend Time'.*,)'PT3H0M0S'(,[0-9.]+\);)/, "$1'P0Y0M0D'$2");
-  assert(legacy !== ifc, 'restduur: oud-bestand-fixture bevat de oude restduurvorm');
-  const old = readIFC(legacy);
-  eq('restduur IFC oud bestand: restduur uit de voortgang', rest(old.tasks.find(t => t.name === 'Lopend')), [180, 0.375]);
-  eq('restduur IFC oud bestand: EF ongewijzigd', efOf(old.tasks, old.calendar, old.project.statusDate), efBefore);
+  eq('restduur OPN: teruggezette urentaak terug (werkdagfractie)', opn.tasks.find(t => t.name === 'Teruggezet')?.time.remainingTime, 0.625);
 }
 
 {
-  const src = readFileSync(join(HERE, 'fixtures', 'minute-model-examples-f0', 'plan-03.ifc'), 'utf8');
-  const M = readIFC(src);
+  const M = await readFixturePlan('plan-03');
   const startOf = (t: Task) => (t.time.earlyStart || t.time.scheduleStart).substring(0, 10);
   const digest = (ts: Task[]) => ts.filter(t => t.childIds.length === 0)
     .map(t => `${t.name}|${t.time.scheduleDuration}|${startOf(t)}`).sort().join('\n');
@@ -453,7 +307,6 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
   const msp = readMSPDI(writeMSPDI(M.project, M.calendar, M.tasks, M.sequences, M.resources, M.assignments, M.resourceCalendars));
   eq('P6-example leaf-schedule', digest(p6.tasks), base);
   eq('MSPDI-example leaf-schedule', digest(msp.tasks), base);
-  assert([p6.calendar, ...(p6.resourceCalendars ?? [])].every(c => !c.workTime), 'P6-example: geen workTime-lek');
   assert(p6.tasks.every(t => t.time.durationUnit === 'days' && t.time.durationMinutes == null),
     'P6-example: dagprecisie blijft een expliciete dagtaak zonder durationMinutes-lek');
   const p6Solved = solveProject(opsSolveInput({
@@ -463,7 +316,6 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
     calendars: p6.resourceCalendars ?? [],
   }));
   assert(!p6Solved.error, `P6-example: geïmporteerde dagtaken blijven planbaar (${p6Solved.error ?? 'geen fout'})`);
-  assert([msp.calendar, ...(msp.resourceCalendars ?? [])].every(c => !c.workTime), 'MSPDI-example: geen workTime-lek');
   assert(msp.tasks.every(t => t.time.durationMinutes == null), 'MSPDI-example: geen durationMinutes-lek');
 }
 
@@ -487,8 +339,9 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
     },
     resourceIds: [], ...extra,
   }];
-  const readT = (fmt: 'IFC' | 'P6' | 'MSPDI', tk: Task[]): Task => {
-    if (fmt === 'IFC') return readIFC(writeIFC({ project: dayProj, calendar: dayCal, tasks: tk, sequences: [], resources: [], assignments: [] })).tasks.find(t => t.name === 'X')!;
+  const readOpnT = async (tk: Task[]): Promise<Task> =>
+    (await opnRoundTrip({ ...freshPayload(), project: dayProj, calendar: dayCal, tasks: tk })).tasks.find(t => t.name === 'X')!;
+  const readT = (fmt: 'P6' | 'MSPDI', tk: Task[]): Task => {
     if (fmt === 'P6') return readP6XML(writeP6XML(dayProj, dayCal, tk, [], [], [])).tasks.find(t => t.name === 'X')!;
     return readMSPDI(writeMSPDI(dayProj, dayCal, tk, [], [], [])).tasks.find(t => t.name === 'X')!;
   };
@@ -539,20 +392,20 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
     eq(`P6 soft ${type} blijft soft`, p6Back?.hard ?? false, false);
   }
 
-  for (const fmt of ['IFC', 'P6', 'MSPDI'] as const) {
+  for (const fmt of ['OPN', 'P6', 'MSPDI'] as const) {
     const tk = mkT({ constraint: { type: 'MSO', date: D, hard: true } });
-    const back = readT(fmt, tk).constraint;
+    const back = (fmt === 'OPN' ? await readOpnT(tk) : readT(fmt, tk)).constraint;
     eq(`${fmt} hard MSO type`, back?.type, 'MSO');
     eq(`${fmt} hard MSO hard`, back?.hard, true);
-    eq(`${fmt} hard MSO date`, back?.date, fmt === 'IFC' ? D : `${D}T07:00`);
+    eq(`${fmt} hard MSO date`, back?.date, fmt === 'OPN' ? D : `${D}T07:00`);
   }
 
   {
     const tk = mkT({ constraint: { type: 'SNET', date: '2026-06-03' }, constraint2: { type: 'FNLT', date: D } });
-    for (const fmt of ['IFC', 'P6'] as const) {
-      const c2 = readT(fmt, tk).constraint2;
+    for (const fmt of ['OPN', 'P6'] as const) {
+      const c2 = (fmt === 'OPN' ? await readOpnT(tk) : readT(fmt, tk)).constraint2;
       eq(`${fmt} secundair type`, c2?.type, 'FNLT');
-      eq(`${fmt} secundair date`, c2?.date, fmt === 'IFC' ? D : `${D}T15:00`);
+      eq(`${fmt} secundair date`, c2?.date, fmt === 'OPN' ? D : `${D}T15:00`);
       eq(`${fmt} secundair niet-hard`, c2?.hard ?? false, false);
     }
     const { out: mspTk, warns } = withWarns(() => readMSPDI(writeMSPDI(dayProj, dayCal, tk, [], [], [])).tasks.find(t => t.name === 'X')!);
@@ -563,7 +416,7 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
 
   {
     const tk = mkT({ isHammock: true });
-    eq('IFC hammock round-trip', readT('IFC', tk).isHammock, true);
+    eq('OPN hammock round-trip', (await readOpnT(tk)).isHammock, true);
     const { out: p6Tk, warns: pw } = withWarns(() => readP6XML(writeP6XML(dayProj, dayCal, tk, [], [], [])).tasks.find(t => t.name === 'X')!);
     eq('P6 hammock round-trip als Level of Effort (#775)', p6Tk.isHammock ?? false, true);
     assert(!pw.some(w => w.includes('hammock')), 'P6 hammock → geen warn');
@@ -580,8 +433,8 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
     };
     const proj2: Project = { ...dayProj, schedulingOptions: so };
     const tk = mkT({});
-    const ifcBack = readIFC(writeIFC({ project: proj2, calendar: dayCal, tasks: tk, sequences: [], resources: [], assignments: [] })).project.schedulingOptions;
-    eq('IFC schedulingOptions volledig round-trip', ifcBack, so);
+    const opnBack = (await opnRoundTrip({ ...freshPayload(), project: proj2, calendar: dayCal, tasks: tk })).project.schedulingOptions;
+    eq('OPN schedulingOptions volledig round-trip', opnBack, so);
     const { out: mspBack, warns: mw } = withWarns(() => readMSPDI(writeMSPDI(proj2, dayCal, tk, [], [], [])).project.schedulingOptions);
     eq('MSPDI CriticalSlackLimit → threshold', mspBack?.criticalDefinition, { mode: 'totalFloat', threshold: 2 });
     eq('MSPDI lagCalendar terug (OPS_LagCalendar), floatPaths weg', [mspBack?.lagCalendar, mspBack?.floatPaths], ['successor', undefined]);

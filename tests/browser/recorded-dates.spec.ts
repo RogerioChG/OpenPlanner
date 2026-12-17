@@ -1,7 +1,10 @@
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { expect, state, test } from './fixtures/ops';
 import { MSPDI_FIXTURE, P6XML_FIXTURE } from '../fixtures/recordedTimesFormats';
+
+const EXTERN_MSPDI = readFileSync(join('tests', 'browser', 'fixtures', 'msproject', 'vastgelegd-extern.xml'), 'utf8');
 
 const FIXTURE_HEADER = [
   'task_id', 'proj_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'duration_type',
@@ -193,12 +196,9 @@ test('datums zoals opgeslagen: een XER met restverschillen opent in de modus, me
   expect((await state(page)).selectedTaskIds).toEqual([ids.earlyOnly]);
 
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ autoCalcCPM: true }));
-  const ownOldIfc = externIfc('b5-browser').replace('DATA;', "DATA;\n#900=IFCAPPLICATION($,'0.2','Open Planner Studio','OPS');");
-  await openViaFileChooser(page, 'oud-minutenmodel.ifc', 'application/x-step', ownOldIfc);
+  await openViaFileChooser(page, 'vastgelegd-extern.xml', 'text/xml', EXTERN_MSPDI);
   await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().tasks.find(t => t.name === 'B')?.time.earlyStart))
-    .toBe('2026-03-09T07:00');
-  await expect(page.getByText(/grootste verschuiving is 5,0 werkdagen|largest shift is 5\.0 workdays/)).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+z');
+    .toBe('2026-03-16T07:00');
   await expect(strip).toBeVisible();
   await page.waitForTimeout(300);
   const oldB = await page.evaluate(() => {

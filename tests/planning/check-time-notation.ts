@@ -4,8 +4,8 @@ import { formatGridDateTime, parseGridDateTime } from '@/engine/taskGrid/editors
 import { bandEndAfterEdit, bandEndField, bandEndFromField } from '@/components/dialogs/WorkTimeEditor';
 import { SETTINGS } from '@/utils/settingsRegistry';
 import { useAppStore } from '@/state/appStore';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { freshPayload } from '@/state/documentContract';
+import { opnRoundTrip } from './opnRoundTrip';
 import { createDefaultProject } from '@/state/defaults';
 import { deriveHoursPerDay } from '@/services/subdayIo';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
@@ -161,8 +161,8 @@ for (const end of [60, 1020, 1425, 1440, 1441, 1800, 2879]) {
 
 {
   const project = { ...createDefaultProject(), id: 'proj-tn', calendarId: 'cal-tn', startDate: '2026-01-05' };
-  const roundTrip = (cal: WorkCalendar): WorkCalendar => readIFC(writeIFC({
-    project, calendar: cal, tasks: [], sequences: [], resources: [], assignments: [],
+  const roundTrip = async (cal: WorkCalendar): Promise<WorkCalendar> => (await opnRoundTrip({
+    ...freshPayload(), project, calendar: cal,
   })).calendar;
   const facts = (c: WorkCalendar) => ({ byWeekday: c.workTime?.byWeekday, hoursPerDay: c.hoursPerDay, workDays: [...c.workDays] });
   const mk = (name: string, workTime: WorkTimeBands, hoursPerDay: number, start: number, end: number): WorkCalendar => ({
@@ -181,9 +181,9 @@ for (const end of [60, 1020, 1425, 1440, 1441, 1800, 2879]) {
     mk('24:00, 23:45 en nachtblok', mixed, deriveHoursPerDay(mixed, 8), 16, 24),
     mk('Late ploeg (hoursPerDay 8 bij 10 klokuren)', late, 8, 14, 24),
   ]) {
-    const rt1 = roundTrip(cal);
-    eq(`IFC ${cal.name}: workTime en hoursPerDay na opslaan en heropenen`, facts(rt1), facts(cal));
-    eq(`IFC ${cal.name}: tweede round-trip gelijk`, facts(roundTrip({ ...rt1, id: cal.id })), facts(cal));
+    const rt1 = await roundTrip(cal);
+    eq(`${cal.name}: workTime en hoursPerDay na opslaan en heropenen`, facts(rt1), facts(cal));
+    eq(`${cal.name}: tweede round-trip gelijk`, facts(await roundTrip({ ...rt1, id: cal.id })), facts(cal));
   }
 }
 

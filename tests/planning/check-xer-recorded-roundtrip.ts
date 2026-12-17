@@ -1,20 +1,19 @@
-import { archiveDropped } from './xerArchiveFallbackAssert';
-import { captureRecordedDates } from '@/engine/scheduler/recordedDates';
 import { unrecordedExportGate } from '@/state/recordedDatesSelectors';
 import type { RecordedTime } from '@/engine/scheduler/recordedDates';
 import type { DocumentPayload } from '@/state/documentContract';
 import { readXER } from '@/services/xer/xerReader';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { useAppStore } from '@/state/appStore';
-import { recoveryInputFromParsed } from '@/state/documentContract';
 import { clearRecovery, fullRecoverySave, loadRecovery, saveRecovery } from '@/services/recovery/recoveryStore';
-import { readXerArchiveIFC } from './xerArchiveTestReader';
+import { opnRecoverySnapshot } from '@/services/recovery/recoveryOpnSnapshot';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import type { RecoveryDocInput } from '@/state/documentContract';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { checkVoltooid } from './checkKit';
+import { recoveryArchivesOf, xerArchiveRef } from './recoveryArchiveRefs';
 
 declare const process: {
   env: Record<string, string | undefined>;
@@ -108,39 +107,18 @@ expect('1h het besluit is niet triviaal: deze fixture verschuift echt taken (aan
 store().runCPM();
 const outsidePayload = store().getOpenDocumentPayloads()[0]!.payload;
 expect('2z runCPM verlaat de modus echt', outsidePayload.datesAsRecorded === false);
-const ifcOutsideMode = writeIFC(buildWriteIFCInput(outsidePayload, 'planOnly'));
-const reopenedOutside = readXerArchiveIFC(ifcOutsideMode);
-eq('2a heropend IFC levert exact dezelfde vastlegging (alle zes assen, incl. de undefined-assen)',
-  reopenedOutside.recordedTimes, originalTimes);
-eq('2b heropend IFC draagt de HEROPEN-herkomst (niet "xer" — dit is een heropening, geen verse import)',
-  reopenedOutside.recordedTimesOrigin, 'xer-archive');
-eq('2c heropende taak-id\'s matchen de archiefrijen (OPS_TaskIdentity)',
-  reopenedOutside.tasks.map(t => t.id).sort(), ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']);
-eq('2d captureRecordedDates levert identieke times vóór en ná de round-trip',
-  captureRecordedDates(reopenedOutside.tasks, reopenedOutside.recordedFields, reopenedOutside.recordedTimes),
-  captureRecordedDates(original.tasks, original.recordedFields, original.recordedTimes));
-expect('2e de IFC-`recordedFields`-route wordt NIET gemengd met het bron-orakel',
-  reopenedOutside.recordedFields !== undefined
-  && captureRecordedDates(reopenedOutside.tasks, reopenedOutside.recordedFields).times.R5 !== undefined
-  && captureRecordedDates(reopenedOutside.tasks, reopenedOutside.recordedFields, reopenedOutside.recordedTimes).times.R5 === undefined);
-
-const ifcInMode = writeIFC(buildWriteIFCInput(basePayload, 'planOnly'));
-const reopenedInMode = readXerArchiveIFC(ifcInMode);
-eq('3a in de modus opgeslagen IFC levert dezelfde vastlegging', reopenedInMode.recordedTimes, originalTimes);
-eq('3b in de modus opgeslagen IFC draagt de HEROPEN-herkomst', reopenedInMode.recordedTimesOrigin, 'xer-archive');
-expect('3c de twee opslagvormen verschillen echt (anders bewijst 3a niets)',
-  ifcInMode !== ifcOutsideMode);
+const reopenedOutside = await opnRoundTrip(outsidePayload);
+const reopenedInMode = await opnRoundTrip(basePayload);
 
 expect('4z voorwaarde: de verse import is "ongewijzigd sinds import" en runCPM raakt dat niet',
   basePayload.importPristine === true && outsidePayload.importPristine === true);
-expect('4y het buiten de modus opgeslagen IFC draagt de vlag als pset',
-  ifcOutsideMode.includes("'OPS_ImportProvenance'") && reopenedOutside.importPristine === true);
+expect('4y het buiten de modus opgeslagen .opn draagt de vlag', reopenedOutside.importPristine === true);
 store().newProject();
 store().applyOpenedImport(reopenedOutside, {
   filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
 });
 const reopenedOutsidePayload = store().getOpenDocumentPayloads()[0]!.payload;
-expect('4a heropenen van een ongewijzigd, buiten-de-modus opgeslagen IFC gaat automatisch de modus in (optie B)',
+expect('4a heropenen van een ongewijzigd, buiten-de-modus opgeslagen .opn gaat automatisch de modus in (optie B)',
   reopenedOutsidePayload.datesAsRecorded === true && reopenedOutsidePayload.recordedDates !== null
   && reopenedOutsidePayload.importPristine === true);
 
@@ -149,36 +127,35 @@ store().applyOpenedImport(reopenedInMode, {
   filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
 });
 const reopenedInModePayload = store().getOpenDocumentPayloads()[0]!.payload;
-expect('4b heropenen van een ongewijzigd, ín-de-modus opgeslagen IFC gaat óók automatisch de modus in',
+expect('4b heropenen van een ongewijzigd, ín-de-modus opgeslagen .opn gaat óók automatisch de modus in',
   reopenedInModePayload.datesAsRecorded === true && reopenedInModePayload.recordedDates !== null);
 
 store().updateTask(store().tasks[0]!.id, { name: 'Bewerkt na import' });
 const editedPayload = store().getOpenDocumentPayloads()[0]!.payload;
 expect('4e één bewerking wist "ongewijzigd sinds import"', editedPayload.importPristine === false && editedPayload.isDirty === true);
-const ifcEdited = writeIFC(buildWriteIFCInput(editedPayload, 'planOnly'));
-expect('4f het bewerkte bestand draagt "ongewijzigd sinds import" niet meer', !ifcEdited.includes("'UnchangedSinceImport'"));
-const reopenedEdited = readXerArchiveIFC(ifcEdited);
+const reopenedEdited = await opnRoundTrip(editedPayload);
+expect('4f het bewerkte bestand draagt "ongewijzigd sinds import" niet meer', reopenedEdited.importPristine !== true);
 store().newProject();
 store().applyOpenedImport(reopenedEdited, {
   filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
 });
 const reopenedEditedPayload = store().getOpenDocumentPayloads()[0]!.payload;
-expect('4g heropenen van een IN de modus opgeslagen, bewerkt IFC: weer in de modus, vlag blijft uit',
+expect('4g heropenen van een IN de modus opgeslagen, bewerkt .opn: weer in de modus, vlag blijft uit',
   reopenedEditedPayload.datesAsRecorded === true && reopenedEditedPayload.recordedDates !== null
   && reopenedEditedPayload.importPristine === false);
 eq('4g2 …met hetzelfde aantal verschoven taken als de oorspronkelijke import',
   modeSummary(reopenedEditedPayload).shifted, modeSummary(basePayload).shifted);
-eq('4h de vastlegging zelf is daarbij onveranderd (zelfde herkomst en zesassige inhoud)',
-  [reopenedEdited.recordedTimesOrigin, reopenedEdited.recordedTimes], ['xer-archive', originalTimes]);
+eq('4h de vastlegging zelf is daarbij onveranderd',
+  reopenedEditedPayload.recordedDates?.times, basePayload.recordedDates?.times);
 store().updateTask(store().tasks[0]!.id, { priority: store().tasks[0]!.priority + 1 });
 expect('4i0 voorwaarde: de planningsbewerking verliet de modus', store().datesAsRecorded === false);
-const ifcEditedOutside = writeIFC(buildWriteIFCInput(store().getOpenDocumentPayloads()[0]!.payload, 'planOnly'));
+const reopenedEditedOutsideFile = await opnRoundTrip(store().getOpenDocumentPayloads()[0]!.payload);
 store().newProject();
-store().applyOpenedImport(readXerArchiveIFC(ifcEditedOutside), {
+store().applyOpenedImport(reopenedEditedOutsideFile, {
   filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
 });
 const reopenedEditedOutside = store().getOpenDocumentPayloads()[0]!.payload;
-expect('4i buiten de modus opgeslagen, bewerkt IFC: geen modus, opgeslagen datums vergeten',
+expect('4i buiten de modus opgeslagen, bewerkt .opn: geen modus, opgeslagen datums vergeten',
   reopenedEditedOutside.datesAsRecorded === false && reopenedEditedOutside.recordedDates === null
   && reopenedEditedOutside.importPristine === false);
 eq('4c beide heropeningen komen op hetzelfde aantal verschoven taken uit als de oorspronkelijke import',
@@ -186,27 +163,14 @@ eq('4c beide heropeningen komen op hetzelfde aantal verschoven taken uit als de 
 eq('4d ... en dat geldt ook voor de buiten-de-modus-heropening',
   modeSummary(reopenedOutsidePayload).shifted, modeSummary(basePayload).shifted);
 
-const ifcWithoutArchive = writeIFC({
-  ...buildWriteIFCInput(basePayload, 'planOnly'),
-  xer: undefined, xerSourceArchive: undefined, xerSourceProjectId: undefined,
-});
-const reopenedPlain = readXerArchiveIFC(ifcWithoutArchive);
-expect('5a IFC zonder XER-archief levert geen recordedTimes; de herkomst is dan het eigen-IFC-spoor ("ifc-own", heropening)',
-  reopenedPlain.recordedTimes === undefined && reopenedPlain.recordedTimesOrigin === 'ifc-own');
-expect('5b de bestaande #63-IFC-route (recordedFields) werkt daar onveranderd',
-  captureRecordedDates(reopenedPlain.tasks, reopenedPlain.recordedFields).total === reopenedPlain.tasks.length);
-
 async function recoverSingleDocument(label: string, payload: DocumentPayload): Promise<DocumentPayload> {
   await clearRecovery();
-  const ifc = writeIFC(buildWriteIFCInput(payload, 'planOnly'));
+  const ifc = await opnRecoverySnapshot(payload);
   await saveRecovery(fullRecoverySave('doc-1', [{ id: 'doc-1', ifc, filePath: null, isDirty: true, datesAsRecorded: payload.datesAsRecorded }]));
   const loaded = await loadRecovery();
   expect(`${label}: recoveryStore levert de snapshot terug`, loaded.docs.length === 1);
-  const recoveredParsed = readXerArchiveIFC(loaded.docs[0]!.ifc);
-  const input = recoveryInputFromParsed(recoveredParsed, {
-    id: 'doc-1', filePath: null, isDirty: true,
-    datesAsRecorded: loaded.docs[0]!.datesAsRecorded,
-  });
+  const input = await readRecoveryEntry(loaded.docs[0]!);
+  if (!input) throw new Error(`${label}: recovery-snapshot is geen .opn`);
   const result = store().restoreDocuments([input], 'doc-1');
   expect(`${label}: restoreDocuments slaagde zonder overgeslagen documenten`, result.skippedIds.length === 0);
   await clearRecovery();
@@ -266,20 +230,19 @@ expect('6f ... en vergeet de opgeslagen datums (geen aanbod-stand meer, eigenaar
     before.length === 2 && before.every(document => document.payload.datesAsRecorded === true));
 
   await clearRecovery();
-  await saveRecovery(fullRecoverySave(secondId, before.map(document => ({
+  await saveRecovery(fullRecoverySave(secondId, await Promise.all(before.map(async document => ({
     id: document.id,
-    ifc: writeIFC(buildWriteIFCInput(document.payload, 'planOnly')),
+    ifc: await opnRecoverySnapshot(document.payload),
     filePath: null,
     isDirty: true,
     datesAsRecorded: document.payload.datesAsRecorded,
-  }))));
+    ...xerArchiveRef(document.payload),
+  }))), recoveryArchivesOf(before.map(document => document.payload))));
   const loadedTwo = await loadRecovery();
   expect('6p de recovery-metadata draagt de modusvlag voor BEIDE documenten',
     loadedTwo.docs.length === 2 && loadedTwo.docs.every(document => document.datesAsRecorded === true));
-  const inputs = loadedTwo.docs.map(document => recoveryInputFromParsed(
-    readXerArchiveIFC(document.ifc),
-    { id: document.id, filePath: null, isDirty: true, datesAsRecorded: document.datesAsRecorded },
-  ));
+  const inputs = (await Promise.all(loadedTwo.docs.map(document => readRecoveryEntry(document))))
+    .filter((input): input is RecoveryDocInput => input !== null);
   store().restoreDocuments(inputs, secondId);
   await clearRecovery();
 
@@ -312,18 +275,19 @@ expect('6f ... en vergeet de opgeslagen datums (geen aanbod-stand meer, eigenaar
     store().getOpenDocumentPayloads().length === 1);
 }
 
-function chainOf(mutate: boolean): { times: Record<string, RecordedTime>; cpm: string } {
+async function chainOf(mutate: boolean): Promise<{ times: Record<string, RecordedTime>; cpm: string }> {
   const parsed = single(fixtureBytes(mutate));
   store().newProject();
   store().applyOpenedImport(parsed, {
     filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
   });
   const payload = store().getOpenDocumentPayloads()[0]!.payload;
-  const reopened = readXerArchiveIFC(writeIFC(buildWriteIFCInput(payload, 'planOnly')));
+  const reopened = await opnRoundTrip(payload);
   store().newProject();
   store().applyOpenedImport(reopened, {
     filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
   });
+  const times = store().recordedDates?.times ?? {};
   store().runCPM();
   const result = store().cpmResult;
   const cpm = JSON.stringify({
@@ -333,28 +297,18 @@ function chainOf(mutate: boolean): { times: Record<string, RecordedTime>; cpm: s
     projectDuration: result?.projectDuration ?? null,
     times: store().tasks.map(t => [t.id, t.time]).sort(),
   });
-  return { times: reopened.recordedTimes ?? {}, cpm };
+  return { times, cpm };
 }
-const clean = chainOf(false);
-const mutated = chainOf(true);
-eq('7a de gemuteerde orakelcel komt exact op zijn as terug ná de volledige IFC-keten',
-  mutated.times.R1?.lateStart, '2026-01-19');
+const clean = await chainOf(false);
+const mutated = await chainOf(true);
+eq('7a de gemuteerde orakelcel komt exact op zijn as terug ná de volledige .opn-keten',
+  mutated.times.R1?.lateStart, '2026-01-19T08:00');
 eq('7b geen enkele andere as van R1 schuift mee',
   { ...mutated.times.R1, lateStart: clean.times.R1?.lateStart }, clean.times.R1);
 eq('7c alle overige taken blijven identiek',
   { ...mutated.times, R1: null }, { ...clean.times, R1: null });
 eq('7d het cpmResult ná runCPM is byte-gelijk — de gemuteerde P6-uitvoer raakt de solve niet',
   mutated.cpm, clean.cpm);
-
-const chunkMatch = /IFCPROPERTYSINGLEVALUE\('ByteChunk000000',\$,IFCTEXT\('([A-Za-z0-9+/=]+)'\)/.exec(ifcOutsideMode);
-expect('8a de fixture-IFC draagt een leesbare archiefchunk', chunkMatch !== null);
-if (chunkMatch) {
-  const chunk = chunkMatch[1]!;
-  const flipped = (chunk[0] === 'A' ? 'B' : 'A') + chunk.slice(1);
-  const tampered = ifcOutsideMode.replace(`IFCTEXT('${chunk}')`, `IFCTEXT('${flipped}')`);
-  const verdict = archiveDropped(() => readXerArchiveIFC(tampered), { code: 'hash-mismatch' });
-  expect(`8b een gemanipuleerde archiefchunk levert geen vastlegging meer op (archief weg, hash-mismatch) i.p.v. stil anders gelezen${verdict.ok ? '' : ` — ${verdict.why}`}`, verdict.ok);
-}
 
 const twoProjectBytes = new TextEncoder().encode([
   'ERMHDR\t23.12\t2026-01-01\t\t\t\t\t\tEUR',
@@ -382,12 +336,16 @@ if (isMultiDocumentImport(twoProject)) {
   eq('9b twee documenten geopend', docs.length, 2);
   for (const doc of docs) {
     const selector = doc.payload.xerSourceProjectId!;
-    const before = twoProject.results.find(r => r.xer?.sourceProjectId === selector)!;
-    const after = readXerArchiveIFC(writeIFC(buildWriteIFCInput(doc.payload, 'planOnly')));
+    const after = await opnRoundTrip(doc.payload);
+    store().newProject();
+    store().applyOpenedImport(after, {
+      filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
+    });
+    const afterTimes = store().getOpenDocumentPayloads()[0]!.payload.recordedDates?.times;
     eq(`9c ${selector} — heropend document krijgt de vastlegging van zijn EIGEN project`,
-      after.recordedTimes, before.recordedTimes);
+      afterTimes, doc.payload.recordedDates?.times);
     eq(`9d ${selector} — en uitsluitend zijn eigen taak-id`,
-      Object.keys(after.recordedTimes ?? {}), [selector === 'PA' ? 'A1' : 'B1']);
+      Object.keys(afterTimes ?? {}), [selector === 'PA' ? 'A1' : 'B1']);
   }
 }
 
@@ -406,7 +364,7 @@ function findFile(dir: string, name: string): string | null {
   return null;
 }
 
-function corpusRoundTrip(label: string, path: string): void {
+async function corpusRoundTrip(label: string, path: string): Promise<void> {
   const t0 = Date.now();
   const opened = readXER(new Uint8Array(readFileSync(path)));
   const parsed = isMultiDocumentImport(opened) ? opened.results[opened.activeDocumentIndex]! : opened;
@@ -416,18 +374,21 @@ function corpusRoundTrip(label: string, path: string): void {
     filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
   });
   const payload = store().getOpenDocumentPayloads().find(d => d.payload.xerSourceProjectId === parsed.xer?.sourceProjectId)!.payload;
-  const ifc = writeIFC(buildWriteIFCInput(payload, 'planOnly'));
+  const bytes = await opnBytes(payload);
   const tWrite = Date.now();
-  const reopened = readXerArchiveIFC(ifc);
+  const reopened = await opnRoundTrip(payload);
+  store().newProject();
+  store().applyOpenedImport(reopened, {
+    filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: false,
+  });
+  const reopenedTimes = store().getOpenDocumentPayloads()[0]!.payload.recordedDates?.times;
   const tReopen = Date.now();
-  eq(`C-${label} vastlegging identiek na opslaan+heropenen`, reopened.recordedTimes, parsed.recordedTimes);
-  eq(`C-${label} herkomst is de HEROPEN-vorm (niet gelijk aan de verse-importherkomst)`,
-    reopened.recordedTimesOrigin, 'xer-archive');
+  eq(`C-${label} vastlegging identiek na opslaan+heropenen`, reopenedTimes, payload.recordedDates?.times);
   expect(`C-${label} de vastlegging is niet leeg (anders bewijst de gelijkheid niets)`,
-    Object.keys(reopened.recordedTimes ?? {}).length > 0);
+    Object.keys(reopenedTimes ?? {}).length > 0);
   console.log(`.   xer-recorded-roundtrip: ${label} — taken=${parsed.tasks.length}`
     + ` vastgelegd=${Object.keys(parsed.recordedTimes ?? {}).length}`
-    + ` ifc=${(ifc.length / 1024 / 1024).toFixed(1)}MiB`
+    + ` opn=${(bytes.length / 1024 / 1024).toFixed(1)}MiB`
     + ` lees=${tRead - t0}ms store+schrijf=${tWrite - tRead}ms heropen=${tReopen - tWrite}ms`);
 }
 
@@ -437,11 +398,11 @@ if (!CORPUS) {
   expect('xer-recorded-roundtrip: OPS_XER_CORPUS wijst naar een bestaande map', false);
 } else {
   const p6diff = join(CORPUS, 'crawl-xer', 'p6diff-baseline.xer');
-  if (existsSync(p6diff)) corpusRoundTrip('p6diff-baseline.xer', p6diff);
+  if (existsSync(p6diff)) await corpusRoundTrip('p6diff-baseline.xer', p6diff);
   else expect(`xer-recorded-roundtrip: ${p6diff} bestaat`, false);
 
   const rehab = findFile(CORPUS, 'rehab-2.xer');
-  if (rehab) corpusRoundTrip('rehab-2.xer', rehab);
+  if (rehab) await corpusRoundTrip('rehab-2.xer', rehab);
   else expect('xer-recorded-roundtrip: rehab-2.xer gevonden in OPS_XER_CORPUS', false);
 }
 

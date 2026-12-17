@@ -38,7 +38,7 @@ O padrão é *Automático*: ativado para um projeto com o perfil de cálculo *Pr
 - **EAP** — o código EAP. Editável e obrigatório, mas somente leitura enquanto *EAP automática* estiver ativada.
 - **Categoria de trabalho** — a categoria de trabalho (*Construção*, *Instalação*, *Demolição*, *Logística*, *Inspeção*, *Mudança*, *Reforma*, *Manutenção* ou *Outro*). Editável com uma lista.
 - **Categoria de trabalho personalizada** — a categoria de trabalho personalizada do projeto, ou um travessão. Editável com uma lista das categorias de trabalho personalizadas do projeto.
-- **Cor** — a cor guardada da tarefa, como um código de cor, por exemplo `#1a73e8`. Editável com um seletor de cores. Ela é guardada no arquivo IFC, mas nenhuma barra ou relatório a usa; você define as cores das barras em *Exibição › Barras › Cores das barras*.
+- **Cor** — a cor guardada da tarefa, como um código de cor, por exemplo `#1a73e8`. Editável com um seletor de cores. Ela é guardada no arquivo de projeto (.opn), mas nenhuma barra ou relatório a usa; você define as cores das barras em *Exibição › Barras › Cores das barras*.
 - **Notas** — as notas, como `✓ texto; ○ texto`. Editável enquanto houver no máximo uma nota (você então edita o texto dela); com mais notas, somente leitura.
 
 ## Planejamento

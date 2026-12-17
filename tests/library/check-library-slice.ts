@@ -2,8 +2,6 @@ import i18next from 'i18next';
 import nlCommon from '@/i18n/locales/nl/common.json';
 import enCommon from '@/i18n/locales/en/common.json';
 import { createAppStore, useAppStore } from '@/state/appStore';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { normalizeLoadedLibrary, persistLibrary } from '@/state/slices/librarySlice';
 import { computeCalendarHash, computeResourceHash, diffCalendarVsPool, isResourceFieldLocked, resolveUniqueCompanyName } from '@/services/library/libraryOps';
@@ -12,7 +10,8 @@ import { DEFAULT_COMPANY_ID, createDefaultLibrary } from '@/types/library';
 import { createSnapshot } from '@/state/snapshot';
 import { capturePayload, hydratePayload } from '@/state/documentContract';
 import { materializeLibraryBoundary } from '@/state/documentActivation';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readOpnLib, writeOpnLib } from '@/services/library/libraryOpn';
+import { opnRoundTrip } from '../planning/opnRoundTrip';
 import { createRecognitionFixture, installRecognitionFixture, legacyRecognition } from './recognition-fixture';
 
 let checks = 0; let fails = 0;
@@ -468,8 +467,8 @@ function commitOpenBoundaryForTest(): { refreshed: number; deviated: number; rem
   const s = useAppStore.getState();
   const cid = s.defaultCompanyId;
   s.promoteResourceToPool(cid, { id: 'exp-res', name: 'Loodgieter', type: 'LABOR', description: '', maxUnits: 1 });
-  const ifc = useAppStore.getState().exportPoolIFC(cid);
-  assert(!!ifc && ifc.includes('OPS_Library'), 'exportPoolIFC produceert een pool-bestand');
+  const exported = await readOpnLib(await writeOpnLib(useAppStore.getState().pools[cid], { appVersion: 'test' }));
+  assert(exported.resources.some(r => r.name === 'Loodgieter'), 'het bibliotheekbestand (.opnlib) bevat de gepromoveerde resource');
 
   const localVersion = useAppStore.getState().pools[cid].poolVersion;
   const older = { companyId: cid, companyName: 'x', poolVersion: 0, modifiedAt: '2000-01-01T00:00:00.000Z', calendars: [], resources: [] };
@@ -1408,7 +1407,7 @@ for (const size of [1000, 5000]) {
   assert(after.project.companyName === 'Bouwbedrijf Nieuw', 'R10: renameCompany werkt companyName van het actieve gekoppelde document bij');
   assert(after.documents.find(d => d.id === docB)?.payload?.project.companyName === 'Bouwbedrijf Nieuw', 'R10: …en van een slapend gekoppeld document');
   assert(after.documents.find(d => d.id === docOther)?.payload?.project.companyName === 'Ander Bedrijf', 'R10: een document van een andere bibliotheek blijft ongemoeid');
-  assert(/'CompanyName',\$,IFCTEXT\('Bouwbedrijf Nieuw'\)/.test(writeIFC(buildWriteIFCInput(after, 'planOnly'))), 'R10: opslaan schrijft de nieuwe bibliotheeknaam in de IFC');
+  assert((await opnRoundTrip(after)).project.companyName === 'Bouwbedrijf Nieuw', 'R10: opslaan schrijft de nieuwe bibliotheeknaam in het .opn-bestand');
   assert(after.isDirty === dirtyBefore && after.historyEvents.length === undoBefore, 'R10: zoals removeCompany: geen undo-stap en geen isDirty');
 }
 
@@ -1845,10 +1844,10 @@ for (const size of [1000, 5000]) {
   const calId = S().addLibraryCalendarToProject(cid, poolCalId).calendarId!;
   S().setCalendar({ ...S().calendar, description: '' });
   assert(S().onOpenStatusForCalendar(calId) === 'in-sync', 'lege kalenderomschrijving: voorwaarde — kopie is in sync vóór opslaan');
-  const parsed = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const parsed = await opnRoundTrip(S());
   assert(parsed.calendar.description === '', `lege omschrijving projectkalender blijft leeg na round-trip, kreeg ${JSON.stringify(parsed.calendar.description)}`);
   S().newDocument();
-  S().applyLoadedProject(parsed, { filePath: 'leeg.ifc', linkedOpen: true });
+  S().applyLoadedProject(parsed, { filePath: 'leeg.opn', linkedOpen: true });
   const copy = S().calendars.find(c => c.libraryOrigin?.libraryItemId === poolCalId);
   assert(copy?.description === '', `lege omschrijving bibliotheekkopie blijft leeg na heropenen, kreeg ${JSON.stringify(copy?.description)}`);
   assert(!!copy && S().onOpenStatusForCalendar(copy.id) === 'in-sync', `bibliotheekkopie met lege omschrijving is na heropenen in sync, kreeg ${copy ? S().onOpenStatusForCalendar(copy.id) : 'geen kopie'}`);

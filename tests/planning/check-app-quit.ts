@@ -12,9 +12,11 @@ import { createFileAutoSaveController } from '@/services/actualAutosave/fileAuto
 import { isGlobalShortcutFrozen } from '@/hooks/keyboard/shortcutRegistry';
 import { isBlockingDialogOpen } from '@/state/blockingDialogs';
 import { installNodeFileIpc } from './nodeFileIpc';
+import { provideNodeSqlite } from './opnRoundTrip';
 
 import { createCheckKit } from './checkKit';
 const { eq, finish } = createCheckKit();
+provideNodeSqlite();
 
 function harness(initial: AppQuitDocument[]) {
   const log: string[] = [];
@@ -308,8 +310,8 @@ for (const closeActive of [true, false]) {
     return invoke(...args);
   };
   const dir = mkdtempSync(join(tmpdir(), 'ops-app-quit-'));
-  const target = join(dir, 'afsluiten.ifc');
-  writeFileSync(target, readFileSync('tests/fixtures/planningen/plan-03.ifc'));
+  const target = join(dir, 'afsluiten.opn');
+  writeFileSync(target, readFileSync('tests/fixtures/planningen/plan-03.opn'));
   const fileHash = () => createHash('sha256').update(readFileSync(target)).digest('hex');
   const mutating = (from: number) => ipc.calls.slice(from).map((c) => c.command)
     .filter((c) => /write|rename|place|remove|truncate|copy/.test(c));

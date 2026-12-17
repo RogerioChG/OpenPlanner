@@ -2,7 +2,7 @@
 
 Onderzocht op 2 november 2026, naar aanleiding van het besluit om de gebruikersissues nu op te pakken.
 Dit is een voorstel voor Ethan en de organisatiebeheerder. Het activeert geen nieuwe publicatiepoort en
-wijzigt geen signingworkflow, app, apptekst of IFC-formaat.
+wijzigt geen signingworkflow, app, apptekst of bestandsformaat.
 
 ## Uitgangspunt en bewijsgrenzen
 

@@ -16,15 +16,15 @@ import { toExtAssignment, toExtCalendar, toExtProject, toExtResource, toExtSeque
 import { loadExtensionProject } from '@/extensions/retainActiveDocument';
 import { legacyCpmOptions } from './legacySolveOptions';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
-import { serializeRecoverySnapshot } from '@/services/recovery/recoverySnapshotInput';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readOpn } from '@/services/opn';
 import { capturePayload } from '@/state/documentContract';
 import { materializeLibraryBoundary } from '@/state/documentActivation';
 import { classifyResourceOnOpen, computeResourceHash, copyResourceToProject } from '@/services/library/libraryOps';
-import { POOL_COST_RESOURCE_MARKER, readPoolIFC, writePoolIFC } from '@/services/library/libraryIfc';
+import { readOpnLib, writeOpnLib } from '@/services/library/libraryOpn';
 import type { Task, TaskSplitGap } from '@/types/task';
 import type { AssignmentSetIntent, TaskAssignmentToken } from '@/types/taskGrid';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 declare const process: { exit(code: number): never };
 
@@ -130,13 +130,13 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
   S().switchDocument(first);
   eq('A9 documentwissel bewaart 800', costOf(S, t1, cost)?.costAmount, 800);
   eq('A10 documentwissel bewaart 0 op de mijlpaal', costOf(S, ms, cost)?.costAmount, 0);
-  const back = readIFC(serializeRecoverySnapshot(S()));
+  const back = await opnRoundTrip(S());
   const backCost = back.resources.find(r => r.name === 'Leges');
   const amounts = back.assignments.filter(x => x.resourceId === backCost?.id).map(x => x.costAmount ?? null).sort();
   eq('A11 herstel: type COST', backCost?.type, 'COST');
   eq('A12 herstel: bedragen 0 en 800', amounts, [0, 800]);
   S().setAssignmentCost(a.id, undefined);
-  const cleared = readIFC(serializeRecoverySnapshot(S()));
+  const cleared = await opnRoundTrip(S());
   const clearedCost = cleared.resources.find(r => r.name === 'Leges');
   eq('A13 herstel na wissen: geen bedrag op de taak',
     cleared.assignments.filter(x => x.resourceId === clearedCost?.id).map(x => x.costAmount ?? null).sort(), [0, null]);
@@ -292,15 +292,9 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
   const cid = S().addCompany('Pool BV');
   S().addPoolResource(cid, { name: 'Leges', type: 'COST', description: '', maxUnits: 1 });
   S().addPoolResource(cid, { name: 'Beton', type: 'MATERIAL', description: '', maxUnits: 5 });
-  const ifc = writePoolIFC(S().pools[cid]);
-  const json = ifc.split('\n').find(l => l.includes('OPS_Library') || l.includes(POOL_COST_RESOURCE_MARKER)) ?? '';
-  eq('F1 pool-JSON schrijft geen type COST', /"type":"COST"/.test(ifc), false);
-  eq('F2 pool-JSON draagt de markering', ifc.includes(`"${POOL_COST_RESOURCE_MARKER}":true`), true);
-  const back = await readPoolIFC(ifc);
+  const back = await readOpnLib(await writeOpnLib(S().pools[cid], { appVersion: 'test' }));
   eq('F3 lezer zet COST terug', back.resources.find(r => r.name === 'Leges')?.type, 'COST');
   eq('F4 materiaal blijft materiaal', back.resources.find(r => r.name === 'Beton')?.type, 'MATERIAL');
-  eq('F5 markering verdwijnt bij lezen', POOL_COST_RESOURCE_MARKER in (back.resources.find(r => r.name === 'Leges') ?? {}), false);
-  void json;
 }
 
 {
@@ -416,7 +410,7 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
 {
   const skippedNotices = (S: () => ReturnType<Store['getState']>) => S().ui.notifications
     .filter(n => n.messageKey === 'notifications.assignmentsSkippedOnPaste').map(n => n.params?.count);
-  function twoDocuments(sourceType: 'COST' | 'LABOR', targetType: 'COST' | 'LABOR') {
+  async function twoDocuments(sourceType: 'COST' | 'LABOR', targetType: 'COST' | 'LABOR') {
     const store = createAppStore();
     const S = () => store.getState();
     S().setProject({ startDate: '2026-06-01' });
@@ -424,13 +418,13 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     S().addTask({ name: 'Metselwerk', time: createDefaultTaskTime('2026-06-01', 2) });
     S().addResource({ name: 'Wisselend', type: 'LABOR', description: '', maxUnits: 1 });
     S().addResource({ name: 'Metselaar', type: 'LABOR', description: '', maxUnits: 1 });
-    const base = serializeRecoverySnapshot(S());
-    S().applyLoadedProject(readIFC(base), { filePath: null, recompute: true });
+    const base = await opnBytes(S());
+    S().applyLoadedProject(await readOpn(base), { filePath: null, recompute: true });
     const target = S().activeDocumentId;
     const R = S().resources.find(r => r.name === 'Wisselend')!.id;
     if (targetType === 'COST') S().updateResource(R, { type: 'COST' });
     S().newDocument();
-    S().applyLoadedProject(readIFC(base), { filePath: null, recompute: true });
+    S().applyLoadedProject(await readOpn(base), { filePath: null, recompute: true });
     if (sourceType === 'COST') S().updateResource(R, { type: 'COST' });
     const vergunning = S().tasks.find(t => t.name === 'Vergunning')!.id;
     const metselwerk = S().tasks.find(t => t.name === 'Metselwerk')!.id;
@@ -440,10 +434,10 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
   }
   const pasted = (S: () => ReturnType<Store['getState']>, roots: string[], name: string) =>
     S().tasks.find(t => roots.includes(t.id) && t.name === name)!;
-  const reopen = (S: () => ReturnType<Store['getState']>) => readIFC(serializeRecoverySnapshot(S()));
+  const reopen = (S: () => ReturnType<Store['getState']>) => opnRoundTrip(S());
 
   {
-    const { S, target, R, W, vergunning, metselwerk } = twoDocuments('COST', 'LABOR');
+    const { S, target, R, W, vergunning, metselwerk } = await twoDocuments('COST', 'LABOR');
     S().updateTask(vergunning, { isMilestone: true });
     S().assignResource(vergunning, R, 1, undefined, 1250.55);
     S().copyTasks([vergunning, metselwerk]);
@@ -455,13 +449,13 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     eq('K1 kosten → werk: resource uit resourceIds', ms.resourceIds, []);
     eq('K1 passende werktoewijzing komt mee', S().assignments.filter(a => a.taskId === work.id).map(a => a.resourceId), [W]);
     eq('K1 één melding met aantal 1', skippedNotices(S), [1]);
-    const back = reopen(S);
+    const back = await reopen(S);
     eq('K1 na heropenen: geen toewijzing en geen bedrag op de mijlpaal',
       back.assignments.filter(a => a.taskId === ms.id).length, 0);
     eq('K1 na heropenen: de werktoewijzing staat er', back.assignments.filter(a => a.taskId === work.id).map(a => a.resourceId), [W]);
   }
   {
-    const { S, target, R, W, vergunning, metselwerk } = twoDocuments('LABOR', 'COST');
+    const { S, target, R, W, vergunning, metselwerk } = await twoDocuments('LABOR', 'COST');
     S().assignResource(vergunning, R, 1);
     const a = costOf(S, vergunning, R)!;
     S().updateAssignment(a.id, { curve: 'BELL' });
@@ -476,10 +470,10 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     eq('K2 passende werktoewijzing komt mee',
       S().assignments.filter(x => x.taskId === pasted(S, roots, 'Metselwerk').id).map(x => x.resourceId), [W]);
     eq('K2 één melding met aantal 1', skippedNotices(S), [1]);
-    eq('K2 na heropenen: geen toewijzing', reopen(S).assignments.filter(x => x.taskId === t.id).length, 0);
+    eq('K2 na heropenen: geen toewijzing', (await reopen(S)).assignments.filter(x => x.taskId === t.id).length, 0);
   }
   {
-    const { S, R, vergunning } = twoDocuments('COST', 'COST');
+    const { S, R, vergunning } = await twoDocuments('COST', 'COST');
     S().assignResource(vergunning, R, 1, undefined, 400);
     S().copyTasks([vergunning]);
     S().unassignResource(costOf(S, vergunning, R)!.id);
@@ -490,7 +484,7 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     eq('K3 zelfde document: melding', skippedNotices(S), [1]);
   }
   {
-    const { S, target, R, vergunning } = twoDocuments('COST', 'COST');
+    const { S, target, R, vergunning } = await twoDocuments('COST', 'COST');
     S().updateTask(vergunning, { isMilestone: true });
     S().assignResource(vergunning, R, 1, undefined, 1250.55);
     S().copyTasks([vergunning]);
@@ -500,10 +494,10 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     eq('K4 kosten → kosten: bedrag mee', S().assignments.filter(x => x.taskId === t.id).map(x => x.costAmount), [1250.55]);
     eq('K4 kosten → kosten: resource in resourceIds', t.resourceIds, [R]);
     eq('K4 geen melding', skippedNotices(S), []);
-    eq('K4 na heropenen: bedrag staat er', reopen(S).assignments.filter(x => x.taskId === t.id).map(x => x.costAmount), [1250.55]);
+    eq('K4 na heropenen: bedrag staat er', (await reopen(S)).assignments.filter(x => x.taskId === t.id).map(x => x.costAmount), [1250.55]);
   }
   {
-    const { store, S, R, vergunning } = twoDocuments('LABOR', 'LABOR');
+    const { store, S, R, vergunning } = await twoDocuments('LABOR', 'LABOR');
     S().assignResource(vergunning, R, 1);
     store.setState(s => { s.tasks.find(t => t.id === vergunning)!.isMilestone = true; });
     S().copyTasks([vergunning]);
@@ -513,7 +507,7 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     eq('K5 mijlpaal: melding', skippedNotices(S), [1]);
   }
   {
-    const { store, S, target, R, vergunning, metselwerk, W } = twoDocuments('COST', 'LABOR');
+    const { store, S, target, R, vergunning, metselwerk, W } = await twoDocuments('COST', 'LABOR');
     store.setState(s => {
       s.resources = s.resources.filter(r => r.id !== R);
       s.assignments.push({ id: 'asgn-wees', taskId: vergunning, resourceId: R, unitsPerDay: 1, costAmount: 1250.55 });
@@ -543,20 +537,20 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     const result = S().runGridMutation([plan.value]);
     return result.ok ? [] : result.errors.map(e => e.code);
   };
-  function twoDocs(sourceType: 'COST' | 'LABOR', targetType: 'COST' | 'LABOR') {
+  async function twoDocs(sourceType: 'COST' | 'LABOR', targetType: 'COST' | 'LABOR') {
     const store = createAppStore();
     const S = () => store.getState();
     S().setProject({ startDate: '2026-06-01' });
     S().addTask({ name: 'Bron', time: createDefaultTaskTime('2026-06-01', 2) });
     S().addTask({ name: 'Doel', time: createDefaultTaskTime('2026-06-01', 2) });
     S().addResource({ name: 'Wisselend', type: 'LABOR', description: '', maxUnits: 1 });
-    const base = serializeRecoverySnapshot(S());
-    S().applyLoadedProject(readIFC(base), { filePath: null, recompute: true });
+    const base = await opnBytes(S());
+    S().applyLoadedProject(await readOpn(base), { filePath: null, recompute: true });
     const target = S().activeDocumentId;
     const R = S().resources[0].id;
     if (targetType === 'COST') S().updateResource(R, { type: 'COST' });
     S().newDocument();
-    S().applyLoadedProject(readIFC(base), { filePath: null, recompute: true });
+    S().applyLoadedProject(await readOpn(base), { filePath: null, recompute: true });
     if (sourceType === 'COST') S().updateResource(R, { type: 'COST' });
     const bron = S().tasks.find(t => t.name === 'Bron')!.id;
     const doel = S().tasks.find(t => t.name === 'Doel')!.id;
@@ -565,14 +559,14 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
   const amounts: [string, number | undefined][] = [['1250,55', 1250.55], ['0', 0], ['leeg', undefined]];
   for (const [label, amount] of amounts) {
     {
-      const { S, target, R, bron, doel } = twoDocs('COST', 'LABOR');
+      const { S, target, R, bron, doel } = await twoDocs('COST', 'LABOR');
       S().assignResource(bron, R, 1, undefined, amount);
       const errors = pasteCell(S, bron, doel, () => S().switchDocument(target));
       eq(`L1 ${label} kosten → werk tussen documenten: celfout`, errors, ['assignmentKindMismatch']);
       eq(`L1 ${label} kosten → werk: geen toewijzing gemaakt`, S().assignments.filter(a => a.taskId === doel), []);
     }
     {
-      const { S, R, bron, doel } = twoDocs('COST', 'COST');
+      const { S, R, bron, doel } = await twoDocs('COST', 'COST');
       S().assignResource(bron, R, 1, undefined, amount);
       const errors = pasteCell(S, bron, doel, () => {
         S().unassignResource(costOf(S, bron, R)!.id);
@@ -582,20 +576,20 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
       eq(`L3 ${label} zelfde document: geen toewijzing gemaakt`, S().assignments.filter(a => a.taskId === doel), []);
     }
     {
-      const { S, target, R, bron, doel } = twoDocs('COST', 'COST');
+      const { S, target, R, bron, doel } = await twoDocs('COST', 'COST');
       S().assignResource(bron, R, 1, undefined, amount);
       eq(`L5 ${label} kosten → kosten: plakken lukt`, pasteCell(S, bron, doel, () => S().switchDocument(target)), []);
       eq(`L5 ${label} kosten → kosten: bedrag mee`, S().assignments.filter(a => a.taskId === doel).map(a => a.costAmount ?? 'leeg'), [amount ?? 'leeg']);
     }
   }
   {
-    const { S, target, R, bron, doel } = twoDocs('LABOR', 'COST');
+    const { S, target, R, bron, doel } = await twoDocs('LABOR', 'COST');
     S().assignResource(bron, R, 1);
     eq('L2 werk → kosten tussen documenten: celfout', pasteCell(S, bron, doel, () => S().switchDocument(target)), ['assignmentKindMismatch']);
     eq('L2 werk → kosten: geen toewijzing gemaakt', S().assignments.filter(a => a.taskId === doel), []);
   }
   {
-    const { S, R, bron, doel } = twoDocs('LABOR', 'LABOR');
+    const { S, R, bron, doel } = await twoDocs('LABOR', 'LABOR');
     S().assignResource(bron, R, 1);
     const errors = pasteCell(S, bron, doel, () => {
       S().unassignResource(costOf(S, bron, R)!.id);
@@ -604,20 +598,20 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     eq('L4 zelfde document, werk → kosten: celfout', errors, ['assignmentKindMismatch']);
   }
   {
-    const { S, target, R, bron, doel } = twoDocs('LABOR', 'LABOR');
+    const { S, target, R, bron, doel } = await twoDocs('LABOR', 'LABOR');
     S().assignResource(bron, R, 1);
     eq('L6 werk → werk: plakken lukt', pasteCell(S, bron, doel, () => S().switchDocument(target)), []);
     eq('L6 werk → werk: toewijzing staat er', S().assignments.filter(a => a.taskId === doel).map(a => a.resourceId), [R]);
   }
   {
-    const { S, R, doel } = twoDocs('LABOR', 'LABOR');
+    const { S, R, doel } = await twoDocs('LABOR', 'LABOR');
     const r = S().runGridMutation([intent(doel, [{ resourceId: R, unitsPerDay: 1, costAmount: 12 }])]);
     eq('L7 bedrag zonder soort op werk: geweigerd', r.ok ? [] : r.errors.map(e => e.code), ['assignmentKindMismatch']);
     const ok = S().runGridMutation([intent(doel, [{ resourceId: R, unitsPerDay: 1 }])]);
     eq('L7 zonder soort en zonder bedrag op werk: lukt', ok.ok, true);
   }
   {
-    const { S, R, doel } = twoDocs('COST', 'COST');
+    const { S, R, doel } = await twoDocs('COST', 'COST');
     for (const [label, token] of [
       ['inzet 2', { resourceId: R, unitsPerDay: 2, resourceKind: 'work' as const }],
       ['curve BELL', { resourceId: R, unitsPerDay: 1, curve: 'BELL' as const, resourceKind: 'work' as const }],
@@ -642,9 +636,9 @@ const costOf = (S: () => ReturnType<Store['getState']>, taskId: string, resource
     const history = S().historyEvents.length;
     eq(`M1 ${label}: plakken lukt`, S().runGridMutation([plan.value]).ok, true);
     eq(`M2 ${label}: het bedrag blijft`, costAmount(), amount ?? 'leeg');
-    const back = readIFC(serializeRecoverySnapshot(S()));
+    const back = await opnRoundTrip(S());
     const backCost = back.resources.find(r => r.type === 'COST')!.id;
-    eq(`M3 ${label}: na IFC heropenen staat het bedrag er`,
+    eq(`M3 ${label}: na .opn heropenen staat het bedrag er`,
       back.assignments.filter(a => a.resourceId === backCost).map(a => a.costAmount ?? 'leeg'), [amount ?? 'leeg']);
     eq(`M4 ${label}: plakken maakt geen geschiedenisstap`, S().historyEvents.length, history);
     S().undo();

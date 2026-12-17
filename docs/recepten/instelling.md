@@ -88,7 +88,7 @@ heeft.
 
 ## Wat níét mechanisch bewaakt wordt
 
-Er is — anders dan bij IFC-round-trip of de MCP-toolregistry — **geen compile- of testpoort** die
+Er is — anders dan bij het documentcontract (`DOCUMENT_FIELDS`, `OPN_FILE_KEYS`) of de MCP-toolregistry — **geen compile- of testpoort** die
 afdwingt dat een nieuwe `UIState`-veld ook een `SETTINGS`-descriptor krijgt, of dat een descriptor ook
 daadwerkelijk op de drie UI-plekken verschijnt. Concreet onbewaakt:
 

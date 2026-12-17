@@ -4,7 +4,7 @@ import {
   planRecoveryDelta,
   type RecoverySourceDocument,
 } from '@/services/recovery/recoveryDelta';
-import type { IFCSaveSource } from '@/state/ifcSaveInput';
+import type { SaveSource } from '@/state/saveSource';
 import { checkVoltooid } from './checkKit';
 
 declare const process: { exit(code: number): never };
@@ -18,19 +18,19 @@ const eq = (label: string, got: unknown, want: unknown) => {
   }
 };
 
-const source = (label: string): IFCSaveSource => ({
+const source = (label: string): SaveSource => ({
   project: { label }, calendar: { label }, tasks: [{ label }], sequences: [{ label }],
   resources: [{ label }], assignments: [{ label }], activityCodeTypes: [{ label }],
   customFieldDefs: [{ label }], calendars: [{ label }], baselines: [{ label }],
   activeBaselineId: label, xerImportMetadata: { label }, xerSourceArchive: { label },
   xerSourceProjectId: label,
-} as unknown as IFCSaveSource);
+} as unknown as SaveSource);
 
 const a = source('a');
 const b = source('b');
 const docs: RecoverySourceDocument[] = [
-  { id: 'a', source: a, filePath: '/tmp/a.ifc', isDirty: true, datesAsRecorded: false },
-  { id: 'b', source: b, filePath: '/tmp/b.ifc', isDirty: true, datesAsRecorded: false },
+  { id: 'a', source: a, filePath: '/tmp/a.opn', isDirty: true, datesAsRecorded: false },
+  { id: 'b', source: b, filePath: '/tmp/b.opn', isDirty: true, datesAsRecorded: false },
 ];
 
 const first = planRecoveryDelta('a', docs, null);
@@ -79,7 +79,7 @@ eq('10 identieke bron én metadata doet geen I/O', noop.needsPersist, false);
 
 const tracker = new RecoveryDeltaTracker();
 let serializations = 0;
-const serialize = (value: IFCSaveSource): string => {
+const serialize = (value: SaveSource): string => {
   serializations += 1;
   return `IFC-${(value.project as unknown as { label: string }).label}`;
 };

@@ -24,6 +24,25 @@ const XER_TWO_PROJECTS = [
 ].join('\n');
 
 const RENAMED = 'Fundering hersteld';
+const OPN_SNAPSHOT_PREFIX = 'OPN-SNAPSHOT;base64,';
+
+function xerRecoverySnapshots(page: Page): Promise<string[]> {
+  return page.evaluate(async ({ xer, prefix }) => {
+    const { readXER } = await import('/src/services/xer/xerReader.ts' as string) as typeof import('@/services/xer/xerReader');
+    const { documentDataFromImport } = await import('/src/services/documentData.ts' as string) as typeof import('@/services/documentData');
+    const { opnDocumentOf } = await import('/src/state/opnDocumentOf.ts' as string) as typeof import('@/state/opnDocumentOf');
+    const { writeOpn } = await import('/src/services/opn/index.ts' as string) as typeof import('@/services/opn');
+    const opened = readXER(new TextEncoder().encode(xer));
+    const snapshots: string[] = [];
+    for (const result of 'results' in opened ? opened.results : [opened]) {
+      const data = documentDataFromImport(result);
+      if (!data.xerSourceArchive?.byteChunks.length) throw new Error('fixture: de snapshot moet het archief ingebed dragen');
+      const bytes = await writeOpn(opnDocumentOf(data), { appVersion: 'test' });
+      snapshots.push(prefix + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')));
+    }
+    return snapshots;
+  }, { xer: XER_TWO_PROJECTS, prefix: OPN_SNAPSHOT_PREFIX });
+}
 
 function taskCell(page: Page, taskId: string, columnId: string): Locator {
   return page.locator(
@@ -41,7 +60,7 @@ interface RecoveryDbView {
 }
 
 function readRecoveryDb(page: Page, needle: string): Promise<RecoveryDbView> {
-  return page.evaluate((name) => new Promise<RecoveryDbView>((resolve) => {
+  return page.evaluate(({ name, prefix }) => new Promise<RecoveryDbView>((resolve) => {
     const empty: RecoveryDbView = { version: 0, stores: [], blobs: 0, manifestRefs: [], snapshotHasName: false };
     const request = indexedDB.open('ops-recovery');
     request.onerror = () => resolve(empty);
@@ -56,7 +75,8 @@ function readRecoveryDb(page: Page, needle: string): Promise<RecoveryDbView> {
         const records = all.result as Array<{ kind: string; ifc?: string; documents?: Array<{ xerArchive?: string }> }>;
         const manifestRefs = records.filter(r => r.kind === 'manifest')
           .flatMap(r => (r.documents ?? []).map(d => d.xerArchive ?? null));
-        const snapshotHasName = records.some(r => r.kind === 'doc' && typeof r.ifc === 'string' && r.ifc.includes(name));
+        const snapshotText = (snapshot: string) => (snapshot.startsWith(prefix) ? atob(snapshot.slice(prefix.length)) : snapshot);
+        const snapshotHasName = records.some(r => r.kind === 'doc' && typeof r.ifc === 'string' && snapshotText(r.ifc).includes(name));
         if (!stores.includes('xer-archives')) {
           db.close();
           resolve({ version: db.version, stores, blobs: 0, manifestRefs, snapshotHasName });
@@ -70,7 +90,7 @@ function readRecoveryDb(page: Page, needle: string): Promise<RecoveryDbView> {
       };
       all.onerror = () => { db.close(); resolve(empty); };
     };
-  }), needle);
+  }), { name: needle, prefix: OPN_SNAPSHOT_PREFIX });
 }
 
 function openDocuments(page: Page) {
@@ -101,20 +121,6 @@ function flushRecovery(page: Page): Promise<string | null> {
 test('crashherstel: een XER met twee projecten komt terug mét archief, uit één gedeelde blob', async ({ page, ops }) => {
   test.setTimeout(90_000);
   ops.acceptError(/Auto-save failed:.*Test manifest commit refused/);
-  const workers: string[] = [];
-  page.on('worker', worker => workers.push(worker.url()));
-  await page.evaluate(() => {
-    const requests: Array<{ inputKeys: string[]; archiveKeys: string[] }> = [];
-    Object.assign(window, { __recoveryWorkerRequests: requests });
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (value: unknown, ...rest: unknown[]) {
-      const message = value as { snapshot?: { input: object; archive?: object } };
-      if (message?.snapshot) requests.push({
-        inputKeys: Object.keys(message.snapshot.input), archiveKeys: Object.keys(message.snapshot.archive ?? {}),
-      });
-      Reflect.apply(post, this, [value, ...rest]);
-    };
-  });
   const openButton = page.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ });
   await expect(openButton).toHaveCount(1);
   const chooserPromise = page.waitForEvent('filechooser');
@@ -142,18 +148,6 @@ test('crashherstel: een XER met twee projecten komt terug mét archief, uit éé
   await expect.poll(() => readRecoveryDb(page, RENAMED), { timeout: 30_000, intervals: [500] }).toMatchObject({
     version: 3, blobs: 1, snapshotHasName: true,
   });
-  expect(workers.some(url => url.includes('recoverySnapshot.worker'))).toBe(true);
-  const requests = await page.evaluate(() => (window as unknown as {
-    __recoveryWorkerRequests: Array<{ inputKeys: string[]; archiveKeys: string[] }>;
-  }).__recoveryWorkerRequests);
-  expect(requests.length).toBeGreaterThan(0);
-  for (const request of requests) {
-    expect(request.archiveKeys.sort()).toEqual(['byteLength', 'format', 'selectorValid', 'sha256']);
-    expect(request.inputKeys).not.toContain('xerSourceArchive');
-    expect(request.inputKeys).not.toContain('xer');
-    expect(request.inputKeys).not.toContain('fileHandle');
-    expect(request.inputKeys).not.toContain('siteFileId');
-  }
   const db = await readRecoveryDb(page, RENAMED);
   expect(db.stores.sort()).toEqual(['records', 'xer-archives']);
   expect(db.manifestRefs).toHaveLength(2);
@@ -257,7 +251,7 @@ test('desktopherstel: tweede herstart bij commitfout en opnieuw verwerpen bij wi
     } });
   });
   await page.goto('/icon.png');
-  const keys = await page.evaluate(async (ifc) => {
+  const keys = await page.evaluate(async (opnSnapshot) => {
     const viteEnv = '/@vite/env';
     await import(/* @vite-ignore */ viteEnv);
     const path = '/src/services/recovery/recoveryPaths.ts';
@@ -268,10 +262,10 @@ test('desktopherstel: tweede herstart bij commitfout en opnieuw verwerpen bij wi
     const snapshot = 'test-desktop-file:/appdata/' + filename;
     sessionStorage.setItem(manifest, JSON.stringify({ version: 5, activeDocumentId: id, ownerId: 'previous-start',
       documents: [{ id, ifc: filename, filePath: null, isDirty: true }] }));
-    sessionStorage.setItem(snapshot, ifc);
+    sessionStorage.setItem(snapshot, opnSnapshot);
     sessionStorage.setItem('test-deny-desktop-commit', 'yes');
     return { manifest, snapshot };
-  }, readFileSync('tests/fixtures/planningen/plan-10.ifc', 'utf8'));
+  }, OPN_SNAPSHOT_PREFIX + readFileSync('tests/fixtures/planningen/plan-10.opn').toString('base64'));
   const durable = () => page.evaluate(({ manifest, snapshot }) =>
     [sessionStorage.getItem(manifest), sessionStorage.getItem(snapshot)], keys);
   const before = await durable();
@@ -335,18 +329,11 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
   for (const variant of ['parse', 'io'] as const) {
   const sessionId = variant === 'io' ? 'oude-sessie-v1-io' : 'oude-sessie-v1';
   if (variant === 'io') await page.goto('/icon.png');
-  await page.evaluate(async ({ xer, sid, temporaryReadFailure }) => {
-    const readerPath = '/src/services/xer/xerReader.ts';
-    const writerPath = '/src/services/ifc/ifcWriter.ts';
-    const { readXER } = (await import(/* @vite-ignore */ readerPath)) as { readXER: (bytes: Uint8Array) => unknown };
-    const { writeIFC } = (await import(/* @vite-ignore */ writerPath)) as { writeIFC: (input: unknown) => string };
-    const opened = readXER(new TextEncoder().encode(xer)) as { results?: unknown[] };
-    const first = opened.results ? opened.results[0] : opened;
-    const ifc = writeIFC(first);
-    const secondProject = opened.results?.[1];
+  const [firstSnapshot, secondSnapshot] = await xerRecoverySnapshots(page);
+  await page.evaluate(async ({ snapshots, sid, temporaryReadFailure, prefix }) => {
+    const [ifc, secondProject] = snapshots;
     if (temporaryReadFailure && !secondProject) throw new Error('fixture: tweede XER-project ontbreekt');
-    const second = temporaryReadFailure ? writeIFC(secondProject) : 'BROKEN_RECOVERY_FIXTURE';
-    if (!ifc.includes('ByteChunk000000')) throw new Error('fixture: de oude snapshot moet het archief ingebed dragen');
+    const second = temporaryReadFailure ? secondProject : prefix + btoa('BROKEN_RECOVERY_FIXTURE');
     await new Promise<void>((resolve, reject) => {
       const del = indexedDB.deleteDatabase('ops-recovery');
       del.onsuccess = () => resolve();
@@ -378,7 +365,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
     sessionStorage.setItem('ops-recovery-session', sid);
     sessionStorage.removeItem('ops-recovery-session:held');
     localStorage.setItem('ops-welcomeSeen', 'true');
-  }, { xer: XER_TWO_PROJECTS, sid: sessionId, temporaryReadFailure: variant === 'io' });
+  }, { snapshots: [firstSnapshot, secondSnapshot], sid: sessionId, temporaryReadFailure: variant === 'io', prefix: OPN_SNAPSHOT_PREFIX });
 
   await page.goto('/');
   await waitForOps(page);
@@ -424,7 +411,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
 
   for (const locale of ['nl', 'en']) {
     await page.goto('/icon.png');
-    await page.evaluate(async ({ sid, locale }) => {
+    await page.evaluate(async ({ sid, locale, broken }) => {
       await new Promise<void>((resolve, reject) => {
         const request = indexedDB.open('ops-recovery');
         request.onerror = () => reject(request.error);
@@ -435,7 +422,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
           records.clear();
           tx.objectStore('xer-archives').clear();
           records.put({ id: sid + '::doc::doc-corrupt', kind: 'doc', sessionId: sid,
-            docId: 'doc-corrupt', ifc: 'BROKEN_RECOVERY_FIXTURE', addedAt: Date.now() });
+            docId: 'doc-corrupt', ifc: broken, addedAt: Date.now() });
           records.put({ id: sid + '::manifest', kind: 'manifest', sessionId: sid,
             version: 4, activeDocumentId: 'doc-corrupt', addedAt: Date.now(),
             documents: [{ id: 'doc-corrupt', ifc: sid + '::doc::doc-corrupt',
@@ -447,7 +434,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
       sessionStorage.setItem('ops-recovery-session', sid);
       sessionStorage.removeItem('ops-recovery-session:held');
       localStorage.setItem('ops-locale', locale);
-    }, { sid: 'alleen-onleesbaar-' + locale, locale });
+    }, { sid: 'alleen-onleesbaar-' + locale, locale, broken: OPN_SNAPSHOT_PREFIX + Buffer.from('BROKEN_RECOVERY_FIXTURE').toString('base64') });
     await page.goto('/');
     await waitForOps(page);
     const dialog = page.locator('[data-ops-recovery-dialog]');
@@ -536,13 +523,9 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
     { locale: 'en', shape: 'sparse-documents' }, { locale: 'en', shape: 'sparse-docIds' },
   ]) {
     await page.goto('/icon.png');
-    await page.evaluate(async ({ xer, locale, shape }) => {
+    const [ifc] = await xerRecoverySnapshots(page);
+    await page.evaluate(async ({ ifc, locale, shape }) => {
       const sid = 'geweigerd-manifest-' + locale + (shape.startsWith('sparse-') ? '-' + shape : '');
-      const readerPath = '/src/services/xer/xerReader.ts';
-      const writerPath = '/src/services/ifc/ifcWriter.ts';
-      const { readXER } = (await import(/* @vite-ignore */ readerPath)) as { readXER: (bytes: Uint8Array) => { results: unknown[] } };
-      const { writeIFC } = (await import(/* @vite-ignore */ writerPath)) as { writeIFC: (input: unknown) => string };
-      const ifc = writeIFC(readXER(new TextEncoder().encode(xer)).results[0]);
       if (locale === 'nl') await new Promise<void>((resolve, reject) => {
         const request = indexedDB.deleteDatabase('ops-recovery');
         request.onsuccess = () => resolve();
@@ -564,7 +547,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
             docId: 'doc-oud', ifc, addedAt: 1 });
           const manifest = { id: sid + '::manifest', kind: 'manifest', sessionId: sid,
             version: locale === 'nl' ? 5 : '5', activeDocumentId: 'doc-oud', addedAt: 1,
-            documents: [{ id: 'doc-oud', ifc: sid + '::doc::doc-oud', filePath: 'oud.ifc',
+            documents: [{ id: 'doc-oud', ifc: sid + '::doc::doc-oud', filePath: 'oud.opn',
               isDirty: true, datesAsRecorded: true, siteFileId: 'oude-site', siteFileVersion: 'oude-basis' }] };
           if (shape === 'sparse-documents') {
             manifest.version = 5;
@@ -585,7 +568,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
       sessionStorage.setItem('ops-recovery-session', sid);
       sessionStorage.removeItem('ops-recovery-session:held');
       localStorage.setItem('ops-locale', locale);
-    }, { xer: XER_TWO_PROJECTS, locale, shape });
+    }, { ifc, locale, shape });
     const before = await recoveryBytes();
     if (shape.startsWith('sparse-')) {
       expect(before).toContain('"type":"sparse-array","length":2,"entries":[["0",');
@@ -660,7 +643,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
   const snapshot: unknown = previousData[0].find((record: unknown) =>
     record !== null && typeof record === 'object' && typeof Reflect.get(record, 'ifc') === 'string');
   const ifc: unknown = snapshot && typeof snapshot === 'object' ? Reflect.get(snapshot, 'ifc') : undefined;
-  if (typeof ifc !== 'string') throw new Error('Leesbare IFC-fixture ontbreekt.');
+  if (typeof ifc !== 'string') throw new Error('Leesbare herstelfixture ontbreekt.');
   await page.goto('/icon.png');
   const blocker = await page.context().newPage();
   try {
@@ -687,7 +670,7 @@ test('crashherstel: oude v1-snapshot herstelt en I/O- of parsefoutkopie blijft b
             docId: 'oud', ifc, addedAt: 1 });
           tx.objectStore('records').put({ id: 'blocked-upgrade::manifest', kind: 'manifest', sessionId: 'blocked-upgrade',
             version: 5, activeDocumentId: 'oud', addedAt: 1,
-            documents: [{ id: 'oud', ifc: 'blocked-upgrade::doc::oud', filePath: 'bestaand.ifc', isDirty: false, datesAsRecorded: true }] });
+            documents: [{ id: 'oud', ifc: 'blocked-upgrade::doc::oud', filePath: 'bestaand.opn', isDirty: false, datesAsRecorded: true }] });
           tx.objectStore('xer-archives').put({ id: 'bewaarde-blob', bytes: new Uint8Array([0, 255, 42]), addedAt: 1 });
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);

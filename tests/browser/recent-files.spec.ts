@@ -3,13 +3,13 @@ import { BaseDirectory } from '@tauri-apps/api/path';
 import type { Page } from '@playwright/test';
 import { expect, test, waitForOps, waitForWelcomeDialog } from './fixtures/ops';
 
-const ifc = readFileSync('tests/fixtures/planningen/plan-10.ifc', 'utf8');
+const opn = Array.from(readFileSync('tests/fixtures/planningen/plan-10.opn'));
 
 test('Recent: leesfout meldt de reden en behoudt project en item; opnieuw proberen opent Unicode-pad',
   async ({ page, ops }, testInfo) => {
     ops.acceptError(/Failed to open recent file:/);
-    const path = 'D:\\Budowy Łódź\\Zażółć gęślą jaźń.ifc';
-    await page.evaluate(({ path, ifc, appDataDirectory }) => {
+    const path = 'D:\\Budowy Łódź\\Zażółć gęślą jaźń.opn';
+    await page.evaluate(({ path, opn, appDataDirectory }) => {
       const w = window as unknown as {
         __recentReadFails: boolean;
         __TAURI_INTERNALS__: {
@@ -22,17 +22,17 @@ test('Recent: leesfout meldt de reden en behoudt project en item; opnieuw prober
         invoke: async (cmd, args) => {
           if (cmd === 'plugin:path|resolve_directory' && args.directory === appDataDirectory) return appData;
           if (cmd === 'plugin:fs|read_dir' && args.path === appData) return [];
-          if (cmd !== 'plugin:fs|read_text_file' || args.path !== path) {
+          if (cmd !== 'plugin:fs|read_file' || args.path !== path) {
             throw new Error(`Onverwachte bestandsaanroep: ${cmd} ${args.path}`);
           }
           if (w.__recentReadFails) throw `forbidden path: ${path}`;
-          return new TextEncoder().encode(ifc);
+          return new Uint8Array(opn);
         },
       };
       window.__OPS__!.store.setState({ recentFiles: [{
-        id: 'recent-windows', name: 'Zażółć gęślą jaźń.ifc', ref: { kind: 'path', path }, addedAt: 1,
+        id: 'recent-windows', name: 'Zażółć gęślą jaźń.opn', ref: { kind: 'path', path }, addedAt: 1,
       }] });
-    }, { path, ifc, appDataDirectory: BaseDirectory.AppData });
+    }, { path, opn, appDataDirectory: BaseDirectory.AppData });
     const snapshot = () => page.evaluate(() => {
       const s = window.__OPS__!.store.getState();
       return JSON.stringify({ active: s.activeDocumentId, documents: s.getOpenDocumentPayloads(),
@@ -41,7 +41,7 @@ test('Recent: leesfout meldt de reden en behoudt project en item; opnieuw prober
     const before = await snapshot();
     const fileTab = page.locator('.ribbon-tab').filter({ hasText: /^(File|Bestand)$/ });
     await fileTab.click();
-    const recent = page.locator('.backstage-recent-item').filter({ hasText: 'Zażółć gęślą jaźń.ifc' });
+    const recent = page.locator('.backstage-recent-item').filter({ hasText: 'Zażółć gęślą jaźń.opn' });
     await expect(recent).toHaveCount(1);
     await recent.click();
     const error = page.locator('.ops-toast.toast-error');
@@ -144,33 +144,33 @@ test('Recent: twee browsertabbladen delen recency en migreren zonder dubbelen of
       return paused ? firstResult : second;
     };
 
-    const oldNames = Array.from({ length: 10 }, (_, i) => 'Oud-' + i + '.ifc');
+    const oldNames = Array.from({ length: 10 }, (_, i) => 'Oud-' + i + '.opn');
     await seed(oldNames);
-    const lastList = await withOverlappingOperation('Eerste-tab.ifc', 'Tweede-tab.ifc');
+    const lastList = await withOverlappingOperation('Eerste-tab.opn', 'Tweede-tab.opn');
     const stored = await readStored();
     expect.soft(stored).toHaveLength(10);
     expect.soft(new Set(stored.map(entry => entry.addedAt)).size).toBe(stored.length);
     expect.soft(stored.slice(0, 2).map(entry => entry.addedAt)).toEqual([2011, 2010]);
-    expect.soft(stored.map(entry => entry.name).sort()).toEqual([...oldNames.slice(2), 'Eerste-tab.ifc', 'Tweede-tab.ifc'].sort());
+    expect.soft(stored.map(entry => entry.name).sort()).toEqual([...oldNames.slice(2), 'Eerste-tab.opn', 'Tweede-tab.opn'].sort());
     expect.soft(await run(other, null)).toEqual(lastList);
 
     const handleRoundtrip = await page.evaluate(async modulePath => {
       const { addRecent } = await import(/* @vite-ignore */ modulePath) as typeof import('@/services/fileAccess/recentFiles');
       const root = await navigator.storage.getDirectory();
-      const firstHandle = await root.getFileHandle('Handle.ifc', { create: true });
-      const [first] = await addRecent({ kind: 'handle', handle: firstHandle }, 'Handle.ifc');
-      const reopenedHandle = await root.getFileHandle('Handle.ifc');
-      const reopened = await addRecent({ kind: 'handle', handle: reopenedHandle }, 'Heropend.ifc', true);
+      const firstHandle = await root.getFileHandle('Handle.opn', { create: true });
+      const [first] = await addRecent({ kind: 'handle', handle: firstHandle }, 'Handle.opn');
+      const reopenedHandle = await root.getFileHandle('Handle.opn');
+      const reopened = await addRecent({ kind: 'handle', handle: reopenedHandle }, 'Heropend.opn', true);
       return { sameId: reopened[0].id === first.id, name: reopened[0].name, handles: reopened.filter(entry => entry.ref.kind === 'handle').length };
     }, modulePath);
-    expect.soft(handleRoundtrip).toEqual({ sameId: true, name: 'Heropend.ifc', handles: 1 });
+    expect.soft(handleRoundtrip).toEqual({ sameId: true, name: 'Heropend.opn', handles: 1 });
 
-    const old = 'Bekend.ifc';
-    const paths = [old, 'Legacy-A.ifc', 'Legacy-B.ifc'].map(pathFor);
+    const old = 'Bekend.opn';
+    const paths = [old, 'Legacy-A.opn', 'Legacy-B.opn'].map(pathFor);
     const setLegacy = () => page.evaluate(({ legacy, paths }) => localStorage.setItem(legacy, JSON.stringify(paths)), { legacy, paths });
     const getLegacy = () => page.evaluate(legacy => localStorage.getItem(legacy), legacy);
     const expectMigrated = async () => {
-      expect.soft((await readStored()).map(entry => entry.name)).toEqual([old, 'Legacy-A.ifc', 'Legacy-B.ifc']);
+      expect.soft((await readStored()).map(entry => entry.name)).toEqual([old, 'Legacy-A.opn', 'Legacy-B.opn']);
       expect.soft(await getLegacy()).toBeNull();
     };
 
@@ -191,7 +191,7 @@ test('Recent: twee browsertabbladen delen recency en migreren zonder dubbelen of
         await tab.evaluate(() => window.dispatchEvent(new Event('resume-recent-read')));
         await migrations[i];
       }
-      expect.soft((await readStored()).map(entry => entry.name)).toEqual([old, 'Legacy-A.ifc', 'Legacy-B.ifc']);
+      expect.soft((await readStored()).map(entry => entry.name)).toEqual([old, 'Legacy-A.opn', 'Legacy-B.opn']);
     } finally {
       await Promise.all(tabs.map(tab => tab.evaluate(() => window.dispatchEvent(new Event('restore-recent-storage')))));
     }
@@ -234,7 +234,7 @@ test('Recent: twee browsertabbladen delen recency en migreren zonder dubbelen of
   });
 
 test('Recent: een project uit de lijst halen en de lijst wissen, ook na opnieuw laden', async ({ page, ops: _ops }) => {
-  const names = ['Fabriek A.ifc', 'Fabriek B.ifc', 'Fabriek C.ifc'];
+  const names = ['Fabriek A.opn', 'Fabriek B.opn', 'Fabriek C.opn'];
   await page.locator('.ribbon-tab').filter({ hasText: /^(File|Bestand)$/ }).click();
   await expect(page.locator('.backstage-empty')).toBeVisible();
   await page.evaluate(async (names) => {
@@ -268,12 +268,12 @@ test('Recent: een project uit de lijst halen en de lijst wissen, ook na opnieuw 
 
   const items = page.locator('.backstage-recent-item');
   await expect(items).toHaveCount(3);
-  const row = page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.ifc' });
+  const row = page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.opn' });
   await row.hover();
   await row.locator('.backstage-recent-remove').click();
   await expect(items).toHaveCount(2);
-  await expect(page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.ifc' })).toHaveCount(0);
-  expect(await stored()).toEqual(['Fabriek C.ifc', 'Fabriek A.ifc']);
+  await expect(page.locator('.backstage-recent-row').filter({ hasText: 'Fabriek B.opn' })).toHaveCount(0);
+  expect(await stored()).toEqual(['Fabriek C.opn', 'Fabriek A.opn']);
 
   await page.reload();
   await waitForOps(page);

@@ -8,19 +8,18 @@ import { capturePayload, hydratePayload } from '@/state/documentContract';
 import { freshPayload } from '@/state/documentContract';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { builtInProfile } from '@/engine/scheduler/conventions/registry';
-import { sanitizeSchedulingProfile } from '@/services/ifc/schedulingOptionsRead';
+import { sanitizeSchedulingProfile } from '@/services/scheduleIo/schedulingOptionsRead';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { createAppStoreContext } from '@/state/appStoreFactory';
 import { createMcpTransactions } from '@/state/runtime/createMcpTransactions';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import './domStub';
-import { readIFC } from '@/services/ifc/ifcReader';
+import type { ImportResult } from '@/services/importTypes';
+import type { Task } from '@/types/task';
 import { payloadFromImport } from '@/state/documentContract';
 import { prepareLoadedPayload } from '@/state/documentActivation';
 import { minuteModelTransition, normalizeRecordedTimes } from '@/state/minuteModelTransition';
 import { migrateToMinuteModel } from '@/state/migrations/minuteModel';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { opnRoundTrip } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 let checks = 0;
@@ -29,7 +28,25 @@ function eq(label: string, got: unknown, want: unknown) {
   checks++;
   if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(`${label}: ${JSON.stringify(got)} ≠ ${JSON.stringify(want)}`);
 }
-const parsed = readIFC(externIfc('b5'));
+function oldTask(id: string, name: string, wbsCode: string, start: string, finish: string): Task {
+  return {
+    id, name, description: '', wbsCode, taskType: 'CONSTRUCTION', status: 'NOT_STARTED', isMilestone: false,
+    priority: 500, parentId: null, childIds: [], resourceIds: [],
+    time: { durationType: 'WORKTIME', durationUnit: 'days', scheduleDuration: 5, scheduleStart: start, scheduleFinish: finish,
+      earlyStart: start, earlyFinish: finish, completion: 0 } as Task['time'],
+  };
+}
+const externOpn = (tag: string): Promise<ImportResult> => {
+  const p = freshPayload();
+  const a = oldTask(`a-${tag}`, 'A', '1.1', '2026-03-02', '2026-03-06');
+  const b = oldTask(`b-${tag}`, 'B', '1.2', '2026-03-16', '2026-03-20');
+  return opnRoundTrip({
+    ...p, project: { ...p.project, id: `p-${tag}`, name: `Extern${tag}`, startDate: '2026-03-02' }, tasks: [a, b],
+    sequences: [{ id: `seq-${tag}`, predecessorId: a.id, successorId: b.id, type: 'FINISH_START', lagDays: 0 }],
+    minuteModelPending: true,
+  });
+};
+const parsed = await externOpn('b5');
 const raw = migrateToMinuteModel(payloadFromImport(parsed, null)).payload;
 raw.minuteModelPending = true;
 const computed = prepareLoadedPayload(raw, { recompute: true });
@@ -62,7 +79,7 @@ eq('vastlegging einde wordt D2', normalized.times[raw.tasks[0].id].finish, '2026
 
 const context = createAppStoreContext();
 const store = context.store;
-const load = readIFC(externIfc('b5-store'));
+const load = await externOpn('b5-store');
 load.recordedTimesOrigin = 'ifc-own';
 load.importPristine = false;
 store.getState().addTask({ name: 'Vorig document' });
@@ -72,22 +89,23 @@ const bStart = () => store.getState().tasks.find(t => t.id === bId)!.time.earlyS
 eq('laadroute rekent B', bStart(), '2026-03-09T07:00');
 eq('laadroute één event', store.getState().historyEvents.length, 1);
 eq('laadroute één omzettingsmelding', store.getState().ui.notifications.filter(n => n.messageKey === 'notifications.minuteModelConverted').length, 1);
-eq('nieuwe save markeert minutenmodel', readIFC(writeIFC(buildWriteIFCInput(store.getState(), 'planOnly'))).timeModel, 'MINUTES-1');
+eq('nieuwe save markeert minutenmodel', (await opnRoundTrip(store.getState())).timeModel, 'MINUTES-1');
 store.getState().undo();
 eq('undo geeft geladen B terug', bStart(), '2026-03-16T07:00');
 eq('undo staat in modus', store.getState().datesAsRecorded, true);
 eq('undo is omgezet', store.getState().minuteModelPending, false);
 eq('undo is niet verouderd', store.getState().scheduleStale, false);
-eq('save na undo markeert minutenmodel', readIFC(writeIFC(buildWriteIFCInput(store.getState(), 'planOnly'))).timeModel, 'MINUTES-1');
-eq('save na undo schrijft de modus', readIFC(writeIFC(buildWriteIFCInput(store.getState(), 'planOnly'))).recordedSourceFormat, 'ifc');
+eq('save na undo markeert minutenmodel', (await opnRoundTrip(store.getState())).timeModel, 'MINUTES-1');
+eq('save na undo schrijft de modus', (await opnRoundTrip(store.getState())).recordedSourceFormat, 'ifc');
 {
   const undone = store.getState();
-  const recoveredIfc = writeIFC(buildWriteIFCInput({ ...undone, minuteModelPending: true,
-    recordedDates: { ...undone.recordedDates!, sourceFormat: undefined } }, 'planOnly'));
+  const recovered = await opnRoundTrip({ ...undone, minuteModelPending: true,
+    recordedDates: { ...undone.recordedDates!, sourceFormat: undefined } });
+  const otherParsed = await externOpn('ander-herstel');
   for (const active of [true, false]) {
     const app = createAppStoreContext().store;
-    const restored = { ...readIFC(recoveredIfc), id: 'b5-herstel', filePath: null, isDirty: true, datesAsRecorded: true };
-    const other = { ...readIFC(externIfc('ander-herstel')), id: 'ander', filePath: null, isDirty: false, datesAsRecorded: false };
+    const restored = { ...recovered, id: 'b5-herstel', filePath: null, isDirty: true, datesAsRecorded: true };
+    const other = { ...otherParsed, id: 'ander', filePath: null, isDirty: false, datesAsRecorded: false };
     app.getState().restoreDocuments([restored, other], active ? restored.id : other.id);
     const state = active ? capturePayload(app.getState()) : app.getState().documents.find(d => d.id === restored.id)!.payload!;
     const label = active ? 'actief' : 'slapend';
@@ -96,7 +114,7 @@ eq('save na undo schrijft de modus', readIFC(writeIFC(buildWriteIFCInput(store.g
     eq(`340 ${label}: getoonde datum behouden`, state.tasks.find(t => t.name === 'B')!.time.earlyStart, '2026-03-16T07:00');
     eq(`340 ${label}: geen bronformaat verzonnen`, state.recordedDates?.sourceFormat, undefined);
     eq(`340 ${label}: vastlegging bestaat`, Boolean(state.recordedDates?.times[state.tasks.find(t => t.name === 'B')!.id]), true);
-    const again = readIFC(writeIFC(buildWriteIFCInput(state, 'planOnly')));
+    const again = await opnRoundTrip(state);
     eq(`340 ${label}: opslaan houdt omzetting open`, again.timeModel, undefined);
     eq(`340 ${label}: opslaan verzint geen bron`, again.recordedSourceFormat, undefined);
     if (!active) {
@@ -126,8 +144,8 @@ eq('F5 rekent opnieuw', bStart(), '2026-03-09T07:00');
 eq('F5 rondt vlag af', store.getState().minuteModelPending, false);
 store.getState().undo();
 eq('F5 undo geeft opgeslagen modus', bStart(), '2026-03-16T07:00');
-const saved = writeIFC(buildWriteIFCInput(store.getState(), 'planOnly'));
-store.getState().applyLoadedProject(readIFC(saved), { recompute: true });
+const saved = await opnRoundTrip(store.getState());
+store.getState().applyLoadedProject(saved, { recompute: true });
 eq('heropenen na undo toont de opgeslagen datums', [bStart(), store.getState().datesAsRecorded, store.getState().minuteModelPending], ['2026-03-16T07:00', true, false]);
 
 {
@@ -153,9 +171,9 @@ for (const id of ['ops', 'p6', 'msproject'] as const) {
 
 {
   const app = createAppStoreContext().store;
-  const source = readIFC(externIfc('slapend'));
+  const source = await externOpn('slapend');
   source.recordedTimesOrigin = 'ifc-own'; source.importPristine = false;
-  const current = { ...readIFC(externIfc('actief')), id: 'actief', filePath: null, isDirty: false, datesAsRecorded: false };
+  const current = { ...(await externOpn('actief')), id: 'actief', filePath: null, isDirty: false, datesAsRecorded: false };
   app.getState().restoreDocuments([current, { ...source, id: 'slapend', filePath: null, isDirty: false, datesAsRecorded: false }], 'actief');
   const before = app.getState().documents.find(d => d.id === 'slapend')!.payload!;
   eq('slapend herstel houdt vlag', before.minuteModelPending, true);
@@ -241,8 +259,7 @@ for (const id of ['ops', 'p6', 'msproject'] as const) {
 
 {
   const app = createAppStoreContext().store;
-  const text = writeIFC(buildWriteIFCInput({ ...computed, minuteModelPending: false }, 'planOnly'));
-  const source = readIFC(text);
+  const source = await opnRoundTrip({ ...computed, minuteModelPending: false });
   delete source.timeModel;
   app.getState().applyLoadedProject(source, { recompute: true });
   eq('oud bestand zonder verschuiving heeft geen event', app.getState().historyEvents.length, 0);

@@ -4,7 +4,7 @@ Gereedschap voor de controle van nieuwe onderdelen, geen functie voor gebruikers
 browser op de dev-server (`npm run dev`), niet in Tauri-dev.
 
 ```
-http://<host>:<poort>/?open=tests/fixtures/planningen/plan-03.ifc&theme=dark
+http://<host>:<poort>/?open=tests/fixtures/planningen/plan-03.opn&theme=dark
 ```
 
 - `open=<pad>` opent een bestand uit de repo; het pad begint bij de root. Meestal is dat een van de
@@ -17,7 +17,7 @@ http://<host>:<poort>/?open=tests/fixtures/planningen/plan-03.ifc&theme=dark
   controle op een nieuwe versie van een bron (de balk onder het lint) ook op de dev-server, en ook
   *Bron vernieuwen*. De versie is de `Last-Modified` van de dev-server: sla het repobestand opnieuw op
   (of `touch` het) en keer terug naar het venster, dan ziet de app een nieuwe versie. Voorbeeld:
-  `?open=qa/balk/Aannemer.ifc&source=qa/balk/Installateur.ifc`.
+  `?open=qa/balk/Aannemer.opn&source=qa/balk/Installateur.opn`.
 - `theme=light|dark|high-contrast` zet het thema voor deze sessie. De bewaarde voorkeur (`ops-theme`) blijft staan:
   een gewone herlaad zonder `theme=` toont weer het eigen thema. Kies je in de app zelf een thema, dan
   bewaart de app die keuze zoals altijd. `theme=` werkt ook zonder `open=`.
@@ -29,9 +29,9 @@ http://<host>:<poort>/?open=tests/fixtures/planningen/plan-03.ifc&theme=dark
 - `mcp=connect` opent de tab *MCP* met het venster *Verbindingsgegevens*, met of zonder `open=`. De
   MCP-koppeling staat dan alleen voor deze paginalading aan; de instelling blijft zoals hij was. Ook hier
   gaat het welkomstvenster voor deze keer dicht.
-- `flag=<id>` zet een feature flag aan voor deze paginalading, bijv. `flag=ifcForeignContent`. Meer flags
+- `flag=<id>` zet een feature flag aan voor deze paginalading, bijv. `flag=demo-topbar-animation`. Meer flags
   scheid je met een komma. De bewaarde keuze (`ops-featureFlags`) blijft staan; een onbekende id valt stil
-  weg. Voorbeeld: `?open=tests/fixtures/planningen/plan-03.ifc&flag=ifcForeignContent&theme=light`.
+  weg. Voorbeeld: `?open=tests/fixtures/planningen/plan-03.opn&flag=demo-topbar-animation&theme=light`.
 
 ## Hoe het werkt
 

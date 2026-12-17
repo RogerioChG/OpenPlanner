@@ -15,14 +15,13 @@ paths:
   - "tests/planning/check-xer-*"
   - "tests/planning/xer-*.json"
   - "tests/planning/xerManifest*"
-  - "tests/planning/check-ifc-xer-*"
   - "tests/browser/*xer*"
   - "docs/xer-recovery-guardrails.md"
 ---
 
 <!-- Verplaatst uit CLAUDE.md (2026-09, bij het samenvoegen van PR #109 met de CLAUDE.md-inkorting van #176): laadt alleen wanneer Claude een bestand leest dat op `paths` past. Inhoud overgenomen; kruisverwijzingen wijzen naar het betreffende rules-bestand. -->
 
-### De XER-lezer (Primavera P6): bronarchief in het IFC, P6-getrouwheid in drie lagen
+### De XER-lezer (Primavera P6): bronarchief in het `.opn`, P6-getrouwheid in drie lagen
 
 `src/services/xer/` leest het native `.xer`-uitwisselingsformaat van Primavera P6 rechtstreeks
 (geen Rust, geen externe bibliotheek): `xerTables.ts` (tabelparser, getalnotatie uit `CURRTYPE`,
@@ -41,22 +40,17 @@ de overdrachtsstand staat in `docs/superpowers/plans/2026-08-20-plan-xer-p6-leze
 
 Drie architectuurregels die je moet kennen. (1) **Het bronarchief.** De volledige oorspronkelijke
 `.xer`-bytes reizen als `xerSourceArchive` (+ `xerImportMetadata`, `xerSourceProjectId`) mee in
-`DOCUMENT_FIELDS` én in `IFC_SAVE_KEYS` (`src/state/ifcSaveInput.ts`; de archiefvelden zelf in `src/services/xerSourceArchive.ts`): het IFC-projectbestand
-draagt het archief volledig (pset-schema 2). Crashherstel schrijft het één keer (eigenaarsbesluit plan
-(9), sinds 2026-10-07): een snapshot draagt alleen een verwijzing (schema 3, `recovery-reference-v1`,
-via `serializeRecoverySnapshot` in `src/services/recovery/recoverySnapshot.ts`), de bytes staan als
-content-adressed blob (sha256) naast de snapshots en verdwijnen als geen manifestregel ze nog noemt;
-een ontbrekende blob ⇒ openen met `xerArchiveIssue` `bytes-missing` (`docs/xer-recovery-guardrails.md`,
-ontwerp in `docs/superpowers/plans/2026-10-07-xer-archief-eenmalig.md`). De MCP-tool `planner_inspect_xer_provenance` en de extensie-API `data.getImportSource*` (achter
+`DOCUMENT_FIELDS` én in `OPN_FILE_KEYS` (`src/services/opn/opnDocument.ts`; de archiefvelden zelf in `src/services/xerSourceArchive.ts`): het
+`.opn`-projectbestand draagt het archief volledig. Crashherstel bewaart de bytes daarnaast één keer als
+content-adressed blob (sha256) naast de snapshots; ze verdwijnen als geen manifestregel ze nog noemt
+(`docs/xer-recovery-guardrails.md`, ontwerp in `docs/superpowers/plans/2026-10-07-xer-archief-eenmalig.md`). De MCP-tool `planner_inspect_xer_provenance` en de extensie-API `data.getImportSource*` (achter
 de permissie `importSource`, default-deny) lezen eruit. De MCP-tool toont resourcenamen alleen met
 `includeResourceNames: true` (ook vereist voor `rawSource`; RSRC-bronrijcellen vragen dat naast `includeRawRows`);
 de toolbeschrijving laat de AI-client eerst de gebruiker om toestemming vragen. Codes (`code` = `rsrc_short_name`)
 blijven altijd zichtbaar (eigenaarsbesluit 22-09, bevestigd 2026-10-07). De poort van die tool: `docs/adr/0661-mcp-xer-herkomst-alles-dicht-tenzij-toegestaan.md`. De extensie-API filtert géén namen: daar is
-de door de gebruiker verleende `importSource`-permissie de toestemming. Een onbruikbaar archief (corrupt, afgeknot of door
-een ander IFC-programma herschreven) wordt bij openen WEGGELATEN met één in-app melding — nooit stil
-(eigenaarsbesluit 2026-09-24, "openen met melding"): `readIFC` zet `ImportResult.xerArchiveIssue` (zes
-codes), `src/state/xerArchiveIssueNotice.ts` maakt er de melding van, `data.getImportSourceIssue()` en
-de MCP-provenance tonen het signaal; `xerOrigin` blijft dan afwezig (geen archief, geen archiefherkomst).
+de door de gebruiker verleende `importSource`-permissie de toestemming. Een onbruikbaar archief (`ImportResult.xerArchiveIssue`, zes codes) wordt nooit stil weggelaten
+(eigenaarsbesluit 2026-09-24, "openen met melding"): `src/state/xerArchiveIssueNotice.ts` maakt er de melding van,
+`data.getImportSourceIssue()` en de MCP-provenance tonen het signaal; `xerOrigin` blijft dan afwezig.
 Een activiteit zonder `target_start_date` volgt de gedeelde regel `resolveMissingScheduleDates`
 (`services/importDates.ts`): anker = statusdatum (`last_recalc_date`, of `data_date` als die kolom ontbreekt), dan
 `PROJECT.plan_start_date`, dan de vroegste aanwezige taakstart; nooit meer 1970. De openingsmelding telt ze
@@ -74,8 +68,8 @@ het per mutatie. (3) **P6-gedrag loopt via het rekenprofiel, niet via het bronfo
 `project.schedulingProfile` op het ingebouwde profiel Primavera P6, zonder afwijkingen (`rem_target_link_flag`
 wordt alleen nog als diagnose gelezen, sinds 2026-09-24 stuurt hij A19 niet meer); elke P6-specifieke
 solvertak staat achter een eigen conventievlag (zie `.claude/rules/rekenprofielen.md`).
-`SchedulingOptions.p6Source` bestaat niet meer; oude IFC-bestanden met `p6Source` migreren per veld
-(`legacyOptionsToProfile`). `WorkCalendar.p6Source` blijft als diagnoseveld. Uitzondering: `lagCalendar`
+`SchedulingOptions.p6Source` bestaat niet meer; oude opties met `p6Source` migreren per veld
+(`legacyOptionsToProfile`, `src/services/scheduleIo/schedulingProfileMigration.ts`). `WorkCalendar.p6Source` blijft als diagnoseveld. Uitzondering: `lagCalendar`
 is sinds X5 een werkende instelling voor élk formaat.
 
 Meten gaat via het corpus (`OPS_XER_CORPUS`, plan §10.a; niet in de repo, geen CI-poort):

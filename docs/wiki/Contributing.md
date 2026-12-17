@@ -16,9 +16,9 @@ welcome.
 | i18n | react-i18next (28 languages) |
 | Build | Vite 7 |
 
-The Rust shell is deliberately thin: all IFC parsing and serialization, scheduling and rendering live
-in TypeScript. IFC 4.3 is the native file format — loading a project parses IFC, saving serializes the
-whole app state back to IFC.
+The Rust shell is deliberately thin: file reading and writing, scheduling and rendering live in
+TypeScript. The native file format is `.opn`, one SQLite database per project (sql.js, WebAssembly):
+loading a project reads that database, saving writes the whole document back to it.
 
 ## Prerequisites
 
@@ -71,7 +71,7 @@ Use `npm test` to run only the five behavioural suites. For a focused scheduling
 
 See the repository's `README.md` and `AGENTS.md` for a tour of the source tree — the main areas are
 `src/components` (React shell), `src/engine` (Canvas renderer and CPM scheduler), `src/services`
-(IFC, import/export, print, updater), `src/state` (Zustand store) and `src/i18n` (28 languages).
+(`.opn` file format, import/export, print, updater), `src/state` (Zustand store) and `src/i18n` (28 languages).
 
 ## Extensions
 

@@ -125,21 +125,22 @@ test('hook synchronization: een resourcetoewijzing wist geen niet-opgeslagen taa
 });
 
 test('hook synchronization: een bedrijfsupdate overschrijft de handmatige poolimportkeuze niet', async ({ page, ops: _ops }) => {
-  const setup = await page.evaluate(() => {
+  const setup = await page.evaluate(async () => {
+    const { opnLibBytesOf } = await import('/src/state/opnSave.ts' as string) as typeof import('@/state/opnSave');
     const store = window.__OPS__!.store.getState();
     const sourceId = store.addCompany('Bronbibliotheek');
     const targetId = store.addCompany('Handmatig doel');
-    const ifc = window.__OPS__!.store.getState().exportPoolIFC(sourceId)!;
+    const opnlib = Array.from(await opnLibBytesOf(window.__OPS__!.store.getState().pools[sourceId]!));
     store.setUI({ showPoolImportDialog: true, poolImportCompanyId: sourceId });
-    return { sourceId, targetId, ifc };
+    return { sourceId, targetId, opnlib };
   });
   const chooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: /^(Choose file…|Bestand kiezen…)$/ }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
-    name: 'bronbibliotheek.ifc',
-    mimeType: 'text/plain',
-    buffer: Buffer.from(setup.ifc),
+    name: 'bronbibliotheek.opnlib',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(setup.opnlib),
   });
   const target = page.locator('#pool-import-target-company');
   await expect(target).toBeVisible();

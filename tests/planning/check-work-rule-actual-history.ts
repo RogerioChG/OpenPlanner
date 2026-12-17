@@ -2,9 +2,7 @@ import './domStub';
 import { createAppStore } from '@/state/appStore';
 import { assignmentDayUnits } from '@/engine/scheduler/ResourceLoad';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import type { TimephasedContourPeriod } from '@/types/task';
 import { checkVoltooid } from './checkKit';
 
@@ -83,19 +81,18 @@ function started(name: string, units = [1]) {
   const task = () => S().tasks.find(t => t.name === name)!;
   const own = () => S().assignments.filter(a => a.taskId === task().id);
   const snapshot = () => JSON.stringify({ time: task().time, assignments: own() });
-  const roundTrip = () => {
+  const roundTrip = async () => {
     const workBefore = own().map(a => [a.unitsPerDay, a.actualWorkMinutes, a.remainingWorkMinutes]);
-    const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-    S().applyLoadedProject(readIFC(ifc), { linkedOpen: true, recompute: true, filePath: null });
-    ok(`${name}: beide werkvelden overleven IFC`,
+    S().applyLoadedProject(await opnRoundTrip(S()), { linkedOpen: true, recompute: true, filePath: null });
+    ok(`${name}: beide werkvelden overleven opslaan`,
       JSON.stringify(own().map(a => [a.unitsPerDay, a.actualWorkMinutes, a.remainingWorkMinutes])) === JSON.stringify(workBefore));
   };
   return { S, task, own, snapshot, roundTrip };
 }
 
 for (const fixedAt75 of [false, true]) {
-  for (const viaIfc of [false, true]) {
-    const name = `standaard/vast-bij-75=${fixedAt75}/IFC=${viaIfc}`;
+  for (const viaFile of [false, true]) {
+    const name = `standaard/vast-bij-75=${fixedAt75}/bestand=${viaFile}`;
     const f = started(name);
     const before = f.snapshot();
     f.S().updateAssignment(f.own()[0].id, { unitsPerDay: 7 });
@@ -106,7 +103,7 @@ for (const fixedAt75 of [false, true]) {
     ok(`${name}: undo herstelt de werkvelden`, f.snapshot() === before);
     f.S().redo();
     ok(`${name}: redo herstelt de werkvelden`, f.snapshot() === edited);
-    if (viaIfc) f.roundTrip();
+    if (viaFile) await f.roundTrip();
     ok(`${name}: 75% geaccepteerd`, f.S().setTaskProgress(f.task().id, 0.75));
     near(`${name}: 75% boekt 4320`, f.own()[0].actualWorkMinutes, 4320);
     near(`${name}: bij 75% resteert 3360`, f.own()[0].remainingWorkMinutes, 3360);
@@ -115,7 +112,7 @@ for (const fixedAt75 of [false, true]) {
       near(`${name}: wissel behoudt 4320 verricht`, f.own()[0].actualWorkMinutes, 4320);
       near(`${name}: wissel behoudt 3360 restwerk`, f.own()[0].remainingWorkMinutes, 3360);
     }
-    if (viaIfc) f.roundTrip();
+    if (viaFile) await f.roundTrip();
     ok(`${name}: 100% geaccepteerd`, f.S().setTaskProgress(f.task().id, 1));
     near(`${name}: 100% boekt 7680`, f.own()[0].actualWorkMinutes, 7680);
     near(`${name}: voltooid zonder restwerk`, f.own()[0].remainingWorkMinutes, 0);
@@ -146,7 +143,7 @@ for (const fixed of [false, true]) {
   ok(`${name}: undo herstelt de toewijzingen`, f.snapshot() === before);
   f.S().redo();
   ok(`${name}: redo herstelt ook expliciete nul`, f.snapshot() === added);
-  f.roundTrip();
+  await f.roundTrip();
   ok(`${name}: voltooien geaccepteerd`, f.S().setTaskProgress(f.task().id, 1));
   near(`${name}: nieuwkomer boekt alleen haar restwerk`, f.own()[1].actualWorkMinutes, fixed ? 720 : 2880);
   near(`${name}: totale boeking`, f.own().reduce((sum, a) => sum + a.actualWorkMinutes!, 0), fixed ? 1920 : 4800);

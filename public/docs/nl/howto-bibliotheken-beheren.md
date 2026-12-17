@@ -47,14 +47,14 @@ Achter *Kalenders* staat een versienummer, bijvoorbeeld *v2*. Dat loopt op bij e
 
 1. Kies de bibliotheek in de lijst.
 2. Klik op *Exporteren*.
-3. In de desktop-app en in Chrome en Edge kies je waar het bestand komt. In andere browsers komt het direct in je downloadmap en meldt de app dat. Het bestand heet `bibliotheek-` gevolgd door de naam van de bibliotheek, met de extensie `.ifc`.
+3. In de desktop-app en in Chrome en Edge kies je waar het bestand komt. In andere browsers komt het direct in je downloadmap en meldt de app dat. Het bestand heet `bibliotheek-` gevolgd door de naam van de bibliotheek, met de extensie `.opnlib`.
 
 Onder de knoppen staat *Exporteren is tevens je back-up: bewaar het bestand op een veilige plek.*
 
 ### Een bibliotheek importeren
 
 1. Klik op *Importeren*. Het venster *Bibliotheek importeren* opent voor de bibliotheek die je in de lijst had geselecteerd.
-2. Klik op *Bestand kiezen…* en kies het `.ifc`-bestand van een export. Bevat het bestand geen bibliotheek, dan staat er *Dit IFC-bestand bevat geen resourcebibliotheek.*
+2. Klik op *Bestand kiezen…* en kies het `.opnlib`-bestand van een export. Bevat het bestand geen bibliotheek, dan meldt de app dat en importeert ze niets.
 3. De app toont wat erin zit, bijvoorbeeld *2 kalenders, 5 resources (versie 3).*
 4. Kies wat je ermee wilt, zie hieronder.
 5. Klik op *Toevoegen* of *Vervangen*, of op *Annuleren* om te stoppen.
@@ -75,13 +75,11 @@ De bibliotheek is dan weg met alle resources en kalenders erin. De geopende proj
 
 ### Een project samen met zijn bibliotheek doorgeven
 
-Een projectbestand bevat zijn eigen kopieën van de resources. Wil je ook de hele bibliotheek meegeven, dan doe je het volgende. De export zelf staat ook beschreven in [Exporteren](docs://howto-exporteren).
+Een projectbestand (.opn) bevat zijn eigen kopieën van de resources. Wil je ook de hele bibliotheek meegeven, stuur dan twee bestanden. Exporteren naar andere formaten staat beschreven in [Exporteren](docs://howto-exporteren).
 
-1. Open een project dat aan een bibliotheek gekoppeld is en kies *Bestand › Exporteren*.
-2. Zet het vinkje *Bibliotheekbestand ernaast opslaan* aan. Dat vinkje staat er alleen bij een gekoppeld project.
-3. Kies de kaart *IFC* en bewaar het bestand. De app vraagt daarna ook om een tweede bestand. Dat heet zoals het project met `-bibliotheek` erachter, en bevat de bibliotheek.
-
-Het vinkje werkt alleen voor de IFC-export, niet voor de andere exportformaten. Je collega importeert het tweede bestand zoals hierboven.
+1. Sla het project op als projectbestand (.opn).
+2. Kies *Bestand › Bibliotheek*, kies de bibliotheek waaraan het project gekoppeld is en klik op *Exporteren*, zoals hierboven.
+3. Stuur beide bestanden. Je collega opent het projectbestand en importeert het `.opnlib`-bestand zoals hierboven.
 
 ## Valkuilen en wat de app dan doet
 
@@ -94,4 +92,4 @@ Het vinkje werkt alleen voor de IFC-export, niet voor de andere exportformaten. 
 ## Zie ook
 
 - [De resourcebibliotheek gebruiken](docs://howto-resourcebibliotheek-gebruiken): resources koppelen, toewijzen en afwijkingen oplossen.
-- [Exporteren](docs://howto-exporteren): de exportformaten, ook IFC met bibliotheekbestand.
+- [Exporteren](docs://howto-exporteren): de exportformaten.

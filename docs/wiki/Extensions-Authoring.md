@@ -124,7 +124,6 @@ cannot carry:
   cases the old calendar stays;
 - its activity code types and custom field definitions (you send the values on tasks yourself);
 - the custom task types that you do not send (on the same id or name, your version wins);
-- its IFC GlobalIds;
 - the read-only P6 source fields (`p6*`) on tasks and relationships with the same id, so a P6 project
   calculates exactly the same after an unchanged load.
 
@@ -196,7 +195,7 @@ interface ExtGuideStep {
   anchor?: string;                             // data-tour-anchor, see below
   check?: (api) => boolean | Promise<boolean>; // is the step done?
   prepare?: (api) => void | Promise<void>;     // "Show me"
-  resetAsset?: string;                         // "Start over": .ifc with the step's starting point
+  resetAsset?: string;                         // "Start over": .opn with the step's starting point
 }
 ```
 
@@ -209,14 +208,14 @@ again replaces the previous set. The text uses the same Markdown subset as the b
 - `![alt](img/{lang}/step-1.webp)` — the image comes from your **own assets** (the ZIP path), with
   `{lang}` replaced by `nl` or `en`, served as a blob URL that is revoked on disable. A missing asset
   shows the alt text in a placeholder.
-- `[Open the starting project](project://start.ifc)` — opens that bundled `.ifc` as a new document. If
+- `[Open the starting project](project://start.opn)` — opens that bundled `.opn` as a new document. If
   that fails, the app reports that the extension's project file could not be opened; a double click
   opens one document.
 
-**Bundled project.** `openBundledProject('start.ifc')` opens an `.ifc` from your assets as a **new
+**Bundled project.** `openBundledProject('start.opn')` opens an `.opn` from your assets as a **new
 document**: no save target or file handle, and the
 active document is never overwritten — only an empty, unchanged tab is reused. The promise rejects
-when the asset is missing, is not an `.ifc`, or cannot be read.
+when the asset is missing, is not an `.opn`, or cannot be read.
 
 **Guide.** `startGuide` validates the whole guide first and starts nothing on any error. At most one
 guide runs at a time. A new `startGuide` from your own extension replaces your previous guide; while a
@@ -239,7 +238,7 @@ explanation after `---`. Buttons: **Back**, **Show me** (with `prepare`), **Star
   (`openBundledProject` rejects), so a leftover timer cannot put anything back.
 
 The panel floats bottom-right (bottom-left in `ar`/`fa`) above the status bar rather than in the right
-rail, which does not exist in the full views (Table, IFC, Report, Resources) or in Backstage. If the
+rail, which does not exist in the full views (Table, Report, Resources) or in Backstage. If the
 step's target lies under the panel and the other side is free, the panel moves there. Users can also
 drag the expanded panel by its header. Tutorial steps no longer draw a marking overlay.
 
@@ -290,7 +289,7 @@ if (info) {
   document has no retained XER source (any non-XER document).
 - **`getImportSourceIssue()`** (since contract version `1.2.0`) → `null`, unless the document **had**
   an XER source archive that turned out unusable when the file was opened and was left out (a
-  corrupt archive, or one rewritten by other IFC software, no longer blocks the project from
+  corrupt or rewritten archive no longer blocks the project from
   opening). Then `{ code }` with `code` ∈ `schema-version` | `hash-mismatch` | `truncated` |
   `bytes-missing` | `metadata-invalid` | `structure`. This tells "never an XER source" apart from
   "source lost on open"; `getImportSourceInfo()` is `null` in both cases.

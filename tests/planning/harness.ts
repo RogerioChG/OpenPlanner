@@ -2,7 +2,7 @@ import { useAppStore } from '@/state/appStore';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { SchedulingOptions } from '@/types/project';
 import { isDefaultProfile } from '@/engine/scheduler/conventions/registry';
-import { legacyOptionsToProfile } from '@/services/ifc/schedulingProfileMigration';
+import { legacyOptionsToProfile } from '@/services/scheduleIo/schedulingProfileMigration';
 import type { ResourceType, ResourceCurve } from '@/types/resource';
 import type { LevelingResult } from '@/engine/scheduler/ResourceLeveler';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';

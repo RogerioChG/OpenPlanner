@@ -3,9 +3,7 @@ import { getTool } from '@/services/mcp/toolRegistry';
 import './domStub';
 import { createAppStoreContext } from '@/state/appStoreFactory';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { historyDepthsForActiveScope } from '@/state/sessionHistory';
 import { normalizeTaskPatch } from '@/state/migrations/minuteModel';
 import type { Task } from '@/types/task';
@@ -56,9 +54,9 @@ for (const route of ROUTES) {
     eq(`${route} (1) nivelleerpauze blijft`, t.splitGaps, [GAP]);
     eq(`${route} (1) einde blijft 4 juni 16:00`, t.time.earlyFinish, '2026-06-04T16:00');
     eq(`${route} (1) één undo-stap`, historyDepthsForActiveScope(f.S()).undoDepth, depth + 1);
-    const back = readIFC(writeIFC(buildWriteIFCInput(f.S(), 'planOnly'))).tasks.find(x => x.id === f.id);
-    eq(`${route} (1) pauze na IFC-rondgang`, back?.splitGaps, [GAP]);
-    eq(`${route} (1) SNET na IFC-rondgang`, back?.constraint?.date?.slice(0, 10), '2026-06-01');
+    const back = (await opnRoundTrip(f.S())).tasks.find(x => x.id === f.id);
+    eq(`${route} (1) pauze na opslaan en heropenen`, back?.splitGaps, [GAP]);
+    eq(`${route} (1) SNET na opslaan en heropenen`, back?.constraint?.date?.slice(0, 10), '2026-06-01');
   }
   {
     const f = setup();

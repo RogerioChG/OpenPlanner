@@ -5,6 +5,12 @@ ontwerp met besluiten; deel 1 is gebouwd (stap 1.7 als vinkje, besluit 10 novemb
 besliste over alle keuzes in hoofdstuk 10. De bouw gaat in kleine PR's, in de volgorde van hoofdstuk 9. Wat al
 gebouwd is, staat in paragraaf 9.1.
 
+> **Fork, F6 (2026-12-17).** Dit ontwerp is geschreven toen IFC het eigen formaat was. Sinds F6 (`docs/plano-formato-opn.md`)
+> is dat het `.opn`: lees overal "IFC-bestand van OPS" als "`.opn`-bestand". Bronprojecten en de map met
+> afhankelijke projecten zijn `.opn` (`src/services/fileAccess/dependentFolder.ts`); de koppelingen, ankers en de
+> projectinstelling met die map gaan als deel van het taak- en projectobject mee in het `.opn`, niet meer in
+> psets als `OPS_ExternalLink` of `OPS_ProjectSettings`.
+
 ## 1. Doel en grens
 
 Ethan, letterlijk (2 november 2026, via de orkestrator): "het doel is altijd om BETER te zijn dan de concurrentie.
@@ -15,7 +21,7 @@ mogelijk zonder clouddienst erbuiten".
 
 Daaruit volgen drie grenzen:
 
-- **Alleen IFC van OPS.** Een bronproject is een IFC-bestand dat Open Planner Studio schreef. MSPDI, `.mpp`, P6 XML,
+- **Alleen IFC van OPS** (in de fork: alleen `.opn`). Een bronproject is een IFC-bestand dat Open Planner Studio schreef. MSPDI, `.mpp`, P6 XML,
   XER en CSV vallen erbuiten. Knownbug 837 (*Bron vernieuwen* vindt een MSPDI-taak niet terug) blijft daarom liggen;
   het werk ervoor staat geparkeerd in draft-PR #796. Voorstel 3 en 4 uit #792 (MS Project en P6) vallen ook weg.
 - **Twee standen.** In de SuperCloud zo goed als het kan. Zonder clouddienst, met alleen IFC-bestanden, zo goed

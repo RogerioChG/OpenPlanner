@@ -32,21 +32,21 @@ The built app (desktop and the web version on the site) also blocks a number of 
 
 ## Edit
 
-**Ctrl+C** — *Copy*: copies the selected tasks. Only with a selection. Not in a dialog. Not in *File*, not on the *Report* and *IFC* tabs and not while the full resource panel is open. In the task grid Ctrl+C copies the selected cells, and also the tasks of those cells, so you can paste them into another plan.
+**Ctrl+C** — *Copy*: copies the selected tasks. Only with a selection. Not in a dialog. Not in *File*, not on the *Report* tab and not while the full resource panel is open. In the task grid Ctrl+C copies the selected cells, and also the tasks of those cells, so you can paste them into another plan.
 
-**Ctrl+V** — *Paste*: pastes copied tasks. Not in a dialog. Not in *File*, not on the *Report* and *IFC* tabs and not while the full resource panel is open, because the task list is not in view there. In the task grid it pastes the cells. If you copied in the task grid of another plan, it pastes those tasks.
+**Ctrl+V** — *Paste*: pastes copied tasks. Not in a dialog. Not in *File*, not on the *Report* tab and not while the full resource panel is open, because the task list is not in view there. In the task grid it pastes the cells. If you copied in the task grid of another plan, it pastes those tasks.
 
 **Ctrl+Z** — *Undo*. Not in a dialog: close the window first.
 
 **Ctrl+Y** or **Ctrl+Shift+Z** — *Redo*: repeats what you undid. Not in a dialog.
 
-**Delete** or **Backspace** — *Delete*: deletes the selected tasks. Only with a selection. Not in a dialog. Not in *File*, not on the *Report* and *IFC* tabs and not while the full resource panel is open, because the task list is not in view there. In a cell of the task grid, Delete and Backspace only clear the cell content (see *Table*).
+**Delete** or **Backspace** — *Delete*: deletes the selected tasks. Only with a selection. Not in a dialog. Not in *File*, not on the *Report* tab and not while the full resource panel is open, because the task list is not in view there. In a cell of the task grid, Delete and Backspace only clear the cell content (see *Table*).
 
 **F2** — *Edit...*: opens the task dialog for the first selected task. Only with a selection. Not in a dialog. In a cell of the task grid, F2 starts editing the cell.
 
 **Ctrl+A** — *Select all*: selects all tasks. Not in a dialog.
 
-**Ctrl+F2** — *Link selected tasks in a chain*: creates a Finish-Start relation without lag between each selected task and the next, in the order of the list on screen. Only with at least two tasks selected, all of them visible. Not in a dialog. Not in *File*, not on the *Report* and *IFC* tabs and not while the full resource panel is open, because the task list is not in view there. See [Creating relations](docs://howto-relaties-leggen).
+**Ctrl+F2** — *Link selected tasks in a chain*: creates a Finish-Start relation without lag between each selected task and the next, in the order of the list on screen. Only with at least two tasks selected, all of them visible. Not in a dialog. Not in *File*, not on the *Report* tab and not while the full resource panel is open, because the task list is not in view there. See [Creating relations](docs://howto-relaties-leggen).
 
 **Esc** — *Clear selection*: clears the selection and at the same time switches off relation mode, split mode and path tracing, and closes the task dialog and the project overview. During the presentation, Esc only closes the presentation (see *View*). In an input field Esc does none of this.
 
@@ -78,7 +78,7 @@ Indent, outdent and inserting above or below a selected task only work in the pl
 
 **Ctrl+-** — *Zoom out*: zooms out by a fixed step.
 
-**+** or **=** — *Zoom in*: zooms in by 10% around the middle of the Gantt area. Not in an input field, and only when the Gantt timeline is in view (so not on the *Table*, *IFC* and *Report* tabs).
+**+** or **=** — *Zoom in*: zooms in by 10% around the middle of the Gantt area. Not in an input field, and only when the Gantt timeline is in view (so not on the *Table* and *Report* tabs).
 
 **-** — *Zoom out*: zooms out by 10%. Same restrictions.
 

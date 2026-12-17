@@ -7,7 +7,7 @@ import { expect, test } from './fixtures/ops';
 test.use({ viewport: { width: 1600, height: 900 } });
 
 const here = dirname(fileURLToPath(import.meta.url));
-const FIXTURE = readFileSync(join(here, 'fixtures', 'ifc', 'oude-baseline.ifc'));
+const FIXTURE = readFileSync(join(here, '..', 'planning', 'fixtures', 'oude-baseline.opn'));
 const CHOOSER = /^(Choose column|Kolom kiezen)$/;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TEXT = new RegExp(`^(${[
@@ -20,7 +20,7 @@ async function openFixture(page: Page): Promise<void> {
   await expect(openButton).toHaveCount(1);
   const chooser = page.waitForEvent('filechooser');
   await openButton.click();
-  await (await chooser).setFiles({ name: 'oude-baseline.ifc', mimeType: 'application/octet-stream', buffer: FIXTURE });
+  await (await chooser).setFiles({ name: 'oude-baseline.opn', mimeType: 'application/octet-stream', buffer: FIXTURE });
   await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().tasks.map(t => t.name).sort()))
     .toEqual(['Dagtaak', 'Lange urentaak']);
 }

@@ -4,7 +4,7 @@ import { openPlanningFixture } from './fixtures/planningen';
 
 async function openAkkers(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await openPlanningFixture(page, 'showcase-middel.ifc', 21);
+  await openPlanningFixture(page, 'showcase-middel.opn', 21);
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showPropertiesPanel: true, rightPanelCollapsed: false }));
 }
 

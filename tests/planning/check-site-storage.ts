@@ -148,11 +148,10 @@ const { planRecoveryDelta, persistedRecoveryState } = await import('@/services/r
 const { recoveryNames } = await import('@/services/recovery/recoveryPaths');
 const { setSiteOpenAsker, setSiteSaveAsker, resetSiteAskers } = await import('@/services/fileAccess/siteDialogs');
 const { useAppStore } = await import('@/state/appStore');
-const { isActivePristine, siteSaveDefaultName, siteVersionCopyName } = await import('@/state/slices/fileSlice');
-const { changedOnDiskShown } = await import('@/state/openDocumentFor');
-const { writeIFC } = await import('@/services/ifc/ifcWriter');
-const { buildWriteIFCInput } = await import('@/state/ifcSaveInput');
-const { readIFC } = await import('@/services/ifc/ifcReader');
+const { isActivePristine, siteVersionCopyName } = await import('@/state/slices/fileSlice');
+const { documentFileName } = await import('@/state/slices/fileSlice/shared');
+const { opnBytes } = await import('./opnRoundTrip');
+const { readOpn } = await import('@/services/opn');
 const { recoveryInputFromParsed } = await import('@/state/documentContract');
 type FileRef = import('@/services/fileAccess/fileAccessTypes').FileRef;
 type SiteStorage = import('@/services/fileAccess/siteHost').SiteStorage;
@@ -174,10 +173,11 @@ const rejects = async (label: string, run: () => Promise<unknown>, match: RegExp
   }
 };
 const S = () => useAppStore.getState();
+const asBytes = (data: string | Uint8Array): Uint8Array => (typeof data === 'string' ? new TextEncoder().encode(data) : data);
 
 // ── Een in-memory site die elke aanroep telt ───────────────────────────────────────────────────
 interface Call { fn: string; args: unknown[] }
-interface MemFile { id: string; name: string; versions: { version: string; data: string }[] }
+interface MemFile { id: string; name: string; versions: { version: string; data: Uint8Array }[] }
 interface MemSiteOptions {
   /** Elke opslag faalt met deze tekst (code `other`). */
   fail?: string;
@@ -203,22 +203,22 @@ function memorySite(opts: MemSiteOptions = {}) {
       if (!f) throw Object.assign(new Error(`Bestand ${id} bestaat niet.`), { code: 'not-found' });
       const v = version === undefined ? latest(f) : f.versions.find((x) => x.version === version)!;
       const file = opts.openWithoutVersion ? { id: f.id, name: f.name } : info(f, v);
-      return { file, data: new TextEncoder().encode(v.data) };
+      return { file, data: v.data.slice() };
     },
     save: async (request) => {
-      const text = await request.data.text();
+      const bytes = new Uint8Array(await request.data.arrayBuffer());
       calls.push({ fn: 'save', args: [{ id: request.id, name: request.name, baseVersion: request.baseVersion, type: request.data.type }] });
       if (opts.fail) throw { code: 'other', message: opts.fail };
       let f: MemFile;
       if (request.id === undefined) {
-        f = { id: `id-${++seq}`, name: request.name, versions: [{ version: 'v1', data: text }] };
+        f = { id: `id-${++seq}`, name: request.name, versions: [{ version: 'v1', data: bytes }] };
         files.set(f.id, f);
       } else {
         f = files.get(request.id)!;
         if (request.baseVersion !== undefined && request.baseVersion !== latest(f).version) {
           throw Object.assign(new Error('Iemand anders was eerder.'), { code: 'conflict' });
         }
-        f.versions.push({ version: `v${f.versions.length + 1}`, data: text });
+        f.versions.push({ version: `v${f.versions.length + 1}`, data: bytes });
       }
       if (opts.badAnswer === 'no-version') return { id: f.id, name: f.name };
       if (opts.badAnswer === 'other-id') return { ...info(f), id: 'ander-id' };
@@ -227,11 +227,11 @@ function memorySite(opts: MemSiteOptions = {}) {
     },
     versions: async (id) => { calls.push({ fn: 'versions', args: [id] }); return [...files.get(id)!.versions].reverse().map((v) => ({ version: v.version })); },
   };
-  const put = (id: string, name: string, versions: string[]) => {
-    files.set(id, { id, name, versions: versions.map((data, i) => ({ version: `v${i + 1}`, data })) });
+  const put = (id: string, name: string, versions: (string | Uint8Array)[]) => {
+    files.set(id, { id, name, versions: versions.map((data, i) => ({ version: `v${i + 1}`, data: asBytes(data) })) });
   };
   /** "Iemand anders slaat op": een nieuwe versie direct op de site. */
-  const otherUserSaves = (id: string, data?: string) => {
+  const otherUserSaves = (id: string, data?: Uint8Array) => {
     const f = files.get(id)!;
     f.versions.push({ version: `v${f.versions.length + 1}`, data: data ?? latest(f).data });
   };
@@ -358,7 +358,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   eq('B1 zonder host: supportsRecentFiles = supportsHandles (web zonder FSA)', supportsRecentFiles(), false);
 
   const site = memorySite();
-  site.put('f1', 'Plan.ifc', ['﻿een', 'twee']);
+  site.put('f1', 'Plan.opn', ['﻿een', 'twee']);
   setHost({ storage: site.storage });
   eq('B2 met host: supportsRecentFiles', supportsRecentFiles(), true);
   // De algemene schrijffuncties hebben geen basis van een document: ze schrijven nooit naar de site.
@@ -374,7 +374,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   eq('B4/B5 roepen de site niet aan', site.calls.length, callsBefore);
   // Een handle-ref blijft bij de webbackend (die leest via getFile).
   const handle = {
-    kind: 'file', name: 'h.ifc', isSameEntry: async () => false,
+    kind: 'file', name: 'h.opn', isSameEntry: async () => false,
     queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => ({ text: async () => 'handle-inhoud', arrayBuffer: async () => new ArrayBuffer(0) }),
   } as unknown as FileSystemFileHandle;
@@ -389,7 +389,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
 // ═══ C. De site-backend ════════════════════════════════════════════════════════════════════════
 {
   const site = memorySite();
-  site.put('f2', 'B.ifc', ['1', '2', '3']);
+  site.put('f2', 'B.opn', ['1', '2', '3']);
   setHost({ storage: site.storage });
   const opened = await openSiteFile('f2');
   eq('C1 nieuwste openen ⇒ site-ref', opened.ref, { kind: 'site', id: 'f2' });
@@ -399,42 +399,42 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   eq('C2 oudere versie ⇒ geen basis', older.version, null);
   eq('C2 oudere versie ⇒ inhoud van v1', older.content, '1');
 
-  const saved = await saveSiteFileVersion('f2', 'B.ifc', '4', 'v3');
+  const saved = await saveSiteFileVersion('f2', 'B.opn', '4', 'v3');
   eq('C3 opslaan stuurt de basis van het document mee', site.saves().at(-1), {
-    id: 'f2', name: 'B.ifc', baseVersion: 'v3', type: 'application/x-step',
+    id: 'f2', name: 'B.opn', baseVersion: 'v3', type: 'application/x-step',
   });
-  eq('C3 opslaan geeft de nieuwe versie terug', saved, { id: 'f2', name: 'B.ifc', version: 'v4' });
-  await saveSiteFileVersion('f2', 'B.ifc', '5', null);
+  eq('C3 opslaan geeft de nieuwe versie terug', saved, { id: 'f2', name: 'B.opn', version: 'v4' });
+  await saveSiteFileVersion('f2', 'B.opn', '5', null);
   eq('C3 geen basis ⇒ geen baseVersion-veld', 'baseVersion' in site.saves().at(-1)! && site.saves().at(-1)!.baseVersion !== undefined, false);
   // Basis loopt achter (iemand anders sloeg op) ⇒ conflict.
   let err: unknown = null;
-  try { await saveSiteFileVersion('f2', 'B.ifc', '6', 'v4'); } catch (e) { err = e; }
+  try { await saveSiteFileVersion('f2', 'B.opn', '6', 'v4'); } catch (e) { err = e; }
   eq('C4 conflict gooit door met code', isSiteConflict(err), true);
 
   // De site filtert niet: de tool toont alleen wat hij kan openen (extensie van de naam).
   site.put('pdf', 'Tekening.PDF', ['x']);
   site.put('xer', 'Bron.XER', ['x']);
-  eq('C5 lijst gefilterd op extensie (hoofdletterongevoelig)', (await listSiteFiles(['ifc', 'xer'])).map((f) => f.id), ['f2', 'xer']);
-  eq('C5 lijst vraagt de extensies aan de site', site.calls.at(-1), { fn: 'list', args: [{ extensions: ['ifc', 'xer'] }] });
+  eq('C5 lijst gefilterd op extensie (hoofdletterongevoelig)', (await listSiteFiles(['opn', 'xer'])).map((f) => f.id), ['f2', 'xer']);
+  eq('C5 lijst vraagt de extensies aan de site', site.calls.at(-1), { fn: 'list', args: [{ extensions: ['opn', 'xer'] }] });
 
-  const created = await saveNewSiteFile('Nieuw.ifc', 'inhoud');
+  const created = await saveNewSiteFile('Nieuw.opn', 'inhoud');
   eq('C6 nieuw bestand: save zonder id en zonder baseVersion', site.saves().at(-1), {
-    id: undefined, name: 'Nieuw.ifc', baseVersion: undefined, type: 'application/x-step',
+    id: undefined, name: 'Nieuw.opn', baseVersion: undefined, type: 'application/x-step',
   });
-  eq('C6 nieuw bestand: id en versie uit het antwoord', created, { id: 'id-1', name: 'Nieuw.ifc', version: 'v1' });
+  eq('C6 nieuw bestand: id en versie uit het antwoord', created, { id: 'id-1', name: 'Nieuw.opn', version: 'v1' });
 
   // Het antwoord van de site moet kloppen; anders is de opslag mislukt.
   for (const [mode, match] of [
     ['no-version', /geen versie/], ['other-id', /ander bestand-id/], ['no-id', /geen bestand-id/],
   ] as const) {
     const bad = memorySite({ badAnswer: mode });
-    bad.put('b', 'B.ifc', ['1']);
+    bad.put('b', 'B.opn', ['1']);
     setHost({ storage: bad.storage });
-    await rejects(`C7 nieuwe versie, antwoord ${mode} ⇒ fout`, () => saveSiteFileVersion('b', 'B.ifc', 'x', 'v1'), match);
-    if (mode !== 'other-id') await rejects(`C7 nieuw bestand, antwoord ${mode} ⇒ fout`, () => saveNewSiteFile('N.ifc', 'x'), match);
+    await rejects(`C7 nieuwe versie, antwoord ${mode} ⇒ fout`, () => saveSiteFileVersion('b', 'B.opn', 'x', 'v1'), match);
+    if (mode !== 'other-id') await rejects(`C7 nieuw bestand, antwoord ${mode} ⇒ fout`, () => saveNewSiteFile('N.opn', 'x'), match);
   }
   const noVersion = memorySite({ openWithoutVersion: true });
-  noVersion.put('nv', 'NV.ifc', ['1']);
+  noVersion.put('nv', 'NV.opn', ['1']);
   setHost({ storage: noVersion.storage });
   await rejects('C8 nieuwste openen zonder versie in het antwoord ⇒ fout', () => openSiteFile('nv'), /geen versie/);
   eq('C8 een oudere versie mag zonder versie in het antwoord', (await openSiteFile('nv', { version: 'v1' })).content, '1');
@@ -446,27 +446,27 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   eq('D1 sameRef op id', await sameRef({ kind: 'site', id: 'a' }, { kind: 'site', id: 'a' }), true);
   eq('D1 ander id ⇒ anders', await sameRef({ kind: 'site', id: 'a' }, { kind: 'site', id: 'b' }), false);
   eq('D1 site vs pad ⇒ anders', await sameRef({ kind: 'site', id: 'a' }, { kind: 'path', path: 'a' }), false);
-  await addRecent({ kind: 'site', id: 'r1' }, 'Eén.ifc');
-  await addRecent({ kind: 'path', path: '/tmp/x.ifc' }, 'x.ifc');
-  await addRecent({ kind: 'site', id: 'r1' }, 'Eén (hernoemd).ifc');
+  await addRecent({ kind: 'site', id: 'r1' }, 'Eén.opn');
+  await addRecent({ kind: 'path', path: '/tmp/x.opn' }, 'x.opn');
+  await addRecent({ kind: 'site', id: 'r1' }, 'Eén (hernoemd).opn');
   const list = await loadRecents();
   // Alleen de dedupe telt hier; de volgorde hangt van `addedAt` (Date.now) af en is binnen één
   // milliseconde niet vast.
-  eq('D2 één entry per site-bestand, met de nieuwste naam', list.filter((e) => e.ref.kind === 'site').map((e) => e.name), ['Eén (hernoemd).ifc']);
-  eq('D2 de pad-entry blijft staan', list.filter((e) => e.ref.kind === 'path').map((e) => e.name), ['x.ifc']);
+  eq('D2 één entry per site-bestand, met de nieuwste naam', list.filter((e) => e.ref.kind === 'site').map((e) => e.name), ['Eén (hernoemd).opn']);
+  eq('D2 de pad-entry blijft staan', list.filter((e) => e.ref.kind === 'path').map((e) => e.name), ['x.opn']);
 }
 
 // ═══ E. saveTargetRef ══════════════════════════════════════════════════════════════════════════
 {
-  const handle = { kind: 'file', name: 'h.ifc' } as unknown as FileSystemFileHandle;
+  const handle = { kind: 'file', name: 'h.opn' } as unknown as FileSystemFileHandle;
   const none = { filePath: null, fileHandle: null, siteFileId: null };
   eq('E1 niets ⇒ null (web)', saveTargetRef(none, false), null);
   eq('E1 niets ⇒ null (Tauri)', saveTargetRef(none, true), null);
-  eq('E2 alleen naam (web) ⇒ geen doel', saveTargetRef({ ...none, filePath: 'a.ifc' }, false), null);
-  eq('E2 pad (Tauri) ⇒ pad', saveTargetRef({ ...none, filePath: '/p/a.ifc' }, true), { kind: 'path', path: '/p/a.ifc' });
-  truthy('E3 handle ⇒ handle (web)', saveTargetRef({ ...none, filePath: 'a.ifc', fileHandle: handle }, false)?.kind === 'handle');
+  eq('E2 alleen naam (web) ⇒ geen doel', saveTargetRef({ ...none, filePath: 'a.opn' }, false), null);
+  eq('E2 pad (Tauri) ⇒ pad', saveTargetRef({ ...none, filePath: '/p/a.opn' }, true), { kind: 'path', path: '/p/a.opn' });
+  truthy('E3 handle ⇒ handle (web)', saveTargetRef({ ...none, filePath: 'a.opn', fileHandle: handle }, false)?.kind === 'handle');
   truthy('E3 handle ⇒ handle (Tauri, gaat vóór pad)', saveTargetRef({ ...none, filePath: '/p', fileHandle: handle }, true)?.kind === 'handle');
-  eq('E4 site ⇒ site (web)', saveTargetRef({ ...none, filePath: 'a.ifc', siteFileId: 's1' }, false), { kind: 'site', id: 's1' });
+  eq('E4 site ⇒ site (web)', saveTargetRef({ ...none, filePath: 'a.opn', siteFileId: 's1' }, false), { kind: 'site', id: 's1' });
   eq('E4 site gaat vóór handle en pad', saveTargetRef({ filePath: '/p', fileHandle: handle, siteFileId: 's1' }, true), { kind: 'site', id: 's1' });
   eq('E5 lege siteFileId telt niet', saveTargetRef({ ...none, siteFileId: '' }, false), null);
 }
@@ -474,7 +474,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
 // ═══ F. Crashherstel ═══════════════════════════════════════════════════════════════════════════
 {
   const doc = (id: string, site?: { id: string; version?: string }) => ({
-    id, ifc: `ISO-10303-21; /* ${id} */`, filePath: `${id}.ifc`, isDirty: true, datesAsRecorded: false,
+    id, ifc: `ISO-10303-21; /* ${id} */`, filePath: `${id}.opn`, isDirty: true, datesAsRecorded: false,
     ...(site ? { siteFileId: site.id, ...(site.version ? { siteFileVersion: site.version } : {}) } : {}),
   });
   await saveRecovery(fullRecoverySave('A', [doc('A', { id: 'site-a', version: 'v7' }), doc('B')]));
@@ -507,31 +507,31 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
 
   // Recoverydelta: een nieuwe site-versie (na opslaan) is een manifest-only wijziging.
   const source = {} as never;
-  const metaA = { id: 'A', filePath: 'A.ifc', isDirty: false, datesAsRecorded: false, siteFileId: 'site-a', siteFileVersion: 'v1', source };
+  const metaA = { id: 'A', filePath: 'A.opn', isDirty: false, datesAsRecorded: false, siteFileId: 'site-a', siteFileVersion: 'v1', source };
   const persisted = persistedRecoveryState('A', [metaA]);
   const same = planRecoveryDelta('A', [metaA], persisted);
   eq('F5 zelfde site-versie ⇒ geen I/O', same.needsPersist, false);
   const bumped = planRecoveryDelta('A', [{ ...metaA, siteFileVersion: 'v2' }], persisted);
   eq('F5 nieuwe site-versie ⇒ manifest-only', [bumped.manifestChanged, bumped.changedDocuments.length], [true, 0]);
-  const noSite = { id: 'A', filePath: 'A.ifc', isDirty: false, datesAsRecorded: false, siteFileId: null, siteFileVersion: null, source };
-  const persistedNoSite = persistedRecoveryState('A', [{ id: 'A', filePath: 'A.ifc', isDirty: false, datesAsRecorded: false, source }]);
+  const noSite = { id: 'A', filePath: 'A.opn', isDirty: false, datesAsRecorded: false, siteFileId: null, siteFileVersion: null, source };
+  const persistedNoSite = persistedRecoveryState('A', [{ id: 'A', filePath: 'A.opn', isDirty: false, datesAsRecorded: false, source }]);
   eq('F5 null en ontbrekend zijn gelijk', planRecoveryDelta('A', [noSite], persistedNoSite).needsPersist, false);
 
   // restoreDocuments zet doel én basis terug; Ctrl+S stuurt die basis mee.
   S().newProject();
   S().setProject({ name: 'Herstel-site', startDate: '2026-08-03' });
   S().addTask({ name: 'Werk' });
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'merge'));
-  const parsed = readIFC(ifc);
+  const opn = await opnBytes(S());
+  const parsed = await readOpn(opn);
   S().restoreDocuments([
-    recoveryInputFromParsed(parsed, { id: 'rs-1', filePath: 'Herstel.ifc', siteFileId: 'site-r', siteFileVersion: 'v4', isDirty: true, datesAsRecorded: false }),
-    recoveryInputFromParsed(parsed, { id: 'rs-2', filePath: 'Lokaal.ifc', siteFileVersion: 'v9', isDirty: true, datesAsRecorded: false }),
+    recoveryInputFromParsed(parsed, { id: 'rs-1', filePath: 'Herstel.opn', siteFileId: 'site-r', siteFileVersion: 'v4', isDirty: true, datesAsRecorded: false }),
+    recoveryInputFromParsed(parsed, { id: 'rs-2', filePath: 'Lokaal.opn', siteFileVersion: 'v9', isDirty: true, datesAsRecorded: false }),
   ], 'rs-1');
   eq('F6 hersteld actief document: siteFileId terug', S().siteFileId, 'site-r');
   eq('F6 hersteld actief document: basis terug', S().siteFileVersion, 'v4');
   eq('F6 hersteld document: opslagdoel is de site', saveTargetRef(S(), false), { kind: 'site', id: 'site-r' });
   const site = memorySite();
-  site.put('site-r', 'Herstel.ifc', [ifc, ifc, ifc, ifc]);
+  site.put('site-r', 'Herstel.opn', [opn, opn, opn, opn]);
   setHost({ storage: site.storage });
   await S().saveFile();
   eq('F6 Ctrl+S na herstel stuurt de herstelde basis mee', site.saves().at(-1)?.baseVersion, 'v4');
@@ -556,29 +556,28 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   downloads.length = 0;
   await S().saveFile();
   eq('G0 zonder host: geen site-vraag bij opslaan', asked, []);
-  eq('G0 zonder host: gewone route (download)', downloads, ['Zonder site.ifc']);
+  eq('G0 zonder host: gewone route (download)', downloads, ['Zonder site.opn']);
   eq('G0 zonder host: siteFileId blijft null', S().siteFileId, null);
   await S().saveFileAs();
   eq('G0 zonder host: ook opslaan als vraagt niets', asked, []);
   eq('G0 isActivePristine kijkt ook naar siteFileId', isActivePristine({ ...S(), tasks: [], sequences: [], resources: [], filePath: null, isDirty: false, siteFileId: 'x' }), false);
 
-  // Site met één IFC-bestand.
   const site = memorySite();
   setHost({ storage: site.storage });
   S().newProject();
   S().setProject({ name: 'Site-project', startDate: '2026-08-03' });
   S().addTask({ name: 'Fundering' });
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'merge'));
-  site.put('p1', 'Site-project.ifc', [ifc, ifc]);
+  const opn = await opnBytes(S());
+  site.put('p1', 'Site-project.opn', [opn, opn]);
 
   // G1 — Openen van de site (nieuwste versie).
   asked.length = 0;
-  setSiteOpenAsker(async (req) => { asked.push(`open:${req.extensions.includes('ifc')}`); return { kind: 'site', id: 'p1' }; });
+  setSiteOpenAsker(async (req) => { asked.push(`open:${req.extensions.includes('opn')}`); return { kind: 'site', id: 'p1' }; });
   S().newProject();
   await S().openFile();
   eq('G1 openFile stelt de site-vraag met de open-extensies', asked, ['open:true']);
   eq('G1 nieuwste versie ⇒ site-doel en basis', [S().siteFileId, S().siteFileVersion], ['p1', 'v2']);
-  eq('G1 filePath = naam van de site', S().filePath, 'Site-project.ifc');
+  eq('G1 filePath = naam van de site', S().filePath, 'Site-project.opn');
   eq('G1 taken geladen', S().tasks.map((t) => t.name), ['Fundering']);
   eq('G1 in de recente bestanden', S().recentFiles[0]?.ref, { kind: 'site', id: 'p1' });
 
@@ -589,7 +588,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   await S().saveFile();
   eq('G2 geen vraag bij Ctrl+S met site-doel', asked, []);
   eq('G2 save met id en baseVersion', site.saves().at(-1), {
-    id: 'p1', name: 'Site-project.ifc', baseVersion: 'v2', type: 'application/x-step',
+    id: 'p1', name: 'Site-project.opn', baseVersion: 'v2', type: 'application/x-step',
   });
   eq('G2 isDirty uit na opslaan', S().isDirty, false);
   eq('G2 nieuwe basis v3 op het document', S().siteFileVersion, 'v3');
@@ -599,13 +598,13 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   S().addTask({ name: 'Afbouw' });
   await S().saveFile();
   const last = S().ui.notifications.at(-1);
-  eq('G3 conflictmelding', [last?.messageKey, last?.params?.name], ['notifications.siteSaveConflict', 'Site-project.ifc']);
+  eq('G3 conflictmelding', [last?.messageKey, last?.params?.name], ['notifications.siteSaveConflict', 'Site-project.opn']);
   eq('G3 document blijft gewijzigd', S().isDirty, true);
   eq('G3 site-doel en basis blijven', [S().siteFileId, S().siteFileVersion], ['p1', 'v3']);
 
   // G4 — andere sitefout: saveFailed met de tekst van de site.
   const failing = memorySite({ fail: 'Schijf vol op de site' });
-  failing.put('p1', 'Site-project.ifc', [ifc]);
+  failing.put('p1', 'Site-project.opn', [opn]);
   setHost({ storage: failing.storage });
   await S().saveFile();
   const failNote = S().ui.notifications.at(-1);
@@ -614,7 +613,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
 
   // G4b — een antwoord zonder versie telt als mislukt: anders viel de conflictcontrole stil uit.
   const noVersion = memorySite({ badAnswer: 'no-version' });
-  noVersion.put('p1', 'Site-project.ifc', [ifc, ifc, ifc]); // nieuwste = v3 = de basis van het document
+  noVersion.put('p1', 'Site-project.opn', [opn, opn, opn]); // nieuwste = v3 = de basis van het document
   setHost({ storage: noVersion.storage });
   await S().saveFile();
   const badNote = S().ui.notifications.at(-1);
@@ -626,26 +625,26 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   // G5 — Opslaan als ⇒ altijd een NIEUW site-bestand; AutoSave gaat uit.
   asked.length = 0;
   S().setAutoSaveToFile(true);
-  setSiteSaveAsker(async (req) => { asked.push(`save:${req.defaultName}`); return { kind: 'site', name: 'Variant.ifc' }; });
+  setSiteSaveAsker(async (req) => { asked.push(`save:${req.defaultName}`); return { kind: 'site', name: 'Variant.opn' }; });
   await S().saveFileAs();
-  eq('G5 opslaan als stelt de vraag met de huidige naam', asked, ['save:Site-project.ifc']);
+  eq('G5 opslaan als stelt de vraag met de huidige naam', asked, ['save:Site-project.opn']);
   eq('G5 save zonder id', site.saves().at(-1)?.id, undefined);
   truthy('G5 nieuw site-doel', S().siteFileId !== null && S().siteFileId !== 'p1');
   eq('G5 basis = versie uit het antwoord', S().siteFileVersion, 'v1');
-  eq('G5 filePath = nieuwe naam', S().filePath, 'Variant.ifc');
+  eq('G5 filePath = nieuwe naam', S().filePath, 'Variant.opn');
   eq('G5 isDirty uit', S().isDirty, false);
   eq('G5 AutoSave uit voor een site-document', S().autoSaveToFile, false);
-  eq('G5 nieuw bestand bovenaan in Recent', S().recentFiles[0]?.name, 'Variant.ifc');
+  eq('G5 nieuw bestand bovenaan in Recent', S().recentFiles[0]?.name, 'Variant.opn');
 
   // G6 — nieuw document, Ctrl+S ⇒ site-vraag ⇒ naam ⇒ opgeslagen.
   asked.length = 0;
   S().newDocument();
   S().setProject({ name: 'Nieuw op de site', startDate: '2026-08-03' });
   S().addTask({ name: 'X' });
-  setSiteSaveAsker(async (req) => { asked.push(`save:${req.defaultName}`); return { kind: 'site', name: 'Eigen naam.ifc' }; });
+  setSiteSaveAsker(async (req) => { asked.push(`save:${req.defaultName}`); return { kind: 'site', name: 'Eigen naam.opn' }; });
   await S().saveFile();
-  eq('G6 vraag met voorgestelde naam', asked, ['save:Nieuw op de site.ifc']);
-  eq('G6 opgeslagen onder de gekozen naam', [S().filePath, S().isDirty, S().siteFileVersion], ['Eigen naam.ifc', false, 'v1']);
+  eq('G6 vraag met voorgestelde naam', asked, ['save:Nieuw op de site.opn']);
+  eq('G6 opgeslagen onder de gekozen naam', [S().filePath, S().isDirty, S().siteFileVersion], ['Eigen naam.opn', false, 'v1']);
   truthy('G6 site-doel gezet', !!S().siteFileId);
 
   // G7 — annuleren in de vraag ⇒ niets opgeslagen.
@@ -668,7 +667,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   setSiteOpenAsker(async () => ({ kind: 'site', id: 'p1', version: 'v1', copyName: 'Site-project (versie v1)' }));
   await S().openFile();
   eq('G9 kopie: geen site-doel en geen basis', [S().siteFileId, S().siteFileVersion], [null, null]);
-  eq('G9 kopie: naam met versie', S().filePath, 'Site-project (versie v1).ifc');
+  eq('G9 kopie: naam met versie', S().filePath, 'Site-project (versie v1).opn');
   eq('G9 kopie: geen opslagdoel', saveTargetRef(S(), false), null);
   eq('G9 kopie: Recent ongewijzigd', S().recentFiles.map((e) => e.id), recentBefore);
 
@@ -697,7 +696,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   const recentP1 = () => S().recentFiles.find((e) => e.ref.kind === 'site' && e.ref.id === 'p1');
   // Knownbug 95 is verouderd: de site is de bron voor de actuele naam, niet de bewaarde MRU-naam.
   const oldName = recentP1()!.name;
-  const renamed = 'Hernoemd op de site.ifc';
+  const renamed = 'Hernoemd op de site.opn';
   site.files.get('p1')!.name = renamed;
   eq('G13 voorwaarde: Recent kent nog de oude naam', recentP1()!.name, oldName);
   truthy('G13 voorwaarde: de sitenaam is echt anders', oldName !== renamed);
@@ -723,14 +722,14 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   eq('G13 not-found ⇒ entry uit Recent', !!recentP1(), false);
 
   // G14 — namen.
-  eq('G14 standaardnaam eindigt op .ifc', siteSaveDefaultName({ filePath: 'plan', project: S().project, xerImportMetadata: null }), 'plan.ifc');
+  eq('G14 standaardnaam eindigt op .opn', documentFileName({ filePath: 'plan', project: S().project, xerImportMetadata: null }), 'plan.opn');
   eq('G14 kopienaam behoudt de extensie', siteVersionCopyName('bron.xer', '3', 'bron (versie 3)'), 'bron (versie 3).xer');
-  eq('G14 kopienaam zonder label', siteVersionCopyName('a.ifc', '2'), 'a (2).ifc');
+  eq('G14 kopienaam zonder label', siteVersionCopyName('a.opn', '2'), 'a (2).opn');
 
   // G15 — TWEE TABBLADEN op één site-bestand, plus een heropening. Elk document heeft zijn eigen
   // basis: een heropening in tab B mag de basis van tab A niet verschuiven, anders overschrijft
   // Ctrl+S in A het werk van een collega zonder conflict.
-  site.put('x', 'Gedeeld.ifc', [ifc]);
+  site.put('x', 'Gedeeld.opn', [opn]);
   setSiteOpenAsker(async () => ({ kind: 'site', id: 'x' }));
   S().newDocument();
   await S().openFile();
@@ -744,10 +743,10 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   truthy('G15 tab B is een ander document', tabB !== tabA);
   eq('G15 tab B rust op v2', [S().siteFileId, S().siteFileVersion], ['x', 'v2']);
   // Een heropening die bij het parsen faalt, verschuift ook niets.
-  site.files.get('x')!.versions.push({ version: 'v3', data: 'GEEN IFC' });
+  site.files.get('x')!.versions.push({ version: 'v3', data: asBytes('GEEN OPN') });
   S().newDocument();
   await S().openFile();
-  eq('G15 kapotte heropening ⇒ melding', S().ui.notifications.at(-1)?.messageKey, 'notifications.openFailed');
+  eq('G15 kapotte heropening ⇒ melding', S().ui.notifications.at(-1)?.messageKey, 'opn.open.invalid');
   site.files.get('x')!.versions.pop(); // terug naar v2 als nieuwste
   S().switchDocument(tabA);
   eq('G15 tab A rust nog op v1', S().siteFileVersion, 'v1');
@@ -762,124 +761,6 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   S().switchDocument(tabA);
   eq('G15 A houdt zijn eigen basis', S().siteFileVersion, 'v1');
 
-  useAppStore.setState((st) => { st.ui.featureFlags = { ifcForeignContent: true }; });
-  site.put('y', 'Eén.ifc', [ifc]);
-  setSiteOpenAsker(async () => ({ kind: 'site', id: 'y' }));
-  S().newDocument();
-  await S().openFile();
-  const tabY = S().activeDocumentId;
-  S().addTask({ name: 'Werk in Y' });
-  site.otherUserSaves('y');
-  const workY = JSON.stringify([S().tasks.map((t) => t.name), S().isDirty, S().siteFileVersion]);
-  const recentY = () => S().recentFiles.find((e) => e.ref.kind === 'site' && e.ref.id === 'y');
-  const routes: Array<[string, () => Promise<unknown>]> = [
-    ['Openen van de site', () => S().openFile()],
-    ['Recent', () => S().openRecentFile(recentY()!.id)],
-    ['startbestand', () => S().openFromSite('y')],
-  ];
-  for (const [route, open] of routes) {
-    S().switchDocument(tabB);
-    useAppStore.setState((st) => { st.ui.notifications = []; });
-    const count = S().documents.length;
-    await open();
-    eq(`G16 ${route}: geen tweede tabblad, naar het open tabblad`, [S().documents.length, S().activeDocumentId], [count, tabY]);
-    eq(`G16 ${route}: het tabblad houdt zijn werk en basis v1`, JSON.stringify([S().tasks.map((t) => t.name), S().isDirty, S().siteFileVersion]), workY);
-    eq(`G16 ${route}: een collega sloeg v2 op ⇒ de strook bij het tabblad, geen melding in de lijst`, [S().ui.notifications.length, changedOnDiskShown(S())], [0, true]);
-    eq(`G16 ${route}: Recent bovenaan`, S().recentFiles[0]?.ref, { kind: 'site', id: 'y' });
-  }
-  {
-    const { allReadFormats } = await import('@/services/formatRegistry');
-    const ifcFormat = allReadFormats().find((f) => f.extensions.includes('ifc'))!;
-    const parse = ifcFormat.read;
-    const save = site.storage.save;
-    S().switchDocument(tabY);
-    useAppStore.setState((st) => { st.ui.notifications = []; });
-    const count = S().documents.length;
-    const opens = () => site.calls.filter((c) => c.fn === 'open').length;
-    let hostSaved!: () => void;
-    const savedOnHost = new Promise<void>((resolve) => { hostSaved = resolve; });
-    let commit!: () => void;
-    const commitMay = new Promise<void>((resolve) => { commit = resolve; });
-    setSiteSaveAsker(async () => ({ kind: 'site', name: 'Kopie.ifc' }));
-    site.storage.save = async (request) => {
-      const result = await save(request);
-      hostSaved();
-      await commitMay;
-      return result;
-    };
-    const saving = S().saveFileAs();
-    await savedOnHost;
-    const opensBefore = opens();
-    let committedDuringParse = false;
-    ifcFormat.read = async (input, l, o) => {
-      if (!committedDuringParse && input.name === 'Eén.ifc') {
-        commit();
-        await saving;
-        committedDuringParse = S().getOpenDocumentPayloads().find((d) => d.id === tabY)?.payload.siteFileId !== 'y';
-      }
-      return parse(input, l, o);
-    };
-    try { await S().openFromSite('y'); } finally {
-      ifcFormat.read = parse;
-      site.storage.save = save;
-      resetSiteAskers();
-    }
-    const copy = S().getOpenDocumentPayloads().find((d) => d.id === tabY)?.payload;
-    eq('G17 Opslaan als op de site, commit tijdens het parsen: het origineel in een eigen tabblad, de kopie houdt haar id en werk', [
-      committedDuringParse, S().documents.length, S().activeDocumentId !== tabY, S().siteFileId,
-      !!copy?.siteFileId && copy.siteFileId !== 'y', copy?.tasks.some((t) => t.name === 'Werk in Y'),
-      S().documents.filter((d) => d.changedOnDisk).length,
-      opens() - opensBefore,
-    ], [true, count + 1, true, 'y', true, true, 0, 1]);
-  }
-  {
-    const tabOriginal = S().activeDocumentId;
-    S().newDocument();
-    useAppStore.setState((st) => { st.ui.notifications = []; });
-    const count = S().documents.length;
-    const open = site.storage.open;
-    let flipped = false;
-    site.storage.open = async (...args: Parameters<typeof open>) => {
-      flipped = true;
-      useAppStore.setState((st) => { st.ui.featureFlags = {}; });
-      return open(...args);
-    };
-    try { await S().openFromSite('y'); } finally {
-      site.storage.open = open;
-      useAppStore.setState((st) => { st.ui.featureFlags = { ifcForeignContent: true }; });
-    }
-    eq('G18 / R9-4 site (Sol, ronde 9): de flag gaat uit tijdens het lezen ⇒ het bestand in het lege tabblad, niet naar het open tabblad, zoals main', [
-      flipped, S().activeDocumentId !== tabOriginal, S().documents.length - count, S().siteFileId,
-      S().documents.filter((d) => d.changedOnDisk).length,
-    ], [true, true, 0, 'y', 0]);
-    S().closeDocument(S().activeDocumentId);
-    S().switchDocument(tabOriginal);
-  }
-  {
-    const { writeCSV } = await import('@/services/csv/csvWriter');
-    const state = S();
-    const csv = writeCSV(state.project, state.calendar, state.tasks, state.sequences, state.resources, state.assignments);
-    const f = site.files.get('y')!;
-    const ifcName = f.name;
-    f.name = 'lijst.csv';
-    f.versions.push({ version: `v${f.versions.length + 1}`, data: csv });
-    S().switchDocument(tabB);
-    useAppStore.setState((st) => { st.ui.notifications = []; });
-    const count = S().documents.length;
-    await S().openFromSite('y');
-    eq('G20 (Sol, ronde 7): een CSV onder het id van een open IFC-tabblad ⇒ een eigen tabblad zonder opslagdoel, zoals main', [
-      S().documents.length - count, S().siteFileId, S().filePath,
-      changedOnDiskShown(S()),
-    ], [1, null, null, false]);
-    f.name = ifcName;
-    f.versions.pop();
-    useAppStore.setState((st) => { st.ui.pendingFormatNotice = null; });
-  }
-  setSiteOpenAsker(async () => ({ kind: 'site', id: 'y', version: 'v1', copyName: 'Eén (versie v1)' }));
-  const countCopy = S().documents.length;
-  await S().openFile();
-  eq('G16 oudere versie: een eigen tabblad zonder doel', [S().documents.length, S().siteFileId], [countCopy + 1, null]);
-  useAppStore.setState((st) => { st.ui.featureFlags = {}; });
 
   resetSiteAskers();
   clearHost();
@@ -890,7 +771,7 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   resetSiteAskers();
   clearHost();
   /** Een platte host zoals de SuperCloud: versies als GETAL, inhoud als bytes, conflict ⇒ kopie. */
-  interface FlatFile { id: number | string; name: string; versions: { version: number; data: string }[] }
+  interface FlatFile { id: number | string; name: string; versions: { version: number; data: Uint8Array }[] }
   const flatSite = (opts: { readOnly?: boolean; versionConflictError?: boolean } = {}) => {
     const calls: { fn: string; args: unknown[] }[] = [];
     const files = new Map<string, FlatFile>();
@@ -906,26 +787,26 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
         const v = version === undefined ? latest(f) : f.versions.find((x) => x.version === version);
         if (!v) throw new Error(`Versie ${String(version)} bestaat niet (soort ${typeof version}).`);
         // Bewust een ArrayBuffer (geen Uint8Array): ook die vorm mag.
-        const bytes = new TextEncoder().encode(v.data);
+        const bytes = v.data.slice();
         return { ...ref(f, v), readOnly: version !== undefined || !!opts.readOnly, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
       },
       async save(bytes: Uint8Array, options: { id?: string; name?: string; expectedVersion?: string | number }) {
         calls.push({ fn: 'save', args: [{ isBytes: ArrayBuffer.isView(bytes), ...options }] });
-        const text = new TextDecoder().decode(bytes);
+        const data = bytes.slice();
         if (options.id === undefined) {
-          if (!/\.ifc$/i.test(options.name ?? '')) throw { code: 'soort_niet_toegestaan', message: 'Alleen .ifc mag hier.' };
-          const f: FlatFile = { id: 100 + ++seq, name: options.name!, versions: [{ version: 1, data: text }] };
+          if (!/\.opn$/i.test(options.name ?? '')) throw { code: 'soort_niet_toegestaan', message: 'Alleen .opn mag hier.' };
+          const f: FlatFile = { id: 100 + ++seq, name: options.name!, versions: [{ version: 1, data }] };
           files.set(String(f.id), f);
           return ref(f);
         }
         const f = files.get(options.id)!;
         if (options.expectedVersion !== undefined && options.expectedVersion !== latest(f).version) {
           if (opts.versionConflictError) throw Object.assign(new Error('Versie botst.'), { code: 'VERSION_CONFLICT' });
-          const copy: FlatFile = { id: 100 + ++seq, name: f.name.replace(/\.ifc$/, ' (kopie).ifc'), versions: [{ version: 1, data: text }] };
+          const copy: FlatFile = { id: 100 + ++seq, name: f.name.replace(/\.opn$/, ' (kopie).opn'), versions: [{ version: 1, data }] };
           files.set(String(copy.id), copy);
           return ref(copy);
         }
-        f.versions.push({ version: latest(f).version + 1, data: text });
+        f.versions.push({ version: latest(f).version + 1, data });
         return ref(f);
       },
       async list() { calls.push({ fn: 'list', args: [] }); return [...files.values()].map((f) => ({ id: f.id, name: f.name, modified: '2026-11-01T10:00:00Z' })); },
@@ -934,8 +815,8 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
         return [...files.get(id)!.versions].reverse().map((v) => ({ version: v.version, modified: '2026-11-01T10:00:00Z', author: 'Anna' }));
       },
     };
-    const put = (id: string, name: string, versions: string[]) => {
-      files.set(id, { id, name, versions: versions.map((data, i) => ({ version: i + 1, data })) });
+    const put = (id: string, name: string, versions: (string | Uint8Array)[]) => {
+      files.set(id, { id, name, versions: versions.map((data, i) => ({ version: i + 1, data: asBytes(data) })) });
     };
     const otherUserSaves = (id: string) => { const f = files.get(id)!; f.versions.push({ version: latest(f).version + 1, data: latest(f).data }); };
     const saves = () => calls.filter((c) => c.fn === 'save').map((c) => c.args[0] as AnyRecord);
@@ -970,25 +851,25 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   clearHost();
 
   // H3 — de adapter: soort van de versie blijft, ids als tekst, alleen-lezen, foutcodes.
-  const ifcText = 'ISO-10303-21;';
+  const planText = 'PLAN;';
   const a = flatSite();
-  a.put('p1', 'Plan.ifc', [ifcText, ifcText]);
+  a.put('p1', 'Plan.opn', [planText, planText]);
   setHost(a.host);
   const opened = await openSiteFile('p1');
   eq('H3 open zonder versie ⇒ één argument', a.calls.at(-1)?.args, ['p1']);
   eq('H3 open ⇒ versie als tekst', [opened.version, opened.file.version], ['2', '2']);
   eq('H3 open ⇒ site-ref en schrijfbaar', [opened.ref, opened.readOnly], [{ kind: 'site', id: 'p1' }, false]);
-  eq('H3 bytes (ArrayBuffer) ⇒ tekst', opened.content, ifcText);
-  const saved = await saveSiteFileVersion('p1', 'Plan.ifc', 'NIEUW', '2');
+  eq('H3 bytes (ArrayBuffer) ⇒ tekst', opened.content, planText);
+  const saved = await saveSiteFileVersion('p1', 'Plan.opn', 'NIEUW', '2');
   eq('H3 save met id ⇒ expectedVersion als GETAL', a.saves().at(-1), { isBytes: true, id: 'p1', expectedVersion: 2 });
-  eq('H3 save ⇒ versie als tekst, geen kopie', saved, { id: 'p1', name: 'Plan.ifc', version: '3' });
+  eq('H3 save ⇒ versie als tekst, geen kopie', saved, { id: 'p1', name: 'Plan.opn', version: '3' });
   // Een versie die de adapter niet kent, gaat als tekst (een host die tekst gebruikt, krijgt tekst).
   // (Deze host vergelijkt streng: '77' is niet 3, dus hij maakt een kopie.)
-  const unknown = await saveSiteFileVersion('p1', 'Plan.ifc', 'X', '77');
+  const unknown = await saveSiteFileVersion('p1', 'Plan.opn', 'X', '77');
   eq('H3 onbekende versie ⇒ expectedVersion tekst', a.saves().at(-1)?.expectedVersion, '77');
   eq('H3 onbekende versie ⇒ hier een kopie', unknown.conflictCopy, true);
-  const created = await saveNewSiteFile('Nieuw.ifc', 'NIEUW');
-  eq('H3 save zonder id ⇒ { name }', a.saves().at(-1), { isBytes: true, name: 'Nieuw.ifc' });
+  const created = await saveNewSiteFile('Nieuw.opn', 'NIEUW');
+  eq('H3 save zonder id ⇒ { name }', a.saves().at(-1), { isBytes: true, name: 'Nieuw.opn' });
   eq('H3 numeriek id ⇒ tekst', [created.id, created.version], ['102', '1']);
   truthy('H3 numeriek id is echt tekst', typeof created.id === 'string');
   const versions = await listSiteVersions('p1');
@@ -996,45 +877,45 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   const older = await openSiteFile('p1', { version: '1' });
   eq('H3 oudere versie ⇒ open met het GETAL', a.calls.filter((c) => c.fn === 'open').at(-1)?.args, ['p1', 1]);
   eq('H3 oudere versie ⇒ geen ref en geen basis', [older.ref, older.version], [null, null]);
-  const listed = await listSiteFiles(['ifc']);
+  const listed = await listSiteFiles(['opn']);
   eq('H3 list ⇒ ids als tekst', listed.map((f) => f.id), ['p1', unknown.id, created.id]);
   truthy('H3 list ⇒ elk id is tekst', listed.every((f) => typeof f.id === 'string'));
   // Alleen-lezen: geen ref, geen basis, ook zonder versie geen fout.
   const ro = flatSite({ readOnly: true });
-  ro.put('r1', 'Slot.ifc', [ifcText]);
+  ro.put('r1', 'Slot.opn', [planText]);
   setHost(ro.host);
   const roOpened = await openSiteFile('r1');
   eq('H3 alleen-lezen ⇒ geen ref, geen basis', [roOpened.ref, roOpened.version, roOpened.readOnly], [null, null, true]);
   // Foutcodes.
-  await rejects('H3 soort_niet_toegestaan ⇒ fout met de tekst van de host', () => saveNewSiteFile('Plan.pdf', 'X'), /Alleen \.ifc/);
+  await rejects('H3 soort_niet_toegestaan ⇒ fout met de tekst van de host', () => saveNewSiteFile('Plan.pdf', 'X'), /Alleen \.opn/);
   const vc = flatSite({ versionConflictError: true });
-  vc.put('p1', 'Plan.ifc', [ifcText, ifcText]);
+  vc.put('p1', 'Plan.opn', [planText, planText]);
   setHost(vc.host);
   await openSiteFile('p1');
   vc.otherUserSaves('p1');
   let vcErr: unknown = null;
-  try { await saveSiteFileVersion('p1', 'Plan.ifc', 'X', '2'); } catch (err) { vcErr = err; }
+  try { await saveSiteFileVersion('p1', 'Plan.opn', 'X', '2'); } catch (err) { vcErr = err; }
   eq('H3 VERSION_CONFLICT ⇒ conflict', isSiteConflict(vcErr), true);
   eq('H3 VERSION_CONFLICT ⇒ tekst blijft', (vcErr as Error)?.message, 'Versie botst.');
   eq('H3 not-found gaat ongewijzigd door', await openSiteFile('weg').then(() => null, (err) => isSiteNotFound(err)), true);
   // Conflictkopie: de adapter markeert het antwoord; de storage-vorm met een ander id blijft een fout.
   const cc = flatSite();
-  cc.put('p1', 'Plan.ifc', [ifcText, ifcText]);
+  cc.put('p1', 'Plan.opn', [planText, planText]);
   setHost(cc.host);
   await openSiteFile('p1');
   cc.otherUserSaves('p1');
-  const copy = await saveSiteFileVersion('p1', 'Plan.ifc', 'X', '2');
-  eq('H3 conflict ⇒ kopie met eigen id en naam', [copy.conflictCopy, copy.name, copy.version, copy.id !== 'p1'], [true, 'Plan (kopie).ifc', '1', true]);
+  const copy = await saveSiteFileVersion('p1', 'Plan.opn', 'X', '2');
+  eq('H3 conflict ⇒ kopie met eigen id en naam', [copy.conflictCopy, copy.name, copy.version, copy.id !== 'p1'], [true, 'Plan (kopie).opn', '1', true]);
   const otherId = memorySite({ badAnswer: 'other-id' });
-  otherId.put('p1', 'Plan.ifc', [ifcText]);
+  otherId.put('p1', 'Plan.opn', [planText]);
   setHost({ storage: otherId.storage });
-  await rejects('H3 storage-vorm: ander id blijft een fout', () => saveSiteFileVersion('p1', 'Plan.ifc', 'X', 'v1'), /ander bestand-id/);
+  await rejects('H3 storage-vorm: ander id blijft een fout', () => saveSiteFileVersion('p1', 'Plan.opn', 'X', 'v1'), /ander bestand-id/);
   await rejects('H3 storage-vorm: zelfgezette conflictCopy telt niet', async () => {
     const forged = memorySite();
-    forged.put('p1', 'Plan.ifc', [ifcText]);
-    const storage = { ...forged.storage, save: async () => ({ id: 'ander', name: 'x.ifc', version: 'v9', conflictCopy: true }) };
+    forged.put('p1', 'Plan.opn', [planText]);
+    const storage = { ...forged.storage, save: async () => ({ id: 'ander', name: 'x.opn', version: 'v9', conflictCopy: true }) };
     setHost({ storage });
-    return saveSiteFileVersion('p1', 'Plan.ifc', 'X', 'v1');
+    return saveSiteFileVersion('p1', 'Plan.opn', 'X', 'v1');
   }, /ander bestand-id/);
 
   // H4 — de opslaanroute in de store met de platte host.
@@ -1043,12 +924,12 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   S().newProject();
   S().setProject({ name: 'Super', startDate: '2026-08-03' });
   S().addTask({ name: 'Fundering' });
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'merge'));
-  st.put('p1', 'Super.ifc', [ifc, ifc]);
+  const opn = await opnBytes(S());
+  st.put('p1', 'Super.opn', [opn, opn]);
   setHost({ ...st.host, initialFileId: 'p1' });
   S().newProject();
   eq('H4 openFromSite (startbestand) ⇒ true', await S().openFromSite(siteInitialFileId()!), true);
-  eq('H4 site-doel en basis als tekst', [S().siteFileId, S().siteFileVersion, S().filePath], ['p1', '2', 'Super.ifc']);
+  eq('H4 site-doel en basis als tekst', [S().siteFileId, S().siteFileVersion, S().filePath], ['p1', '2', 'Super.opn']);
   S().addTask({ name: 'Ruwbouw' });
   await S().saveFile();
   eq('H4 Ctrl+S ⇒ save(bytes, { id, expectedVersion: 2 })', st.saves().at(-1), { isBytes: true, id: 'p1', expectedVersion: 2 });
@@ -1058,9 +939,9 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   S().addTask({ name: 'Afbouw' });
   await S().saveFile();
   const copyNote = S().ui.notifications.at(-1);
-  eq('H4 conflict ⇒ melding met de kopienaam', [copyNote?.messageKey, copyNote?.params?.name, copyNote?.params?.original], ['notifications.siteSaveConflictCopy', 'Super (kopie).ifc', 'Super.ifc']);
+  eq('H4 conflict ⇒ melding met de kopienaam', [copyNote?.messageKey, copyNote?.params?.name, copyNote?.params?.original], ['notifications.siteSaveConflictCopy', 'Super (kopie).opn', 'Super.opn']);
   truthy('H4 conflict ⇒ kopie is het doel', S().siteFileId !== 'p1' && st.files.has(String(S().siteFileId)));
-  eq('H4 conflict ⇒ opgeslagen onder de kopie', [S().filePath, S().siteFileVersion, S().isDirty], ['Super (kopie).ifc', '1', false]);
+  eq('H4 conflict ⇒ opgeslagen onder de kopie', [S().filePath, S().siteFileVersion, S().isDirty], ['Super (kopie).opn', '1', false]);
   eq('H4 conflict ⇒ kopie in Recent', S().recentFiles[0]?.ref, { kind: 'site', id: S().siteFileId });
   eq('H4 origineel ongemoeid', st.latest(st.files.get('p1')!).version, 4);
   // Volgende Ctrl+S gaat naar de kopie.
@@ -1069,20 +950,13 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   await S().saveFile();
   eq('H4 daarna Ctrl+S naar de kopie', st.saves().at(-1), { isBytes: true, id: copyId, expectedVersion: 1 });
   eq('H4 kopie op v2', [S().siteFileId, S().siteFileVersion], [copyId, '2']);
-  // Opslaan als ⇒ save(bytes, { name }); een vreemd formaat ⇒ saveFailed met de tekst van de host.
-  setSiteSaveAsker(async () => ({ kind: 'site', name: 'Variant.ifc' }));
+  setSiteSaveAsker(async () => ({ kind: 'site', name: 'Variant.opn' }));
   await S().saveFileAs();
-  eq('H4 Opslaan als ⇒ { name }', st.saves().at(-1), { isBytes: true, name: 'Variant.ifc' });
-  eq('H4 Opslaan als ⇒ nieuw doel', [S().filePath, S().siteFileVersion, S().isDirty], ['Variant.ifc', '1', false]);
-  S().addTask({ name: 'PDF-poging' });
-  setSiteSaveAsker(async () => ({ kind: 'site', name: 'Variant.pdf' }));
-  await S().saveFileAs();
-  const kindNote = S().ui.notifications.at(-1);
-  eq('H4 soort_niet_toegestaan ⇒ saveFailed met de tekst', [kindNote?.messageKey, kindNote?.detail], ['notifications.saveFailed', 'Alleen .ifc mag hier.']);
-  eq('H4 soort_niet_toegestaan ⇒ blijft gewijzigd', S().isDirty, true);
+  eq('H4 Opslaan als ⇒ { name }', st.saves().at(-1), { isBytes: true, name: 'Variant.opn' });
+  eq('H4 Opslaan als ⇒ nieuw doel', [S().filePath, S().siteFileVersion, S().isDirty], ['Variant.opn', '1', false]);
   // VERSION_CONFLICT in de store ⇒ de bestaande conflictmelding, document blijft gewijzigd.
   const vcs = flatSite({ versionConflictError: true });
-  vcs.put('p1', 'Super.ifc', [ifc]);
+  vcs.put('p1', 'Super.opn', [opn]);
   setHost(vcs.host);
   S().newDocument();
   await S().openFromSite('p1');
@@ -1093,18 +967,18 @@ const sameOriginParent = (extra: AnyRecord = {}): AnyRecord => ({ addEventListen
   eq('H4 VERSION_CONFLICT ⇒ blijft gewijzigd op v1', [S().isDirty, S().siteFileId, S().siteFileVersion], [true, 'p1', '1']);
   // Alleen-lezen in de store: geen doel, geen basis, melding; Ctrl+S vraagt een naam.
   const ros = flatSite({ readOnly: true });
-  ros.put('r1', 'Slot.ifc', [ifc]);
+  ros.put('r1', 'Slot.opn', [opn]);
   setHost(ros.host);
   S().newDocument();
   eq('H4 alleen-lezen ⇒ openFromSite slaagt', await S().openFromSite('r1'), true);
-  eq('H4 alleen-lezen ⇒ geen doel, geen basis, eigen naam', [S().siteFileId, S().siteFileVersion, S().filePath], [null, null, 'Slot.ifc']);
-  eq('H4 alleen-lezen ⇒ melding', [S().ui.notifications.at(-1)?.messageKey, S().ui.notifications.at(-1)?.params?.name], ['notifications.siteFileReadOnly', 'Slot.ifc']);
+  eq('H4 alleen-lezen ⇒ geen doel, geen basis, eigen naam', [S().siteFileId, S().siteFileVersion, S().filePath], [null, null, 'Slot.opn']);
+  eq('H4 alleen-lezen ⇒ melding', [S().ui.notifications.at(-1)?.messageKey, S().ui.notifications.at(-1)?.params?.name], ['notifications.siteFileReadOnly', 'Slot.opn']);
   eq('H4 alleen-lezen ⇒ in Recent', S().recentFiles[0]?.ref, { kind: 'site', id: 'r1' });
   const asked: string[] = [];
   setSiteSaveAsker(async (req) => { asked.push(req.defaultName); return null; });
   S().addTask({ name: 'Bekeken' });
   await S().saveFile();
-  eq('H4 alleen-lezen ⇒ Ctrl+S vraagt een naam (nieuw bestand)', asked, ['Slot.ifc']);
+  eq('H4 alleen-lezen ⇒ Ctrl+S vraagt een naam (nieuw bestand)', asked, ['Slot.opn']);
   eq('H4 alleen-lezen ⇒ geen save naar r1', ros.saves().length, 0);
 
   resetSiteAskers();

@@ -1,6 +1,5 @@
 // Knownbug 329: de echte herstelhook moet opslagfouten tot aan de updater doorgeven.
 // Effectregistratie, klok, IndexedDB en desktopplugins worden hier nagebootst;
-// store, IFC-serialisatie, deltabepaling, schrijfketen en foutmeldingen zijn productiecode.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,23 +11,22 @@ import type * as Ts from 'typescript';
 import { createAppStoreContext } from '@/state/appStoreFactory';
 import { RecoveryDeltaTracker } from '@/services/recovery/recoveryDelta';
 import { runRecoveryTick } from '@/services/recovery/recoverySnapshot';
-import { clearOwnRecovery, clearRecovery, loadRecovery, recoveryStorageUnavailable } from '@/services/recovery/recoveryStore';
-import { createRecoverySnapshotSerializer } from '@/services/recovery/recoverySnapshotSerializer';
+import { clearOwnRecovery, clearRecovery, loadRecovery, recoveryHandoffPending, recoveryStorageUnavailable } from '@/services/recovery/recoveryStore';
+import { opnRecoverySnapshot } from '@/services/recovery/recoveryOpnSnapshot';
+import type { SaveSource } from '@/state/saveSource';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
 import { createTickQueue } from '@/services/asyncUtil';
 import { registerRecoveryClear, registerRecoveryFlush, flushRecoveryNow } from '@/services/recovery/recoveryFlush';
 import { closeProjectFileWrites, isProjectFileWriteBusy, runProjectFileWrite } from '@/services/fileAccess/writeCoordinator';
 import { claimShutdownWhenFree } from '@/services/appQuit/shutdownPhase';
 import { createFileAutoSaveController } from '@/services/actualAutosave/fileAutoSave';
-import { hasPendingIfcSource } from '@/services/recovery/recoveryPendingSource';
 import { RecoveryManifestError } from '@/services/recovery/recoveryManifest';
 import { notifyRecoveryError } from '@/state/recoveryManifestNotice';
 import * as recoverySource from '@/state/recoverySourceDocument';
-import { untilAllSourcesSettled } from '@/state/documentSource';
-import * as featureFlags from '@/utils/featureFlags';
 import { errorText } from '@/utils/errors';
 import type { UpdateStatus } from '@/services/updater/updaterService';
-import { loadStore } from './ifcAppRoute';
 import { installNodeFileIpc } from './nodeFileIpc';
+import { provideNodeSqlite } from './opnRoundTrip';
 
 const ts = createRequire(import.meta.url)('typescript') as typeof Ts;
 
@@ -50,7 +48,31 @@ function loadModule<T>(path: string, dependencies: Record<string, unknown>, glob
 
 const turn = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 
+async function recoveredTaskNames(): Promise<string[]> {
+  const document = (await loadRecovery()).docs[0];
+  const input = document ? await readRecoveryEntry(document) : null;
+  return input?.tasks.map(task => task.name) ?? [];
+}
+
+function installBrowserStubs(): void {
+  const g = globalThis as unknown as Record<string, unknown>;
+  if (g.window !== undefined) return;
+  const win: Record<string, unknown> = {};
+  win.parent = win;
+  g.window = win;
+  const mem = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => mem.get(key) ?? null,
+    setItem: (key: string, value: string) => { mem.set(key, value); },
+    removeItem: (key: string) => { mem.delete(key); },
+    clear: () => { mem.clear(); },
+  };
+  g.localStorage = storage;
+  g.sessionStorage = storage;
+}
+
 export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => void): Promise<void> {
+  provideNodeSqlite();
   await clearRecovery();
   const ctx = createAppStoreContext();
   ctx.store.getState().newProject();
@@ -62,40 +84,26 @@ export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => vo
   let releaseSerialization: (() => void) | undefined;
   let holdSerialization = false;
   let serializationError: Error | undefined;
+  const serialize = async (source: SaveSource) => {
+    if (holdSerialization) await new Promise<void>(resolve => { releaseSerialization = resolve; });
+    if (serializationError) throw serializationError;
+    return opnRecoverySnapshot(source);
+  };
   const hook = loadModule<{ useAutoSave: (enabled: { current: boolean }) => void }>('src/hooks/useAutoSave.ts', {
     react: { useEffect: (effect: () => void | (() => void)) => effects.push(effect) },
-    '@/state/appStore': { useAppStore: ctx.store },
+    '@/state/appStore': { useAppStore: ctx.store, appStoreContext: {} },
     '@/utils/platform': {},
-    '@/services/ifc/ifcWriter': {},
-    '@/services/ifc/ifcSchemaQuestion': {},
-    '@/state/ifcSaveInput': {},
     '@/services/recovery/recoveryDelta': { RecoveryDeltaTracker },
-    '@/services/recovery/recoverySnapshot': { runRecoveryTick },
-    '@/services/recovery/recoveryStore': { clearOwnRecovery, recoveryStorageUnavailable },
-    '@/services/recovery/recoverySnapshotSerializer': { createRecoverySnapshotSerializer: () => {
-      const serializer = createRecoverySnapshotSerializer(() => null);
-      return { dispose: () => serializer.dispose(), serialize: async (...args: Parameters<typeof serializer.serialize>) => {
-        if (holdSerialization) await new Promise<void>(resolve => { releaseSerialization = resolve; });
-        if (serializationError) throw serializationError;
-        return serializer.serialize(...args);
-      } };
-    } },
+    '@/services/recovery/recoverySnapshot': {
+      runRecoveryTick: (...args: Parameters<typeof runRecoveryTick>) => runRecoveryTick(args[0], args[1], args[2], serialize, args[4]),
+    },
+    '@/services/recovery/recoveryStore': { clearOwnRecovery, recoveryHandoffPending, recoveryStorageUnavailable },
     '@/services/asyncUtil': { createTickQueue },
     '@/services/recovery/recoveryFlush': { registerRecoveryClear, registerRecoveryFlush },
-    // Knownbug 1131 stap 1: een lopende vervanging vraagt een ronde, ook in een schone sessie.
-    '@/services/recovery/recoveryPendingSource': { hasPendingIfcSource },
-    '@/services/fileAccess': {},
-    '@/services/actualAutosave/actualAutoSave': {},
-    // #804 fixronde 2: de controller van de werkelijke AutoSave staat in een eigen module; dat effect monteert hier niet.
     '@/services/actualAutosave/fileAutoSave': {},
     '@/services/actualAutosave/fileAutoSaveTimers': {},
-    '@/state/textEntryActivity': {},
-    '@/state/documentSource': { untilAllSourcesSettled },
-    '@/services/fileAccess/writeCoordinator': {},
     '@/state/recoveryManifestNotice': { notifyRecoveryError },
-    // #804 1c: dezelfde momentopname en flagpoort als de echte hook.
     '@/state/recoverySourceDocument': recoverySource,
-    '@/utils/featureFlags': featureFlags,
   }, {
     setTimeout: (callback: () => void) => { timers.set(++timerId, callback); return timerId; },
     clearTimeout: (id: number) => timers.delete(id),
@@ -145,7 +153,7 @@ export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => vo
     await install();
     assert.deepEqual(calls, ['download', 'download', 'install', 'relaunch']);
     assert.deepEqual(statuses.slice(1), [{ kind: 'installing' }, { kind: 'restarting' }]);
-    assert.ok((await loadRecovery()).docs[0]!.ifc.includes('Veilig na opnieuw proberen'));
+    assert.ok((await recoveredTaskNames()).includes('Veilig na opnieuw proberen'));
 
     // Een timerfout blijft afgehandeld en de volgende ronde probeert opnieuw. Een onbehandelde
     // afwijzing maakt Node rood (de beurt hieronder geeft het unhandledRejection-event tijd).
@@ -157,7 +165,7 @@ export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => vo
     failWrites();
     runTimer();
     await new Promise<void>(resolve => setImmediate(resolve));
-    assert.ok((await loadRecovery()).docs[0]!.ifc.includes('Bewerking tijdens periodiek herstel'));
+    assert.ok((await recoveredTaskNames()).includes('Bewerking tijdens periodiek herstel'));
 
     // De speciale manifestmelding mag de flush evenmin in een geslaagde opslag veranderen.
     const manifestError = new RecoveryManifestError('unsupported-version');
@@ -176,7 +184,7 @@ export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => vo
 
     // Een serialisatiefout vóór de opslag moet dezelfde installatieblokkade geven.
     failWrites();
-    serializationError = new Error('IFC-serialisatie mislukt');
+    serializationError = new Error('Serialisatie mislukt');
     ctx.store.getState().updateTask(taskId, { name: 'Serialisatie weigert deze bewerking' });
     calls.length = 0;
     statuses.length = 0;
@@ -206,7 +214,7 @@ export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => vo
     assert.deepEqual(statuses, [{ kind: 'error', message: diskError.message }]);
     failWrites();
     await install();
-    assert.ok((await loadRecovery()).docs[0]!.ifc.includes('Nieuwste bewerking tijdens update'));
+    assert.ok((await recoveredTaskNames()).includes('Nieuwste bewerking tijdens update'));
     assert.deepEqual(calls, ['download', 'download', 'install', 'relaunch']);
 
     // #804 stap 3: een lopende projectopslag (de schrijfrij) houdt de herstart tegen tot hij klaar is; pas daarna de
@@ -226,7 +234,7 @@ export async function checkRecoveryUpdateFlush(failWrites: (error?: Error) => vo
     await write;
     await waiting;
     assert.deepEqual(calls, ['download', 'install', 'relaunch']);
-    assert.ok((await loadRecovery()).docs[0]!.ifc.includes('Vastgelegd door de opslag'), 'de herstelronde liep na de opslag');
+    assert.ok((await recoveredTaskNames()).includes('Vastgelegd door de opslag'), 'de herstelronde liep na de opslag');
   } finally {
     failWrites();
     if (typeof cleanup === 'function') cleanup();
@@ -248,11 +256,12 @@ const deferred = () => {
  * bestandsbrug vervangt `window`.
  */
 export async function checkUpdaterFinalPhase(): Promise<void> {
-  await loadStore();
+  installBrowserStubs();
+  provideNodeSqlite();
   const ipc = installNodeFileIpc();
   const dir = mkdtempSync(join(tmpdir(), 'ops-update-phase-'));
-  const target = join(dir, 'update.ifc');
-  writeFileSync(target, readFileSync('tests/fixtures/planningen/plan-03.ifc'));
+  const target = join(dir, 'update.opn');
+  writeFileSync(target, readFileSync('tests/fixtures/planningen/plan-03.opn'));
   const fileHash = () => createHash('sha256').update(readFileSync(target)).digest('hex');
   const mutating = (from: number) => ipc.calls.slice(from).map(c => c.command)
     .filter(c => /write|rename|place|remove|truncate|copy/.test(c));

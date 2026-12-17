@@ -2,9 +2,7 @@ import './domStub';
 import { createAppStore } from '@/state/appStore';
 import { assignmentDayUnits } from '@/engine/scheduler/ResourceLoad';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { WORK_RULES } from '@/types/workRule';
 import { checkVoltooid } from './checkKit';
 
@@ -42,13 +40,13 @@ for (const rule of WORK_RULES) {
       const expected = actual ?? 1920;
       const time = JSON.stringify(task().time);
       eq(`${name}: vooraf totaal`, load(0), expected);
-      const roundTrip = () => {
+      const roundTrip = async () => {
         const fields = own().map(a => [a.unitsPerDay, a.actualWorkMinutes, a.remainingWorkMinutes]);
-        S().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), {
+        S().applyLoadedProject(await opnRoundTrip(S()), {
           linkedOpen: true, recompute: true, filePath: null,
         });
-        eq(`${name}: werkvelden overleven IFC`, own().map(a => [a.unitsPerDay, a.actualWorkMinutes, a.remainingWorkMinutes]), fields);
-        eq(`${name}: IFC behoudt totaal`, own().reduce((sum, _, i) => sum + load(i), 0), expected);
+        eq(`${name}: werkvelden overleven opslaan`, own().map(a => [a.unitsPerDay, a.actualWorkMinutes, a.remainingWorkMinutes]), fields);
+        eq(`${name}: opslaan behoudt totaal`, own().reduce((sum, _, i) => sum + load(i), 0), expected);
       };
       const edit = () => {
         const before = snapshot();
@@ -81,12 +79,12 @@ for (const rule of WORK_RULES) {
       };
       if (editFirst) edit(); else add();
       eq(`${name}: eerste bewerking verandert geen duur of voortgang`, JSON.stringify(task().time), time);
-      roundTrip();
+      await roundTrip();
       const loadedTime = JSON.stringify(task().time);
       if (editFirst) add(); else edit();
       eq(`${name}: tweede bewerking verandert geen duur of voortgang`, JSON.stringify(task().time), loadedTime);
       eq(`${name}: geen nieuw werk op een voltooide taak`, own().reduce((sum, _, i) => sum + load(i), 0), expected);
-      roundTrip();
+      await roundTrip();
     }
   }
 }

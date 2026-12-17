@@ -1,11 +1,11 @@
 import { isMultiDocumentImport } from '@/services/importTypes';
 import { normalizeImportedProgress } from '@/services/importNormalize';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { readXER, type XerReadResult } from '@/services/xer/xerReader';
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import type { Task } from '@/types/task';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 const diffs: string[] = [];
@@ -177,8 +177,8 @@ const solved = solveProject({
   projectStartDate: noColumn.project.startDate,
 });
 eq('117-23 de solve rekent elke activiteit', [...nc.keys()].filter(code => !solved.tasks.has(nc.get(code)!.id)), []);
-const reloaded = byCode(readIFC(writeIFC(noColumn)));
-eq('117-24 na IFC-round-trip gelijke status, percentage en actuals',
+const reloaded = byCode(await opnRoundTrip(documentDataFromImport(noColumn)));
+eq('117-24 na .opn-round-trip gelijke status, percentage en actuals',
   [...nc.values()].map(task => [task.wbsCode, ...progressOf(reloaded.get(task.wbsCode)!)]),
   [...nc.values()].map(task => [task.wbsCode, ...progressOf(task)]));
 

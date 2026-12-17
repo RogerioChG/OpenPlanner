@@ -219,10 +219,11 @@ test('bibliotheek koppelen: Help opent meteen (elke keuze werkt al direct)', asy
 });
 
 test('bibliotheek importeren: zonder bestand meteen Help, met een gekozen bestand eerst de vraag', async ({ page, ops: _ops }) => {
-  const setup = await page.evaluate(() => {
+  const setup = await page.evaluate(async () => {
+    const { opnLibBytesOf } = await import('/src/state/opnSave.ts' as string) as typeof import('@/state/opnSave');
     const store = window.__OPS__!.store.getState();
     const sourceId = store.addCompany('Bronbibliotheek');
-    return { sourceId, ifc: window.__OPS__!.store.getState().exportPoolIFC(sourceId)! };
+    return { sourceId, opnlib: Array.from(await opnLibBytesOf(window.__OPS__!.store.getState().pools[sourceId]!)) };
   });
   const companyCount = () => page.evaluate(() => window.__OPS__!.store.getState().companies.length);
   const dialog = page.locator('[data-ops-pool-import-dialog]');
@@ -243,7 +244,7 @@ test('bibliotheek importeren: zonder bestand meteen Help, met een gekozen bestan
   const chooserPromise = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: /^(Choose file…|Bestand kiezen…)$/ }).click();
   const chooser = await chooserPromise;
-  await chooser.setFiles({ name: 'bronbibliotheek.ifc', mimeType: 'text/plain', buffer: Buffer.from(setup.ifc) });
+  await chooser.setFiles({ name: 'bronbibliotheek.opnlib', mimeType: 'application/octet-stream', buffer: Buffer.from(setup.opnlib) });
   await expect(dialog.locator('input[type="radio"]').first()).toBeVisible();
   const companiesBefore = await companyCount();
   await help.click();

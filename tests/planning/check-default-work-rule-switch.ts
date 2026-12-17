@@ -5,9 +5,6 @@ import type { WorkCalendar } from '@/types/calendar';
 import type { Task } from '@/types/task';
 import { createAppStoreContext, type AppStoreContext } from '@/state/appStoreFactory';
 import { createMcpTransactions } from '@/state/runtime/createMcpTransactions';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { effectiveWorkRule } from '@/engine/work/workRuleApply';
 import { leftRecordedDatesMode, needsExitRecompute, type RecordedDatesObservation } from '@/state/recordedDatesExit';
@@ -15,6 +12,7 @@ import { projectInfoPatch } from '@/state/projectInfoPatch';
 import { builtInProfile } from '@/engine/scheduler/conventions/registry';
 import { DEFAULT_WORK_RULE, WORK_RULES } from '@/types/workRule';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 let checks = 0;
 const errors: string[] = [];
@@ -42,7 +40,7 @@ const VR_EINDE = '2026-06-05T14:00';
 const MA_0900 = '2026-06-08T09:00';
 const B_OPGESLAGEN = '2026-06-15T07:00';
 
-function source() {
+async function source() {
   const app = createAppStoreContext().store;
   app.setState(s => { s.project.startDate = '2026-06-01'; s.calendar = WEEK; s.calendars = []; });
   const v = app.getState().addTask({ name: 'V', time: createDefaultTaskTime('2026-06-01T07:00', 2) });
@@ -52,12 +50,12 @@ function source() {
   app.getState().addSequence({ predecessorId: a, successorId: b, type: 'FINISH_START', lagDays: 0 });
   app.getState().updateTask(b, { constraint: { type: 'SNET', date: B_OPGESLAGEN } });
   app.getState().runCPM();
-  const parsed = readIFC(writeIFC(buildWriteIFCInput(app.getState(), 'planOnly')));
-  parsed.recordedTimesOrigin = 'ifc';
+  const parsed = await opnRoundTrip(app.getState());
+  parsed.recordedTimesOrigin = 'mspdi';
   for (const t of parsed.tasks) if (t.name === 'B') delete t.constraint;
   return parsed;
 }
-const SOURCE = source();
+const SOURCE = await source();
 
 interface Fixture { context: AppStoreContext; vId: string; aId: string; bId: string }
 function fixture(): Fixture {
@@ -224,12 +222,12 @@ for (const withProfile of [false, true]) {
   for (const rule of WORK_RULES) {
     S().applyProjectInfo({ defaultWorkRule: rule }, undefined);
     const reopened = createAppStoreContext();
-    reopened.store.getState().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), { recompute: true });
+    reopened.store.getState().applyLoadedProject(await opnRoundTrip(S()), { recompute: true });
     const back = reopened.store.getState();
-    eq(`${label}: IFC bewaart ${rule} en de overerving`,
+    eq(`${label}: .opn bewaart ${rule} en de overerving`,
       [back.project.defaultWorkRule, back.tasks.find(t => t.id === id)?.workRule, back.tasks.find(t => t.id === own)?.workRule],
       [rule, undefined, 'FIXED_DURATION_RATE']);
-    eq(`${label}: tweede IFC-opslag bewaart ${rule}`, readIFC(writeIFC(buildWriteIFCInput(back, 'planOnly'))).project.defaultWorkRule, rule);
+    eq(`${label}: tweede .opn-opslag bewaart ${rule}`, (await opnRoundTrip(back)).project.defaultWorkRule, rule);
     if (rule === 'FIXED_WORK') {
       const a = back.assignments.find(a => a.taskId === id)!;
       back.updateAssignment(a.id, { unitsPerDay: 2 });

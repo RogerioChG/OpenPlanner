@@ -1,7 +1,4 @@
 import { createAppStoreContext } from '@/state/appStoreFactory';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { payloadFromImport } from '@/state/documentContract';
 import { CsvDateImportError, readCSV } from '@/services/csv/csvReader';
 import { escapeCSV, writeCSV as writeCSVForLocale } from '@/services/csv/csvWriter';
@@ -16,6 +13,7 @@ import type { Project } from '@/types/project';
 import type { WorkCalendar } from '@/types/calendar';
 import type { ImportResult } from '@/services/importTypes';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const writeCSV: typeof writeCSVForLocale = (...args) => {
   args[9] = 'nl-NL';
@@ -367,8 +365,8 @@ const lagsByLink = (r: ImportResult) => {
   context.store.getState().applyLoadedProject(readCSV(csv), { recompute: true });
   eq('352 laden en berekenen behoudt echte actuals', actuals(context.store.getState().tasks), expected);
   const reopened = createAppStoreContext();
-  reopened.store.getState().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(context.store.getState(), 'planOnly'))), { recompute: true });
-  eq('352 IFC opslaan en heropenen behoudt echte actuals', actuals(reopened.store.getState().tasks), expected);
+  reopened.store.getState().applyLoadedProject(await opnRoundTrip(context.store.getState()), { recompute: true });
+  eq('352 .opn opslaan en heropenen behoudt echte actuals', actuals(reopened.store.getState().tasks), expected);
   const startOnly = csvOf(['Name', 'Duration', 'Start', 'Finish', 'Completion (%)', 'Actual Start', 'Actual Finish'],
     [['A', '1', '2026-06-01', '2026-06-01', '100', '2026-06-01T10:15', '']]);
   const derived = ['2026-06-01T10:15', '2026-06-01T16:00'];
@@ -387,16 +385,16 @@ const lagsByLink = (r: ImportResult) => {
     loaded.store.getState().applyLoadedProject(parsed, { recompute: true });
     eq(`352 alleen start, ${label}: laden en berekenen`, actuals(loaded.store.getState().tasks), want);
     const back = createAppStoreContext();
-    back.store.getState().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(loaded.store.getState(), 'planOnly'))), { recompute: true });
-    eq(`352 alleen start, ${label}: IFC opslaan en heropenen`, actuals(back.store.getState().tasks), want);
+    back.store.getState().applyLoadedProject(await opnRoundTrip(loaded.store.getState()), { recompute: true });
+    eq(`352 alleen start, ${label}: .opn opslaan en heropenen`, actuals(back.store.getState().tasks), want);
   }
   const startOnlyContext = createAppStoreContext();
   startOnlyContext.store.getState().applyLoadedProject(readCSV(startOnly), { recompute: true });
   eq('352 alleen start: laden en berekenen geeft het einde van de werkdag', actuals(startOnlyContext.store.getState().tasks), derived);
   const startOnlyReopened = createAppStoreContext();
   startOnlyReopened.store.getState().applyLoadedProject(
-    readIFC(writeIFC(buildWriteIFCInput(startOnlyContext.store.getState(), 'planOnly'))), { recompute: true });
-  eq('352 alleen start: IFC opslaan en heropenen houdt het einde van de werkdag',
+    await opnRoundTrip(startOnlyContext.store.getState()), { recompute: true });
+  eq('352 alleen start: .opn opslaan en heropenen houdt het einde van de werkdag',
     actuals(startOnlyReopened.store.getState().tasks), derived);
   const midnight = readCSV(csvOf(['Name', 'Actual Start', 'Actual Finish'],
     [['Middernacht', '2026-06-01T00:00:00Z', '2026-06-02T00:00:00+02:00']]));

@@ -4,7 +4,7 @@ Het model kent **twee werelden**. De *resourcebibliotheek* is de gedeelde bron: 
 organisatie, leeft buiten de projecten en wordt door meerdere projecten gebruikt. Het *project*
 bepaalt wat je hier daadwerkelijk inzet. Een project kan aan één resourcebibliotheek hangen, of los
 staan — dan werkt alles gewoon, alleen zonder gedeelde bron. Een resourcebibliotheek vertegenwoordigt
-doorgaans één bedrijf of organisatie — vandaar dat de code en het IFC-formaat er nog steeds
+doorgaans één bedrijf of organisatie — vandaar dat de code en het bestandsformaat er nog steeds
 `companyId`/`companyName` voor gebruiken; de gebruikersterm is "resourcebibliotheek" (of kortweg
 "bibliotheek"), "bedrijf" alleen waar het echt over de organisatie zelf gaat.
 
@@ -190,7 +190,7 @@ het telt altijd als mogelijk lokaal bewerkt, dus als `deviated` — nooit als `b
 **Twee hashvormen voor kalenders.** Het pauzepatroon (`simpleBreakStartMinute`/
 `simpleBreakDurationMinutes`) en de werkende uitzonderingen (`workingExceptions`) zijn later aan de
 gevolgde kalendervelden toegevoegd (audit resources-kalenders R2; daarvoor bereikte een pauzewijziging
-in de bibliotheek de kopieën nooit). Omdat `syncedHash` via IFC round-tript, dragen bestaande bestanden
+in de bibliotheek de kopieën nooit). Omdat `syncedHash` via het projectbestand round-tript, dragen bestaande bestanden
 een hash over de tien oudere velden. Daarom:
 
 - een kalender zonder die drie velden (verreweg de meeste) krijgt nog steeds exact die oude hash — zijn
@@ -296,7 +296,7 @@ showcase-kalenders gekoppeld — alleen handmatig via de gewone koppel-/herkenni
 
 ## Ontvangen bestanden (los)
 
-Een bestand dat via een **volledig-vervangende** load binnenkomt — plakken/laden in het IFC-paneel,
+Een bestand dat via een **volledig-vervangende** load binnenkomt —
 een menu-actie die het hele document vervangt, of een extensie-import — komt binnen als **los
 document**: `companyId`/`companyName` en alle herkomststempels worden gestript, ook als het bestand
 oorspronkelijk aan een resourcebibliotheek gekoppeld was. Reden: zonder deze reset zou een bestand van
@@ -308,7 +308,7 @@ crash-herstel behoudt ze net zo en draait dezelfde check.
 
 ## Pool-import: twee expliciete routes (issue #19)
 
-Bij pool-import (Backstage → Bibliotheek → Importeren) kies je, nadat je een IFC-bestand hebt gekozen,
+Bij pool-import (Backstage → Bibliotheek → Importeren) kies je, nadat je een `.opnlib`-bestand hebt gekozen,
 expliciet tussen twee acties — geen impliciete "openen" meer dat in werkelijkheid altijd overschreef:
 
 1. **"Toevoegen als nieuwe resourcebibliotheek"** (`importPoolAsNewCompany`) — de bibliotheek uit het
@@ -348,7 +348,7 @@ de praktische consequentie hiervan (geen automatische herkenning voor de meeste 
 zie de gebruikersgids (`public/docs/{nl,en}/howto-resourcebibliotheek-gebruiken.md` en `howto-bibliotheken-beheren.md`).
 
 Daarnaast valideert `isSafeFileCompanyId` (critreview F2) elk bestand-companyId vóór het als
-state-sleutel gebruikt wordt: `readPoolIFC` laat elke niet-lege string door, en een vijandig bestand
+state-sleutel gebruikt wordt: `readOpnLib` (`src/services/library/libraryOpn.ts`) laat elke niet-lege string door, en een vijandig bestand
 met bijv. `"__proto__"` als companyId zou zonder validatie een ongevangen Immer-crash geven
 (`s.pools[id] = …` op zo'n sleutel) — de bevestigknop zou dan zichtbaar niets meer doen. Een onveilig
 id telt ook nooit als preselectie-match en krijgt in `importPoolAsNewCompany` altijd een vers id.
@@ -362,7 +362,7 @@ zojuist geïmporteerde companyId). Dan ververst grens 1 'behind'-items stil naar
 bij ≥1 'deviated'-item het koppel-/afwijkingenscherm — exact hetzelfde grens-1-gedrag als na een gewone
 bestand-opening, niet een aparte routine voor pool-import.
 
-Bij "vervangen" vervangt de gekozen IFC-pool de **hele** pool van de doelbibliotheek, ná bevestiging. Is
+Bij "vervangen" vervangt de gekozen pool de **hele** pool van de doelbibliotheek, ná bevestiging. Is
 de lokale pool nieuwer dan de te importeren pool (hogere `poolVersion` óf recentere `modifiedAt`), dan
 waarschuwt de dialoog daarvoor vooraf — maar die waarschuwing is de **enige** poort. Ná bevestiging
 draait de import als een externe wijziging: grens 1 (niet de stille grens 3) voor het actieve document.
@@ -400,7 +400,7 @@ via de Bibliotheekweergave (of Backstage) van de oude bibliotheek.
 
 ## Export, import & back-up
 
-Een pool exporteer je als één IFC 4.3-bestand per resourcebibliotheek; dat is tevens je **back-up**. Bij
+Een pool exporteer je als één `.opnlib`-bestand per resourcebibliotheek (SQLite, `application_id` `OPL1`); dat is tevens je **back-up**. Bij
 projectexport kun je met "Bibliotheekbestand ernaast opslaan" de gekoppelde pool als tweede, los
 bestand naast het project schrijven (geen embed; no-op als het project niet gekoppeld is). Bij import
 kies je expliciet tussen de bibliotheek er als nieuw bedrijf bij toevoegen of een bestaande bibliotheek
@@ -482,7 +482,7 @@ Alle drie komen voort uit dezelfde wortel — **er is geen gedeelde opslag tusse
    De bediening (de dialoog "Verdelen over projecten" met pins, plafonds en de
    onderbrekingsschakelaar) volgt in een aparte PR; de tune-state daarvan hoort bij de
    verdeelsessie en niet bij het project — het zijn geen `DOCUMENT_FIELDS` en ze round-trippen dus
-   niet door het IFC. Zie
+   niet door het `.opn`. Zie
    `docs/superpowers/plans/2026-08-31-b1c-plan3-schrijfpad-paneel.md` voor de volledige afweging.
 
 ## Bekende kleine punten
@@ -493,7 +493,7 @@ Alle drie komen voort uit dezelfde wortel — **er is geen gedeelde opslag tusse
   niet kent, verliest die velden bij normalisatie (de opgeslagen pool bevat alleen de bekende vorm:
   `companyId`/`companyName`/`poolVersion`/`modifiedAt`/`calendars`/`resources`).
 - **Pool-exports zijn niet byte-identiek tussen exports.** Twee exports van dezelfde pool verschillen
-  op tijdstempel-regels in het IFC-bestand; de inhoud (kalenders/resources/versienummer) is gelijk.
+  op de tijdstempel (`writtenAt` in `meta`) in het `.opnlib`-bestand; de inhoud (kalenders/resources/versienummer) is gelijk.
 - **Undo van een promote laat de poolkopie staan.** Ongedaan maken van "Naar de bibliotheek"
   (resources) of "promoveer kalender naar bibliotheek" (Backstage-interim) verwijdert de
   herkomststempel op het bron-projectitem, maar de zojuist toegevoegde kopie in de pool blijft staan

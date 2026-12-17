@@ -137,7 +137,7 @@ Em *Segurança* estão os botões com os quais você limita o cliente MCP:
 
 - *Pausar*: o cliente MCP não pode alterar nada temporariamente, a leitura continua permitida. A ponte continua ativa. O botão passa a ser *Retomar*.
 - *Somente leitura*: todas as ferramentas que alteram algo são recusadas enquanto isto estiver ativo.
-- *Backup automático: ativado*: antes da primeira alteração do cliente MCP em um documento, o aplicativo grava um backup IFC. Isso vem ativado por padrão. Com o botão você o desativa, e então ele diz *Backup automático: desativado*. Isso acontece uma vez por documento, sempre que você inicia a ponte.
+- *Backup automático: ativado*: antes da primeira alteração do cliente MCP em um documento, o aplicativo grava um backup como arquivo `.opn`. Isso vem ativado por padrão. Com o botão você o desativa, e então ele diz *Backup automático: desativado*. Isso acontece uma vez por documento, sempre que você inicia a ponte.
 - *Fazer backup agora*: faz um backup do documento ativo imediatamente. Depois ele diz *Backup criado:* com o nome do arquivo.
 - *Abrir pasta de backups*: abre a pasta com os backups.
 
@@ -163,7 +163,7 @@ Se o cliente MCP realmente leu o guia, você pode ver isso no *Painel de ativida
 
 **Você troca de aba enquanto o cliente MCP trabalha.** O cliente MCP trabalha no documento onde caiu a primeira alteração dele. Se você trocar de aba nesse meio-tempo, o aplicativo recusa a próxima alteração dele até que ele confirme que quer trabalhar na outra aba. Assim nada acaba no projeto errado. Se o cliente MCP abrir ou duplicar um documento por conta própria, depois ele trabalha nesse novo documento.
 
-**O cliente MCP grava ou abre um arquivo.** O cliente MCP pode gravar um planejamento como arquivo IFC e abrir um arquivo de planejamento como uma nova aba. Ele só pode fazer isso dentro da sua pasta de usuário. Ele só sobrescreve um arquivo existente se pedir isso explicitamente.
+**O cliente MCP grava ou abre um arquivo.** O cliente MCP pode gravar um planejamento como arquivo `.opn` e abrir um arquivo de planejamento como uma nova aba. Ele só pode fazer isso dentro da sua pasta de usuário. Ele só sobrescreve um arquivo existente se pedir isso explicitamente.
 
 **O estado é *Porta 3877 em uso*.** Outro programa está usando a porta. A mensagem do aplicativo aparece abaixo dele. O campo de porta então fica bloqueado (*Só é editável com o servidor parado.*), mesmo que a ponte não esteja em execução, e não há botão de parar. Essa é uma limitação conhecida. Até que seja corrigida: desative e ative de novo *Permitir conexão MCP*. O estado volta então para *Desativado* e você pode escolher outra porta. Depois copie os detalhes de conexão de novo, porque o endpoint contém a porta.
 
@@ -185,8 +185,8 @@ A versão não inclui um servidor pronto para download. Você o compila a partir
 
 1. Escolha uma pasta de trabalho com seus arquivos de planejamento. O servidor lê e grava somente nessa pasta.
 2. Conecte seu cliente MCP. Para o Claude Code, o comando está abaixo destes passos.
-3. Peça ao cliente MCP que abra um planejamento, por exemplo `~/plan.ifc`. Neste servidor, `~` significa a pasta de trabalho.
-4. Peça ao cliente MCP que salve o resultado. Não há salvamento automático: o cliente MCP grava o arquivo com `planner_export_ifc`. O que não for salvo se perde quando o servidor para.
+3. Peça ao cliente MCP que abra um planejamento, por exemplo `~/plan.opn`. Neste servidor, `~` significa a pasta de trabalho.
+4. Peça ao cliente MCP que salve o resultado. Não há salvamento automático: o cliente MCP grava o arquivo com `planner_export_opn`. O que não for salvo se perde quando o servidor para.
 
 Para o passo 2 no Claude Code, execute este comando em um terminal, com seus próprios caminhos:
 

@@ -5,7 +5,7 @@ Doel: Claude Code kan functies zelf uittesten voordat een mens erbij hoeft.
 **De twee tiers en hun rol t.o.v. elkaar:**
 - **Tier 1 — browser-dev-build (Playwright MCP).** De snelle, lichte standaard. Rondklikken in de UI,
   screenshots, en state/logs asserten via `window.__OPS__`. Dekt het leeuwendeel: álle UI-interactie en
-  álle TypeScript-logica (scheduler, IFC-serialisatie, import/export) die in de browser draait.
+  álle TypeScript-logica (scheduler, `.opn`-serialisatie, import/export) die in de browser draait.
 - **Tier 2 — échte Tauri-runtime (ops-test controlekanaal).** Voor wat alléén in de desktop-shell kan:
   écht bestanden opslaan/openen naar schijf en willekeurige store-acties aansturen — via een
   bestandssysteem-kanaal. **Geen WebDriver, geen sudo.**
@@ -210,8 +210,8 @@ hij `ready.json`. Op Linux is `appDataDir` = `~/.local/share/io.github.rogerioch
    `res.json`. Elk commando krijgt een `id`; `res.json` echoot die terug. Ops:
    - `ping` — `{ pong, appDataDir }`
    - `getState` — project + counts + isDirty + cpm
-   - `roundTrip` — Niveau 1: `writeIFC`→`readIFC`, meet dataverlies (`lossless`)
-   - `save` `{path}` — schrijf de state als IFC naar schijf (picker omzeild met vast pad)
+   - `roundTrip` — Niveau 1: `.opn` schrijven → `readOpn`, telt taken, relaties, resources en toewijzingen (`lossless`)
+   - `save` `{path}` — schrijf de state als `.opn` naar schijf (picker omzeild met vast pad; het pad eindigt op `.opn`)
    - `open` `{path}` — lees van schijf + `loadState`
    - `dispatch` `{action, args}` — roep een willekeurige store-actie aan, bv. `addTask`, `runCPM`, `newProject`
    - `mcpRestart` — de MCP-bridge stoppen en starten (zoals Stop/Start op het AI-tabblad); dev-only
@@ -219,14 +219,13 @@ hij `ready.json`. Op Linux is `appDataDir` = `~/.local/share/io.github.rogerioch
      `tests/mcp/realApp/run-real-app.ts` dat `runtime.json` verdwijnt (`docs/mcp-ontdekking.md`)
    - `mcpConnection` — poort, token en status van de MCP-bridge (`{ port, token, status, aiMode }`); zo verbindt
      `tests/mcp/realApp/run-real-app.ts` een externe client met de echte bridge
-   - `log` `{channel}` — de regels van één kanaal uit het app-log (`appLog`), als tekst; dev-only. Zo ziet
-     `tests/mcp/realApp/run-real-app.ts` welke weg een opslag naar een nieuwe naam nam (kanaal `nieuweNaam`)
+   - `log` `{channel}` — de regels van één kanaal uit het app-log (`appLog`), als tekst; dev-only
 3. Paden moeten binnen de fs-scope vallen (appData of home; zie `src-tauri/capabilities/default.json`).
 
 Voorbeeld:
 ```json
 {"id":"c1","op":"dispatch","args":{"action":"addTask","args":[{"name":"Test"}]}}
-{"id":"c2","op":"save","args":{"path":"/home/<user>/.local/share/io.github.rogeriochg.openplanner/ops-test/x.ifc"}}
+{"id":"c2","op":"save","args":{"path":"/home/<user>/.local/share/io.github.rogeriochg.openplanner/ops-test/x.opn"}}
 ```
 
 De helpers `window.__OPS__.roundTrip()` / `.saveToPath(path)` / `.openFromPath(path)` zijn ook direct

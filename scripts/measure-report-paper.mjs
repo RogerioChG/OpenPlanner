@@ -14,7 +14,7 @@ if (!BASE) {
 const commit = (() => { try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'onbekend'; } })();
 const OUT = arg('--out', path.join('qa', 'report-paper', `snelheid-${commit}.json`));
 const PLAN_DIR = path.join('qa', 'report-paper');
-const PLAN = `${PLAN_DIR}/plan-5000.ifc`;
+const PLAN = `${PLAN_DIR}/plan-5000.opn`;
 if (!fs.existsSync(PLAN)) {
   execSync(`"${process.execPath}" scripts/run-ts.mjs scripts/measure-large-plans-data.ts --out ${PLAN_DIR} --sizes 5000 --repeats 1`, { stdio: 'inherit' });
 }

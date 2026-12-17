@@ -7,7 +7,7 @@ import { renderReport } from '@/services/print/printPreview';
 import { loadBarColorSelection } from '@/utils/barColorSettings';
 import { loadLayouts, saveLayouts } from '@/utils/settingsStore';
 import { currentOverlays } from '@/state/layoutView';
-import { legacyOptionsToProfile } from '@/services/ifc/schedulingProfileMigration';
+import { legacyOptionsToProfile } from '@/services/scheduleIo/schedulingProfileMigration';
 import { checkVoltooid } from './checkKit';
 const S=()=>useAppStore.getState();
 interface Fill { x: number; y: number; w: number; h: number; style: string }

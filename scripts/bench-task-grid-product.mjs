@@ -257,7 +257,7 @@ let fixtureServer;
 
 try {
   fixtureServer = createServer((request, response) => {
-    if (request.url !== '/fixture.ifc') {
+    if (request.url !== '/fixture.opn') {
       response.writeHead(404).end();
       return;
     }
@@ -275,7 +275,7 @@ try {
   });
   const fixtureAddress = fixtureServer.address();
   if (!fixtureAddress || typeof fixtureAddress === 'string') throw new Error('fixture-server kreeg geen TCP-poort');
-  const fixtureUrl = `http://127.0.0.1:${fixtureAddress.port}/fixture.ifc`;
+  const fixtureUrl = `http://127.0.0.1:${fixtureAddress.port}/fixture.opn`;
 
   chrome = spawn('/usr/bin/google-chrome', [
     '--headless=new',
@@ -328,12 +328,12 @@ try {
   await waitFor(async () => evaluate(client, 'Boolean(window.__OPS__?.store?.getState)'), 30_000, 'OPS-devbridge');
   await dismissWelcome(client);
   const loadResult = await evaluate(client, `(async () => {
-    const text = await fetch(${JSON.stringify(fixtureUrl)}).then(response => {
+    const bytes = await fetch(${JSON.stringify(fixtureUrl)}).then(response => {
       if (!response.ok) throw new Error('fixture HTTP ' + response.status);
-      return response.text();
+      return response.arrayBuffer();
     });
     const started = performance.now();
-    window.__OPS__.store.getState().openExampleFromString(text, 'Benchmark 10000 taken');
+    void window.__OPS__.store.getState().openExampleFromBytes(new Uint8Array(bytes), 'Benchmark 10000 taken.opn');
     while (window.__OPS__.store.getState().tasks.length !== ${expectedTasks}) {
       await new Promise(requestAnimationFrame);
     }
@@ -696,7 +696,7 @@ try {
       logicalCpuCount: cpus().length,
     },
     protocol: {
-      operation: `klik linttab Tabel vanuit Start na laden van hetzelfde ${expectedTasks}-taken-IFC`,
+      operation: `klik linttab Tabel vanuit Start na laden van hetzelfde .opn-project met ${expectedTasks} taken`,
       warmups,
       runs,
       statistic: 'median',

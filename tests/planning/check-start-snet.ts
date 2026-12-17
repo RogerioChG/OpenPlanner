@@ -8,9 +8,7 @@ import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { signedWorkDaysBetween } from '@/engine/variance';
 import { effectiveCalendarOf, effHoursPerDay } from '@/utils/taskDuration';
 import { shownStart } from '@/utils/taskDates';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Task } from '@/types/task';
 import type { CellEditIntent } from '@/types/taskGrid';
@@ -285,10 +283,11 @@ for (const constraint of OTHER_CONSTRAINTS) {
 {
   const { b } = setup();
   type(b, 'task.time.start', '15-06-2026');
-  const back = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const before = task(b);
+  const back = await opnRoundTrip(S());
   const reread = back.tasks.find(candidate => candidate.name === 'B');
-  eq('IFC-round-trip: SNET met datum blijft', reread?.constraint, { type: 'SNET', date: '2026-06-15' });
-  eq('IFC-round-trip: anker blijft', reread?.time.scheduleStart, '2026-06-15');
+  eq('Opslaan en heropenen: SNET met datum blijft', [before.constraint?.type, reread?.constraint], ['SNET', before.constraint]);
+  eq('Opslaan en heropenen: anker blijft', reread?.time.scheduleStart, before.time.scheduleStart);
 }
 
 {

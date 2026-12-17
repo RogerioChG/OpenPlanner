@@ -9,7 +9,7 @@ Een aannemer, adviseur of opdrachtgever stuurt je zijn planning als `.mpp`-besta
 ## Stappen
 
 1. Kies *Start › Bestand › Openen* of druk op Ctrl+O. Kies het `.mpp`-bestand.
-2. Het project opent in een nieuw tabblad, of in het huidige tabblad als dat nog leeg en ongewijzigd was. Het project heeft geen bestand: *Opslaan* schrijft later een nieuw IFC-bestand. Daarna legt een venster kort uit wat de app uit het bestand overnam en hoe opslaan werkt; zie [Een bestand openen en opslaan](docs://howto-bestand-openen-en-opslaan).
+2. Het project opent in een nieuw tabblad, of in het huidige tabblad als dat nog leeg en ongewijzigd was. Het project heeft geen bestand: *Opslaan* schrijft later een nieuw projectbestand (.opn). Daarna legt een venster kort uit wat de app uit het bestand overnam en hoe opslaan werkt; zie [Een bestand openen en opslaan](docs://howto-bestand-openen-en-opslaan).
 3. Lees de melding onderaan: *Dit project rekent als Microsoft Project. Aanpassen via Bestand → Projectinstellingen → Rekenprofiel en reken-opties.* De app rekent dit project door met de rekenregels van MS Project: het rekenprofiel *Microsoft Project*. Met *Rekenprofiel openen* ga je naar de instelling, *Lees meer* opent de Help over rekenprofielen.
 4. Kijk of er een strook onder het lint staat: *Je ziet de datums zoals ze in het bestand staan; bij herberekenen wijken 4 taken af.* Dan wijkt de uitkomst van de app op die taken af van de datums die MS Project opsloeg. Onder de melding uit stap 3 staat dan ook een regel: *4 taken tonen de datums zoals ze in het bestand staan (niet herberekend).* Wat dat betekent en hoe je terugschakelt naar de eigen berekening, staat in [Datums zoals opgeslagen](docs://uitleg-datums-zoals-opgeslagen).
 
@@ -30,7 +30,7 @@ Bevat het bestand taken met onderbrekingen, nivellering of een resource-gedreven
 - de tarieven van resources: uit een `.mpp` geen enkel tarief, uit MS Project XML alleen het standaardtarief;
 - alleen bij MS Project XML: handmatig geplande taken die begonnen zijn, geen geldig paar handmatige datums hebben, handmatige datums hebben die afwijken van hun begin en einde of van hun vroegste begin en einde (`EarlyStart`, `EarlyFinish`, als die er staan), of vastgelegd werk hebben dat op een eerdere kalenderdag begint dan de taak of dat, gemeten vanaf het begin van de taak in haar kalender, geen tijd overhoudt (de app plant ze automatisch), tekst die je bij een handmatig geplande taak als begin, einde of duur typte (de app neemt de datums uit het bestand), inactieve taken (ze tellen mee in de berekening) en de nivelleringsvertraging.
 
-De drempel voor kritiek uit MS Project wordt als projectinstelling overgenomen, zowel uit `.mpp` als XML. Hij blijft gelden na herberekenen en opslaan als IFC.
+De drempel voor kritiek uit MS Project wordt als projectinstelling overgenomen, zowel uit `.mpp` als XML. Hij blijft gelden na herberekenen en opslaan als projectbestand (.opn).
 
 Een WBS-code die je zelf in MS Project invulde, neemt de app wel over; anders nummert ze de taken volgens de structuur.
 
@@ -44,7 +44,7 @@ Een WBS-code die je zelf in MS Project invulde, neemt de app wel over; anders nu
 
 **Een bewerking laat MS Project's sturing los.** Bewerk je een taak waarvan het datumvenster uit MS Project de planning stuurde, dan meldt de app eenmalig per project: *Het datumvenster uit MS Project stuurt 2 taken niet meer na deze bewerking; de urenverdeling zelf blijft gelden en in het bestand bewaard.* Bij één taak staat de melding in het enkelvoud.
 
-**Opslaan overschrijft je `.mpp` nooit.** Het project heeft geen bestand. *Opslaan* vraagt waar het nieuwe IFC-bestand moet komen.
+**Opslaan overschrijft je `.mpp` nooit.** Het project heeft geen bestand. *Opslaan* vraagt waar het nieuwe projectbestand (.opn) moet komen.
 
 ## Zie ook
 

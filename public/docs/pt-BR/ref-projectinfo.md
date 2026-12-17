@@ -22,13 +22,13 @@ Os campos da janela *Novo projeto* e de *Configurações do projeto*: o que cada
 
 **Nome do projeto** — o nome do projeto na barra de título, na aba e no nome do arquivo ao salvar. Padrão: vazio. Um campo vazio é permitido: o projeto então se chama *Novo planejamento*, mostrado como texto cinza no campo. Onde: a tela inteira.
 
-**Descrição** — texto livre. Padrão: vazio. Efeito: guardado com o projeto, no arquivo IFC e na exportação para o XML do Primavera P6, e não influencia o planejamento.
+**Descrição** — texto livre. Padrão: vazio. Efeito: guardado com o projeto, no arquivo de projeto (.opn) e na exportação para o XML do Primavera P6, e não influencia o planejamento.
 
-**Autor** — texto livre. Padrão: vazio. Efeito: vai para o arquivo IFC e aparece como *Autor:* no cabeçalho de um relatório, onde você não pode alterá-lo.
+**Autor** — texto livre. Padrão: vazio. Efeito: vai para o arquivo de projeto (.opn) e aparece como *Autor:* no cabeçalho de um relatório, onde você não pode alterá-lo.
 
 **Biblioteca de recursos** — a qual biblioteca de recursos o projeto está vinculado. Escolha entre *nenhuma (projeto autônomo)*, as suas bibliotecas existentes, *Recursos industriais (nova biblioteca)* e *+ Nova biblioteca de recursos…*. Padrão: em *Novo projeto* a biblioteca padrão, em *Configurações do projeto* o vínculo atual. Efeito: veja [Usando a biblioteca de recursos](docs://howto-resourcebibliotheek-gebruiken). Com *+ Nova biblioteca de recursos…* você digita um nome em um campo abaixo; a biblioteca só é criada em *Criar* ou *Aplicar*, então cancelar não deixa nada para trás. Com *Recursos industriais (nova biblioteca)* o aplicativo cria, em *Criar* ou *Aplicar*, a biblioteca pronta com ofícios, equipes, equipamentos e calendários de turno da indústria, e vincula o projeto a ela; veja [Gerenciando e compartilhando bibliotecas de recursos](docs://howto-bibliotheken-beheren). Um vínculo em *Configurações do projeto* só é alterado se você mexer neste campo.
 
-**Cliente/organização** — texto livre. Padrão: vazio. Efeito: vai para o arquivo IFC e aparece como *Empresa:* no cabeçalho de um relatório.
+**Cliente/organização** — texto livre. Padrão: vazio. Efeito: vai para o arquivo de projeto (.opn) e aparece como *Empresa:* no cabeçalho de um relatório.
 
 **Data de início** — o início do projeto. Padrão: em *Novo projeto*, a data de hoje. O que o campo faz está abaixo, em *O que faz a data de início*.
 
@@ -40,13 +40,9 @@ Os campos da janela *Novo projeto* e de *Configurações do projeto*: o que cada
 
 ## Somente em Configurações do projeto
 
-**Tipo de tarefa padrão** — escolha *Duração e unidades fixas*, *Duração e trabalho fixos*, *Trabalho fixo* ou *Unidades fixas*. Sem uma escolha do projeto, vale *Duração e unidades fixas*. Depois de *Aplicar*, todas as tarefas existentes e novas definidas como *Padrão do projeto* seguem esta escolha; as tarefas com tipo próprio mantêm a sua escolha. A configuração é gravada no arquivo IFC e a alteração é uma etapa em *Desfazer*. Veja [Escolhendo um tipo de tarefa](docs://howto-werkregel-kiezen).
+**Tipo de tarefa padrão** — escolha *Duração e unidades fixas*, *Duração e trabalho fixos*, *Trabalho fixo* ou *Unidades fixas*. Sem uma escolha do projeto, vale *Duração e unidades fixas*. Depois de *Aplicar*, todas as tarefas existentes e novas definidas como *Padrão do projeto* seguem esta escolha; as tarefas com tipo próprio mantêm a sua escolha. A configuração é gravada no arquivo de projeto (.opn) e a alteração é uma etapa em *Desfazer*. Veja [Escolhendo um tipo de tarefa](docs://howto-werkregel-kiezen).
 
-**Tipo de arquivo** — com a configuração experimental *Abrir e salvar IFCX* ativada, este campo mostra IFC ou IFCX. Para mudar o tipo, escolha [Arquivo › Salvar como](docs://howto-bestand-openen-en-opslaan) no aplicativo para desktop. Para um planejamento IFCX, *Esquema IFC ao salvar* determina o esquema que o aplicativo usa se você salvar o planejamento como IFC ou exportá-lo para IFC.
-
-**Esquema IFC ao salvar** — qual esquema IFC fica no cabeçalho do arquivo IFC salvo. Escolha entre *IFC 4.3 ADD2 (padrão)*, *IFC 4.3* e *IFC4*. Padrão: *IFC 4.3 ADD2 (padrão)*; para um planejamento aberto, o esquema do arquivo, se o aplicativo puder gravá-lo. Efeito: só o cabeçalho do arquivo muda, não o conteúdo. Use-o para mesclar o planejamento com um modelo de edificação no mesmo esquema. Se o esquema de um planejamento IFC simples ainda não foi confirmado e for diferente do padrão, o aplicativo pergunta qual esquema usar quando você salvar pela primeira vez. Uma escolha aqui conta como resposta. O esquema fica bloqueado para um modelo de edificação ou para dados de outro programa. Outra escolha aqui não é uma etapa em *Desfazer*: o esquema pertence ao arquivo. Veja [Escolhendo o esquema IFC](docs://howto-ifc-schema-kiezen).
-
-**Usar âncoras de documentos abertos** — uma caixa de seleção, desativada por padrão. Ativada: se um projeto de origem de uma relação externa também estiver aberto no aplicativo com alterações não salvas, as âncoras vêm desse documento aberto. Desativada: as âncoras vêm do arquivo salvo. A configuração é gravada no arquivo IFC e a alteração é uma etapa em *Desfazer*. Veja [Relações externas com outro projeto](docs://howto-externe-relaties).
+**Usar âncoras de documentos abertos** — uma caixa de seleção, desativada por padrão. Ativada: se um projeto de origem de uma relação externa também estiver aberto no aplicativo com alterações não salvas, as âncoras vêm desse documento aberto. Desativada: as âncoras vêm do arquivo salvo. A configuração é gravada no arquivo de projeto (.opn) e a alteração é uma etapa em *Desfazer*. Veja [Relações externas com outro projeto](docs://howto-externe-relaties).
 
 ## Somente na janela Novo projeto
 
@@ -71,4 +67,3 @@ A data de início é a âncora do projeto. Três regras:
 - [Mover um projeto](docs://howto-project-verplaatsen): o planejamento inteiro para outro início.
 - [Adicionando tarefas e marcos](docs://howto-taken-en-mijlpalen-toevoegen): começando pelas primeiras tarefas.
 - [Gerar feriados](docs://howto-feestdagen-genereren): o conjunto de feriados em detalhe.
-- [Escolhendo o esquema IFC](docs://howto-ifc-schema-kiezen): salvar para um modelo de edificação em IFC4.

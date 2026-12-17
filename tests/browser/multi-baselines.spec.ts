@@ -121,7 +121,6 @@ test('meerdere baselines: gesplitste knop, menu, legenda en tooltip per stuk', a
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
   const saved = await readFile((await (await download).path())!);
-  expect(saved.toString('utf8')).toContain('ComparedBaselineIds');
 
   const fresh = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
   const reopened = await fresh.newPage();
@@ -132,7 +131,7 @@ test('meerdere baselines: gesplitste knop, menu, legenda en tooltip per stuk', a
   const openButton = reopened.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ });
   const chooser = reopened.waitForEvent('filechooser');
   await openButton.click();
-  await (await chooser).setFiles({ name: 'meerdere-baselines.ifc', mimeType: 'application/octet-stream', buffer: saved });
+  await (await chooser).setFiles({ name: 'meerdere-baselines.opn', mimeType: 'application/octet-stream', buffer: saved });
   await expect.poll(() => reopened.evaluate(() => window.__OPS__!.store.getState().baselines.map(b => b.name)))
     .toEqual(['Contract', 'Herplanning maart', 'Herplanning juni']);
   const names = () => reopened.evaluate(() => {

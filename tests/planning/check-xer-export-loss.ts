@@ -232,8 +232,6 @@ resetProject('Native met notitie');
   expect('native: annuleren geeft geen verliesmelding en geen warnings',
     cancelledNative.ok && cancelledNative.cancelled === true && cancelledNative.warnings.length === 0
     && dataLossNotifications().length === 0);
-  expect('IFC blijft voor een native project met notitie lossless',
-    categoriesOf(await store().exportAs('ifc')).length === 0);
 }
 
 // #554 (review ronde 1 en 2): welke datumconstraints een writer schrijft. CSV heeft geen kolom; MSPDI kent één
@@ -328,8 +326,6 @@ for (const format of ['csv', 'mspdi', 'p6'] as const) {
   expectCategories(`${format}: een inhoudelijk lege XER-binding geeft geen false warning`,
     format, await store().exportAs(format), []);
 }
-const emptyIfc = await store().exportAs('ifc');
-expect('IFC blijft ook voor een lege XER-binding lossless', emptyIfc.ok && categoriesOf(emptyIfc).length === 0);
 
 // Capabilityfixture: MSPDI projecteert de actieve baseline-taakwaarden, CriticalSlackLimit en
 // Units/Work/WorkContour. De baselinecategorie blijft wél nodig voor het niet-roundtrippende
@@ -495,20 +491,16 @@ const sharedRich = [
 ] as const;
 
 const richResults = [];
-for (const format of ['csv', 'mspdi', 'p6', 'ifc'] as const) {
+for (const format of ['csv', 'mspdi', 'p6'] as const) {
   richResults.push([format, await store().exportAs(format)] as const);
 }
 for (const [format, result] of richResults) {
-  if (format === 'ifc') {
-    expect('IFC blijft buiten de lossy-funnel', result.ok && categoriesOf(result).length === 0);
-  } else {
-    expectCategories(`${format} meldt alleen werkelijk aanwezige retained/live categorieën in de return-envelope`,
-      format, result, sharedRich);
-  }
+  expectCategories(`${format} meldt alleen werkelijk aanwezige retained/live categorieën in de return-envelope`,
+    format, result, sharedRich);
 }
 
 expect('succes-warnings blijven onderdeel van de bestaande exportAs-return-envelope',
-  richResults.filter(([format]) => format !== 'ifc').every(([, result]) =>
+  richResults.every(([, result]) =>
     result.ok && 'warnings' in result && Array.isArray(result.warnings) && result.warnings.length === 1));
 
 function installRelationFixture(name: string, relation: { lagPercent?: number; lagUnit?: 'ELAPSEDTIME' }) {
@@ -687,12 +679,9 @@ expect('succesvolle echte store-export geeft één centrale XER-lossmelding met 
 clearNotifications();
 failNextSave(new DOMException('geannuleerd', 'AbortError'));
 const cancelled = await store().exportAs('csv');
-const poolCancelled = await store().exportProjectWithPool();
 restoreDownloadSave();
 expect('cancel geeft aantoonbaar warnings=[] en geen in-app lossmelding',
   cancelled.ok && cancelled.cancelled === true && cancelled.warnings.length === 0 && xerLossNotifications().length === 0);
-expect('annuleren van het eerste pool-exportbestand is ook expliciet',
-  poolCancelled.ok && poolCancelled.cancelled === true && poolCancelled.warnings.length === 0);
 
 clearNotifications();
 failNextSave(new Error('schrijffout'));
@@ -714,7 +703,7 @@ expect('herhaalde export vanuit dezelfde centrale funnel dedupet tot één meldi
 const backstageSource = readFileSync('src/components/backstage/Backstage.tsx', 'utf8');
 const ribbonSource = readFileSync('src/components/layout/Ribbon/ribbonWidgets.tsx', 'utf8');
 expect('Backstage en ribbon roepen beide uitsluitend de centrale exportAs-funnel aan',
-  backstageSource.includes('await exportAs(format, ')
+  backstageSource.includes('await exportAs(format)')
   && ribbonSource.includes('void exportAs(f.format)')
   && !backstageSource.includes('notifications.xerExportLoss')
   && !ribbonSource.includes('notifications.xerExportLoss'));

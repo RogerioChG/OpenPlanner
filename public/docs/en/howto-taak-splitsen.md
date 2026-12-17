@@ -60,7 +60,7 @@ A connected MCP client sets breaks with the tool `planner_set_task_splits`, in t
 
 **Leveling also creates breaks.** They show in the *Breaks* block with the label *leveling*. *Resources › Leveling › Clear leveling* removes them again. If you edit the breaks of such a task yourself, all its leveling pauses become yours and *Clear leveling* no longer removes them.
 
-**Breaks do not travel to MS Project or Primavera.** If you export to *MS Project XML* or *Primavera P6 XML*, that program knows a break only as a work distribution of an assignment. Without such a distribution the task arrives without a break, and the app reports how many tasks that is: *1 task with breaks was exported without its breaks: MS Project/P6 only know breaks as a work distribution.* In the app's IFC file they are kept.
+**Breaks do not travel to MS Project or Primavera.** If you export to *MS Project XML* or *Primavera P6 XML*, that program knows a break only as a work distribution of an assignment. Without such a distribution the task arrives without a break, and the app reports how many tasks that is: *1 task with breaks was exported without its breaks: MS Project/P6 only know breaks as a work distribution.* In the project file (.opn) they are kept.
 
 **A file with breaks the app cannot edit.** Breaks from a source file that do not fit the app's form show the message *These breaks come from the source file in a form that cannot be edited here* in the panel, with only *Remove all breaks*.
 

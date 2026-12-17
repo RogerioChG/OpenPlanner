@@ -4399,14 +4399,14 @@
     ]
   },
   "uitleg-bestanden": {
-    "structure": "117d1d5dc6971824",
+    "structure": "5e89717af050dbd6",
     "sections": [
       {
         "hash": "494a958a9f20fc38",
         "labels": {}
       },
       {
-        "hash": "e516caa4e7508c35",
+        "hash": "843f436c3951dd0c",
         "labels": {
           "common:ai.copy": "39dcf1cbeb5adbd0",
           "common:apply": "3a04898a6b8b6e0f",
@@ -4425,7 +4425,7 @@
         }
       },
       {
-        "hash": "ce886594da81b8c8",
+        "hash": "8b0145cc1ded4ee9",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:foreignChangesQuestion.titleNew": "4fa1f152c4083972",
@@ -4461,7 +4461,7 @@
         }
       },
       {
-        "hash": "a067b65b9c785975",
+        "hash": "3a459a1762f0ccbd",
         "labels": {
           "common:shortcuts.category.file": "ba8a452f2f839371",
           "menu:backstage.examples": "484ee97aa611655d",
@@ -4471,7 +4471,7 @@
         }
       },
       {
-        "hash": "a3f80912d717ac0b",
+        "hash": "0d4ff1064cfea8c5",
         "labels": {
           "common:companyLibrary.export": "292f20ee64bce44a",
           "common:ifcExportWithoutModel.continue": "292f20ee64bce44a",
@@ -4489,7 +4489,7 @@
     ]
   },
   "uitleg-datums-zoals-opgeslagen": {
-    "structure": "d697f23048e6e90f",
+    "structure": "cee5f6d7df7ee00d",
     "sections": [
       {
         "hash": "21b45c05f38c0170",
@@ -4500,7 +4500,7 @@
         "labels": {}
       },
       {
-        "hash": "c66e783ac61e58e5",
+        "hash": "fcd6522d09578bc0",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:extGuide.finish": "6e91752edf51a9a4",
@@ -4563,7 +4563,7 @@
         }
       },
       {
-        "hash": "483732b3a326a46e",
+        "hash": "026bb481c14780ff",
         "labels": {
           "common:profiles.builtIn.p6": "f539e29711e50e16",
           "common:recordedDates.recalculate": "4e18b9fa6e59c2f3",
@@ -4575,7 +4575,7 @@
         }
       },
       {
-        "hash": "df7d6fe5935542cb",
+        "hash": "ea98ab2d6cca4100",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:profiles.builtIn.msproject": "dff2178ac4279f13",
@@ -4590,7 +4590,7 @@
     ]
   },
   "howto-bestand-openen-en-opslaan": {
-    "structure": "1a6d7ed57e392ef7",
+    "structure": "861c6c3a8eeceaa0",
     "sections": [
       {
         "hash": "2e04d658681d07c5",
@@ -4601,7 +4601,7 @@
         "labels": {}
       },
       {
-        "hash": "2dabf3e09901abd8",
+        "hash": "f221d6da4cc47009",
         "labels": {
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
           "common:cancel": "bb9dbb406dcbd524",
@@ -4654,7 +4654,7 @@
         }
       },
       {
-        "hash": "9e71c477baf86661",
+        "hash": "29e87a90ce316ec6",
         "labels": {
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
           "common:cancel": "bb9dbb406dcbd524",
@@ -4697,7 +4697,7 @@
         }
       },
       {
-        "hash": "20584a66f68ff90e",
+        "hash": "7d07ebaf5980509a",
         "labels": {
           "common:ifcSchemaQuestion.title": "be763ca663c73c78"
         }
@@ -4705,7 +4705,7 @@
     ]
   },
   "howto-automatisch-opslaan": {
-    "structure": "692c4779d0cf4975",
+    "structure": "4c49e1c669b2b7bf",
     "sections": [
       {
         "hash": "690cbc9b3f91a2c2",
@@ -4734,7 +4734,7 @@
         }
       },
       {
-        "hash": "4b3d8488298b73db",
+        "hash": "8913854cf6dae1d1",
         "labels": {
           "common:foreignChangesQuestion.titleNew": "4fa1f152c4083972",
           "common:notifications.autoSaveFailed": "8020c89dcb3c8694",
@@ -4875,14 +4875,14 @@
     ]
   },
   "howto-exporteren": {
-    "structure": "89243e7466f6b4dc",
+    "structure": "1cadb41aa2560149",
     "sections": [
       {
-        "hash": "30fb6a3e8f65c5b2",
+        "hash": "5d2d3d01fdb43a35",
         "labels": {}
       },
       {
-        "hash": "63df2cc789ba31ae",
+        "hash": "c1b30bf95e4caab9",
         "labels": {
           "common:companyLibrary.export": "292f20ee64bce44a",
           "common:ifcExportWithoutModel.continue": "292f20ee64bce44a",
@@ -4893,7 +4893,7 @@
         }
       },
       {
-        "hash": "82db177459c4c6a6",
+        "hash": "467fd06069b02248",
         "labels": {
           "common:companyLibrary.export": "292f20ee64bce44a",
           "common:companyLibrary.exportWithPool": "d0a284ba93d81bb4",
@@ -4925,7 +4925,7 @@
         }
       },
       {
-        "hash": "719ffe9ade741bdc",
+        "hash": "5be7f3855b6e57f8",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:companyLibrary.export": "292f20ee64bce44a",
@@ -4957,88 +4957,7 @@
         }
       },
       {
-        "hash": "562a4ef8456aba69",
-        "labels": {}
-      }
-    ]
-  },
-  "howto-ifc-schema-kiezen": {
-    "structure": "e3442359f53e98f2",
-    "sections": [
-      {
-        "hash": "ef566c2ef8561145",
-        "labels": {}
-      },
-      {
-        "hash": "5b1ff6bd078c69b4",
-        "labels": {}
-      },
-      {
-        "hash": "c33709a9b4ed16b2",
-        "labels": {
-          "common:apply": "3a04898a6b8b6e0f",
-          "common:companyLibrary.export": "292f20ee64bce44a",
-          "common:companyLibrary.projectView": "4c7877d7558fe41d",
-          "common:dependentAnchorWarning.colProject": "4c7877d7558fe41d",
-          "common:foreignChangesQuestion.titleNew": "4fa1f152c4083972",
-          "common:ifcExportWithoutModel.continue": "292f20ee64bce44a",
-          "common:progressImport.confirm": "3a04898a6b8b6e0f",
-          "common:resource.leveling.apply": "3a04898a6b8b6e0f",
-          "common:save": "aef7cd5b2081351d",
-          "common:settings.ifcx": "30deb076e8ac0c73",
-          "common:shortcuts.category.file": "ba8a452f2f839371",
-          "common:view.layout.apply": "3a04898a6b8b6e0f",
-          "common:warnings.target.project": "4c7877d7558fe41d",
-          "menu:backstage.export": "292f20ee64bce44a",
-          "menu:backstage.exportTitle": "292f20ee64bce44a",
-          "menu:backstage.projectInfoTitle": "a1c73a697be20c57",
-          "menu:backstage.saveAs": "4fa1f152c4083972",
-          "menu:export.ifcLabel": "7e743842e5f00e97",
-          "menu:ifc.apply": "3a04898a6b8b6e0f",
-          "menu:ifcx.projectInfo.fileType": "23794002dbd92040",
-          "menu:projectInfo.ifcSchema.label": "be8f4b76a17b5856",
-          "menu:projectInfo.ifcSchema.optionIfc4": "66cf2219b08f7dca",
-          "menu:projectInfo.ifcSchema.optionIfc4x3": "7cecbcff74786ea3",
-          "menu:projectInfo.ifcSchema.optionIfc4x3Add2": "7d800bd6964d47fc",
-          "menu:projectInfo.title": "a1c73a697be20c57",
-          "menu:ribbon.file": "ba8a452f2f839371",
-          "menu:ribbon.ifc": "7e743842e5f00e97",
-          "menu:ribbon.project": "4c7877d7558fe41d",
-          "menu:ribbon.save": "aef7cd5b2081351d",
-          "menu:ribbon.settings": "76b0fb6ad18939ac",
-          "menu:status.unsaved": "28424d39e33d0fee",
-          "report:settings": "76b0fb6ad18939ac",
-          "report:studio.export.file": "ba8a452f2f839371"
-        }
-      },
-      {
-        "hash": "be7d84cf8a96a6b6",
-        "labels": {
-          "common:apply": "3a04898a6b8b6e0f",
-          "common:autosave.label": "cd57d86dfdba728c",
-          "common:feedback.tools.undo": "786b4822284896ad",
-          "common:foreignChangesQuestion.titleNew": "4fa1f152c4083972",
-          "common:notifications.actions.undo": "786b4822284896ad",
-          "common:progressImport.confirm": "3a04898a6b8b6e0f",
-          "common:resource.leveling.apply": "3a04898a6b8b6e0f",
-          "common:save": "aef7cd5b2081351d",
-          "common:scheduleShift.undo": "786b4822284896ad",
-          "common:settings.ifcForeignContent": "6c6de138016e76ed",
-          "common:settings.ifcx": "30deb076e8ac0c73",
-          "common:view.layout.apply": "3a04898a6b8b6e0f",
-          "menu:backstage.projectInfoTitle": "a1c73a697be20c57",
-          "menu:backstage.saveAs": "4fa1f152c4083972",
-          "menu:commands.undo": "786b4822284896ad",
-          "menu:ifc.apply": "3a04898a6b8b6e0f",
-          "menu:projectInfo.ifcSchema.optionIfc4x3Add2": "7d800bd6964d47fc",
-          "menu:projectInfo.title": "a1c73a697be20c57",
-          "menu:ribbon.save": "aef7cd5b2081351d",
-          "menu:ribbon.undo": "786b4822284896ad",
-          "report:studio.undo": "786b4822284896ad"
-        }
-      },
-      {
-        "hash": "dcb066573f94f392",
+        "hash": "a1866c2140864ea9",
         "labels": {}
       }
     ]
@@ -5573,7 +5492,7 @@
         }
       },
       {
-        "hash": "a55400a39b61f22a",
+        "hash": "4c53e5a62b4d721b",
         "labels": {
           "common:ai.auth": "b2fa578a7e695d1a",
           "common:ai.configSnippet": "3c03ecae30592074",
@@ -5641,7 +5560,7 @@
         }
       },
       {
-        "hash": "83dc8a862936ff52",
+        "hash": "5a68b0b5fd5b3ec2",
         "labels": {
           "common:aiSafety.pause": "cd25ee5b1db8f5b0",
           "common:aiSafety.readOnly": "0e156e8eefc13f45",
@@ -5656,7 +5575,7 @@
         }
       },
       {
-        "hash": "c0f8606abd255c84",
+        "hash": "dab8621bc1e39163",
         "labels": {
           "common:feedback.tools.undo": "786b4822284896ad",
           "common:notifications.actions.undo": "786b4822284896ad",
@@ -5867,14 +5786,14 @@
     ]
   },
   "ref-lint": {
-    "structure": "374374a2af74a87e",
+    "structure": "2e5b9873b162387d",
     "sections": [
       {
         "hash": "e906bfdb25eed560",
         "labels": {}
       },
       {
-        "hash": "e30cf407bd5ba023",
+        "hash": "79992cb93ed6d311",
         "labels": {
           "common:resource.compact.title": "9b2274d648272eee",
           "common:resource.leveling.resourceSelect": "9b2274d648272eee",
@@ -5916,7 +5835,7 @@
         }
       },
       {
-        "hash": "33b488ad4fd2421c",
+        "hash": "de6eae188629a909",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
@@ -5995,7 +5914,7 @@
         }
       },
       {
-        "hash": "87f1bc929556d94c",
+        "hash": "809b709dd77ce6e0",
         "labels": {
           "common:aiActivity.clear": "5585ca453806844e",
           "common:context.newTask": "98df98ad7e73194b",
@@ -6282,13 +6201,13 @@
         }
       },
       {
-        "hash": "b405bf7e7e3b6f12",
+        "hash": "b3043d74780fa0bf",
         "labels": {
           "menu:ribbon.ifcInfo": "1c399afbc8734802"
         }
       },
       {
-        "hash": "b3043d74780fa0bf",
+        "hash": "8b27f05c72bb7398",
         "labels": {
           "common:context.progressMenu": "4587b23387d6b7fc",
           "common:shortcuts.category.grid": "5d3015b63d8af4f4",
@@ -6306,37 +6225,11 @@
           "task:taskGrid.category.progress": "4587b23387d6b7fc",
           "task:taskGrid.columns.completion": "4587b23387d6b7fc"
         }
-      },
-      {
-        "hash": "650c1535a73435be",
-        "labels": {
-          "common:ai.copy": "39dcf1cbeb5adbd0",
-          "common:ai.desktopOnly": "78e8775e4f74ad96",
-          "common:ai.hideToken": "ded1f1ed0cb255a2",
-          "common:ai.portLockedHint": "7ce7aa03275058cf",
-          "common:ai.regenerate": "5c0fbbffce7899e3",
-          "common:ai.showToken": "72ca74989057841e",
-          "common:ai.statusError": "6dba8ec2689fbc05",
-          "common:ai.statusOff": "98e1c9c8fec7c0a2",
-          "common:ai.statusPortBusy": "4b3dbcef1504a4fc",
-          "common:aiActivity.error": "6dba8ec2689fbc05",
-          "common:aiActivity.title": "42a02ae721fcac8e",
-          "common:settings.dateMarkersOff": "f47dfde9cb6fd44e",
-          "common:settings.groups.advanced": "27964de71ae4bf19",
-          "common:settings.title": "084acf97a5b46108",
-          "common:settings.visualOff": "f47dfde9cb6fd44e",
-          "common:shortcuts.edit.copy": "39dcf1cbeb5adbd0",
-          "menu:backstage.settings": "084acf97a5b46108",
-          "menu:ifc.copy": "39dcf1cbeb5adbd0",
-          "menu:ribbon.ai": "53f13ae99ed53bd3",
-          "menu:ribbon.projectSettings": "ef033ea739dfcfc6",
-          "report:tableReports.health.severity_error": "6dba8ec2689fbc05"
-        }
       }
     ]
   },
   "ref-taak-eigenschappen": {
-    "structure": "0664013c2870f4fe",
+    "structure": "4bbe06096a4a8545",
     "sections": [
       {
         "hash": "584a2b394cc350d2",
@@ -6348,7 +6241,7 @@
         }
       },
       {
-        "hash": "d162fbcae3700250",
+        "hash": "66c56f97eeee992c",
         "labels": {
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
           "common:cancel": "bb9dbb406dcbd524",
@@ -6770,7 +6663,7 @@
         }
       },
       {
-        "hash": "d1f75de982c4f74c",
+        "hash": "6a6e17ef3038b135",
         "labels": {
           "common:formatNotice.readMore": "7bdfe6321ceb3202",
           "common:notifications.readMore": "7bdfe6321ceb3202",
@@ -7691,7 +7584,7 @@
     ]
   },
   "ref-meldingen": {
-    "structure": "671fca22fa10355b",
+    "structure": "291c278133012fc0",
     "sections": [
       {
         "hash": "688850597ece3d3e",
@@ -7850,7 +7743,7 @@
         }
       },
       {
-        "hash": "70a2a7ea5f8ead16",
+        "hash": "2e215f5ffeee5c5e",
         "labels": {
           "common:aiActivity.clear": "5585ca453806844e",
           "common:apply": "3a04898a6b8b6e0f",
@@ -8016,7 +7909,7 @@
     ]
   },
   "ref-ai-tools": {
-    "structure": "6c17673c496c0203",
+    "structure": "be209256721420c8",
     "sections": [
       {
         "hash": "6750bbad56f24e8a",
@@ -8042,7 +7935,7 @@
         }
       },
       {
-        "hash": "8ddf01fa6c945f84",
+        "hash": "1c0c9777c7179bd4",
         "labels": {
           "common:properties": "ecaf3589f2b5b4c2",
           "common:sidebar.properties": "ecaf3589f2b5b4c2",
@@ -8082,7 +7975,7 @@
         "labels": {}
       },
       {
-        "hash": "1129553f5b1efdcc",
+        "hash": "8097f5fe2f24f475",
         "labels": {
           "common:documents.newProject": "c260f7a00b7ee5e6",
           "common:save": "aef7cd5b2081351d",
@@ -8119,7 +8012,7 @@
         }
       },
       {
-        "hash": "4d00b90168479c54",
+        "hash": "90eb5f3b869ddf4e",
         "labels": {
           "common:ai.regenerate": "5c0fbbffce7899e3",
           "common:aiActivity.clear": "5585ca453806844e",
@@ -8436,7 +8329,7 @@
     ]
   },
   "ref-instellingen": {
-    "structure": "c7b79d945c39b37d",
+    "structure": "c31e288f21d92b89",
     "sections": [
       {
         "hash": "051bc307ed7b3899",
@@ -8620,7 +8513,7 @@
         }
       },
       {
-        "hash": "9eb92f2fcb55e657",
+        "hash": "9469515f167ab5ae",
         "labels": {
           "common:formatNotice.formats.csv.name": "44d779fc7d0f8fff",
           "common:formatNotice.formats.mpp.name": "416d01d578153394",
@@ -8654,7 +8547,7 @@
         }
       },
       {
-        "hash": "c941f0651c59ef5e",
+        "hash": "e9b2effe7e5facdf",
         "labels": {
           "common:companyLibrary.export": "292f20ee64bce44a",
           "common:foreignChangesQuestion.titleNew": "4fa1f152c4083972",
@@ -8758,7 +8651,7 @@
     ]
   },
   "ref-projectinfo": {
-    "structure": "619548ec91a2b83c",
+    "structure": "2a92c986da196245",
     "sections": [
       {
         "hash": "50361a64aea6b959",
@@ -8826,7 +8719,7 @@
         }
       },
       {
-        "hash": "f85c1c5fb5c6e97d",
+        "hash": "ca55e6ae10cc87cb",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:apply": "3a04898a6b8b6e0f",
@@ -8860,7 +8753,7 @@
         }
       },
       {
-        "hash": "a240aaf69cd6aca3",
+        "hash": "1f5e3052eba3fe4a",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:feedback.tools.undo": "786b4822284896ad",
@@ -8958,7 +8851,7 @@
         }
       },
       {
-        "hash": "6c0f088c9297c9f3",
+        "hash": "f14a97b28ce412b1",
         "labels": {
           "common:schedulingProfile.title": "9fd9f249bab82d50"
         }
@@ -9155,14 +9048,14 @@
     ]
   },
   "ref-import-exportformaten": {
-    "structure": "f1c61cf0f74cda68",
+    "structure": "17d23e0d15c5b2a7",
     "sections": [
       {
         "hash": "8cd27604e7651118",
         "labels": {}
       },
       {
-        "hash": "b31893fbe5064f89",
+        "hash": "492c281f418d5e24",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:companyLibrary.export": "292f20ee64bce44a",
@@ -9204,7 +9097,7 @@
         }
       },
       {
-        "hash": "8e3796698661e632",
+        "hash": "bec14b6d591ff6ca",
         "labels": {
           "common:ai.copy": "39dcf1cbeb5adbd0",
           "common:apply": "3a04898a6b8b6e0f",
@@ -9242,7 +9135,7 @@
         }
       },
       {
-        "hash": "0b86cd7ecc729252",
+        "hash": "1ebb09f9c89b31b4",
         "labels": {
           "common:companyLibrary.export": "292f20ee64bce44a",
           "common:foreignChangesQuestion.titleNew": "4fa1f152c4083972",
@@ -9259,7 +9152,7 @@
         }
       },
       {
-        "hash": "1ebb09f9c89b31b4",
+        "hash": "c37009d41f3e31c7",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:conventions.resumeFromActualElapsed.label": "bb22af86fb68b86b",
@@ -9280,7 +9173,7 @@
         }
       },
       {
-        "hash": "1c4c2f57d5173130",
+        "hash": "f9db177f8ae430c3",
         "labels": {
           "common:profiles.builtIn.msproject": "dff2178ac4279f13",
           "common:save": "aef7cd5b2081351d",
@@ -9288,7 +9181,7 @@
         }
       },
       {
-        "hash": "360880aa3f577dfa",
+        "hash": "e52c524742077a91",
         "labels": {
           "common:formatNotice.formats.p6xml.name": "df10991933d02c53",
           "common:profiles.builtIn.p6": "f539e29711e50e16",
@@ -9301,7 +9194,7 @@
         }
       },
       {
-        "hash": "d6074e2aa288a117",
+        "hash": "73487fbc06ffe967",
         "labels": {
           "common:conventions.p6CompletedDataDateWindow.label": "59b11c150a241be4",
           "common:notifications.exportXerLoss": "56c804f90a519faf",
@@ -9323,7 +9216,7 @@
         }
       },
       {
-        "hash": "73487fbc06ffe967",
+        "hash": "87e25aa739c0c032",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:dateInput.placeholder": "cd02517cd5ccdcd2",
@@ -9339,7 +9232,7 @@
         }
       },
       {
-        "hash": "87e25aa739c0c032",
+        "hash": "36816127db1e5f83",
         "labels": {
           "common:companyLibrary.import": "e7f0e6d956c17ec8",
           "common:context.progressMenu": "4587b23387d6b7fc",
@@ -9371,7 +9264,7 @@
         }
       },
       {
-        "hash": "36816127db1e5f83",
+        "hash": "9219fa255a645807",
         "labels": {
           "menu:ribbon.report": "159c89f811fa75d2",
           "menu:ribbon.reporting": "159c89f811fa75d2",
@@ -9379,10 +9272,6 @@
           "report:studio.export.button": "b532da72ee7560df",
           "report:title": "159c89f811fa75d2"
         }
-      },
-      {
-        "hash": "9219fa255a645807",
-        "labels": {}
       }
     ]
   },

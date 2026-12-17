@@ -18,8 +18,8 @@ import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { computeVariance } from '@/engine/variance';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { payloadFromImport } from '@/state/documentContract';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { XER_SCHEDULING_DEFAULTS } from '@/services/xer/xerScheduleOptions';
 import { opsSolveInput } from './legacySolveOptions';
 import { checkVoltooid } from './checkKit';
@@ -347,7 +347,7 @@ eq('7b1 synthetische baseline werkt direct via documentcontract en normaal varia
     ['B-OLD', 'dropped'],
   ],
 });
-const syntheticRoundTrip = readIFC(writeIFC(baselineImport.documents[0].result));
+const syntheticRoundTrip = await opnRoundTrip(documentDataFromImport(baselineImport.documents[0].result));
 const roundTrippedTaskByCode = new Map(
   syntheticRoundTrip.tasks.map(item => [item.wbsCode, item.id]),
 );
@@ -361,7 +361,7 @@ const roundTrippedVariance = computeVariance(
   new CalendarEngine(roundTrippedPayload.calendar),
   '2026-05-06',
 );
-eq('7b2 synthetische baseline round-tript met identificatie en datums door IFC', {
+eq('7b2 synthetische baseline round-tript met identificatie en datums (minutenmodel) door .opn', {
   active: syntheticRoundTrip.activeBaselineId,
   currentTaskLinks: [
     roundTrippedBaselineTasks[0]?.taskId === roundTrippedTaskByCode.get('CODE-ID'),
@@ -378,9 +378,9 @@ eq('7b2 synthetische baseline round-tript met identificatie en datums door IFC',
   currentTaskLinks: [true, true],
   baselineOnlyTaskId: 'B-OLD',
   dates: [
-    { start: '2026-04-01', finish: '2026-04-02' },
-    { start: '2026-04-03', finish: '2026-04-04' },
-    { start: '2026-04-05', finish: '2026-04-06' },
+    { start: '2026-04-01T07:00', finish: '2026-04-02T16:00' },
+    { start: '2026-04-03T07:00', finish: '2026-04-04T16:00' },
+    { start: '2026-04-05T07:00', finish: '2026-04-06T16:00' },
   ],
   variance: ['late', 'late', 'new', 'dropped'],
 });
@@ -875,8 +875,8 @@ if (baselineCorpusBytes) {
       newRows: 1,
       droppedRows: 1,
     });
-    const roundTripped = readIFC(writeIFC(document));
-    eq('18 openbare baseline round-tript door het bestaande IFC-contract', {
+    const roundTripped = await opnRoundTrip(documentDataFromImport(document));
+    eq('18 openbare baseline round-tript door .opn', {
       baselines: roundTripped.baselines?.length,
       active: roundTripped.activeBaselineId === baseline.id,
       tasks: roundTripped.baselines?.[0]?.tasks.length,

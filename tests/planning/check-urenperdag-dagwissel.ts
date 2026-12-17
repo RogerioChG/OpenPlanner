@@ -6,8 +6,7 @@ import {
   deriveHoursPerDay, hoursPerDayFollowsBlocks, hoursPerDayForBlocks, workDayTogglePatch, workDaysSetPatch,
   type WorkTimeSessionStart,
 } from '@/services/subdayIo';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnBytes } from './opnRoundTrip';
 import { parseOpenedFile } from '@/services/formatRegistry';
 import { createAppStoreContext } from '@/state/appStore';
 import { effectiveCalendarOf, formatTaskDurationDisplay } from '@/utils/taskDuration';
@@ -180,7 +179,7 @@ const changedIds = (a: Record<string, unknown>, b: Record<string, unknown>) =>
   same('§4 urentaak van 40 u op Late ploeg: dagwaarde 4 (40 / 10 klokuren), getoond 4d',
     [lateTask.time.scheduleDuration, formatTaskDurationDisplay(lateTask, before.calendar, 'days')], [4, '4d']);
 
-  const afterCtx = openInStore(await parseOpenedFile({ name: 'dagwissel.ifc', text: writeIFC(buildWriteIFCInput(before, 'planOnly')) }));
+  const afterCtx = openInStore(await parseOpenedFile({ name: 'dagwissel.opn', bytes: await opnBytes(before) }));
   const after = payloadOf(afterCtx);
   same('§4 kalenders (werkdagen, uren per dag, za) gelijk na opslaan en heropenen', calView(after), cals);
   const tb = taskView(before);
@@ -228,7 +227,7 @@ if (root && !existsSync(root)) {
     same('§5 Roads na Do in het venster: do is gewisseld (5d/Week en OCEC aan, 7d/W uit)',
       [...names].sort().map((n) => [n, cals[n]?.workDays.includes(4)]),
       [['OCEC', true], ['OCEC All Items-5d/Week', true], ['OCEC Procurment/Curing-7d/W', false]]);
-    const reparsed = await parseOpenedFile({ name: 'roads.ifc', text: writeIFC(buildWriteIFCInput(before, 'planOnly')) });
+    const reparsed = await parseOpenedFile({ name: 'roads.opn', bytes: await opnBytes(before) });
     const after = payloadOf(quiet(() => openInStore(reparsed)));
     same('§5 Roads: kalenders (werkdagen, uren per dag, za) gelijk na opslaan en heropenen', calView(after), cals);
     const tb = taskView(before);

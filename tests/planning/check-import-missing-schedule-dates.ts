@@ -5,13 +5,10 @@ import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { readMPP } from '@/services/mpp/mppReader';
 import { readXER } from '@/services/xer/xerReader';
 import { xerImportNotice } from '@/state/slices/fileSlice';
 import { localTodayIso } from '@/utils/dateUtils';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { ImportResult } from '@/services/importTypes';
 import type { Task } from '@/types/task';
@@ -129,40 +126,6 @@ function stripInBlock(xml: string, tag: string, name: string, elements: string[]
   const parsed = readP6XML(head + xml.slice(firstActivity));
   expectResolved('3 P6 (zonder projectstart)', parsed, '2015-01-07', '2015-01-09');
   eq('3 P6 zonder projectstart: projectstart = vroegste aanwezige taakstart', parsed.project.startDate, '2015-01-07');
-}
-
-function splitArgs(inner: string): string[] {
-  const out: string[] = [];
-  let depth = 0, quoted = false, cur = '';
-  for (const ch of inner) {
-    if (ch === "'") quoted = !quoted;
-    if (!quoted && ch === '(') depth++;
-    if (!quoted && ch === ')') depth--;
-    if (!quoted && depth === 0 && ch === ',') { out.push(cur); cur = ''; continue; }
-    cur += ch;
-  }
-  out.push(cur);
-  return out;
-}
-function blankTaskTimeSlots(ifc: string, name: string, slots: number[]): string {
-  const lines = ifc.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const m = lines[i].match(/^(#\d+=IFCTASKTIME\()(.*)(\);\s*)$/);
-    if (!m) continue;
-    const args = splitArgs(m[2]);
-    if (args[0] !== `'${name} Time'`) continue;
-    for (const s of slots) args[s] = '$';
-    lines[i] = `${m[1]}${args.join(',')}${m[3]}`;
-    return lines.join('\n');
-  }
-  throw new Error(`geen IFCTASKTIME voor ${name}`);
-}
-{
-  let ifc = writeIFC(buildWriteIFCInput(src, 'planOnly'));
-  for (const n of ['B', 'M']) ifc = blankTaskTimeSlots(ifc, n, [5, 6, 7, 8, 9, 10, 16, 17]);
-  const parsed = readIFC(ifc);
-  expectResolved('4 IFC', parsed, '2015-01-05', '2015-01-07');
-  eq('4 IFC: projectstart uit het bestand blijft', parsed.project.startDate, '2015-01-05');
 }
 
 {

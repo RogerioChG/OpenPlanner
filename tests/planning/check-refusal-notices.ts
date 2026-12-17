@@ -179,34 +179,13 @@ const REFUSAL_KEYS = [
   'manualSchedulingRefusedHammock', 'manualSchedulingRefusedHammockMany',
   'phaseRefusedNoAssignableChild', 'phaseRefusedDuplicateResource', 'taskEditRevertBlocked', 'pasteSkippedReadOnly',
   'relationsSkippedOnInsert', 'relationsSkippedOnDissolve', 'schedulingTemplateLimit', 'phaseQuestionOutdated', 'ambiguousThousands',
-  'ifcForeignSaveBlocked', 'ifcForeignSourceMissing', 'ifcForeignSourceMissingFlagOff',
-  'ifcForeignReplaceBlocked',
-  'ifcForeignTargetChanged', 'ifcForeignTargetGone', 'ifcForeignReplaceNotRecorded',
-  // Knownbug 1131 stap 5: vervangen kan hier niet veilig (gelinkt doel, buiten de scope, geen exclusieve stap).
-  'ifcForeignReplaceSaveAsOnly',
-  'ifcForeignMergeRefused',
-  'ifcSaveChangedWhileWaiting',
-  'ifcForeignTargetSave',
-  // Fixronde 1 van #1019: Opslaan als over een bestand dat in een ander tabblad open staat.
-  'ifcForeignTargetOpenInTab',
-  'ifcForeignSourceNotSecured',
-  'ifcForeignTargetExport',
-  'ifcForeignTargetAutoSave',
+  'saveTargetOpenInTab', 'saveChangedWhileWaiting',
 ];
 const NOT_A_REFUSAL: Record<string, string> = {
   mppInvalidContainer: 'echte importfout (ongeldige bestandsstructuur), geen documentgebonden bewerkingsweigering',
-  ifcForeignOpenSchema: 'echte importfout (onbekend schema met vreemde inhoud); er is geen document geactiveerd',
-  ifcForeignOpenUnsafe: 'echte importfout (inhoud niet veilig in te delen); er is geen document geactiveerd',
-  ifcForeignScanAfterOpen: 'detailregel onder dezelfde importfout als ifcForeignOpenUnsafe/-Schema, als de scan pas na openen weigert; het document blijft open met een ontbrekende bron',
-  ifcAssignmentWindowsConflict: 'echte importfout (werkvensters niet eenduidig toe te wijzen); er is geen document geactiveerd',
   extensionInstallFailed: 'app-globale installatiefout (bijv. ongeldig bestand of opslag); geen documentgebonden weigering',
   extHelpProjectOpenFailed: 'storing (bestand niet te openen), echte fout',
   siteSaveConflict: 'opslaan geweigerd door de site: data staat op het spel, blijft een echte fout die nooit weggeduwd wordt',
-  ifcSourceCopyFailed: 'opslagfout van de bronkopie; de planner kan doorwerken, geen geweigerde bewerking',
-  ifcForeignReplaceFailed: 'storing (het eigen bestand kon niet worden geschreven, knownbug 1131 stap 2), echte fout',
-  ifcForeignDownloadCopy: 'het werk staat heel in een gedownloade kopie (knownbug 1768); gewone info zoals savedViaDownload, het document blijft gewijzigd',
-  ifcForeignReplaceTargetTaken: 'storing met drie bestanden op schijf (knownbug 1131 stap 5); de paden moeten blijven staan',
-  ifcForeignReplacePreviousStranded: 'storing: de vorige versie staat niet meer op het doel (knownbug 1131 stap 5); het pad moet blijven staan',
   exportReplaceFailed: 'storing (Exporteren → IFC kon het bestaande bestand niet vervangen, #804), echte fout',
   exportReplaceTargetTaken: 'storing met drie bestanden op schijf bij Exporteren → IFC (#804); de paden moeten blijven staan',
   exportReplacePreviousStranded: 'storing bij Exporteren → IFC: de vorige versie staat niet meer op het doel (#804); het pad moet blijven staan',
@@ -244,17 +223,12 @@ for (const [label, notice] of [
 }
 const REFUSAL_SOUND = /niet toegepast|niet aangemaakt|niet gewijzigd|niets gewijzigd|niets verplaatst|kan geen|kan niet|kunnen geen|niet toegestaan|bestaat al|overgeslagen|niet teruggedraaid|verschuift niet|verschuiven niet|niet opgeslagen|niet verwijderd|geweigerd|niet mogelijk|niet ingelezen|niet overgenomen|kon niet|konden niet|niet aangepast/i;
 const nlCommon = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/i18n/locales/nl/common.json', import.meta.url)), 'utf8')) as { notifications: Record<string, unknown> };
-const enCommon = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/i18n/locales/en/common.json', import.meta.url)), 'utf8')) as { notifications: Record<string, unknown> };
 const soundsLike = new Set<string>();
 for (const [key, text] of Object.entries(nlCommon.notifications)) {
   if (typeof text === 'string' && REFUSAL_SOUND.test(text)) soundsLike.add(key.replace(/_(zero|one|two|few|many|other)$/, ''));
 }
 eq('4b elke tekst die naar een weigering klinkt, is ingedeeld',
   [...soundsLike].filter(k => !REFUSAL_KEYS.includes(k) && !(k in NOT_A_REFUSAL)).sort(), []);
-
-const saveBlockedNl = String(nlCommon.notifications.ifcForeignSaveBlocked);
-eq('1563: ifcForeignSaveBlocked noemt gebouwmodel én gegevens van een ander programma',
-  [saveBlockedNl.includes('gebouwmodel'), saveBlockedNl.includes('ander programma')], [true, true]);
 
 const SRC = fileURLToPath(new URL('../../src', import.meta.url));
 const files: string[] = [];
@@ -285,13 +259,6 @@ for (const file of files) {
   });
 }
 eq('4z elke weigeringssleutel is in de bron gevonden', REFUSAL_KEYS.filter(k => !found.has(k)), []);
-
-eq('1596: bron-ontbreekt noemt met de flag aan wel Opslaan als, met de flag uit niet',
-  [String(nlCommon.notifications.ifcForeignSourceMissing).includes('Opslaan als'),
-    String(nlCommon.notifications.ifcForeignSourceMissingFlagOff).includes('Opslaan als')], [true, false]);
-eq('review #1444: bron-ontbreekt met de flag uit raadt niet aan het IFC-bestand te openen (de lezer weigert het dan)',
-  [String(nlCommon.notifications.ifcForeignSourceMissingFlagOff).includes('Open het'),
-    String(enCommon.notifications.ifcForeignSourceMissingFlagOff).includes('Open the')], [false, false]);
 
 if (diffs.length > 0) {
   for (const d of diffs) console.log(`XX  ${d}`);

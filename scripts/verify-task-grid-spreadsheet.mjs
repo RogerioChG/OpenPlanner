@@ -47,7 +47,7 @@ const externalLink = {
     projectName: 'Project, "West" / A\\B',
     taskId: 'taak-calc-9',
     taskName: 'Fundering / "Noord", X',
-    filePath: 'C:\\Projecten\\West.ifc',
+    filePath: 'C:\\Projecten\\West.opn',
   },
 };
 const externalToken = api.formatExternalRelationClipboard('owner-calc-1', externalLink);

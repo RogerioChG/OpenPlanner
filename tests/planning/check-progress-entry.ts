@@ -5,9 +5,7 @@ import { createTaskDialogSave, planTaskDialogProgress } from '@/state/taskDialog
 import { answerActualStartQuestion } from '@/state/actualStartQuestion';
 import { askActualStart } from '@/state/pendingQuestion';
 import { planProgressEntry } from '@/engine/progressEntry';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { historyDepthsForActiveScope } from '@/state/sessionHistory';
 import { displayDate } from '@/utils/displayDate';
 import type { CellEditIntent } from '@/types/taskGrid';
@@ -91,9 +89,9 @@ for (const withSuccessor of [false, true]) {
   eq('#998 raster leidt het einde af vanaf de opgegeven werkelijke start', facts(), expected);
   if (next) eq('#998 dezelfde plak gebruikt het nieuwe werkelijke einde voor de opvolger',
     taskOf(S, next).time.actualStart, '2026-11-06T07:00');
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const reopened = await opnRoundTrip(S());
   S().applyLoadedProject(reopened, { linkedOpen: true, recompute: true, filePath: null });
-  eq('#998 raster behoudt beide datums en de nieuwe duur na IFC-heropening', facts(), expected);
+  eq('#998 raster behoudt beide datums en de nieuwe duur na .opn-heropening', facts(), expected);
 }
 
 function expectRule1(label: string, S: () => AppState, B: string, depthBefore: number): void {
@@ -204,9 +202,9 @@ for (const route of ['paneel', 'raster', 'dialoog', 'voortgangsblad', 'andere ta
   eq(`#998 ${route}: losse afmelding zonder F5 houdt het geplande einde`,
     taskOf(S, B).time.actualFinish, '2026-10-30T16:00');
   if (route === 'andere taken koppelen') {
-    const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-    eq('#998 andere taken koppelen: IFC bewaart de einddag van de dagtaak',
-      reopened.tasks.find(task => task.name === 'Metselwerk')?.time.actualFinish, '2026-10-30');
+    const reopened = await opnRoundTrip(S());
+    eq('#998 andere taken koppelen: .opn bewaart het einde van de dagtaak',
+      reopened.tasks.find(task => task.name === 'Metselwerk')?.time.actualFinish, '2026-10-30T16:00');
   }
   S().undo();
   eq(`#998 ${route}: één Ctrl+Z herstelt de toestand op 50%`, taskOf(S, B).time, before);

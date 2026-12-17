@@ -1,8 +1,7 @@
 import './domStub';
 import { useAppStore } from '@/state/appStore';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeCSV } from '@/services/csv/csvWriter';
@@ -176,14 +175,14 @@ function completeAll(ids: ReturnType<typeof reset>): void {
 {
   const ids = reset();
   completeAll(ids);
-  const saved = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks.find(t => t.name === 'Fase')!;
-  eq('Opslaan: het IFC draagt de afgeleide fase-actuals', actualsOf(saved), { as: "2026-03-02", af: "2026-03-13" });
+  const saved = (await readOpn(await opnBytes(S()))).tasks.find(t => t.name === 'Fase')!;
+  eq('Opslaan: het bestand draagt de afgeleide fase-actuals', actualsOf(saved), { as: "2026-03-02T07:00", af: "2026-03-13T16:00" });
 
   S().updateTask(ids.P, { status: 'NOT_STARTED' });
   setTime(ids.P, { completion: 0, actualStart: undefined, actualFinish: undefined });
-  const oldA = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  eq('Fixture A: het bestand draagt geen fase-actuals', actualsOf(readIFC(oldA).tasks.find(t => t.name === 'Fase')!), { as: null, af: null });
-  S().applyLoadedProject(readIFC(oldA), { filePath: null, recompute: true });
+  const oldA = await opnBytes(S());
+  eq('Fixture A: het bestand draagt geen fase-actuals', actualsOf((await readOpn(oldA)).tasks.find(t => t.name === 'Fase')!), { as: null, af: null });
+  S().applyLoadedProject((await readOpn(oldA)), { filePath: null, recompute: true });
   eq('Oud bestand A openen: de fase krijgt de afgeleide datums', actualsOf(byName('Fase')), { as: "2026-03-02T07:00", af: "2026-03-13T16:00" });
   eq('Oud bestand A openen: bladen ongewijzigd', actualsOf(byName('K2')), { as: "2026-03-02T07:00", af: "2026-03-13T16:00" });
 
@@ -191,15 +190,15 @@ function completeAll(ids: ReturnType<typeof reset>): void {
   completeAll(idsB);
   setTime(idsB.P, { actualStart: '2026-02-20', actualFinish: '2026-03-20' });
   setTime(idsB.K3, { earlyStart: '2026-03-16', earlyFinish: '2026-03-20' });
-  const oldB = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  eq('Fixture B: het bestand draagt de bevroren fase-actuals', actualsOf(readIFC(oldB).tasks.find(t => t.name === 'Fase')!), { as: "2026-02-20", af: "2026-03-20" });
-  S().applyLoadedProject(readIFC(oldB), { filePath: null, recompute: true });
+  const oldB = await opnBytes(S());
+  eq('Fixture B: het bestand draagt de bevroren fase-actuals', actualsOf((await readOpn(oldB)).tasks.find(t => t.name === 'Fase')!), { as: "2026-02-20T07:00", af: "2026-03-20T16:00" });
+  S().applyLoadedProject((await readOpn(oldB)), { filePath: null, recompute: true });
   eq('Oud bestand B openen: afgeleid, niet bevroren', actualsOf(byName('Fase')), { as: "2026-03-02T07:00", af: "2026-03-13T16:00" });
-  const resaved = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks.find(t => t.name === 'Fase')!;
-  eq('Oud bestand B openen + opslaan: het bestand draagt nu de afgeleide waarde', actualsOf(resaved), { as: "2026-03-02", af: "2026-03-13" });
+  const resaved = (await readOpn(await opnBytes(S()))).tasks.find(t => t.name === 'Fase')!;
+  eq('Oud bestand B openen + opslaan: het bestand draagt nu de afgeleide waarde', actualsOf(resaved), { as: "2026-03-02T07:00", af: "2026-03-13T16:00" });
 
   ok('Fixture B (buiten de modus opgeslagen): openen vergeet de opgeslagen datums', S().recordedDates === null && !S().datesAsRecorded);
-  S().applyLoadedProject({ ...readIFC(oldB), recordedSourceFormat: 'mspdi', importPristine: true }, { filePath: null, recompute: true });
+  S().applyLoadedProject({ ...(await readOpn(oldB)), recordedSourceFormat: 'mspdi', importPristine: true }, { filePath: null, recompute: true });
   ok('Fixture B (onbewerkt): opent in "datums zoals opgeslagen"', S().datesAsRecorded);
   eq('"Datums zoals opgeslagen": de fase toont haar opgeslagen werkelijke datums', actualsOf(byName('Fase')), { as: "2026-02-20T07:00", af: "2026-03-20T16:00" });
   S().runCPM();

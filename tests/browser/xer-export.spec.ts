@@ -18,7 +18,7 @@ async function downloadBytes(download: { createReadStream: () => Promise<NodeJS.
 
 async function openAkkers(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await openPlanningFixture(page, 'showcase-middel.ifc', 21);
+  await openPlanningFixture(page, 'showcase-middel.opn', 21);
 }
 
 test('XER-export: kaart Primavera P6 XER levert een leesbaar .xer en één verliesmelding', async ({ page, ops: _ops }) => {

@@ -1,5 +1,5 @@
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
-import { legacyOptionsToProfile } from '@/services/ifc/schedulingProfileMigration';
+import { legacyOptionsToProfile } from '@/services/scheduleIo/schedulingProfileMigration';
 import type { EffectiveSchedulingOptions, SchedulingOptions } from '@/types/project';
 import type { CPMOptions } from '@/engine/scheduler/CPMSolver';
 

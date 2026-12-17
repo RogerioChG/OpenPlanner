@@ -27,18 +27,6 @@ export function tutorialNames(ts: string): string[] {
   return [...new Set(out)];
 }
 
-export function decodeIfcString(x: string): string {
-  return x.replace(/''/g, "'")
-    .replace(/\\X2\\((?:[0-9A-F]{4})+)\\X0\\/gi, (_, hex: string) => String.fromCharCode(...(hex.match(/.{4}/g) ?? []).map(h => parseInt(h, 16))))
-    .replace(/\\X\\([0-9A-F]{2})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
-}
-
-const IFC_NAMED = /^#\d+\s*=\s*(IFCPROJECT|IFCTASK|IFCWORKCALENDAR|IFC[A-Z]*RESOURCE)\('[^']*',[^,]*,'((?:[^']|'')*)'/gm;
-
-export function ifcNames(ifc: string): string[] {
-  return [...new Set([...ifc.matchAll(IFC_NAMED)].map(m => decodeIfcString(m[2]).trim()).filter(n => /\p{L}/u.test(n)))];
-}
-
 export const literalCandidates = (names: string[], uiTexts: ReadonlySet<string>): string[] =>
   names.filter(n => n.length >= 2 && !uiTexts.has(normLabel(n)));
 
@@ -263,7 +251,7 @@ export function buildEnLabelIndex(inputs: NsInput[], lang: string, sources: UiSo
   return { exact, patterns: [...byPattern.values()], hashes };
 }
 
-export const RIBBON_TABS = ['file', 'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'ifc', 'report', 'ai'] as const;
+export const RIBBON_TABS = ['file', 'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'report', 'ai'] as const;
 export const ribbonTabKey = (tab: string): string => `menu:ribbon.${tab === 'beeld' ? 'view' : tab === 'instellingen' ? 'settings' : tab}`;
 export const SETTINGS_TAB_KEYS = [
   'common:settings.groups.appearance', 'common:settings.groups.notation', 'common:settings.groups.timeline',

@@ -193,17 +193,6 @@ test('op het tabblad Rapport verwijderen Delete en Backspace geen taak en plakt 
   expect(await taskCount(page)).toBe(3);
 });
 
-test('op het tabblad IFC verwijdert Delete geen taak', async ({ page, ops: _ops }) => {
-  await seedAndSelect(page);
-  await page.evaluate(() => {
-    window.__OPS__!.store.getState().setUI({ activeRibbonTab: 'ifc' });
-    (document.activeElement as HTMLElement | null)?.blur();
-  });
-  await page.keyboard.press('Delete');
-  await page.keyboard.press('Backspace');
-  expect(await taskCount(page)).toBe(3);
-});
-
 test('onder het volledige resourcepaneel verwijderen Delete en Backspace geen taak', async ({ page, ops: _ops }) => {
   await seedAndSelect(page);
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({

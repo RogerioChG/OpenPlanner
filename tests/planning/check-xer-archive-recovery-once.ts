@@ -1,17 +1,17 @@
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
-import { readFormatForFile, readIFCWithXerReconstruction } from '@/services/formatRegistry';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { isMultiDocumentImport } from '@/services/importTypes';
 import { RecoveryDeltaTracker, type RecoverySourceDocument } from '@/services/recovery/recoveryDelta';
-import { runRecoveryTick, serializeRecoverySnapshot } from '@/services/recovery/recoverySnapshot';
-import { clearRecovery, fullRecoverySave, loadRecovery, saveRecovery } from '@/services/recovery/recoveryStore';
+import { runRecoveryTick } from '@/services/recovery/recoverySnapshot';
+import { clearRecovery, loadRecovery } from '@/services/recovery/recoveryStore';
+import { readOpn } from '@/services/opn';
 import { readXER } from '@/services/xer/xerReader';
 import {
   decodeXerSourceArchive, precomputeSha256, sha256Hex, sha256HexPortable, XER_SOURCE_ARCHIVE_CHUNK_BYTES,
 } from '@/services/xerSourceArchive';
 import { useAppStore } from '@/state/appStore';
-import { recoveryInputFromParsed } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import type { RecoveryDocInput } from '@/state/documentContract';
+import { opnBytes } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 declare const process: { exit(code: number): never };
@@ -103,80 +103,39 @@ expect(`a3 bewerkingstick schrijft ≤ ${TICK_BUDGET_BYTES} B (gemeten ${edit.re
 expect('a4 bewerkingstick schrijft geen archiefblob opnieuw', edit.archivePuts === 0);
 expect(`a6 bewerkingstick leest alleen sleutels en manifesten terug (gemeten ${edit.read} B gelezen)`,
   edit.read <= 4 * 1024);
-const snapshot = serializeRecoverySnapshot(store().getOpenDocumentPayloads()[0]!.payload);
-expect(`a5 de snapshottekst zelf draagt het archief niet (${snapshot.length} tekens)`,
-  snapshot.length <= TICK_BUDGET_BYTES && !snapshot.includes('ByteChunk000000'));
 console.log(`X9 recovery-once: bron=${bytes.length} B | tick1 snapshots=${first.records} B archief=${first.archives} B ${first.ms.toFixed(0)} ms | bewerkingstick snapshots=${edit.records} B archief=${edit.archives} B gelezen=${edit.read} B ${edit.ms.toFixed(1)} ms`);
 
 const restoreFrom = async () => {
   const loaded = await loadRecovery();
-  const parsed = [];
+  const inputs: RecoveryDocInput[] = [];
   for (const doc of loaded.docs) {
-    parsed.push(await readIFCWithXerReconstruction(doc.ifc, {}, {
-      resolveXerArchiveReference: (sha256) => loaded.archives.get(sha256),
-    }));
+    const input = await readRecoveryEntry(doc);
+    if (input) inputs.push(input);
   }
-  return { loaded, parsed };
+  return { loaded, inputs };
 };
 const restored = await restoreFrom();
 expect('b1 het manifest verwijst voor beide documenten naar dezelfde blob',
   restored.loaded.docs.length === 2 && restored.loaded.docs.every((doc) => doc.xerArchive === sourceSha)
   && restored.loaded.archives.size === 1);
-expect('b2 herstel via de verwijzing geeft byte-identieke bronbytes voor elk document',
-  restored.parsed.every((result) => result.xerSourceArchive !== undefined && result.xerArchiveIssue === undefined
+expect('b2 herstel geeft byte-identieke bronbytes voor elk document',
+  restored.inputs.length === 2
+  && restored.inputs.every((result) => result.xerSourceArchive !== undefined
     && sha256Hex(decodeXerSourceArchive(result.xerSourceArchive)) === sourceSha
     && decodeXerSourceArchive(result.xerSourceArchive).every((byte, index) => byte === bytes[index])));
 expect('b3 de herstelde selector en XER-metadata zijn er weer',
-  restored.parsed.map((result) => result.xer?.sourceProjectId).sort().join(',') === 'P-A,P-B');
+  restored.inputs.map((result) => result.xer?.sourceProjectId).sort().join(',') === 'P-A,P-B');
 expect('b4 de bewerking uit de tweede tick is hersteld',
-  restored.parsed.some((result) => result.project.description === 'bewerking-na-de-eerste-tick'));
-const inputs = restored.loaded.docs.map((doc, index) => recoveryInputFromParsed(restored.parsed[index]!, {
-  id: doc.id, filePath: doc.filePath, isDirty: doc.isDirty, datesAsRecorded: doc.datesAsRecorded,
-}));
-const restoreResult = store().restoreDocuments(inputs, restored.loaded.activeDocumentId);
+  restored.inputs.some((result) => result.project.description === 'bewerking-na-de-eerste-tick'));
+const restoreResult = store().restoreDocuments(restored.inputs, restored.loaded.activeDocumentId);
 expect('b5 de store herstelt beide documenten mét archief',
   restoreResult.skippedIds.length === 0
   && store().getOpenDocumentPayloads().every((doc) => doc.payload.xerSourceArchive?.sha256 === sourceSha));
 
-const savedIfc = writeIFC(buildWriteIFCInput(store().getOpenDocumentPayloads()[0]!.payload, 'planOnly'));
-const reopened = await readFormatForFile('project.ifc').read({ name: 'project.ifc', text: savedIfc }, {});
-const reopenedResult = Array.isArray((reopened as { results?: unknown }).results) ? null : reopened;
-expect('f1 opslaan als IFC draagt de volledige bronbytes (ingebed, schema 2)',
-  savedIfc.includes('ByteChunk000000') && savedIfc.length > bytes.length);
-expect('f2 heropenen van het opgeslagen IFC geeft byte-identieke bronbytes, zonder crashherstelopslag',
-  reopenedResult !== null && 'xerSourceArchive' in reopenedResult && reopenedResult.xerSourceArchive !== undefined
-  && sha256Hex(decodeXerSourceArchive(reopenedResult.xerSourceArchive)) === sourceSha);
-
-idb.store('xer-archives').delete(sourceSha);
-const missing = await restoreFrom();
-expect('d1 zonder blob levert loadRecovery geen archiefbytes', missing.loaded.archives.size === 0);
-expect('d2 zonder blob opent elk document zonder archief en mét bytes-missing',
-  missing.parsed.length === 2 && missing.parsed.every((result) =>
-    result.xerSourceArchive === undefined && result.xerSourceProjectId === undefined
-    && result.xerArchiveIssue?.code === 'bytes-missing'));
-expect('d3 het project zelf opent gewoon (taken aanwezig)', missing.parsed.every((result) => result.tasks.length > 0));
-const missingInputs = missing.loaded.docs.map((doc, index) => recoveryInputFromParsed(missing.parsed[index]!, {
-  id: doc.id, filePath: doc.filePath, isDirty: doc.isDirty, datesAsRecorded: doc.datesAsRecorded,
-}));
-expect('d4 het signaal reist mee in de herstelinvoer (bron van de in-app melding)',
-  missingInputs.every((input) => input.xerArchiveIssue?.code === 'bytes-missing'));
-const noResolver = await readIFCWithXerReconstruction(snapshot);
-expect('d5 een referentiesnapshot buiten crashherstel (zonder resolver) geeft ook bytes-missing',
-  noResolver.xerSourceArchive === undefined && noResolver.xerArchiveIssue?.code === 'bytes-missing');
-
-await clearRecovery();
-const legacyDoc = store().getOpenDocumentPayloads()[0]!;
-await saveRecovery(fullRecoverySave(legacyDoc.id, [{
-  id: legacyDoc.id, ifc: writeIFC(buildWriteIFCInput(legacyDoc.payload, 'planOnly')),
-  filePath: null, isDirty: true, datesAsRecorded: false,
-}]));
-const legacy = await restoreFrom();
-expect('e1 een oude snapshot zonder verwijzing schrijft en verwacht geen blob',
-  legacy.loaded.docs.length === 1 && legacy.loaded.docs[0]!.xerArchive === undefined
-  && idb.store('xer-archives').size === 0);
-expect('e2 een oude snapshot met ingebed archief herstelt byte-identiek',
-  legacy.parsed[0]?.xerSourceArchive !== undefined
-  && sha256Hex(decodeXerSourceArchive(legacy.parsed[0].xerSourceArchive)) === sourceSha);
+const reopened = await readOpn(await opnBytes(store().getOpenDocumentPayloads()[0]!.payload));
+expect('f2 heropenen van het opgeslagen .opn geeft byte-identieke bronbytes, zonder crashherstelopslag',
+  reopened.xerSourceArchive !== undefined
+  && sha256Hex(decodeXerSourceArchive(reopened.xerSourceArchive)) === sourceSha);
 
 await clearRecovery();
 const cleanupTracker = new RecoveryDeltaTracker();

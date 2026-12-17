@@ -14,7 +14,7 @@ const XER = [
   '%R\tT1\tP1\tC1\tA1\tNiet gestart\tTT_Task\tDT_FixedDUR\tTK_NotStart\t40\t40\t2026-01-05\t2026-01-09',
   '%E',
 ].join('\n');
-const IFC = readFileSync(join(process.cwd(), 'tests/fixtures/planningen/plan-10.ifc'));
+const OPN = readFileSync(join(process.cwd(), 'tests/fixtures/planningen/plan-10.opn'));
 
 const notice = (page: Page) => page.locator('[data-ops-format-notice]');
 const documentCount = (page: Page) => page.evaluate(() => window.__OPS__!.store.getState().documents.length);
@@ -45,7 +45,7 @@ async function setXerNoticeInSettings(page: Page, shown: boolean): Promise<void>
   await expect(settings).toHaveCount(0);
 }
 
-test('formaatuitleg: XER toont hem, "niet meer tonen" werkt, Instellingen zet hem terug, IFC nooit',
+test('formaatuitleg: XER toont hem, "niet meer tonen" werkt, Instellingen zet hem terug, OPN nooit',
   async ({ page, ops: _ops }) => {
     await page.evaluate(() => {
       localStorage.setItem('ops-formatNoticeHidden', '[]');
@@ -75,7 +75,7 @@ test('formaatuitleg: XER toont hem, "niet meer tonen" werkt, Instellingen zet he
     await expect(notice(page)).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('ops-formatNoticeHidden'))).toBe('[]');
 
-    await openFile(page, 'villa.ifc', IFC);
+    await openFile(page, 'villa.opn', OPN);
     expect(await page.evaluate(() => window.__OPS__!.store.getState().ui.pendingFormatNotice)).toBeNull();
     await expect(notice(page)).toHaveCount(0);
 

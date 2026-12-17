@@ -9,11 +9,11 @@ import {
   withXerArchiveDocumentView,
   XER_SOURCE_ARCHIVE_CHUNK_BYTES,
 } from '@/services/xerSourceArchive';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { useAppStore } from '@/state/appStore';
-import { recoveryInputFromParsed } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import type { RecoveryDocInput } from '@/state/documentContract';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import { recoveryArchivesOf, xerArchiveRef } from './recoveryArchiveRefs';
+import { opnRecoverySnapshot } from '@/services/recovery/recoveryOpnSnapshot';
 import { createDefaultProject } from '@/state/defaults';
 import { isMultiDocumentImport } from '@/services/importTypes';
 import { readXER } from '@/services/xer/xerReader';
@@ -22,6 +22,7 @@ import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { clearRecovery, fullRecoverySave, loadRecovery, saveRecovery } from '@/services/recovery/recoveryStore';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { checkVoltooid } from './checkKit';
+import { provideNodeSqlite } from './opnRoundTrip';
 
 declare const process: {
   exit(code: number): never;
@@ -37,6 +38,7 @@ const expect = (label: string, condition: boolean) => {
 const store = () => useAppStore.getState();
 
 installFakeRecoveryIndexedDb();
+provideNodeSqlite();
 
 const bytes = new TextEncoder().encode([
   'ERMHDR\t23.12\t2026-08-01\t\t\t\t\t\tEUR',
@@ -105,7 +107,7 @@ expect('4 honderd undo-stappen veranderen de snapshot-none archive-ref niet',
 store().redo();
 expect('5 redo verandert evenmin de archive-ref', store().xerSourceArchive === archive);
 
-const serializedSnapshots = thirteen.map(doc => writeIFC(buildWriteIFCInput(doc.payload, 'planOnly')));
+const serializedSnapshots = await Promise.all(thirteen.map(doc => opnRecoverySnapshot(doc.payload)));
 await clearRecovery();
 await saveRecovery(fullRecoverySave(thirteen[0]!.id, thirteen.map((doc, index) => ({
   id: doc.id,
@@ -113,18 +115,18 @@ await saveRecovery(fullRecoverySave(thirteen[0]!.id, thirteen.map((doc, index) =
   filePath: null,
   isDirty: true,
   datesAsRecorded: false,
-}))));
+  ...xerArchiveRef(doc.payload),
+})), recoveryArchivesOf(thirteen.map(doc => doc.payload))));
 const loadedRecovery = await loadRecovery();
-expect('5a publieke headless recovery-backend bewaart alle zelfstandige IFC-snapshots',
+expect('5a publieke headless recovery-backend bewaart alle zelfstandige .opn-snapshots',
   loadedRecovery.docs.length === 13 && loadedRecovery.activeDocumentId === thirteen[0]!.id);
-const parsedSnapshots = loadedRecovery.docs.map(doc => readIFC(doc.ifc));
-const snapshots = parsedSnapshots.map((parsed, index) => {
-  return recoveryInputFromParsed(parsed, { id: loadedRecovery.docs[index]!.id, filePath: null, isDirty: true, datesAsRecorded: false });
-});
+const snapshots = (await Promise.all(loadedRecovery.docs.map(doc => readRecoveryEntry(doc))))
+  .filter((input): input is RecoveryDocInput => input !== null);
+const parsedSnapshots = snapshots;
 store().restoreDocuments(snapshots, snapshots[0]!.id);
 const recovered = store().getOpenDocumentPayloads();
 const recoveredArchives = recovered.map(doc => doc.payload.xerSourceArchive).filter((value): value is NonNullable<typeof value> => value !== null);
-expect('6 recovery dedupliceert zelfstandige IFC-archieven tot één runtimeobject', new Set(recoveredArchives).size === 1);
+expect('6 recovery dedupliceert zelfstandige .opn-archieven tot één runtimeobject', new Set(recoveredArchives).size === 1);
 expect('7 recovery behoudt byte-identieke bron, hash en éénzelfde bronafgeleide diagnosticsgraaf',
   recoveredArchives.length === 13
   && sha256Hex(decodeXerSourceArchive(recoveredArchives[0]!)) === sha256Hex(bytes)

@@ -16,12 +16,12 @@ const ok = (label: string, cond: boolean) => { checks++; if (!cond) diffs.push(l
 
 const EN: Record<string, string> = {
   'howto-a': '# Start\n\nIntro.\n\n## Stap\n\n- een\n- twee\n\n[B](docs://howto-b)\n',
-  'howto-b': '# Second\n\nText with [demo](examples://demo.ifc).\n',
+  'howto-b': '# Second\n\nText with [demo](examples://demo.opn).\n',
   'howto-c': '# Third\n\nText.\n',
 };
 const AR: Record<string, string> = {
   'howto-a': '# البداية\n\nمقدمة.\n\n## خطوة\n\n- واحد\n- اثنان\n\n[ب](docs://howto-b)\n',
-  'howto-b': '# الثاني\n\nنص مع [عرض](examples://demo.ifc).\n',
+  'howto-b': '# الثاني\n\nنص مع [عرض](examples://demo.opn).\n',
 };
 
 const root = mkdtempSync(join(tmpdir(), 'ops-docs-translations-'));
@@ -46,7 +46,7 @@ function reset() {
 const input = (lang = 'ar'): OptionalLangInput => ({
   docsDir, sourcesDir, lang, manifestIds: ['howto-a', 'howto-b', 'howto-c'],
   isKnownDocTarget: id => ['howto-a', 'howto-b', 'howto-c', 'oud-id'].includes(id),
-  exampleFiles: new Set(['demo.ifc']),
+  exampleFiles: new Set(['demo.opn']),
   resolveImagePath: resolveHelpImagePath,
 });
 const run = () => checkOptionalDocLang(input());
@@ -110,7 +110,7 @@ try {
   r = run();
   eq('40 wees: rapport, geen fout', [r.errors, r.orphans], [[], ['oud']]);
   reset();
-  write('public/docs/ar/howto-b.md', '# الثاني\n\nنص مع [عرض](examples://weg.ifc) en [x](docs://bestaat-niet).\n');
+  write('public/docs/ar/howto-b.md', '# الثاني\n\nنص مع [عرض](examples://weg.opn) en [x](docs://bestaat-niet).\n');
   r = run();
   ok('41 onbekende links: rapport', r.unknownLinks.length === 2);
   ok('42 …maar de structuur wijkt wel af (fout)', r.errors.some(e => e.includes('structuur')));

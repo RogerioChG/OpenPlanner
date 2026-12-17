@@ -4,6 +4,9 @@ import {
 } from '@/services/fileAccess/webBackend';
 import type { FileRef } from '@/services/fileAccess';
 import { checkVoltooid } from './checkKit';
+import { provideNodeSqlite } from './opnRoundTrip';
+
+provideNodeSqlite();
 
 const diffs: string[] = [];
 let checks = 0;

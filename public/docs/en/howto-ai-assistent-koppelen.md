@@ -137,7 +137,7 @@ Under *Safety* are the buttons with which you limit the MCP client:
 
 - *Pause*: the MCP client may temporarily change nothing, reading is still allowed. The bridge stays active. The button becomes *Resume*.
 - *Read-only*: all tools that change something are refused while this is on.
-- *Auto-backup: on*: before the first change by the MCP client in a document, the app writes an IFC backup. This is on by default. With the button you turn it off, and then it says *Auto-backup: off*. This happens once per document each time you start the bridge.
+- *Auto-backup: on*: before the first change by the MCP client in a document, the app writes a backup as an `.opn` file. This is on by default. With the button you turn it off, and then it says *Auto-backup: off*. This happens once per document each time you start the bridge.
 - *Back up now*: makes a backup of the active document straight away. Afterwards it says *Backup created:* with the file name.
 - *Open backup folder*: opens the folder with the backups.
 
@@ -163,7 +163,7 @@ Whether the MCP client really read the guide you can see in the *Activity panel*
 
 **You switch tabs while the MCP client is working.** The MCP client works on the document where its first change landed. If you switch tabs in the meantime, the app refuses its next change until it confirms that it wants to work on the other tab. That way nothing ends up in the wrong project. If the MCP client opens or duplicates a document itself, it works in that new document afterwards.
 
-**The MCP client writes or opens a file.** The MCP client can write a schedule as an IFC file and open a schedule file as a new tab. It can only do that within your user folder. It only overwrites an existing file if it explicitly asks to.
+**The MCP client writes or opens a file.** The MCP client can write a schedule as an `.opn` file and open a schedule file as a new tab. It can only do that within your user folder. It only overwrites an existing file if it explicitly asks to.
 
 **The status is *Port 3877 in use*.** Another program is using the port. The app's message is shown below it. The port field then stays locked (*Only editable while the server is stopped.*), even though the bridge is not running, and there is no stop button. That is a known shortcoming. Until it is fixed: turn *Allow MCP connection* off and on again. The status is then back to *Off* and you can choose another port. Then copy the connection details again, because the endpoint contains the port.
 
@@ -185,8 +185,8 @@ The release does not include a ready-made server download. You build it from the
 
 1. Choose a working folder with your schedule files. The server reads and writes only in that folder.
 2. Connect your MCP client. For Claude Code, the command is below these steps.
-3. Ask the MCP client to open a schedule, for example `~/plan.ifc`. In this server, `~` means the working folder.
-4. Ask the MCP client to save the result. There is no automatic saving: the MCP client writes the file with `planner_export_ifc`. What it does not save is lost when the server stops.
+3. Ask the MCP client to open a schedule, for example `~/plan.opn`. In this server, `~` means the working folder.
+4. Ask the MCP client to save the result. There is no automatic saving: the MCP client writes the file with `planner_export_opn`. What it does not save is lost when the server stops.
 
 For step 2 in Claude Code, give this command in a terminal, with your own paths:
 

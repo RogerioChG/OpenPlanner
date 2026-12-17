@@ -183,7 +183,7 @@ uit `hbSubset.ts`) komt als optie binnen, zodat de pagineerder headless te bunde
 Oriëntatie, dus ook in `TableReportOptionsBlock`) kiest één id uit het vaste setje `REPORT_FONTS` in
 `reportFont.ts` (Inter, Liberation Sans, Carlito, Liberation Serif; besluit Ethan 2026-11-07; plus Liberation Mono met vaste
 breedte, vraag in #770), bewaard
-als `reportFontFamily` in `ops-reportSettings` — nooit in het IFC-bestand. Uit die id volgen de
+als `reportFontFamily` in `ops-reportSettings` — nooit in het projectbestand. Uit die id volgen de
 fontstack (`reportFontStack`: de letter, dan `InterPDF`; dezelfde stack voor het canvas en, via
 `reportFontStyle`, voor de DOM-kaarten van mijlpalen, variance en tabelrapporten) en de bytes
 (`getReportFontBytes`); laden via `ensureReportFontLoaded(id)`, dat nooit afwijst. `fontLoader.ts`

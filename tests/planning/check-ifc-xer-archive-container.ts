@@ -1,14 +1,10 @@
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { archiveDropped } from './xerArchiveFallbackAssert';
-import { readIFC as readIFCRaw } from '@/services/ifc/ifcReader';
-import { IfcParseError } from '@/services/ifc/ifcErrors';
-import type { XerArchiveIssueCode } from '@/services/importTypes';
+import { documentDataFromImport } from '@/services/documentData';
 import {
   decodeXerSourceArchive,
   sha256Hex,
 } from '@/services/xerSourceArchive';
 import { readXER } from '@/services/xer/xerReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 declare const process: { exit(code: number): never };
@@ -45,157 +41,19 @@ const opened = readXER(bytes);
 if ('kind' in opened) throw new Error('Containerfixture moet één XER-document openen');
 const archive = opened.xerSourceArchive;
 if (!archive || !opened.xer) throw new Error('Containerfixture mist XER-bronarchief');
-const ifc = writeIFC(opened);
-
-expect('1 schrijft precies één manifestcontainer', (ifc.match(/OPS_XerSourceArchive/g) ?? []).length === 1);
-expect('2 schrijft selector met P6-project', ifc.includes('OPS_XerDocument') && ifc.includes('P6-ARCHIVE'));
-expect('3 volle chunk heeft 196608 bytes', archive.byteChunks.length === 2);
-const read = readIFC(ifc);
-expect('4 archive wordt uit IFC herlezen', read.xerSourceArchive !== undefined);
+const read = await opnRoundTrip(documentDataFromImport(opened));
+expect('4 archief wordt na opslaan en heropenen herlezen', read.xerSourceArchive !== undefined);
 if (read.xerSourceArchive) {
   expect('5 bytes zijn exact gelijk', sha256Hex(decodeXerSourceArchive(read.xerSourceArchive)) === sha256Hex(bytes));
   expect('6 projectselector herleeft naast het archief', read.xerSourceProjectId === 'P6-ARCHIVE');
-  expect('6a X5- en X6-bronmateriaal herleeft uit de compacte bronreconstructie',
+  expect('6a X5- en X6-bronmateriaal herleeft na opslaan en heropenen',
     read.xer?.sourceProjectId === 'P6-ARCHIVE'
     && (read.xer.scheduleOptions.sourceRows.length ?? 0) > 0
     && read.xer.resources?.assignments.length === 1
     && read.xer.resources.assignments[0]?.sourceId === 'AS'
     && read.xer.resources.assignments[0]?.rawRow.cells.taskrsrc_id === 'AS');
 }
-const droppedFailures: string[] = [];
-const dropsArchiveWith = (value: string, fragment?: string, code?: XerArchiveIssueCode) => {
-  const verdict = archiveDropped(() => readIFC(value), { fragment, code });
-  if (!verdict.ok) droppedFailures.push(verdict.why);
-  return verdict.ok && verdict.result?.tasks.some(task => task.name === 'Archieftaak') === true;
-};
-const replaceIntegerProperty = (content: string, name: string, value: number) => content.replace(
-  new RegExp(`(IFCPROPERTYSINGLEVALUE\\('${name}',\\$,IFCINTEGER\\()\\d+(\\),\\$\\))`),
-  `$1${value}$2`,
-);
-const psetId = (content: string, name: string) => {
-  const match = new RegExp(`#([A-Za-z0-9_]+)=IFCPROPERTYSET\\([^\\n]*'${name}'`).exec(content);
-  if (!match) throw new Error(`Pset ${name} ontbreekt in fixture`);
-  return match[1]!;
-};
-const propertyRelationLine = (content: string, setId: string) => {
-  const line = content.split('\n').find(candidate =>
-    candidate.includes('IFCRELDEFINESBYPROPERTIES(') && candidate.endsWith(`,#${setId});`));
-  if (!line) throw new Error(`Relatie voor Pset #${setId} ontbreekt in fixture`);
-  return line;
-};
-expect('7 corrupte base64: project opent, archief weg mét signaal (structure)', dropsArchiveWith(ifc.replace(archive.byteChunks[0]!, `!${archive.byteChunks[0]!.slice(1)}`), 'ongeldige base64', 'structure'));
-expect('8 hernoemde chunk: archief weg mét signaal (structure)', dropsArchiveWith(ifc.replace('ByteChunk000001', 'ByteChunkAfwezig'), 'geordend', 'structure'));
-expect('9 FOUTCODE hash-mismatch: corrupte bronhash ⇒ archief weg mét signaal', dropsArchiveWith(ifc.replace(archive.sha256, `0${archive.sha256.slice(1)}`), 'Sha256', 'hash-mismatch'));
-expect('10 verkeerde manifestchunkgrootte: archief weg mét signaal (structure)', dropsArchiveWith(ifc.replace('IFCINTEGER(196608)', 'IFCINTEGER(196607)'), 'ByteChunkSize', 'structure'));
-expect('10a FOUTCODE schema-version: onbekende archiefschemaversie ⇒ archief weg mét signaal',
-  dropsArchiveWith(replaceIntegerProperty(ifc, 'SchemaVersion', 99), 'SchemaVersion', 'schema-version'));
-expect('10b mismatchende ByteLength ⇒ afgeknot (truncated), vóór samenvoegen',
-  dropsArchiveWith(ifc.replace(`IFCINTEGER(${bytes.length})`, `IFCINTEGER(${bytes.length + 1})`), 'heeft', 'truncated'));
-const reorderedChunks = ifc
-  .replace('ByteChunk000000', 'ByteChunkTMP')
-  .replace('ByteChunk000001', 'ByteChunk000000')
-  .replace('ByteChunkTMP', 'ByteChunk000001');
-expect('10c verwisselde chunkvolgorde (herordenend programma) ⇒ structure, vóór decode',
-  dropsArchiveWith(reorderedChunks, 'geordend', 'structure'));
-const validButChangedChunk = `${archive.byteChunks[0]![0] === 'A' ? 'B' : 'A'}${archive.byteChunks[0]!.slice(1)}`;
-expect('10d geldige base64 met gewijzigde bytes ⇒ hash-mismatch',
-  dropsArchiveWith(ifc.replace(archive.byteChunks[0]!, validButChangedChunk), 'Sha256', 'hash-mismatch'));
-expect('10e selector naar ontbrekende documentview ⇒ metadata-invalid, nooit stil',
-  dropsArchiveWith(ifc.replace("IFCTEXT('P6-ARCHIVE')", "IFCTEXT('P6-ONTBREEKT')"), 'documentview', 'metadata-invalid'));
-const hugeCount = 4_294_967_296;
-const hugeLength = hugeCount * 196_608;
-const hugeBytes = replaceIntegerProperty(
-  replaceIntegerProperty(ifc, 'ByteLength', hugeLength),
-  'ByteChunkCount', hugeCount,
-);
-expect('11 enorme coherente bytecount ⇒ truncated, vóór Array.from/allocatie',
-  dropsArchiveWith(hugeBytes, 'propertybudget', 'truncated'));
-const injectedDiagnostics = ifc.replace('ByteChunk000000', 'DiagnosticsChunk000000');
-expect('12 schema-2 accepteert geen ingespoten uitgebreide diagnosticschunk (structure)',
-  dropsArchiveWith(injectedDiagnostics, 'geordend', 'structure'));
-
-const projectLine = ifc.split('\n').find(line => line.includes('=IFCPROJECT('));
-if (!projectLine) throw new Error('IFCPROJECT ontbreekt in fixture');
-const duplicateProject = ifc.replace(projectLine, `${projectLine}\n${projectLine.replace(/^#[A-Za-z0-9_]+=/, '#999991=')}`);
-expect('13 archive-IFC met twee IFCPROJECT-entiteiten ⇒ structure',
-  dropsArchiveWith(duplicateProject, 'exact één IFCPROJECT', 'structure'));
-
-const selectorSetId = psetId(ifc, 'OPS_XerDocument');
-const selectorRelation = propertyRelationLine(ifc, selectorSetId);
-const danglingSelector = ifc.replace(selectorRelation, selectorRelation.replace(/\(#[A-Za-z0-9_]+\),#[A-Za-z0-9_]+\);$/, '(#999992),#' + selectorSetId + ');'));
-expect('14 selectorrelatie naar een dangling project ⇒ structure',
-  dropsArchiveWith(danglingSelector, 'hangt niet één-op-één', 'structure'));
-
-const archiveSetId = psetId(ifc, 'OPS_XerSourceArchive');
-const duplicateRelation = ifc.replace(
-  selectorRelation,
-  selectorRelation.replace(new RegExp(`#${selectorSetId}\\);$`), `#${archiveSetId});`),
-);
-expect('15 dubbele propertyrelatie naar het archief ⇒ structure',
-  dropsArchiveWith(duplicateRelation, 'hangt niet één-op-één', 'structure'));
-
-const dropPsetProperties = (content: string, psetName: string, drop: (name: string) => boolean) => {
-  const lines = content.split('\n');
-  const nameByRef = new Map<string, string>();
-  for (const line of lines) {
-    const m = /^#([A-Za-z0-9_]+)=IFCPROPERTYSINGLEVALUE\('([^']*)'/.exec(line);
-    if (m) nameByRef.set(m[1]!, m[2]!);
-  }
-  return lines.map(line => {
-    if (!line.includes('=IFCPROPERTYSET(') || !line.includes(`'${psetName}'`)) return line;
-    return line.replace(/\(((?:#[A-Za-z0-9_]+,?)+)\)\);$/, (_all, refs: string) => {
-      const kept = refs.split(',').filter(ref => !drop(nameByRef.get(ref.slice(1)) ?? ''));
-      return `(${kept.join(',')}));`;
-    });
-  }).join('\n');
-};
-expect('17 FOUTCODE truncated: laatste bronchunk ontbreekt ⇒ afgeknot archief, project opent',
-  dropsArchiveWith(dropPsetProperties(ifc, 'OPS_XerSourceArchive', name => name === 'ByteChunk000001'), 'propertybudget', 'truncated'));
-expect('18 FOUTCODE bytes-missing: herschreven door ander programma (pset aanwezig, álle bronbytes weg)',
-  dropsArchiveWith(dropPsetProperties(ifc, 'OPS_XerSourceArchive', name => name.startsWith('ByteChunk0')), 'geen enkele', 'bytes-missing'));
-const archiveRelation = propertyRelationLine(ifc, archiveSetId);
-const archivePsetLine = ifc.split('\n').find(line => line.startsWith(`#${archiveSetId}=`))!;
-const withoutArchivePset = ifc.replace(`${archiveRelation}\n`, '').replace(`${archivePsetLine}\n`, '');
-expect('18a FOUTCODE bytes-missing: archief-pset weg, selector (OPS_XerDocument) bleef staan',
-  !withoutArchivePset.includes("'OPS_XerSourceArchive'")
-  && dropsArchiveWith(withoutArchivePset, 'zonder OPS_XerSourceArchive', 'bytes-missing'));
-const selectorPsetLine = ifc.split('\n').find(line => line.startsWith(`#${selectorSetId}=`))!;
-const withoutSelectorPset = ifc.replace(`${selectorRelation}\n`, '').replace(`${selectorPsetLine}\n`, '');
-expect('18b FOUTCODE structure: selector (OPS_XerDocument) weg, archief-pset geldig',
-  !withoutSelectorPset.includes("'OPS_XerDocument'") && withoutSelectorPset.includes("'OPS_XerSourceArchive'")
-  && dropsArchiveWith(withoutSelectorPset, 'selector ontbreekt', 'structure'));
-{
-  const verdict = archiveDropped(
-    () => readIFCRaw(ifc, {}, { reconstructXerArchive: () => { throw new Error(`lang${'y'.repeat(20_000)}`); } }),
-    { code: 'metadata-invalid', fragment: 'lang' },
-  );
-  if (!verdict.ok) droppedFailures.push(verdict.why);
-  expect('19a detail afgekapt op 500 tekens',
-    verdict.ok && (verdict.result?.xerArchiveIssue?.detail.length ?? 0) <= 500
-    && (verdict.result?.xerArchiveIssue?.detail.length ?? 0) >= 400);
-}
-{
-  const verdict = archiveDropped(
-    () => readIFCRaw(ifc, {}, { reconstructXerArchive: () => { throw new Error('leesmodel kapot'); } }),
-    { code: 'metadata-invalid', fragment: 'leesmodel kapot' },
-  );
-  if (!verdict.ok) droppedFailures.push(verdict.why);
-  expect('19 FOUTCODE metadata-invalid: afleiding uit geldige bytes faalt ⇒ archief weg mét signaal', verdict.ok);
-}
 expect('20 een bruikbaar archief draagt nooit een xerArchiveIssue', read.xerArchiveIssue === undefined);
-{
-  let contractThrow = false;
-  try { readIFCRaw(ifc); } catch (error) {
-    contractThrow = error instanceof IfcParseError && error.reason === 'xer-source-archive';
-  }
-  expect('21 synchrone readIFC zonder reconstructor blijft een getypeerde contractfout (geen stille drop)', contractThrow);
-}
-
-const legacyIfc = writeIFC({ project: opened.project, calendar: opened.calendar, tasks: [], sequences: [], resources: [], assignments: [] });
-const legacyRead = readIFC(legacyIfc);
-expect('16 geldige oudere IFC zonder XER-Psets blijft legacy-compatibel (en zonder archief-issue: geen sporen, geen signaal)',
-  legacyRead.xerSourceArchive === undefined && legacyRead.xerSourceProjectId === undefined && legacyRead.xer === undefined
-  && legacyRead.xerArchiveIssue === undefined);
 
 {
   const cp1256 = new TextDecoder('windows-1256');
@@ -214,14 +72,13 @@ expect('16 geldige oudere IFC zonder XER-Psets blijft legacy-compatibel (en zond
   const arabicOpened = readXER(arabicBytes);
   if ('kind' in arabicOpened) throw new Error('Arabische fixture moet één document openen');
   expect('22 Arabische XER: archiefcodering windows-1256', arabicOpened.xerSourceArchive?.encoding === 'windows-1256');
-  const arabicRead = readIFC(writeIFC(arabicOpened));
-  expect('23 Arabische XER: archief overleeft de IFC-ronde (niet weggelaten)',
+  const arabicRead = await opnRoundTrip(documentDataFromImport(arabicOpened));
+  expect('23 Arabische XER: archief overleeft opslaan en heropenen (niet weggelaten)',
     arabicRead.xerSourceArchive?.encoding === 'windows-1256' && arabicRead.xerArchiveIssue === undefined);
-  expect('24 Arabische XER: taaknamen leesbaar na de IFC-ronde', arabicRead.tasks.some(task => task.name === 'تجهيز الموقع'));
+  expect('24 Arabische XER: taaknamen leesbaar na opslaan en heropenen', arabicRead.tasks.some(task => task.name === 'تجهيز الموقع'));
 }
 
-for (const why of droppedFailures) failures.push(`   terugval: ${why}`);
-if (failures.length === 0) { console.log('OK  ifc-xer-archive-container: alle checks groen (33)'); checkVoltooid(); process.exit(0); }
+if (failures.length === 0) { console.log('OK  ifc-xer-archive-container: alle checks groen'); checkVoltooid(); process.exit(0); }
 console.log(`XX  ifc-xer-archive-container: ${failures.length} afwijking(en)`);
 for (const failure of failures) console.log(`   - ${failure}`);
 process.exit(1);

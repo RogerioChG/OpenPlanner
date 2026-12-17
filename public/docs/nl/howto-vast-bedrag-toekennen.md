@@ -33,7 +33,7 @@ Een bedrag van 0 is geldig. Maak je het veld leeg, dan heeft de toewijzing geen 
 
 **Mijlpalen.** Op een mijlpaal kun je alleen een kostenresource toewijzen. Een taak met alleen kostenresources kun je een mijlpaal maken; met werk of materiaal erop niet.
 
-**Exporteren.** MS Project XML, Primavera XER en Primavera P6 XML krijgen kostenresources pas in een volgende versie. Bij die exporten laat de app de kostenresources weg, met hun toewijzingen en bedragen, en meldt hoeveel. Het IFC-bestand bewaart ze wel.
+**Exporteren.** MS Project XML, Primavera XER en Primavera P6 XML krijgen kostenresources pas in een volgende versie. Bij die exporten laat de app de kostenresources weg, met hun toewijzingen en bedragen, en meldt hoeveel. Het projectbestand (.opn) bewaart ze wel.
 
 **Geen valuta.** Het bedrag heeft geen valutateken, net als het tarief.
 

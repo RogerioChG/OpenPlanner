@@ -1,6 +1,8 @@
-import { mkdirSync, writeFileSync, statSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildTutorialProject, TASKS, TUTORIAL_LANGS, type TaskKey, type TutorialBuild } from './tutorial-project';
+import { createRequire } from 'node:module';
+import { provideSqliteWasm } from '@/services/opn';
+import { buildTutorialProject, stageBytes, TASKS, TUTORIAL_LANGS, type TaskKey, type TutorialBuild } from './tutorial-project';
 
 function parseOut(argv: string[]): string {
   const i = argv.indexOf('--out');
@@ -17,7 +19,11 @@ function parseOut(argv: string[]): string {
   return resolve(process.cwd(), 'build', 'tutorial-project');
 }
 
-function main() {
+async function main() {
+  const packageJson = resolve(process.cwd(), 'package.json');
+  const wasm = readFileSync(createRequire(packageJson).resolve('sql.js/dist/sql-wasm-browser.wasm'));
+  provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
+  const appVersion = (JSON.parse(readFileSync(packageJson, 'utf8')) as { version: string }).version;
   const out = parseOut(process.argv.slice(2));
   let builds: TutorialBuild[];
   try {
@@ -33,8 +39,8 @@ function main() {
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     for (const stage of build.stages) {
-      const file = join(dir, `${stage.id}.ifc`);
-      writeFileSync(file, stage.ifc, 'utf8');
+      const file = join(dir, `${stage.id}.opn`);
+      writeFileSync(file, await stageBytes(stage, appVersion));
       const size = statSync(file).size;
       total += size;
       const f = stage.facts;
@@ -69,4 +75,7 @@ function printReport(build: TutorialBuild) {
   }
 }
 
-main();
+main().catch((err: unknown) => {
+  console.error(`✗ ${(err as Error).message}`);
+  process.exit(1);
+});

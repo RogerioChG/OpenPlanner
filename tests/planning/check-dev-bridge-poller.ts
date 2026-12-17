@@ -1,4 +1,6 @@
 import { checkVoltooid } from './checkKit';
+import { provideNodeSqlite } from './opnRoundTrip';
+provideNodeSqlite();
 (globalThis as unknown as { document: { documentElement: { dir: string; lang: string } } }).document = {
   documentElement: { dir: 'ltr', lang: 'en' },
 };

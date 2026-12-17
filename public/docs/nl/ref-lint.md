@@ -4,7 +4,7 @@ Het lint bovenin het scherm heeft tabbladen, en elk tabblad heeft groepen met kn
 
 ## Hoe het lint zich gedraagt
 
-- **Tabbladen** — links staat *Bestand*, daarna *Start*, *Planning*, *Resources*, *Beeld*, *Instellingen*, *Tabel*, *IFC*, *Rapport* en, alleen met de MCP-koppeling aan, *MCP*.
+- **Tabbladen** — links staat *Bestand*, daarna *Start*, *Planning*, *Resources*, *Beeld*, *Instellingen*, *Tabel*, *Rapport* en, alleen met de MCP-koppeling aan, *MCP*.
 - **Wisselen met het muiswiel** — draai het muiswiel boven het lint, boven de tabbladen of boven de knoppen. Omlaag gaat naar het volgende tabblad, omhoog naar het vorige. Bij het eerste en het laatste tabblad stopt het. *Bestand* doet niet mee. Uitzetten: *App-instellingen*, groep *Werkruimte*, [Van tab wisselen met het muiswiel](settings://ribbonWheel).
 - **Smal venster** — past het lint niet, dan krimpen knoppen van rechts naar links tot een icoon. De naam staat dan als tooltip op de knop. Elke knop zonder eigen tooltip toont zijn naam.
 - **Lint inklappen** — het pijltje rechtsonder in het lint maakt er een platte strip van, met alleen iconen. De groep *Baselines & voortgang* en de groep *Verbinding* op het MCP-tabblad verdwijnen dan achter één knop met een uitklapvenster. Standaard: uitgeklapt. De keuze blijft bewaard.
@@ -17,9 +17,9 @@ Klik je op *Bestand*, dan neemt een eigen scherm (de Backstage) de werkruimte ov
 - **Nieuw** — opent het venster *Nieuw project* en sluit de Backstage. De velden staan in [Nieuw project en Projectinstellingen](docs://ref-projectinfo).
 - **Openen** — kiest een bestand en opent het als document. Sluit de Backstage.
 - **Recent** — lijst met recent geopende projecten; een klik opent het, het kruisje rechts haalt het uit de lijst en *Lijst wissen* haalt ze er allemaal uit. Alleen zichtbaar als de omgeving bestanden kan heropenen: in de desktop-app en in browsers die bestandstoegang bieden, zoals Chrome en Edge. In andere browsers staat de knop er wel, maar blijft de pagina leeg.
-- **Opslaan** — werkt het projectbestand bij als de app ernaar kan schrijven. Na import uit CSV, XML, MPP of XER bewaart de app de planning in een nieuw IFC-bestand. Bij lokaal opslaan in Firefox krijg je een download.
-- **Opslaan als** — bewaart een kopie van de planning. Met de experimentele instelling *IFCX openen en opslaan* aan kun je in de desktop-app ook het bestandstype kiezen. Zie [Een bestand openen en opslaan](docs://howto-bestand-openen-en-opslaan).
-- **Exporteren** — kaarten per exportformaat, met een omschrijving. Een klik zet het project om en slaat het op, en brengt je terug naar *Start*. Heeft de planning een kring, dan staat de fout in de Backstage en blijf je daar. Is het project aan een resourcebibliotheek gekoppeld, dan staat eronder het vinkje *Bibliotheekbestand ernaast opslaan*; dat werkt alleen bij de IFC-kaart.
+- **Opslaan** — werkt het projectbestand bij als de app ernaar kan schrijven. Na import uit CSV, XML, MPP of XER bewaart de app de planning in een nieuw projectbestand (.opn). Bij lokaal opslaan in Firefox krijg je een download.
+- **Opslaan als** — bewaart een kopie van de planning als projectbestand (.opn). Zie [Een bestand openen en opslaan](docs://howto-bestand-openen-en-opslaan).
+- **Exporteren** — kaarten per exportformaat, met een omschrijving. Een klik zet het project om en slaat het op, en brengt je terug naar *Start*. Heeft de planning een kring, dan staat de fout in de Backstage en blijf je daar.
 - **Importeren** — bovenaan de kaart *Voortgang bijwerken uit een blad* (uitgeschakeld zonder taken), daaronder de importers die extensies toevoegen.
 - **Afdruk** — de knop *Open afdrukvoorbeeld* brengt je naar het tabblad *Rapport*.
 - **Projectinstellingen** — de metadata en het rekenprofiel van dit project. Wijzigingen werken pas na *Toepassen*. Zie [Nieuw project en Projectinstellingen](docs://ref-projectinfo) en [Rekenprofielen en conventies](docs://uitleg-rekenprofielen).
@@ -49,7 +49,7 @@ Klik je op *Bestand*, dan neemt een eigen scherm (de Backstage) de werkruimte ov
 - **Taak** — voegt een taak toe met de naam *Nieuwe taak*, met een duur van 5 werkdagen en beginnend op de projectstart. (Koos je bij *Standaardmaat voor nieuwe taken* in *Projectinstellingen* de *Urenmaat*, dan is de duur 5 uur. Onder het P6- en het MSP-profiel zijn het 5 werkdagen in uren.) Is er een taak geselecteerd en staat de weergave in de gewone boom, dan komt hij direct onder de onderste geselecteerde taak (tooltip *Nieuwe taak direct onder de selectie*). Is er geen selectie, dan komt hij onderaan (tooltip *Nieuwe taak onderaan de lijst*). Is er wel een selectie maar wordt er gefilterd, gegroepeerd of gesorteerd, dan komt hij ook onderaan. Een rode melding zegt dan dat de app hem niet onder je selectie kan zetten, met de knop *Wissen*. De nieuwe taak wordt de enige selectie, de Gantt springt ernaartoe en de naam staat klaar om te overschrijven in het paneel *Eigenschappen*.
 - **Mijlpaal ▾** — keuzemenu dat een mijlpaal (duur 0) op dezelfde plek zet als *Taak*. *Mijlpaal* maakt een mijlpaal met de soort *Automatisch*, *Startmijlpaal* en *Eindmijlpaal* zetten de soort mijlpaal; de nieuwe mijlpaal heet *Nieuwe mijlpaal* en krijgt werksoort *Overig*. *Inspectiemoment (verplicht)* maakt een eindmijlpaal met werksoort *Keuring/Inspectie* en de vlag *Verplicht (contractueel)*, met de naam *Nieuw inspectiemoment*.
 - **Relatie ▾** — keuzemenu met vaste acties; de hoofdknop verandert nooit van betekenis. Zie *Planning › Relaties* voor de acties.
-- **Taak splitsen** — zet de splits-modus aan of uit. Aan: een strook onder het lint legt uit dat je op een balk klikt waar de onderbreking begint en naar rechts sleept voor de lengte. Uitgeschakeld als de Gantt niet in beeld is (op de tabbladen *Tabel*, *IFC*, *Rapport* en onder het volledige resourcepaneel); de tooltip zegt dan *Alleen beschikbaar als de Gantt in beeld is*. Zie [Een taak splitsen](docs://howto-taak-splitsen).
+- **Taak splitsen** — zet de splits-modus aan of uit. Aan: een strook onder het lint legt uit dat je op een balk klikt waar de onderbreking begint en naar rechts sleept voor de lengte. Uitgeschakeld als de Gantt niet in beeld is (op de tabbladen *Tabel*, *Rapport* en onder het volledige resourcepaneel); de tooltip zegt dan *Alleen beschikbaar als de Gantt in beeld is*. Zie [Een taak splitsen](docs://howto-taak-splitsen).
 
 ### Start › Planning
 
@@ -232,10 +232,6 @@ Het tabblad *Tabel* toont de taken als volledige tabel in plaats van de Gantt. D
 
 - **Kolommen…** — opent de kolomkiezer van deze tabel. Dezelfde kolomkiezer opent met het plusje in de tabelkop. De tooltip zegt *Kolommen van de Tabel-weergave kiezen*. Zie [Tabelkolommen aanpassen](docs://howto-tabelkolommen-aanpassen) en [Tabelkolommen](docs://ref-tabelkolommen).
 
-## IFC
-
-Het tabblad toont in de werkruimte het IFC-paneel. Het lint heeft hier geen knoppen, alleen de tekstregel *IFC - Industry Foundation Classes, in het schema van het project (standaard IFC 4.3 ADD2)*.
-
 ## Rapport
 
 Het tabblad toont in de werkruimte het rapportscherm, met de rapportkeuzes en de knop om de PDF te maken. Het lint heeft hier geen inhoud: het klapt in tot de tabnamen, zodat het papier de hoogte krijgt. De groep *Voortgang* staat op *Planning* en *Tabel*.
@@ -258,7 +254,7 @@ Het tabblad *MCP* bestaat alleen als [MCP-koppeling toestaan](settings://aiMode)
 
 - **Pauzeren** / **Hervatten** — weigert tijdelijk alle wijzigingen door de MCP-client; lezen blijft toegestaan en de bridge blijft actief. De knop licht rood op zolang het gepauzeerd is.
 - **Alleen lezen** — weigert alle wijzigende tools zolang dit aan staat.
-- **Auto-backup: aan** / **Auto-backup: uit** — maakt vóór de eerste MCP-wijziging per document automatisch een IFC-backup. Standaard: aan.
+- **Auto-backup: aan** / **Auto-backup: uit** — maakt vóór de eerste MCP-wijziging per document automatisch een backup als projectbestand (.opn). Standaard: aan.
 - **Nu backup maken** — schrijft meteen een backup en meldt de bestandsnaam. Alleen in de desktop-app.
 - **Backup-map openen** — opent de map met de backups. Alleen in de desktop-app.
 

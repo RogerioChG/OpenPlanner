@@ -3,8 +3,9 @@ import type { RecordedDatesState, RecordedTime } from '@/engine/scheduler/record
 import type { TaskColumnContext } from '@/types/taskGrid';
 import { recordedGridBinding, recordedNoticeState, recordedTaskMark, unrecordedAxes } from '@/state/recordedDatesSelectors';
 import { useAppStore } from '@/state/appStore';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { externSchedule } from '../mcp/recordedDatesExtern';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { buildTaskColumnRegistry } from '@/engine/taskGrid/taskColumnRegistry';
 import { buildTaskRelationIndex } from '@/engine/taskGrid/relationIndex';
 import { createTaskGridAdapter } from '@/engine/taskGrid/taskGridAdapter';
@@ -215,16 +216,23 @@ eq('zonder recordedUnrecordedAxes: lateFinish toont gewoon de datum',
 
 {
   const S = () => useAppStore.getState();
+  const extern = documentDataFromImport(externSchedule('mark'));
+  const eigenOpn = await opnRoundTrip({
+    ...extern,
+    tasks: extern.tasks.map(task => {
+      const { lateStart: _ls, lateFinish: _lf, totalFloat: _tf, freeFloat: _ff, ...time } = task.time;
+      return { ...task, time: time as Task['time'] };
+    }),
+  });
   const eigenIfc = (importPristine: boolean) => ({
-    ...readIFC(externIfc('mark')), recordedTimesOrigin: 'ifc-own' as const,
-    recordedSourceFormat: importPristine ? 'ifc' as const : undefined, importPristine,
+    ...eigenOpn, recordedSourceFormat: importPristine ? 'mspdi' as const : undefined, importPristine,
   });
   S().newProject();
   S().applyLoadedProject(eigenIfc(false), { filePath: null, recompute: true });
-  ok('buiten de modus opgeslagen eigen IFC: geen vastlegging, modus uit', S().recordedDates === null && S().datesAsRecorded === false);
+  ok('buiten de modus opgeslagen eigen .opn: geen vastlegging, modus uit', S().recordedDates === null && S().datesAsRecorded === false);
 
   const binding = recordedGridBinding(S().recordedDates, S().datesAsRecorded);
-  ok('buiten de modus opgeslagen eigen IFC: geen kolom recorded.source en geen onvastgelegde-assennaad',
+  ok('buiten de modus opgeslagen eigen .opn: geen kolom recorded.source en geen onvastgelegde-assennaad',
     binding.recordedMark === undefined && binding.recordedUnrecordedAxes === undefined);
   const storeTask = S().tasks.find(t => t.wbsCode === '1.1')!;
   const ctx = baseContext({
@@ -233,14 +241,14 @@ eq('zonder recordedUnrecordedAxes: lateFinish toont gewoon de datum',
     ...binding,
     labelForText: key => ({ 'recordedDates.notRecorded': 'Niet vastgelegd' }[key] ?? key),
   });
-  eq('buiten de modus opgeslagen eigen IFC door de echte store: lateStart toont de BEREKENDE datum, niet "Niet vastgelegd"',
+  eq('buiten de modus opgeslagen eigen .opn door de echte store: lateStart toont de BEREKENDE datum, niet "Niet vastgelegd"',
     lateStartCol.format(lateStartCol.read(storeTask, ctx), storeTask, ctx), storeTask.time.lateStart);
-  eq('buiten de modus opgeslagen eigen IFC door de echte store: totalFloat toont de BEREKENDE speling, niet "Niet vastgelegd"',
+  eq('buiten de modus opgeslagen eigen .opn door de echte store: totalFloat toont de BEREKENDE speling, niet "Niet vastgelegd"',
     showsNumber(totalFloatCol.format(totalFloatCol.read(storeTask, ctx), storeTask, ctx), storeTask.time.totalFloat), true);
 
   S().newProject();
   S().applyLoadedProject(eigenIfc(true), { filePath: null, recompute: true });
-  ok('voorwaarde: het onbewerkte eigen IFC opent in de modus', S().datesAsRecorded === true);
+  ok('voorwaarde: het onbewerkte eigen .opn opent in de modus', S().datesAsRecorded === true);
   const modusTask = S().tasks.find(t => t.wbsCode === '1.1')!;
   ok('voorwaarde: het bestand legde de vier optionele assen NIET vast (anders bewijst dit niets)',
     unrecordedAxes(S().recordedDates!.times[modusTask.id]).length === 4);

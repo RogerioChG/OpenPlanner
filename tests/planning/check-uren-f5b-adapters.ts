@@ -9,9 +9,8 @@ import { readXER } from '@/services/xer/xerReader';
 import { readMPP } from '@/services/mpp/mppReader';
 import { readRelations } from '@/services/mpp/mppEntities';
 import { CfbFile } from '@/services/mpp/cfb';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import { createAppStoreContext } from '@/state/appStore';
 import { parseOpenedFile } from '@/services/formatRegistry';
 import { isLegacyOpsMspdi } from '@/services/msproject/mspdiReader';
@@ -63,9 +62,9 @@ async function openAndRecalc(name: string, input: { text?: string; bytes?: Uint8
 async function storeRoute(name: string, input: { text?: string; bytes?: Uint8Array }, write: (p: DocumentPayload) => string):
   Promise<[string, DocumentPayload][]> {
   const opened = await openAndRecalc(name, input);
-  const reopened = await openAndRecalc('heropend.ifc', { text: quiet(() => writeIFC(buildWriteIFCInput(opened, 'planOnly'))) });
+  const reopened = await openAndRecalc('heropend.opn', { bytes: await opnBytes(opened) });
   const again = await openAndRecalc('tweede-export.xml', { text: write(reopened) });
-  return [['geopend', opened], ['IFC heropend', reopened], ['tweede export', again]];
+  return [['geopend', opened], ['heropend', reopened], ['tweede export', again]];
 }
 
 function mppTaskBytes(opts: { durationRaw: number; remainingRaw: number; percentComplete?: number }): Uint8Array {
@@ -357,8 +356,8 @@ for (const fmt of FORMATS) {
   ok('(7) 274 P6 XML: de kalender blijft scalair (08:00 is geen uursignaal)', read.calendar.workTime === undefined);
   const loaded = load(read);
   eq('(7) 274 P6 XML: werkelijk einde blijft 08:00 na laden', byName(loaded, 'Oplevering')?.time.actualFinish, '2026-06-01T08:00');
-  const reopened = load(quiet(() => readIFC(writeIFC(buildWriteIFCInput(loaded, 'planOnly')))));
-  eq('(7) 274 P6 XML: ook na opslaan als IFC en heropenen', byName(reopened, 'Oplevering')?.time.actualFinish, '2026-06-01T08:00');
+  const reopened = load(await readOpn(await opnBytes(loaded)));
+  eq('(7) 274 P6 XML: ook na opslaan en heropenen', byName(reopened, 'Oplevering')?.time.actualFinish, '2026-06-01T08:00');
   eq('(7) 274 P6 XML: de statusdatum houdt zijn 08:00 (vreemd bestand)', loaded.project.statusDate, '2026-06-02T08:00');
   const MSPDI_FOREIGN = `<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Name>Oplevering</Name>`
     + `<StartDate>2026-06-01T08:00:00</StartDate><StatusDate>2026-06-02T08:00:00</StatusDate><MinutesPerDay>480</MinutesPerDay><Tasks>`
@@ -534,16 +533,8 @@ for (const c of LAG_CASES) {
   const want = [1, 0, c.minutes, c.lagUnit];
   const opened = await openAndRecalc('lag.mpp', { bytes: mppLagBytes(c.unit, c.raw) });
   eq(`(13) ${c.label}: .mpp in de store, na Bereken`, lagOf(opened), want);
-  const ifc = quiet(() => writeIFC(buildWriteIFCInput(opened, 'planOnly')));
-  const record = ifc.match(/IFCPROPERTYSINGLEVALUE\('ExactMinuteLags',\$,IFCTEXT\('\{"[^"]+":(\[[^\]]*\])\}'\),\$\)/)?.[1];
-  eq(`(13) ${c.label}: IFC-record [exacte minuten, geschreven minuten]`, record, `[${c.minutes},${Math.round(c.minutes)}]`);
-  const reopened = await openAndRecalc('lag.ifc', { text: ifc });
-  eq(`(13) ${c.label}: IFC opgeslagen, heropend en berekend`, lagOf(reopened), want);
-  const slot = ifc.match(/IFCLAGTIME\('Lag',\.PREDICTED\.,\$,IFCDURATION\('-?PT[^']*'\)/)?.[0];
-  ok(`(13) ${c.label}: opzet, het lagslot gevonden`, slot !== undefined);
-  const changed = await openAndRecalc('lag-gewijzigd.ifc',
-    { text: ifc.replace(slot ?? '', "IFCLAGTIME('Lag',.PREDICTED.,$,IFCDURATION('PT3H0M0S')") });
-  eq(`(13) ${c.label}: IFC met een ander slot ⇒ het slot geldt (180 min)`, changed.sequences[0]?.lagMinutes, 180);
+  const reopened = await openAndRecalc('lag.opn', { bytes: await opnBytes(opened) });
+  eq(`(13) ${c.label}: opgeslagen, heropend en berekend`, lagOf(reopened), want);
   const mspdi1 = MSPDI.write(reopened);
   eq(`(13) ${c.label}: MSPDI LinkLag in tienden`, linkLagOf(mspdi1), [String(c.raw), c.lagFormat]);
   const m1 = await openAndRecalc('lag.xml', { text: mspdi1 });
@@ -557,10 +548,6 @@ for (const c of LAG_CASES) {
   const p6b = P6.write(p1);
   eq(`(13) ${c.label}: tweede P6-export dezelfde <Lag>`, tagValue(p6b, 'Lag'), tagValue(p6a, 'Lag'));
   eq(`(13) ${c.label}: tweede P6-export heropend`, lagOf(await openAndRecalc('lag-p6-2.xml', { text: p6b })), want);
-}
-{
-  const whole = await openAndRecalc('lag.mpp', { bytes: mppLagBytes(5, 1500) });
-  ok('(13) 150 min: geen ExactMinuteLags in IFC', !quiet(() => writeIFC(buildWriteIFCInput(whole, 'planOnly'))).includes('ExactMinuteLags'));
 }
 
 {
@@ -580,11 +567,8 @@ for (const c of LAG_CASES) {
   if (!isMultiDocumentImport(noise)) eq('(14) XER 0,12 u: precies 7,2 min, zonder floatruis', noise.sequences[0]?.lagMinutes, 7.2);
   const opened = await openAndRecalc('lag.xer', { bytes: xerWithLag('0.33') });
   eq('(14) XER 0,33 u: in de store, na Bereken', lagMinOf(opened), want);
-  const ifc = quiet(() => writeIFC(buildWriteIFCInput(opened, 'planOnly')));
-  const record = ifc.match(/IFCPROPERTYSINGLEVALUE\('ExactMinuteLags',\$,IFCTEXT\('\{"[^"]+":(\[[^\]]*\])\}'\),\$\)/)?.[1];
-  eq('(14) XER 0,33 u: IFC-record [19.8,20]', record, '[19.8,20]');
-  const reopened = await openAndRecalc('lag.ifc', { text: ifc });
-  eq('(14) XER 0,33 u: IFC opgeslagen, heropend en berekend', lagMinOf(reopened), want);
+  const reopened = await openAndRecalc('lag.opn', { bytes: await opnBytes(opened) });
+  eq('(14) XER 0,33 u: opgeslagen, heropend en berekend', lagMinOf(reopened), want);
   const mspdi = MSPDI.write(reopened);
   eq('(14) XER 0,33 u: MSPDI LinkLag in tienden', linkLagOf(mspdi), ['198', '7']);
   eq('(14) XER 0,33 u: MSPDI heropend en berekend', lagMinOf(await openAndRecalc('lag.xml', { text: mspdi })), want);
@@ -643,8 +627,8 @@ for (const c of LAG_CASES) {
   if (!isMultiDocumentImport(direct)) eq('(15) XER: readXER', minutesOf(direct), want);
   const opened = await openAndRecalc('duur.xer', { bytes: new TextEncoder().encode(text) });
   eq('(15) XER: in de store, na Bereken', minutesOf(opened), want);
-  const reopened = await openAndRecalc('duur.ifc', { text: quiet(() => writeIFC(buildWriteIFCInput(opened, 'planOnly'))) });
-  eq('(15) XER: IFC opgeslagen, heropend en berekend', minutesOf(reopened), want);
+  const reopened = await openAndRecalc('duur.opn', { bytes: await opnBytes(opened) });
+  eq('(15) XER: opgeslagen, heropend en berekend', minutesOf(reopened), want);
   eq('(15) XER: MSPDI heropend en berekend', minutesOf(await openAndRecalc('duur.xml', { text: MSPDI.write(reopened) })), want);
   eq('(15) XER: P6 XML heropend en berekend', minutesOf(await openAndRecalc('duur-p6.xml', { text: P6.write(reopened) })), want);
 }
@@ -656,8 +640,8 @@ for (const c of LAG_CASES) {
   const want = ['hours', 2419.8, 979.8];
   const opened = await openAndRecalc('duur.mpp', { bytes: mppTaskBytes({ durationRaw: 24198, remainingRaw: 9798 }) });
   eq('(15) .mpp 2419,8 en 979,8 min: in de store, na Bereken', minutesOf(opened), want);
-  const reopened = await openAndRecalc('duur.ifc', { text: quiet(() => writeIFC(buildWriteIFCInput(opened, 'planOnly'))) });
-  eq('(15) .mpp: IFC opgeslagen, heropend en berekend', minutesOf(reopened), want);
+  const reopened = await openAndRecalc('duur.opn', { bytes: await opnBytes(opened) });
+  eq('(15) .mpp: opgeslagen, heropend en berekend', minutesOf(reopened), want);
   eq('(15) .mpp: MSPDI heropend en berekend', minutesOf(await openAndRecalc('duur.xml', { text: MSPDI.write(reopened) })), want);
   eq('(15) .mpp: P6 XML heropend en berekend', minutesOf(await openAndRecalc('duur-p6.xml', { text: P6.write(reopened) })), want);
 }

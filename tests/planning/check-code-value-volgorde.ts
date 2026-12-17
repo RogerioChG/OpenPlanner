@@ -1,12 +1,10 @@
 import { createAppStoreContext } from '@/state/appStoreFactory';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { selectOptions } from '@/components/viewControls/fieldCatalog';
 import { activityCodeColumnId } from '@/engine/taskGrid/fieldIds';
 import { buildTaskColumnRegistry } from '@/engine/taskGrid/taskColumnRegistry';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 let fails = 0;
 const eq = (label: string, got: unknown, want: unknown) => {
@@ -66,9 +64,9 @@ eq('C2 tabelkolom volgt de volgorde', labels(col?.editorOptions ?? []),
   ['—', 'Design freeze', 'RFQ issued', 'Quote received', 'Order placed']);
 
 const reopened = createAppStoreContext();
-reopened.store.getState().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), { recompute: true });
+reopened.store.getState().applyLoadedProject(await opnRoundTrip(S()), { recompute: true });
 const t2 = reopened.store.getState().activityCodeTypes.find(t => t.name === 'PCS')!;
-eq('D1 IFC opslaan en heropenen behoudt de volgorde', t2.values.map(v => v.code),
+eq('D1 .opn opslaan en heropenen behoudt de volgorde', t2.values.map(v => v.code),
   ['Design freeze', 'RFQ issued', 'Quote received', 'Order placed']);
 eq('D2 de taakwaarde wijst na heropenen naar dezelfde code', 
   t2.values.find(v => v.id === reopened.store.getState().tasks.find(t => t.name === 'Staalbestelling')!.activityCodes?.[t2.id])?.code, 'Quote received');
@@ -82,21 +80,21 @@ eq('D2 de taakwaarde wijst na heropenen naar dezelfde code',
   const q2 = D().addActivityCodeValue(dType, { code: 'Q', description: 'Offerte goedgekeurd', color: '#222222' });
   const dTask = D().addTask({ name: 'Dubbel', isMilestone: false, parentId: null, time: createDefaultTaskTime('2026-06-01', 1) });
   D().setTaskActivityCode(dTask, dType, q1);
-  const viaIfc = () => {
+  const viaOpn = async () => {
     const re = createAppStoreContext();
-    re.store.getState().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(D(), 'planOnly'))), { recompute: true });
+    re.store.getState().applyLoadedProject(await opnRoundTrip(D()), { recompute: true });
     const st = re.store.getState();
     const ty = st.activityCodeTypes.find(t => t.name === 'Status')!;
     const val = ty.values.find(v => v.id === st.tasks.find(t => t.name === 'Dubbel')!.activityCodes?.[ty.id]);
     return { order: ty.values.map(v => v.description), taak: val?.description };
   };
-  eq('E1 dubbele codetekst: eerste waarde blijft de taakwaarde', viaIfc(),
+  eq('E1 dubbele codetekst: eerste waarde blijft de taakwaarde', await viaOpn(),
     { order: ['Offerte ontvangen', 'Offerte goedgekeurd'], taak: 'Offerte ontvangen' });
   D().moveActivityCodeValue(dType, q2, -1);
-  eq('E2 na herordenen en IFC-rondreis houdt de taak dezelfde waarde', viaIfc(),
+  eq('E2 na herordenen en .opn-rondreis houdt de taak dezelfde waarde', await viaOpn(),
     { order: ['Offerte goedgekeurd', 'Offerte ontvangen'], taak: 'Offerte ontvangen' });
   D().setTaskActivityCode(dTask, dType, q2);
-  eq('E3 de tweede waarde blijft de tweede', viaIfc().taak, 'Offerte goedgekeurd');
+  eq('E3 de tweede waarde blijft de tweede', (await viaOpn()).taak, 'Offerte goedgekeurd');
 }
 
 console.log(fails === 0 ? 'EINDOORDEEL: GROEN' : `EINDOORDEEL: ROOD (${fails})`);

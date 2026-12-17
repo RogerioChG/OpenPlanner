@@ -2,12 +2,12 @@ import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { parseInstant, formatInstant } from '@/utils/dateUtils';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { calendarForEngine, effectiveWorkTimeBands, scalarBreakIssue } from '@/utils/effectiveWorkTime';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { freshPayload } from '@/state/documentContract';
 import { createDefaultProject } from '@/state/defaults';
 import { createAppStoreContext } from '@/state/appStore';
 import type { WorkCalendar } from '@/types/calendar';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const failures: string[] = [];
 let checks = 0;
@@ -67,14 +67,11 @@ equal('urentaakberekening slaat lunch over', formatInstant(
 ), '2026-07-06T14:00');
 
 const project = { ...createDefaultProject(), calendarId: lunch.id, startDate: '2026-07-06' };
-const ifc = writeIFC({ project, calendar: lunch, tasks: [], sequences: [], resources: [], assignments: [] });
-equal('IFC schrijft pauzebegin als expliciete metadata', ifc.includes("'SimpleBreakStart'"), true);
-equal('IFC schrijft pauzeduur als expliciete metadata', ifc.includes("'SimpleBreakDuration'"), true);
-const reloaded = readIFC(ifc).calendar;
-same('IFC round-trip behoudt pauzepatroon', {
+const reloaded = (await opnRoundTrip({ ...freshPayload(), project, calendar: lunch })).calendar;
+same('.opn-round-trip behoudt pauzepatroon', {
   start: reloaded.simpleBreakStartMinute, duration: reloaded.simpleBreakDurationMinutes,
 }, { start: 720, duration: 60 });
-same('IFC round-trip behoudt effectieve lunchbanden', effectiveWorkTimeBands(reloaded)?.byWeekday[1], [
+same('.opn-round-trip behoudt effectieve lunchbanden', effectiveWorkTimeBands(reloaded)?.byWeekday[1], [
   { start: 420, end: 720 }, { start: 780, end: 960 },
 ]);
 

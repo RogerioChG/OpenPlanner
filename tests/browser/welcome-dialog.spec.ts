@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test, waitForOps, waitForWelcomeCheck } from './fixtures/ops';
 
-const IFC = readFileSync(resolve(process.cwd(), 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
+const OPN = Array.from(readFileSync(resolve(process.cwd(), 'tests/fixtures/planningen/showcase-klein.opn')));
 const FLOAT_BAND_FR = (JSON.parse(readFileSync(resolve(process.cwd(), 'src/i18n/locales/fr/menu.json'), 'utf8')) as {
   ribbon: { toggleFloatBand: string };
 }).ribbon.toggleFloatBand;
@@ -45,7 +45,7 @@ test('welkomstdialoog past taal, thema en automatisch berekenen live toe en bewa
   expect(await page.evaluate(() => localStorage.getItem('ops-locale'))).toBe('nl');
   await expect(dialog.getByRole('button', { name: 'Taal', exact: true })).toBeVisible();
 
-  await page.addInitScript(({ ifc, store }) => {
+  await page.addInitScript(({ opn, store }) => {
     localStorage.removeItem('ops-welcomeSeen');
     if (localStorage.getItem('test-no-host') === 'true') return;
     localStorage.removeItem('ops-showFloatBand');
@@ -54,7 +54,7 @@ test('welkomstdialoog past taal, thema en automatisch berekenen live toe en bewa
     const write = (all: Record<string, unknown>) => sessionStorage.setItem(store, JSON.stringify(all));
     const logWrite = (entry: string) => sessionStorage.setItem('test-host-writes',
       JSON.stringify([...(JSON.parse(sessionStorage.getItem('test-host-writes') ?? '[]') as string[]), entry]));
-    const file = { id: 'welcome-host', name: 'Planning.ifc', version: '1' };
+    const file = { id: 'welcome-host', name: 'Planning.opn', version: '1' };
     const holder = window as unknown as { __testHeld: (() => void)[]; __testReleaseHost: () => void };
     holder.__testHeld = [];
     holder.__testReleaseHost = () => { for (const release of holder.__testHeld.splice(0)) release(); };
@@ -65,7 +65,7 @@ test('welkomstdialoog past taal, thema en automatisch berekenen live toe en bewa
       initialFileId: file.id,
       storage: {
         list: async () => [file],
-        open: async () => ({ file, data: ifc }),
+        open: async () => ({ file, data: new Uint8Array(opn) }),
         save: async () => { throw new Error('niet in deze test'); },
         versions: async () => [{ version: '1' }],
       },
@@ -88,7 +88,7 @@ test('welkomstdialoog past taal, thema en automatisch berekenen live toe en bewa
     }; };
     if (late) (window as unknown as { __testInstallHost: () => void }).__testInstallHost = install;
     else install();
-  }, { ifc: IFC, store: HOST_SETTINGS_STORE });
+  }, { opn: OPN, store: HOST_SETTINGS_STORE });
   const hostSettings = () => page.evaluate((store) =>
     JSON.parse(sessionStorage.getItem(store) ?? '{}') as Record<string, string>, HOST_SETTINGS_STORE);
   let floatBandChoice: boolean | null = null;
@@ -360,19 +360,19 @@ test('werkplek in een opaque origin: de app start zonder welkom en toont de hers
     if (route.request().resourceType() === 'document') headers['content-security-policy'] = 'sandbox allow-scripts allow-modals';
     await route.fulfill({ response, headers });
   });
-  await page.addInitScript((ifc) => {
-    const file = { id: 'p1', name: 'Planning.ifc', version: '1' };
+  await page.addInitScript((opn) => {
+    const file = { id: 'p1', name: 'Planning.opn', version: '1' };
     (window as unknown as { openaecHost: unknown }).openaecHost = {
       taal: 'de',
       initialFileId: 'p1',
       storage: {
         list: async () => [file],
-        open: async () => ({ file, data: ifc }),
+        open: async () => ({ file, data: new Uint8Array(opn) }),
         save: async () => { throw new Error('niet in deze test'); },
         versions: async () => [{ version: '1' }],
       },
     };
-  }, IFC);
+  }, OPN);
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.stack ?? error.message));
   const welcome = page.locator('[data-ops-welcome-dialog]');

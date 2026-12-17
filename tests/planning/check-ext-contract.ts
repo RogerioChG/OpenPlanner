@@ -6,7 +6,7 @@ import enMenu from '@/i18n/locales/en/menu.json';
 import { emitExtensionEvent, HOST_EVENTS } from '@/services/extensionEvents';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { IfcSchemaId, Project } from '@/types/project';
+import type { Project } from '@/types/project';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Task, TaskTime } from '@/types/task';
 import type { Sequence } from '@/types/sequence';
@@ -48,7 +48,6 @@ import {
   openExtensionImport, importWithExtension, retainActiveDocument,
 } from '@/extensions/retainActiveDocument';
 import type { CalendarGeneration } from '@/types/calendar';
-import { ifcSchemaBlocksSilentWrite } from '@/services/ifc/ifcSchemaQuestion';
 import { checkVoltooid } from './checkKit';
 
 async function main(): Promise<void> {
@@ -115,7 +114,7 @@ async function main(): Promise<void> {
   ] as const);
 
   const NIET_PUBLIEK = {
-    project: ['companyId', 'companyName', 'ifcSchema', 'ifcSchemaUnconfirmed',
+    project: ['companyId', 'companyName',
       'p6ProjectCode',
       'dependentProjectsFolder',
       'anchorsFromOpenDocuments'] as readonly string[],
@@ -243,8 +242,6 @@ async function main(): Promise<void> {
     },
     companyId: 'bedrijf-1', companyName: 'Bibliotheek BV',
     schedulingProfile: { baseId: 'msproject', id: 'eigen-1', name: 'Eigen', overrides: { clampNegativeFreeFloat: true } },
-    ifcSchema: 'IFC4',
-    ifcSchemaUnconfirmed: 'IFC4',
     p6ProjectCode: 'OZB-05',
     dependentProjectsFolder: '/projecten/Zuidas',
     anchorsFromOpenDocuments: true,
@@ -582,14 +579,14 @@ async function main(): Promise<void> {
   {
     const TABS: readonly ExtRibbonTab[] = [
       'file', 'start', 'planning', 'resources', 'relations',
-      'beeld', 'instellingen', 'table', 'ifc', 'report', 'ai',
+      'beeld', 'instellingen', 'table', 'report', 'ai',
     ];
     for (const t of TABS) {
       eq(`27 ribbontabblad "${t}" mapt naar iets`, typeof fromExtRibbonTab(t), 'string');
     }
     eq('27a bestaande extensies met relations landen na de overhaul op de volledige Tabel',
       TABS.map(fromExtRibbonTab),
-      ['file', 'start', 'planning', 'resources', 'table', 'beeld', 'instellingen', 'table', 'ifc', 'report', 'ai']);
+      ['file', 'start', 'planning', 'resources', 'table', 'beeld', 'instellingen', 'table', 'report', 'ai']);
 
     const bytes = new Uint8Array([1, 2, 3]);
     const zonderBold: ExtFontProvider = {
@@ -1159,7 +1156,6 @@ async function main(): Promise<void> {
         s.activeBaselineId = 'bl-1';
         s.activityCodeTypes = [{ id: 'act-fase', name: 'Fase', values: [{ id: 'v-ruw', code: 'RUW' }] }];
         s.customFieldDefs = [{ id: 'cf-kosten', name: 'Kosten', type: 'cost' }];
-        s.ifcGlobalIds = { 'task:x': '0123456789abcdefghijkl' };
       });
       return taakId;
     };
@@ -1178,34 +1174,11 @@ async function main(): Promise<void> {
       na.calendars.map((c) => c.id).sort(), [na.project.calendarId, 'cal-ploeg'].sort());
     eq('N3D-04 activityCodeTypes blijven', na.activityCodeTypes.map((t) => t.id), ['act-fase']);
     eq('N3D-05 customFieldDefs blijven', na.customFieldDefs.map((d) => d.id), ['cf-kosten']);
-    eq('N3D-06 ifcGlobalIds blijven', na.ifcGlobalIds, { 'task:x': '0123456789abcdefghijkl' });
     eq('N3D-07 resource en taak houden hun verwijzing naar de ploegkalender', [
       na.resources[0]?.calendarId, na.tasks.find((t) => t.id === taakId)?.calendarId,
     ], ['cal-ploeg', 'cal-ploeg']);
     eq('N3D-07a ongewijzigde projectkalender houdt velden die ExtCalendar niet naar binnen draagt',
       na.calendar.p6NonWorkPenaltyDates, ['2026-01-05']);
-
-    const schemaGevallen: [string, string | undefined, string | undefined][] = [
-      ['IFC4-bestand met open vraag', 'IFC4', 'IFC4'],
-      ['IFC2X3-bestand met open vraag', undefined, 'IFC2X3'],
-      ['bevestigd IFC 4.3', 'IFC4X3', undefined],
-    ];
-    for (const [label, schema, open] of schemaGevallen) {
-      zetDocument();
-      useAppStore.setState((s) => {
-        if (schema) s.project.ifcSchema = schema as IfcSchemaId; else delete s.project.ifcSchema;
-        if (open) s.project.ifcSchemaUnconfirmed = open; else delete s.project.ifcSchemaUnconfirmed;
-      });
-      const terug = herladen();
-      eq(`N3D-14 ${label}: schema en open vraag blijven na loadProject`,
-        [terug.project.ifcSchema, terug.project.ifcSchemaUnconfirmed, ifcSchemaBlocksSilentWrite(terug.project)],
-        [schema, open, open === 'IFC2X3']);
-    }
-    zetDocument();
-    useAppStore.setState((s) => { s.project.ifcSchema = 'IFC4'; s.project.ifcSchemaUnconfirmed = 'IFC4'; });
-    const nieuwId = herladen((r) => { r.project = { ...r.project, id: 'ander-project-schema' }; });
-    eq('N3D-15 ander id ⇒ nieuw project: geen schema en geen open vraag van het vorige bestand',
-      [nieuwId.project.ifcSchema, nieuwId.project.ifcSchemaUnconfirmed, nieuwId.filePath], [undefined, undefined, null]);
 
     zetDocument();
     useAppStore.setState((s) => {
@@ -1290,10 +1263,10 @@ async function main(): Promise<void> {
 
     const anderTaakId = zetDocument();
     const ander = herladen((r) => { r.project = { ...r.project, id: 'ander-project-2' }; });
-    eq('N3D-11 ander id ⇒ baselines, resourcekalenders, codes, velden en GlobalIds weg', [
+    eq('N3D-11 ander id ⇒ baselines, resourcekalenders, codes en velden weg', [
       ander.baselines.length, ander.activeBaselineId, ander.calendars.some((c) => c.id === 'cal-ploeg'),
-      ander.activityCodeTypes.length, ander.customFieldDefs.length, ander.ifcGlobalIds,
-    ], [0, null, false, 0, 0, null]);
+      ander.activityCodeTypes.length, ander.customFieldDefs.length,
+    ], [0, null, false, 0, 0]);
     eq('N3D-08 ander id ⇒ geen opschoning: de verwijzingen blijven zoals op main', [
       ander.resources[0]?.calendarId, ander.tasks.find((t) => t.id === anderTaakId)?.calendarId,
     ], ['cal-ploeg', 'cal-ploeg']);
@@ -1370,14 +1343,14 @@ async function main(): Promise<void> {
     const opgeslagen = () => {
       useAppStore.getState().newProject();
       api.data.addTask({ name: 'Bewaard' });
-      useAppStore.setState((s) => { s.filePath = 'bewaard.ifc'; s.isDirty = false; s.autoSaveToFile = true; });
+      useAppStore.setState((s) => { s.filePath = 'bewaard.opn'; s.isDirty = false; s.autoSaveToFile = true; });
     };
 
     opgeslagen();
     api.data.loadProject(lees());
     eq('N3D-18 zelfde id ⇒ opslagdoel blijft, document is gewijzigd', [
       useAppStore.getState().filePath, useAppStore.getState().isDirty,
-    ], ['bewaard.ifc', true]);
+    ], ['bewaard.opn', true]);
     eq('N3D-23 zelfde id ⇒ AutoSave naar bestand blijft aan', useAppStore.getState().autoSaveToFile, true);
 
     opgeslagen();
@@ -1398,7 +1371,7 @@ async function main(): Promise<void> {
     });
     useAppStore.getState().newProject();
     api.data.addTask({ name: 'Niet-opgeslagen werk' });
-    useAppStore.setState((s) => { s.filePath = 'eigen-project.ifc'; });
+    useAppStore.setState((s) => { s.filePath = 'eigen-project.opn'; });
     const voor = useAppStore.getState();
     const oudDocument = voor.activeDocumentId;
     const oudeTaken = voor.tasks.map((t) => t.name);
@@ -1414,7 +1387,7 @@ async function main(): Promise<void> {
     eq('N3D-24 importer ⇒ nieuw actief document; het actieve document met niet-opgeslagen werk blijft gelijk', [
       na.documents.length, na.activeDocumentId !== oudDocument, na.project.id, na.tasks.map((t) => t.name),
       oud?.payload?.tasks.map((t) => t.name), oud?.payload?.isDirty, oud?.payload?.filePath,
-    ], [aantalDocumenten + 1, true, 'import-vreemd', ['Geïmporteerd'], oudeTaken, true, 'eigen-project.ifc']);
+    ], [aantalDocumenten + 1, true, 'import-vreemd', ['Geïmporteerd'], oudeTaken, true, 'eigen-project.opn']);
     eq('N3D-24a nieuw document zoals na een verse import: geen opslagdoel, niet gewijzigd', [
       na.filePath, na.fileHandle, na.siteFileId, na.isDirty,
     ], [null, null, null, false]);

@@ -98,31 +98,6 @@ for (const file of coreFiles) {
   }
 }
 
-const saveWorkerFiles = sourceFiles(resolve(root, 'src/services/ifc/saveWorker'));
-for (const file of saveWorkerFiles) {
-  const sourceFile = parse(file);
-  for (const binding of importsOf(sourceFile, (specifier) => appStoreModule(file, specifier))) {
-    report(file, sourceFile, binding.declaration,
-      `waarde-import '${binding.imported}' uit appStore in de opslagworker (gebruik appStoreFactory)`);
-  }
-}
-
-const stateRoot = slash(resolve(root, 'src/state'));
-const ifcxCoreFiles = sourceFiles(resolve(root, 'src/services/ifc/ifcx'));
-for (const file of ifcxCoreFiles) {
-  const sourceFile = parse(file);
-  for (const statement of sourceFile.statements) {
-    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
-    const specifier = statement.moduleSpecifier;
-    if (!specifier || !ts.isStringLiteral(specifier)) continue;
-    const target = normalizedModule(file, specifier.text);
-    if (target === stateRoot || target.startsWith(`${stateRoot}/`)) {
-      report(file, sourceFile, statement,
-        `import '${specifier.text}' uit src/state in de IFCX-kern (de laadgrens staat in src/services/documentData.ts)`);
-    }
-  }
-}
-
 function runtimeSpecifiers(sourceFile) {
   const found = [];
   for (const statement of sourceFile.statements) {
@@ -158,10 +133,10 @@ const storeModules = ['src/state/appStore', 'src/state/appStoreFactory'].map(pat
 const storeFolders = ['src/state/slices', 'src/components', 'src/hooks'].map(path => slash(resolve(root, path)));
 const isStoreOrUi = (modulePath) => storeModules.includes(modulePath)
   || storeFolders.some(folder => modulePath === folder || modulePath.startsWith(`${folder}/`));
-const ifcxClosureEntries = ['src/services/ifc/ifcx/index.ts', 'src/services/documentData.ts']
+const loadBoundaryEntries = ['src/services/opn/index.ts', 'src/services/documentData.ts']
   .map(path => resolve(root, path)).filter(file => existsSync(file));
-const reached = new Map(ifcxClosureEntries.map(file => [file, null]));
-const pending = [...ifcxClosureEntries];
+const reached = new Map(loadBoundaryEntries.map(file => [file, null]));
+const pending = [...loadBoundaryEntries];
 while (pending.length > 0) {
   const file = pending.pop();
   const sourceFile = parse(file);
@@ -172,7 +147,7 @@ while (pending.length > 0) {
       const chain = [];
       for (let at = file; at; at = reached.get(at)) chain.unshift(ownPath(at));
       report(file, sourceFile, node,
-        `de IFCX-kern bereikt '${ownPath(modulePath)}' via ${chain.join(' → ')}`);
+        `de .opn-laadgrens bereikt '${ownPath(modulePath)}' via ${chain.join(' → ')}`);
       continue;
     }
     const target = moduleFile(modulePath);
@@ -897,7 +872,7 @@ for (const file of sliceUnitFiles) {
 }
 
 if (violations.length === 0) {
-  console.log(`OK — store-runtimegrenzen bewaakt in ${strictFiles.length} storegebonden modules, ${coreFiles.length} kernmodules, ${saveWorkerFiles.length} modules van de opslagworker, ${headlessMcpFiles.length} modules van de headless MCP-server, ${reached.size} modules die de IFCX-kern bij het draaien laadt en ${sliceUnitFiles.length} slice-units zonder cross-slice veld-mutaties.`);
+  console.log(`OK — store-runtimegrenzen bewaakt in ${strictFiles.length} storegebonden modules, ${coreFiles.length} kernmodules, ${headlessMcpFiles.length} modules van de headless MCP-server, ${reached.size} modules die de .opn-laadgrens bij het draaien laadt en ${sliceUnitFiles.length} slice-units zonder cross-slice veld-mutaties.`);
   process.exit(0);
 }
 

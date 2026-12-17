@@ -40,7 +40,7 @@ If split view is on, each window gets its own strip, under its own part of the t
 
 **The mini-map does nothing if the whole project is already in view.** If you zoom out so far that the whole schedule fits, there is nothing to move to and clicking has no effect. Zoom in first.
 
-**The mini-map is only on the Gantt.** On the *Table*, *IFC* and *Report* tabs and in the full resource panel (*Resources*, not *Resource dock*) there is no timeline, so no mini-map and no split view either. They are back as soon as you return to a view with the Gantt.
+**The mini-map is only on the Gantt.** On the *Table* and *Report* tabs and in the full resource panel (*Resources*, not *Resource dock*) there is no timeline, so no mini-map and no split view either. They are back as soon as you return to a view with the Gantt.
 
 **Split view belongs to the project, the mini-map does not.** Split view applies to the open project: if you switch to another project and back, it is still there. The mini-map is one choice for all projects and stays on or off after a restart. Both are screen choices: they do not go into the project file, do not make the project "modified" and are not in *Undo*.
 

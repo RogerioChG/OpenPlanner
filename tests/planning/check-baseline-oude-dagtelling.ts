@@ -14,6 +14,7 @@ import type { BaselineTask } from '@/types/baseline';
 import type { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import type { OpenedImport } from '@/services/importTypes';
 import { checkVoltooid } from './checkKit';
+import './opnRoundTrip';
 
 let checks = 0;
 const failures: string[] = [];
@@ -28,11 +29,11 @@ const quiet = async <T>(fn: () => T | Promise<T>): Promise<T> => {
 };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IFC = readFileSync(join(ROOT, 'tests', 'browser', 'fixtures', 'ifc', 'oude-baseline.ifc'), 'utf8');
+const OPN = new Uint8Array(readFileSync(join(ROOT, 'tests', 'planning', 'fixtures', 'oude-baseline.opn')));
 const OPEN = { filePath: null, fileHandle: null, recompute: true, fit: false, linkedOpen: true } as const;
 const ctx = createAppStoreContext();
 await quiet(async () => ctx.store.getState().applyOpenedImport(
-  await parseOpenedFile({ name: 'oude-baseline.ifc', text: IFC }) as OpenedImport, OPEN));
+  await parseOpenedFile({ name: 'oude-baseline.opn', bytes: OPN }) as OpenedImport, OPEN));
 const S = () => ctx.store.getState();
 const taskCoded = (code: string) => S().tasks.find((t) => t.wbsCode === code)!;
 const A = taskCoded('A');

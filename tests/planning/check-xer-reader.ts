@@ -6,8 +6,8 @@ import { solveProject } from '@/engine/scheduler/solveProject';
 import { expandSummaryRelations } from '@/engine/scheduler/expandSummaryRelations';
 import { computeResourceLoad } from '@/engine/scheduler/ResourceLoad';
 import { levelResources } from '@/engine/scheduler/ResourceLeveler';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { legacyCpmOptions, opsSolveInput } from './legacySolveOptions';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { xerProjectCode } from '@/utils/xerDocumentName';
@@ -656,8 +656,8 @@ eq('20b nivelleerder laat lege PROJWBS ook bij directe aanroep buiten CPM en vra
   delays: emptyWbsLeveling.delays,
   shifts: emptyWbsLeveling.shifts,
 }, { delays: {}, shifts: {} });
-const emptyWbsIfc = readIFC(writeIFC(emptyWbsResult));
-eq('21 IFC-roundtrip behoudt lege PROJWBS als expliciete samenvatting',
+const emptyWbsIfc = await opnRoundTrip(documentDataFromImport(emptyWbsResult));
+eq('21 .opn-roundtrip behoudt lege PROJWBS als expliciete samenvatting',
   (emptyWbsIfc.tasks.find(task => task.wbsCode === '2') as TaskWithSummary | undefined)?.isSummary,
   true);
 
@@ -774,7 +774,7 @@ eq('28 unieke wbs_id is tie-breaker, onafhankelijk van bronhussel',
   eq('36 documenttitel zonder opslagdoel', documentTitle(null, result.project.name, xerProjectCode(result.xer)),
     'Brug (Brugrenovatie)');
   eq('37 documenttitel met bestandspad blijft bestandsnaam',
-    documentTitle('/x/plan.ifc', result.project.name, xerProjectCode(result.xer)), 'plan');
+    documentTitle('/x/plan.opn', result.project.name, xerProjectCode(result.xer)), 'plan');
   eq('38 niet-XER (geen code) ongewijzigd', documentTitle(null, 'Brug'), 'Brug');
 
   const two = readXER(bytes([
@@ -804,8 +804,8 @@ eq('28 unieke wbs_id is tie-breaker, onafhankelijk van bronhussel',
       ['HarbourPointe Assisted Living', 'SAME']);
   }
 
-  const rt = readIFC(writeIFC(result));
-  eq('41 IFC-roundtrip: naam en ID blijven afleidbaar', documentTitle(null, rt.project.name, xerProjectCode(rt.xer)),
+  const rt = await opnRoundTrip(documentDataFromImport(result));
+  eq('41 .opn-roundtrip: naam en ID blijven afleidbaar', documentTitle(null, rt.project.name, xerProjectCode(rt.xer)),
     'Brug (Brugrenovatie)');
 
   const withBaseline = readXER(bytes([
@@ -832,7 +832,7 @@ eq('28 unieke wbs_id is tie-breaker, onafhankelijk van bronhussel',
   eq('44 bestandsnaambasis XER = documentnaam', documentFileBase(result.project.name, xerProjectCode(result.xer)),
     'Brug (Brugrenovatie)');
   eq('45 bestandsnaambasis na opslaan = zelfde tabtitel',
-    documentTitle(`/x/${documentFileBase(result.project.name, xerProjectCode(result.xer))}.ifc`, result.project.name,
+    documentTitle(`/x/${documentFileBase(result.project.name, xerProjectCode(result.xer))}.opn`, result.project.name,
       xerProjectCode(result.xer)),
     documentTitle(null, result.project.name, xerProjectCode(result.xer)));
   eq('46 bestandsnaambasis niet-XER ongewijzigd', documentFileBase('Brug'), 'Brug');

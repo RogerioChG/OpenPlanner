@@ -77,9 +77,10 @@ code stands out on its own. Follow the style of the surrounding code.
 Four pitfalls that go wrong more often than the rest. The background is in
 [`AGENTS.md`](AGENTS.md); this is the short version.
 
-1. **IFC is the file format, not an export.** New project data must round-trip
-   through `src/services/ifc/` — otherwise it is gone after saving and reopening.
-   There is no separate JSON project format.
+1. **`.opn` is the file format, not an export.** A project is one `.opn` file (SQLite,
+   `src/services/opn/`). New project data belongs in `DOCUMENT_FIELDS` and must be
+   marked for the file in `src/services/opn/opnDocument.ts` — otherwise it is gone
+   after saving and reopening. There is no separate JSON project format.
 2. **Scheduling is manual, not reactive.** Store actions do not call `runCPM`
    themselves after a change (only the opt-in setting *Automatisch berekenen*,
    off by default, runs it automatically). Call it after mutating tasks,
@@ -97,7 +98,7 @@ complete and checks the CLDR plural families.
 
 ## Commits and pull requests
 
-- Conventional commits with a scope: `fix(ifc): …`, `feat(ui): …`,
+- Conventional commits with a scope: `fix(opn): …`, `feat(ui): …`,
   `test(planning): …`, `docs(…)`, `chore(…)`, `ci(…)`.
 - Commit messages in Dutch, in the imperative mood.
 - Describe in the body **why**, not what the diff already shows. A line on how

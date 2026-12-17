@@ -5,10 +5,10 @@ const g = globalThis as any;
 g.window = g.window ?? {};
 
 let nextFile: unknown = null;
-const fakeFile = (name: string, text: string) => ({
+const fakeFile = (name: string, content: string | Uint8Array) => ({
   name,
-  text: async () => text,
-  arrayBuffer: async () => new TextEncoder().encode(text).buffer,
+  text: async () => (typeof content === 'string' ? content : ''),
+  arrayBuffer: async () => (typeof content === 'string' ? new TextEncoder().encode(content) : content.slice()).buffer,
 });
 g.document = {
   createElement: (tag: string) => {
@@ -26,8 +26,7 @@ const { useAppStore } = await import('@/state/appStore');
 const { formatNoticeKindFor, formatNoticeToShow } = await import('@/services/formatNotice');
 const { FORMAT_NOTICE_KINDS, parseFormatNoticeHidden, withFormatNoticeShown } = await import('@/services/formatNoticeKinds');
 const { parseOpenedFile } = await import('@/services/formatRegistry');
-const { writeIFC } = await import('@/services/ifc/ifcWriter');
-const { buildWriteIFCInput } = await import('@/state/ifcSaveInput');
+const { opnBytes } = await import('./opnRoundTrip');
 const { writeCSV } = await import('@/services/csv/csvWriter');
 const { writeMSPDI } = await import('@/services/msproject/mspdiWriter');
 
@@ -48,8 +47,8 @@ eq('A04 .xml met MS Project-root ⇒ mspdi', formatNoticeKindFor('plan.xml', MSP
 eq('A05 .xml met P6-root ⇒ p6xml', formatNoticeKindFor('plan.xml', P6_XML), 'p6xml');
 eq('A06 .xml met onbekende root ⇒ geen uitleg', formatNoticeKindFor('plan.xml', '<foo/>'), null);
 eq('A07 .xml zonder tekst ⇒ geen uitleg', formatNoticeKindFor('plan.xml'), null);
-eq('A08 .ifc ⇒ geen uitleg (het eigen formaat)', formatNoticeKindFor('plan.ifc', 'ISO-10303-21;'), null);
-eq('A09 onbekende extensie ⇒ geen uitleg (leest als IFC)', formatNoticeKindFor('plan.txt', 'x'), null);
+eq('A08 .opn ⇒ geen uitleg (het eigen formaat)', formatNoticeKindFor('plan.opn'), null);
+eq('A09 onbekende extensie ⇒ geen uitleg', formatNoticeKindFor('plan.txt', 'x'), null);
 eq('A10 hoofdletters in de extensie ⇒ zelfde formaat', formatNoticeKindFor('PLAN.XER'), 'xer');
 eq('A11 uitgezet formaat ⇒ geen uitleg', formatNoticeToShow('plan.xer', undefined, ['xer']), null);
 eq('A12 ander formaat uitgezet ⇒ wel uitleg', formatNoticeToShow('plan.xer', undefined, ['mpp', 'csv']), 'xer');
@@ -66,12 +65,12 @@ S().newProject();
 S().setProject({ name: 'Uitleg-bron', startDate: '2026-08-03' });
 S().addTask({ name: 'Werkje' });
 const src = S();
-const ifcText = writeIFC(buildWriteIFCInput(src, 'planOnly'));
+const opn = await opnBytes(src);
 const csvText = writeCSV(src.project, src.calendar, src.tasks, src.sequences, src.resources, src.assignments);
 const xmlText = writeMSPDI(src.project, src.calendar, src.tasks, src.sequences, src.resources, src.assignments,
   src.calendars, src.baselines, src.activeBaselineId);
 
-const openVia = async (name: string, text: string) => {
+const openVia = async (name: string, text: string | Uint8Array) => {
   S().setUI({ pendingFormatNotice: null });
   nextFile = fakeFile(name, text);
   await S().openFile();
@@ -81,7 +80,7 @@ const openVia = async (name: string, text: string) => {
 S().setUI({ formatNoticeHidden: [] });
 eq('C01 Bestand → Openen met CSV ⇒ CSV-uitleg', await openVia('bron.csv', csvText), 'csv');
 eq('C02 Bestand → Openen met MS Project XML ⇒ mspdi-uitleg', await openVia('bron.xml', xmlText), 'mspdi');
-eq('C03 Bestand → Openen met IFC ⇒ geen uitleg', await openVia('bron.ifc', ifcText), null);
+eq('C03 Bestand → Openen met OPN ⇒ geen uitleg', await openVia('bron.opn', opn), null);
 S().setUI({ formatNoticeHidden: ['csv'] });
 eq('C04 CSV uitgezet ⇒ geen uitleg', await openVia('bron.csv', csvText), null);
 eq('C05 alleen CSV uitgezet ⇒ XML wel', await openVia('bron.xml', xmlText), 'mspdi');
@@ -92,7 +91,7 @@ S().setUI({ formatNoticeHidden: [], pendingFormatNotice: null });
   eq('C06 MCP-route (openAsDocument) ⇒ geen uitleg', S().ui.pendingFormatNotice, null);
 }
 {
-  const ok = await S().openExampleFromString(ifcText, 'voorbeeld.ifc');
+  const ok = await S().openExampleFromBytes(opn, 'voorbeeld.opn');
   eq('C07 voorbeeld geopend', ok, true);
   eq('C08 voorbeeld ⇒ geen uitleg', S().ui.pendingFormatNotice, null);
 }

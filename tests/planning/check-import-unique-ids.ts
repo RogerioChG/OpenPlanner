@@ -1,7 +1,5 @@
 import { useAppStore } from '@/state/appStore';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { ensureUniqueImportIds } from '@/services/importNormalize';
 import { checkVoltooid } from './checkKit';
 
@@ -17,7 +15,7 @@ S().newProject();
 S().addTask({ name: 'Eerste' });
 S().addTask({ name: 'Tweede' });
 S().addTask({ name: 'Derde' });
-const clean = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+const clean = await opnRoundTrip(S());
 
 const same = ensureUniqueImportIds(clean);
 eq('geen dubbelen: zelfde resultaat', same.result === clean, true);

@@ -26,8 +26,7 @@ const fakeDb = installFakeRecoveryIndexedDb({
 
 const { createAppStoreContext } = await import('@/state/appStoreFactory');
 const { addRecent, loadRecents } = await import('@/services/fileAccess/recentFiles');
-const { writeIFC } = await import('@/services/ifc/ifcWriter');
-const { buildWriteIFCInput } = await import('@/state/ifcSaveInput');
+const { opnBytes } = await import('./opnRoundTrip');
 const { store } = createAppStoreContext();
 const S = () => store.getState();
 let checks = 0;
@@ -65,17 +64,17 @@ function documentState() {
 
 {
   mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-05T09:00:00Z') });
-  const a = { kind: 'path', path: '/test/A.ifc' } as const;
-  const b = { kind: 'path', path: '/test/B.ifc' } as const;
-  await addRecent(a, 'A.ifc');
-  const next = await addRecent(b, 'B.ifc');
-  eq('#1446 tweede toevoeging in dezelfde milliseconde staat bovenaan', next.map(entry => entry.name), ['B.ifc', 'A.ifc']);
-  eq('#1446 volgorde blijft na herladen gelijk', (await loadRecents()).map(entry => entry.name), ['B.ifc', 'A.ifc']);
-  const c = { kind: 'path', path: '/test/C.ifc' } as const;
-  const d = { kind: 'path', path: '/test/D.ifc' } as const;
-  await Promise.all([addRecent(c, 'C.ifc'), addRecent(d, 'D.ifc')]);
+  const a = { kind: 'path', path: '/test/A.opn' } as const;
+  const b = { kind: 'path', path: '/test/B.opn' } as const;
+  await addRecent(a, 'A.opn');
+  const next = await addRecent(b, 'B.opn');
+  eq('#1446 tweede toevoeging in dezelfde milliseconde staat bovenaan', next.map(entry => entry.name), ['B.opn', 'A.opn']);
+  eq('#1446 volgorde blijft na herladen gelijk', (await loadRecents()).map(entry => entry.name), ['B.opn', 'A.opn']);
+  const c = { kind: 'path', path: '/test/C.opn' } as const;
+  const d = { kind: 'path', path: '/test/D.opn' } as const;
+  await Promise.all([addRecent(c, 'C.opn'), addRecent(d, 'D.opn')]);
   eq('#1446 twee tegelijk aangevraagde toevoegingen blijven in volgorde', (await loadRecents()).map(entry => entry.name),
-    ['D.ifc', 'C.ifc', 'B.ifc', 'A.ifc']);
+    ['D.opn', 'C.opn', 'B.opn', 'A.opn']);
   mock.timers.reset();
   fakeDb.store('recents', 'ops-recent-files').clear();
 }
@@ -83,7 +82,7 @@ function documentState() {
 S().newProject();
 S().setProject({ name: 'Źródło Łódź', startDate: '2026-01-05' });
 S().addTask({ name: 'Zażółć gęślą jaźń' });
-const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+const opn = await opnBytes(S());
 let failure: unknown = null;
 const reads: Array<[string, string]> = [];
 win.__TAURI_INTERNALS__ = {
@@ -93,7 +92,7 @@ win.__TAURI_INTERNALS__ = {
     }
     reads.push([cmd, args.path]);
     if (failure !== null) throw failure;
-    return new TextEncoder().encode(ifc);
+    return opn;
   },
 };
 
@@ -101,7 +100,7 @@ mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-05T09:00:00Z') });
 for (const pristine of [true, false]) {
   S().newProject();
   if (!pristine) S().addTask({ name: 'Bestaand onopgeslagen werk' });
-  for (const extension of ['ifc', 'mpp']) {
+  for (const extension of ['opn', 'xml']) {
     const path = `D:\\Budowy Łódź\\Zażółć gęślą jaźń.${extension}`;
     for (const reason of [
       `failed to open file at path: ${path}: The system cannot find the file specified. (os error 2)`,
@@ -124,16 +123,16 @@ for (const pristine of [true, false]) {
       eq(`${label}: recente lijst behouden`, S().recentFiles, recentsBefore);
       eq(`${label}: ook na herladen behouden`, await loadRecents(), recentsBefore);
       eq(`${label}: ongewijzigd Windows-pad en juiste leesroute`, reads.at(-1),
-        [extension === 'mpp' ? 'plugin:fs|read_file' : 'plugin:fs|read_text_file', path]);
+        [extension === 'xml' ? 'plugin:fs|read_text_file' : 'plugin:fs|read_file', path]);
     }
   }
 }
 
 mock.timers.reset();
 failure = null;
-for (const path of ['C:\\Users\\Łukasz\\Dokumenty\\Żółć.ifc', '\\\\serwer\\Budowy Łódź\\Żółć.ifc']) {
+for (const path of ['C:\\Users\\Łukasz\\Dokumenty\\Żółć.opn', '\\\\serwer\\Budowy Łódź\\Żółć.opn']) {
   S().newProject();
-  store.setState({ recentFiles: await addRecent({ kind: 'path', path }, 'Żółć.ifc') });
+  store.setState({ recentFiles: await addRecent({ kind: 'path', path }, 'Żółć.opn') });
   store.setState(s => { s.ui.notifications = []; });
   await S().openRecentFile(S().recentFiles[0].id);
   eq('Unicode/UNC: inhoud geopend', S().tasks.map(t => t.name), ['Zażółć gęślą jaźń']);
@@ -151,7 +150,7 @@ for (const denied of [true, false]) {
     requestPermission: async () => 'denied',
     getFile: async () => { throw new DOMException('Bestand verdwenen', 'NotFoundError'); },
   } as unknown as FileSystemFileHandle;
-  const entry = { id: 'web-recent', name: 'Żółć.ifc', ref: { kind: 'handle' as const, handle }, addedAt: 1 };
+  const entry = { id: 'web-recent', name: 'Żółć.opn', ref: { kind: 'handle' as const, handle }, addedAt: 1 };
   store.setState({ recentFiles: [entry] });
   const before = documentState();
   await S().openRecentFile(entry.id);

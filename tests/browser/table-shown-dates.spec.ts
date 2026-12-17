@@ -31,7 +31,7 @@ async function shownTasks(page: Page): Promise<ShownTask[]> {
 }
 
 test('tabel: Start/Einde tonen de datums van de Gantt-balk, Einde bewerken verzet de planning na F5', async ({ page, ops: _ops }) => {
-  await openPlanningFixture(page, 'showcase-klein.ifc', 4);
+  await openPlanningFixture(page, 'showcase-klein.opn', 4);
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ dateNotation: 'dmy' }));
   await page.getByRole('button', { name: /^(Table|Tabel)$/ }).click();
   await expect(surface(page).locator('[role="grid"]')).toBeVisible();
@@ -149,7 +149,7 @@ test('tabel: Start/Einde tonen de datums van de Gantt-balk, Einde bewerken verze
 });
 
 test('tabel: Gepland einde van een automatisch geplande taak weigert met een reden', async ({ page, ops: _ops }) => {
-  await openPlanningFixture(page, 'showcase-klein.ifc', 4);
+  await openPlanningFixture(page, 'showcase-klein.opn', 4);
   const target = (await shownTasks(page)).find(task => task.leaf && !task.manual && task.preds > 0)!;
   await page.evaluate(() => {
     const s = window.__OPS__!.store.getState();

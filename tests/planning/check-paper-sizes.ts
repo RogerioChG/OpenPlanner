@@ -12,7 +12,7 @@ import { ganttTileOptions } from '@/services/print/reportPaperModel';
 import { makeTableRenderReport } from '@/services/pdf/pdfTable';
 import { paginateVectorToPdfBytes, type ReportFontBytes } from '@/services/print/paginateVector';
 import { DEFAULT_REPORT_SETTINGS, loadReportSettings, patchReportSettings } from '@/utils/reportSettings';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readFixturePlan } from './opnRoundTrip';
 import type { Draw2D } from '@/services/pdf/draw2d';
 import nlReport from '@/i18n/locales/nl/report.json';
 import enReport from '@/i18n/locales/en/report.json';
@@ -113,7 +113,7 @@ console.log('── C. opslag');
 }
 
 console.log('── D. de Gantt-afdruk en de PDF');
-const project = readIFC(readFileSync(join(ROOT, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
+const project = await readFixturePlan('plan-03');
 const noopDraw = (): Draw2D => ({
   font: '', fillStyle: '', strokeStyle: '', lineWidth: 1, textAlign: 'left', textBaseline: 'alphabetic',
   setLineDash() {}, fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {},

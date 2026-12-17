@@ -1,16 +1,15 @@
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { generateBenchmarkProject } from '@/services/benchmark/generateProject';
 import { CPMSolver } from '@/engine/scheduler/CPMSolver';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { expandSummaryRelations } from '@/engine/scheduler/expandSummaryRelations';
 import { applyCpmResult } from '@/engine/scheduler/applyCpmResult';
-import { writeIFCWithChoices } from '@/services/ifc/ifcWriter';
-import { writeIfcx } from '@/services/ifc/ifcx';
-import { ifcxModel, stepModel } from './measure-large-plans-model';
-import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
+import { provideSqliteWasm, readOpn, writeOpn } from '@/services/opn';
+import { documentDataFromImport } from '@/services/documentData';
 import { isLeafTask } from '@/utils/taskHierarchy';
 import type { Task } from '@/types/task';
 
@@ -28,19 +27,17 @@ if (!out) {
 }
 const sizes = (arg('--sizes') ?? '1000,5000,10000').split(',').map(Number);
 const repeats = Math.max(1, Number(arg('--repeats') ?? 3));
-const format = arg('--format') ?? 'ifc';
-const model = arg('--model') ?? 'none';
 const compactTaskTimes = process.argv.includes('--compact-taaktijden');
 const measureIndent = process.argv.includes('--meet-inspringen');
 const measureCalendar = process.argv.includes('--meet-kalender');
-const megabytes = model === 'none' ? 0 : Number(model);
-if (!['ifc', 'ifcx'].includes(format) || (model !== 'none' && !(Number.isFinite(megabytes) && megabytes > 0))) throw new Error('ongeldige --format of --model');
 const clock = new Date('2026-01-05T00:00:01Z');
 if (sizes.some(s => !Number.isInteger(s) || s < 10)) {
   console.error(`ongeldige --sizes: ${arg('--sizes')}`);
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
+const wasm = readFileSync(createRequire(resolve(process.cwd(), 'package.json')).resolve('sql.js/dist/sql-wasm-browser.wasm'));
+provideSqliteWasm({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer });
 
 function stats(samples: number[]) {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -48,12 +45,6 @@ function stats(samples: number[]) {
   const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   const r = (v: number) => Math.round(v * 10) / 10;
   return { median: r(median), min: r(sorted[0]), max: r(sorted[sorted.length - 1]), samples: samples.map(r) };
-}
-
-function normalizeWriteTime(ifc: string): string {
-  const stamp = /^FILE_NAME\('[^']*','([^']*)'/m.exec(ifc)?.[1];
-  const withoutStamp = stamp ? ifc.split(`'${stamp}'`).join("'<tijd>'") : ifc;
-  return withoutStamp.replace(/^(#\d+=IFCOWNERHISTORY\((?:[^,]*,){7})\d+\)/m, '$1<tijd>)');
 }
 
 function depthOf(task: Task, byId: Map<string, Task>): number {
@@ -110,53 +101,32 @@ for (const size of sizes) {
   const critical = [...result.tasks.values()].filter(t => t.isCritical).length;
 
   const write: number[] = [];
-  let ifc = '';
+  let bytes: Uint8Array = new Uint8Array();
+  const input = documentDataFromImport(measureCalendar ? { ...data, resourceCalendars: [{ ...data.calendar, id: 'meting-kalender', name: 'Meetkalender' }] } : data);
   for (let i = 0; i < repeats; i++) {
     const t0 = performance.now();
-    const input = measureCalendar ? { ...data, resourceCalendars: [{ ...data.calendar, id: 'meting-kalender', name: 'Meetkalender' }] } : data;
-    ifc = writeIFCWithChoices(input, clock).content;
+    bytes = await writeOpn({ ...input, datesAsRecorded: false, recordedDates: null }, { appVersion: 'meting', writtenAt: clock });
     write.push(performance.now() - t0);
   }
   const read: number[] = [];
   let readTasks = 0;
   for (let i = 0; i < repeats; i++) {
     const t0 = performance.now();
-    const parsed = await readIFCWithXerReconstruction(ifc);
+    const parsed = await readOpn(bytes);
     read.push(performance.now() - t0);
     readTasks = parsed.tasks.length;
   }
   if (readTasks !== data.tasks.length) throw new Error(`round-trip ${size}: ${readTasks} ≠ ${data.tasks.length} taken`);
 
-  const file = `plan-${size}.${format}`;
+  const file = `plan-${size}.opn`;
   const path = join(out, file);
-  const modelFile = megabytes ? (format === 'ifcx' ? 'gebouw.ifcx' : 'gebouw.step') : null;
-  if (format === 'ifcx') {
-    let modelSource;
-    if (modelFile) {
-      const text = ifcxModel(megabytes);
-      writeFileSync(join(out, modelFile), text);
-      modelSource = { fileName: modelFile, sha256: createHash('sha256').update(text).digest('hex') };
-    }
-    writeFileSync(path, writeIfcx({ ...data, modelSource }, clock));
-  } else if (modelFile) {
-    const { parts, project } = stepModel(ifc, megabytes);
-    const end = project.lastIndexOf('ENDSEC;');
-    if (end < 0) throw new Error('STEP-slot ontbreekt');
-    const partPath = join(out, modelFile);
-    writeFileSync(partPath, parts.join(''));
-    writeFileSync(path, project.slice(0, end));
-    appendFileSync(path, readFileSync(partPath));
-    appendFileSync(path, project.slice(end));
-  } else writeFileSync(path, ifc);
+  writeFileSync(path, bytes);
   const cal = data.calendar;
   datasets.push({
     size,
-    file, format, modelFile, modelMB: megabytes,
-    modelBytes: modelFile ? statSync(join(out, modelFile)).size : 0,
+    file,
     fileBytes: statSync(path).size,
     fileSha256: createHash('sha256').update(readFileSync(path)).digest('hex'),
-    ifcBytes: Buffer.byteLength(ifc),
-    contentSha256: createHash('sha256').update(normalizeWriteTime(ifc)).digest('hex'),
     generator: { function: 'generateBenchmarkProject', seed: `0x${SEED.toString(16)}`, resourceCount: data.resources.length },
     tasks: data.tasks.length,
     leafWorkTasks: leaves.filter(t => !t.isMilestone).length,
@@ -181,9 +151,9 @@ for (const size of sizes) {
     projectStart: data.project.startDate,
     computedFinish: result.projectEnd ?? null,
     criticalTasks: critical,
-    node: { repeats, cpmMs: stats(cpm), ifcWriteMs: stats(write), ifcReadMs: stats(read) },
+    node: { repeats, cpmMs: stats(cpm), opnWriteMs: stats(write), opnReadMs: stats(read) },
   });
-  console.log(`dataset ${size}: ${data.tasks.length} taken, ${data.sequences.length} relaties, ${data.assignments.length} toewijzingen, ${(Buffer.byteLength(ifc) / 1e6).toFixed(1)} MB`);
+  console.log(`dataset ${size}: ${data.tasks.length} taken, ${data.sequences.length} relaties, ${data.assignments.length} toewijzingen, ${(bytes.length / 1e6).toFixed(1)} MB`);
 }
 
 writeFileSync(join(out, 'datasets.json'), JSON.stringify({ seed: SEED, sizes, repeats, datasets }, null, 2));

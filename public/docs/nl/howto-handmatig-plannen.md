@@ -37,7 +37,7 @@ Voorbeeld: *Kozijnen leveren* staat na *Ruwbouw* op maandag 8 juni. Je zet hem o
 
 **Constraints tellen niet.** Een constraint op een handmatig geplande taak blijft bewaard, maar telt pas weer als je de taak op automatisch zet.
 
-**Exporteren.** Het IFC-projectbestand bewaart de markering. Een formaat dat haar niet kent, schrijft een handmatige taak als gewone taak met de berekende datums, en de app meldt na de export dat er gegevens verloren gaan. Zie [Exporteren](docs://howto-exporteren).
+**Exporteren.** Het projectbestand (.opn) bewaart de markering. Een formaat dat haar niet kent, schrijft een handmatige taak als gewone taak met de berekende datums, en de app meldt na de export dat er gegevens verloren gaan. Zie [Exporteren](docs://howto-exporteren).
 
 ## Zie ook
 

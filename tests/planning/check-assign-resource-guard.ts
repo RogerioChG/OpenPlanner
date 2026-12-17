@@ -1,7 +1,7 @@
 import { useAppStore } from '@/state/appStore';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import type { ImportResult } from '@/services/importTypes';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const S = () => useAppStore.getState();
 const diffs: string[] = [];
@@ -57,28 +57,29 @@ eq('05 null/undefined resourceId: geen toewijzing erbij', S().assignments.length
 eq('06 null/undefined resourceId: geen undo-snapshot', S().historyEvents.filter(event => event.state === 'applied').length, undoBefore);
 eq('07 null/undefined resourceId: geen null in assignments', S().assignments.some(a => a.resourceId == null), false);
 
+const savedAssignment = (back: ImportResult | null) => back?.assignments.some(a => a.taskId === idA && a.resourceId === resId) ?? false;
 let saveOk = true;
-let ifcAfterGuard = '';
+let afterGuard: ImportResult | null = null;
 try {
-  ifcAfterGuard = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+  afterGuard = await opnRoundTrip(S());
 } catch {
   saveOk = false;
 }
-eq('08 writeIFC na geweigerde toewijzing crasht niet', saveOk, true);
-eq('09 writeIFC-uitvoer bevat de geldige toewijzing', ifcAfterGuard.includes('OPS_Assignments'), true);
+eq('08 .opn opslaan na geweigerde toewijzing crasht niet', saveOk, true);
+eq('09 .opn bevat de geldige toewijzing', savedAssignment(afterGuard), true);
 
 useAppStore.setState((s) => {
   s.assignments.push({ id: 'asgn_poison', taskId: idB, resourceId: null as unknown as string, unitsPerDay: 1 });
 });
 let poisonedOk = true;
-let ifcPoisoned = '';
+let poisoned: ImportResult | null = null;
 try {
-  ifcPoisoned = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+  poisoned = await opnRoundTrip(S());
 } catch {
   poisonedOk = false;
 }
-eq('10 writeIFC met vergiftigde toewijzing crasht niet', poisonedOk, true);
-eq('11 geldige toewijzing overleeft de vergiftigde buurman', ifcPoisoned.includes('OPS_Assignments'), true);
+eq('10 .opn opslaan met vergiftigde toewijzing crasht niet', poisonedOk, true);
+eq('11 geldige toewijzing overleeft de vergiftigde buurman', savedAssignment(poisoned), true);
 
 if (diffs.length === 0) {
   console.log(`OK  assign-resource-guard-check: alle checks groen (${checks})`);

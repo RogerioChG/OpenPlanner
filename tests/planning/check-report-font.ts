@@ -14,7 +14,7 @@ import { fontkit } from '@/services/pdf/fontkit';
 import {
   DEFAULT_REPORT_FONT_ID, DEFAULT_REPORT_FONT_STACK, REPORT_FONT_IDS, REPORT_FONTS, reportFontStack,
 } from '@/services/pdf/reportFont';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readFixturePlan } from './opnRoundTrip';
 import type { Draw2D, TextAlign, TextBaseline } from '@/services/pdf/draw2d';
 import { checkVoltooid } from './checkKit';
 
@@ -50,7 +50,7 @@ function allOnStack(fonts: string[], stack: string): string | undefined {
   return fonts.find(f => !re.test(f) || f.replace(re, '') !== stack);
 }
 
-const project = readIFC(readFileSync(join(ROOT, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
+const project = await readFixturePlan('plan-03');
 const baseOptions = (over: Partial<PrintOptions> = {}): PrintOptions => ({
   showCritical: true, showFloat: true, showDeps: true, showWeekends: true, showLegend: true,
   showTaskNames: true, showCompletion: true, autoFit: true, customZoom: 22,

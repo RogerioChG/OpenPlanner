@@ -9,7 +9,7 @@ A contractor, consultant or client sends you their schedule as an `.mpp` file. Y
 ## Steps
 
 1. Choose *Home › File › Open* or press Ctrl+O. Choose the `.mpp` file.
-2. The project opens in a new tab, or in the current tab if it was still empty and unchanged. The project has no file: *Save* later writes a new IFC file. A window then briefly explains what the app took over from the file and how saving works; see [Opening and saving a file](docs://howto-bestand-openen-en-opslaan).
+2. The project opens in a new tab, or in the current tab if it was still empty and unchanged. The project has no file: *Save* later writes a new project file (.opn). A window then briefly explains what the app took over from the file and how saving works; see [Opening and saving a file](docs://howto-bestand-openen-en-opslaan).
 3. Read the message at the bottom: *This project calculates as Microsoft Project. Change it via File → Project settings → Calculation profile and options.* The app calculates this project with the calculation rules of MS Project: the calculation profile *Microsoft Project*. With *Open calculation profile* you go to the setting, *Read more* opens the Help about calculation profiles.
 4. Check whether there is a bar under the ribbon: *You're viewing the dates as recorded in the file; recalculating would shift 4 tasks.* Then on those tasks the app's outcome differs from the dates that MS Project saved. Below the message from step 3 there is then also a line: *4 tasks show the dates as recorded in the file (not recalculated).* What that means and how you switch to the app's own calculation is in [Dates as recorded](docs://uitleg-datums-zoals-opgeslagen).
 
@@ -30,7 +30,7 @@ If the file contains tasks with splits, leveling or a resource-driven schedule, 
 - the rates of resources: from an `.mpp` no rate at all, from MS Project XML only the standard rate;
 - only with MS Project XML: manually scheduled tasks that have started, lack a valid pair of manual dates, have manual dates that differ from their start and finish or from their early start and finish (`EarlyStart`, `EarlyFinish`, when present), or have recorded work that begins on an earlier calendar day than the task or that keeps no time when measured from the task start in its calendar (the app schedules them automatically), text typed as the start, finish or duration of a manually scheduled task (the app uses the dates from the file), inactive tasks (they are included in the calculation) and the leveling delay.
 
-The critical threshold from MS Project is imported as a project setting, for both `.mpp` and XML. It remains in effect after recalculation and saving as IFC.
+The critical threshold from MS Project is imported as a project setting, for both `.mpp` and XML. It remains in effect after recalculation and saving as a project file (.opn).
 
 A WBS code that you filled in yourself in MS Project is taken over; otherwise the app numbers the tasks according to the structure.
 
@@ -44,7 +44,7 @@ A WBS code that you filled in yourself in MS Project is taken over; otherwise th
 
 **An edit lets go of MS Project's steering.** If you edit a task whose planning was driven by MS Project's date window, the app reports once per project: *MS Project's date window no longer drives 2 tasks after this edit; the hour distribution itself still applies and stays in the file.* For one task the message is in the singular.
 
-**Saving never overwrites your `.mpp`.** The project has no file. *Save* asks where the new IFC file should go.
+**Saving never overwrites your `.mpp`.** The project has no file. *Save* asks where the new project file (.opn) should go.
 
 ## See also
 

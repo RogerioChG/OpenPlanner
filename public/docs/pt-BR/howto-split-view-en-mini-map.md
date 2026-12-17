@@ -40,7 +40,7 @@ Se a vista dividida estiver ativada, cada janela recebe a sua própria faixa, so
 
 **O minimapa não faz nada se o projeto inteiro já estiver visível.** Se você reduzir o zoom a ponto de todo o planejamento caber na tela, não há para onde ir, e clicar não tem efeito. Amplie antes.
 
-**O minimapa existe só no Gantt.** Nas abas *Tabela*, *IFC* e *Relatório* e no painel de recursos completo (*Recursos*, não *Painel de recursos lateral*) não há linha do tempo, portanto também não há minimapa nem vista dividida. Eles voltam assim que você retornar a uma exibição com o Gantt.
+**O minimapa existe só no Gantt.** Nas abas *Tabela* e *Relatório* e no painel de recursos completo (*Recursos*, não *Painel de recursos lateral*) não há linha do tempo, portanto também não há minimapa nem vista dividida. Eles voltam assim que você retornar a uma exibição com o Gantt.
 
 **A vista dividida pertence ao projeto; o minimapa não.** A vista dividida vale para o projeto aberto: se você trocar de projeto e voltar, ela continua ali. O minimapa é uma escolha para todos os projetos e continua ligado ou desligado após um reinício. Ambos são escolhas de tela: não entram no arquivo do projeto, não deixam o projeto "modificado" e não estão em *Desfazer*.
 

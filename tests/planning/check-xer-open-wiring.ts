@@ -2,9 +2,7 @@ import { parseOpenedFile } from '@/services/formatRegistry';
 import { isMultiDocumentImport } from '@/services/importTypes';
 import type { XerMultiProjectImport } from '@/services/xer/xerMultiProject';
 import { useAppStore } from '@/state/appStore';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { opnRoundTrip } from './opnRoundTrip';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TASK_TYPES_HELP_ARTICLE_ID } from '@/state/helpArticles';
@@ -116,9 +114,8 @@ ok('7 documentpayloads delen geen mutabele project- of taakobjecten',
   && docs[0].payload.project !== docs[1].payload.project
   && docs[0].payload.tasks !== docs[1].payload.tasks
   && docs[0].payload.calendar !== docs[1].payload.calendar);
-eq('8 elk geopend document kan onafhankelijk als IFC recoverypayload rond-tripen',
-  docs.map(document => {
-    const roundTripped = readIFC(writeIFC(buildWriteIFCInput(document.payload, 'planOnly')));
+eq('8 elk geopend document kan onafhankelijk als .opn rond-tripen',
+  (await Promise.all(docs.map(document => opnRoundTrip(document.payload)))).map(roundTripped => {
     return {
       name: roundTripped.project.name,
       baselines: roundTripped.baselines?.map(baseline => baseline.id) ?? [],
@@ -342,8 +339,8 @@ eq('8f recovery-inputoverdracht herstelt links per document zonder solverdoorwer
   const activePayload = useAppStore.getState().getOpenDocumentPayloads()
     .find((d) => d.id === useAppStore.getState().activeDocumentId)?.payload;
   if (!activePayload) throw new Error('T4-30: actief documentpayload ontbreekt');
-  const reopenedReal = readIFC(writeIFC(buildWriteIFCInput(activePayload, 'planOnly')));
-  ok('T4-30 heropende IFC draagt XER-metadata uit het archief', reopenedReal.xer !== undefined);
+  const reopenedReal = await opnRoundTrip(activePayload);
+  ok('T4-30 heropende .opn draagt XER-metadata uit het archief', reopenedReal.xer !== undefined);
   eq('T4-31 …en markeert die als archiefherkomst', reopenedReal.xerOrigin, 'xer-archive');
   const notifBeforeReal = new Set(useAppStore.getState().ui.notifications.map((n) => n.id));
   useAppStore.getState().newDocument();

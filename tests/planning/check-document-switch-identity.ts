@@ -1,5 +1,5 @@
 import { useAppStore } from '@/state/appStore';
-import { sameIFCSource } from '@/state/ifcSaveInput';
+import { sameSaveSource } from '@/state/saveSource';
 import { normalizeTaskDurationUnits } from '@/utils/taskDefaults';
 import type { Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
@@ -19,11 +19,11 @@ S().switchDocument(a);
 S().switchDocument(b);
 const before = payloadOf(a);
 S().switchDocument(a);
-ok('01 A → B → A: de bron van A is referentieel dezelfde (geen herserialisatie)', sameIFCSource(before, payloadOf(a)));
+ok('01 A → B → A: de bron van A is referentieel dezelfde (geen herserialisatie)', sameSaveSource(before, payloadOf(a)));
 ok('02 A → B → A: dezelfde takenarray', payloadOf(a).tasks === before.tasks);
 S().switchDocument(b);
 S().switchDocument(a);
-ok('03 tweede rondje: nog steeds dezelfde bron', sameIFCSource(before, payloadOf(a)));
+ok('03 tweede rondje: nog steeds dezelfde bron', sameSaveSource(before, payloadOf(a)));
 
 const tasks = S().tasks.map((t) => ({ ...t, time: { ...t.time } }));
 const legacy = { ...tasks[0], time: { ...tasks[0].time } } as Task;

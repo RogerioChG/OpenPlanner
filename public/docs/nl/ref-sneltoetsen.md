@@ -32,21 +32,21 @@ De gebouwde app (desktop en de webversie op de site) blokkeert bovendien een aan
 
 ## Bewerken
 
-**Ctrl+C** — *Kopiëren*: kopieert de geselecteerde taken. Alleen met een selectie. Niet in een dialoog. Niet in *Bestand*, niet op de tabbladen *Rapport* en *IFC* en niet als het volledige resourcepaneel openstaat. In het taakraster kopieert Ctrl+C de geselecteerde cellen, en ook de taken van die cellen, zodat je ze in een andere planning kunt plakken.
+**Ctrl+C** — *Kopiëren*: kopieert de geselecteerde taken. Alleen met een selectie. Niet in een dialoog. Niet in *Bestand*, niet op het tabblad *Rapport* en niet als het volledige resourcepaneel openstaat. In het taakraster kopieert Ctrl+C de geselecteerde cellen, en ook de taken van die cellen, zodat je ze in een andere planning kunt plakken.
 
-**Ctrl+V** — *Plakken*: plakt gekopieerde taken. Niet in een dialoog. Niet in *Bestand*, niet op de tabbladen *Rapport* en *IFC* en niet als het volledige resourcepaneel openstaat, want daar staat de takenlijst niet in beeld. In het taakraster plakt het de cellen. Kopieerde je in het taakraster van een andere planning, dan plakt het die taken.
+**Ctrl+V** — *Plakken*: plakt gekopieerde taken. Niet in een dialoog. Niet in *Bestand*, niet op het tabblad *Rapport* en niet als het volledige resourcepaneel openstaat, want daar staat de takenlijst niet in beeld. In het taakraster plakt het de cellen. Kopieerde je in het taakraster van een andere planning, dan plakt het die taken.
 
 **Ctrl+Z** — *Ongedaan maken*. Niet in een dialoog: sluit eerst het venster.
 
 **Ctrl+Y** of **Ctrl+Shift+Z** — *Opnieuw*: herhaalt wat je ongedaan maakte. Niet in een dialoog.
 
-**Delete** of **Backspace** — *Verwijderen*: verwijdert de geselecteerde taken. Alleen met een selectie. Niet in een dialoog. Niet in *Bestand*, niet op de tabbladen *Rapport* en *IFC* en niet als het volledige resourcepaneel openstaat, want daar staat de takenlijst niet in beeld. In een cel van het taakraster wissen Delete en Backspace alleen de celinhoud (zie *Tabel*).
+**Delete** of **Backspace** — *Verwijderen*: verwijdert de geselecteerde taken. Alleen met een selectie. Niet in een dialoog. Niet in *Bestand*, niet op het tabblad *Rapport* en niet als het volledige resourcepaneel openstaat, want daar staat de takenlijst niet in beeld. In een cel van het taakraster wissen Delete en Backspace alleen de celinhoud (zie *Tabel*).
 
 **F2** — *Bewerken...*: opent de taakdialoog voor de eerste geselecteerde taak. Alleen met een selectie. Niet in een dialoog. In een cel van het taakraster start F2 het bewerken van de cel.
 
 **Ctrl+A** — *Alles selecteren*: selecteert alle taken. Niet in een dialoog.
 
-**Ctrl+F2** — *Geselecteerde taken als keten koppelen*: legt een Eind-Start-relatie zonder lag tussen elke geselecteerde taak en de volgende, in de volgorde van de lijst op het scherm. Alleen met minstens twee geselecteerde taken, die allemaal in beeld staan. Niet in een dialoog. Niet in *Bestand*, niet op de tabbladen *Rapport* en *IFC* en niet terwijl het volledige resourcepaneel open is, want daar staat de takenlijst niet in beeld. Zie [Relaties leggen](docs://howto-relaties-leggen).
+**Ctrl+F2** — *Geselecteerde taken als keten koppelen*: legt een Eind-Start-relatie zonder lag tussen elke geselecteerde taak en de volgende, in de volgorde van de lijst op het scherm. Alleen met minstens twee geselecteerde taken, die allemaal in beeld staan. Niet in een dialoog. Niet in *Bestand*, niet op het tabblad *Rapport* en niet terwijl het volledige resourcepaneel open is, want daar staat de takenlijst niet in beeld. Zie [Relaties leggen](docs://howto-relaties-leggen).
 
 **Esc** — *Selectie opheffen*: heft de selectie op en zet tegelijk de relatiemodus, de splits-modus en het pad traceren uit, sluit de taakdialoog en het projectoverzicht. Tijdens de presentatie sluit Esc alleen de presentatie (zie *Weergave*). In een invoerveld doet Esc niets van dit alles.
 
@@ -78,7 +78,7 @@ Inspringen, uitspringen en invoegen boven of onder een geselecteerde taak werken
 
 **Ctrl+-** — *Uitzoomen*: zoomt een vaste stap uit.
 
-**+** of **=** — *Inzoomen*: zoomt in met 10% rond het midden van het Gantt-gebied. Niet in een invoerveld, en alleen als de Gantt-tijdlijn in beeld is (dus niet op de tabbladen *Tabel*, *IFC* en *Rapport*).
+**+** of **=** — *Inzoomen*: zoomt in met 10% rond het midden van het Gantt-gebied. Niet in een invoerveld, en alleen als de Gantt-tijdlijn in beeld is (dus niet op de tabbladen *Tabel* en *Rapport*).
 
 **-** — *Uitzoomen*: zoomt uit met 10%. Zelfde beperkingen.
 

@@ -1,8 +1,7 @@
 import './domStub';
 import { createAppStore } from '@/state/appStore';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { holidayEndDate, type WorkCalendar } from '@/types/calendar';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { externSchedule } from '../mcp/recordedDatesExtern';
 import { calendarHasHolidayIssue, holidayIssue, withCanonicalHolidayEnds } from '@/utils/holidayRange';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { createDefaultCalendar, createNewCalendar, setDefaultHolidayCountry } from '@/engine/calendar/defaultCalendar';
@@ -25,7 +24,7 @@ type Store = ReturnType<typeof createAppStore>;
 function recordedDatesDocument(): Store {
   const store = createAppStore();
   const s = store.getState();
-  s.applyLoadedProject(readIFC(externIfc('2')), { filePath: null, recompute: true });
+  s.applyLoadedProject(externSchedule('2'), { filePath: null, recompute: true });
   store.getState().ensureProjectCalendarInLibrary();
   return store;
 }

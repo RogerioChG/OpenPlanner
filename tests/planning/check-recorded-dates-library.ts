@@ -3,9 +3,8 @@ import { createAppStore } from '@/state/appStore';
 import { readXER } from '@/services/xer/xerReader';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
 import { countShiftedTasks, type RecordedTime } from '@/engine/scheduler/recordedDates';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readXerArchiveIFC } from './xerArchiveTestReader';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import { recountShiftedAfterLibraryRefresh } from '@/state/documentActivation';
 import type { Sequence } from '@/types/sequence';
 import { checkVoltooid } from './checkKit';
@@ -122,18 +121,18 @@ console.log('-- (c) resolveDeviation(company): "Bibliotheekwaarden gebruiken" --
   eq('c4 strookgetal = wat F5 echt verschuift', strip(f), realF5Shift(f));
 }
 
-console.log('-- (d) heropenen: eigen IFC, bibliotheek intussen gewijzigd --');
+console.log('-- (d) heropenen: eigen .opn, bibliotheek intussen gewijzigd --');
 {
   const f = fixture();
-  const ifc = writeIFC(buildWriteIFCInput(f.S(), 'planOnly'));
+  const saved = await opnBytes(f.S());
   f.S().newProject();
   fridayOff(f);
-  f.S().applyOpenedImport(readXerArchiveIFC(ifc), { filePath: '/tmp/v1.ifc', recompute: true, fit: false, linkedOpen: true });
+  f.S().applyOpenedImport(await readOpn(saved), { filePath: '/tmp/v1.opn', recompute: true, fit: false, linkedOpen: true });
   eq('d0 voorwaarde: de open-grens ververste de kalender', f.S().calendar.workDays, [1, 2, 3, 4]);
   eq('d1 bewerkt maar in de modus opgeslagen: modus aan, strook telt NA de verversing: 3',
     [f.S().datesAsRecorded, f.S().recordedDates !== null, strip(f)], [true, true, 3]);
   f.S().newProject();
-  f.S().applyOpenedImport({ ...readXerArchiveIFC(ifc), importPristine: true }, { filePath: '/tmp/v1.ifc', recompute: true, fit: false, linkedOpen: true });
+  f.S().applyOpenedImport({ ...await readOpn(saved), importPristine: true }, { filePath: '/tmp/v1.opn', recompute: true, fit: false, linkedOpen: true });
   eq('d2 onbewerkt: modus aan, strook telt NA de verversing: 3', [f.S().datesAsRecorded, f.S().scheduleStale, strip(f)], [true, false, 3]);
   eq('d2b de lijst per taak hoort bij hetzelfde getal', f.S().recordedDates?.shiftedTaskIds?.length, 3);
   eq('d3 strookgetal = wat F5 echt verschuift', strip(f), realF5Shift(f));

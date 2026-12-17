@@ -3,7 +3,7 @@
 Lijst met dingen die we nog willen doen, afgeleid van de roadmap in
 [PLAN.md](../PLAN.md) (§6, "Functionaliteiten — Roadmap in 6 Fases").
 Hieronder staan de items die nog niet (helemaal) in de code zitten, met bij sommige fases
-kort de context van wat al af is (Gantt/CPM-engine, IFC/CSV/MSP/P6 I/O, thema's, undo/redo, 28 talen). Per fase gegroepeerd zodat het terug te koppelen is naar PLAN.md.
+kort de context van wat al af is (Gantt/CPM-engine, `.opn`/CSV/MSP/P6 I/O, thema's, undo/redo, 28 talen). Per fase gegroepeerd zodat het terug te koppelen is naar PLAN.md.
 
 Werkwijze: voeg nieuwe items toe in de juiste fase. Afgeronde items worden uit
 deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
@@ -60,11 +60,11 @@ deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
   stilzwijgend overschrijven tussen twee tabbladen/vensters op dezelfde machine).
 - [ ] **Welke projecten gebruiken een resourcebibliotheek, met knop Openen** (wens eigenaar, geparkeerd
   2026-09-04 tot ná B1c-etappe 3). OPS heeft geen projectindex: de app kent alleen open documenten en
-  de recente-bestandenlijst, en de bibliotheekbinding staat ín het IFC. Enige eerlijke route zonder
+  de recente-bestandenlijst, en de bibliotheekbinding staat ín het `.opn`. Enige eerlijke route zonder
   index: bij koppelen/opslaan een stempel (project, pad, bibliotheek, laatst gezien) in de app-globale
   bibliotheekopslag wegschrijven en die lijst tonen — met dezelfde grens als het bezettingsoverzicht
   (alleen deze machine, dood pad na verplaatsen). Niet: bij elk openen van het bibliotheekscherm alle
-  recente IFC-bestanden lezen (browser vraagt per bestand toestemming).
+  recente `.opn`-bestanden lezen (browser vraagt per bestand toestemming).
 - [ ] **Kalenderpromotie naar de Resources-tab** verhuizen — momenteel een bewuste fase-1-interim
   in Backstage → Bibliotheek (resourcepromotie/-CRUD is al verhuisd). Zie docs/library.md
   "Resources-tab: Bedrijfsweergave en Projectweergave".
@@ -140,27 +140,7 @@ deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
       nieuwer venster zat te kijken. Richting: bij "poort bezet" onderzoeken of het onze eigen app is
       en dat benoemen in de statusmelding.
 
-### IFC-lezer — resterende punten uit de release-review v2026.7.13 (2026-07-27)
-
-> Gevonden bij de hyperkritische review op de releasekandidaat, nadat die twee keer op de
-> `DATA;`-sectiegrens was misgegaan. De blokkerende gevallen zijn gerepareerd en vastgepind in
-> `tests/planning/check-step-strings.ts` (batterij 9); dit zijn de resten die de release niet
-> tegenhielden.
-
-- [ ] **Een rauwe apostrof in een taaknaam in de DATA-sectie verliest nog steeds stil data.** Een
-      handgeschreven of door een derde tool geschreven `#2=IFCTASK('g2',$,'Van 't Hof',…)` levert
-      nul taken op zonder fout: de sectiegrens wórdt gevonden, dus `no-data-section` vuurt niet, en
-      de quote-bewuste entiteitsscan loopt daarna uit de pas. v2026.7.12 gaf hier 2 taken met een
-      verminkte naam. Onze eigen writer produceert dit niet (taaknamen gaan altijd door `ifcStr`),
-      dus eigen bestanden zijn veilig — maar een geïmporteerd bestand kan er zo uitzien. Richting:
-      per entiteit detecteren dat de scan een niet-afgesloten string tegenkomt en dan óf de regel
-      overslaan met een melding, óf de hele lezing als getypeerde fout afkeuren. Niet stil nul.
-- [ ] **De leesfouten zijn hardgecodeerd Nederlands.** `not-step`, `truncated` en `no-data-section`
-      gooien een Nederlandse `message` die via `notify({ detail })` letterlijk in de UI belandt —
-      ook in een Engelse, Japanse of Arabische interface. Richting: de `reason` is al getypeerd, dus
-      een `messageKey` per reason en de vertaling bij de aanroeper.
-
-### IFC-kalenderbibliotheek — resterende punten (2026-07-27)
+### Kalenderbibliotheek via MCP — resterende punten (2026-07-27)
 
 > Gevonden tijdens het overzetbaar maken van uurkalenders via de MCP-bridge. Het punt hieronder is
 > **beschreven** in de tool-descriptions en met tests vastgepind, dus niets gebeurt stil.
@@ -220,7 +200,7 @@ deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
 
 - [ ] **Fasen als opslagvorm.** `TimephasedContourPeriod` kan een fase van tien dagen als één
       periode dragen, maar de editor slaat bewust één periode per werkdag op (byte-identieke
-      round-trips). Een fase-periode zou het IFC compacter maken; vergt een controle dat
+      round-trips). Een fase-periode zou het `.opn` compacter maken; vergt een controle dat
       `periodsToWorkDaySlots` mét splits een lange periode over een gat correct verdeelt (de
       engine deelt naar rato van as-lengte, dus een gat middenin een lange periode "eet" werk op
       dat naar het volgende werkslot schuift).
@@ -238,7 +218,7 @@ deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
       geïmporteerd MSPDI-bestand met contouren toont daardoor de "losgelaten"-tekst terwijl er nooit
       een datumvenster wás (MSPDI kent geen laag-3/4-sturing). Pre-existent (vóór de contour-UI
       stond die tekst er ook), maar nu zichtbaarder; echte oplossing = een herkomstveld op de
-      contour (IFC-round-trip) of `resourceUid: null` in de MSPDI-lezer als de writer 'm niet nodig
+      contour (round-trip door het `.opn`) of `resourceUid: null` in de MSPDI-lezer als de writer 'm niet nodig
       heeft.
 - [ ] **Contour van een taak in uur-modus met ongelijke werkdagen.** Het dialoogvenster rekent in
       dagslots van `hoursPerDay × 60` (zie het benaderingspunt hieronder); een korte vrijdag staat er
@@ -277,8 +257,8 @@ deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
       een taak eerder klaar zijn dan de andere; OPS laat elke toewijzing over de hele restduur lopen
       (spec §6.2: verhoog je op een vast-werk-taak de inzet van één resource, dan wordt de taak korter
       en gaat de ándere resource dunner over die kortere duur in plaats van eerder klaar te zijn).
-      `ResourceAssignment.workWindowStart/Finish` bestaat al, round-tript door IFC
-      (`OPS_TimephasedWindow`) en het extensiecontract, maar geen lezer vult het en geen solverstap
+      `ResourceAssignment.workWindowStart/Finish` bestaat al, round-tript door het `.opn`
+      en het extensiecontract, maar geen lezer vult het en geen solverstap
       leest het. Activeren raakt `assignmentDayUnits` (histogram/nivelleerder/bezetting), de
       renderer (balk per toewijzing?) en de MSPDI-/P6-exports (per-assignment start/finish).
       Zichtbaar gevolg sinds E9 (25-09): onder *Vaste inzet* komt inzet heen en terug op één
@@ -333,7 +313,7 @@ deze lijst verwijderd — wat klaar is, staat in de changelog en git-historie.
       modellering: het anker `scheduleStart` naast de berekende start, zonder consistente labels
       ("Anker" vs "Berekend") over tabel, `TaskDialog` en paneel. Nette oplossing = het anker alleen
       bewaren bij taken zonder voorgangers, óf het als apart "Plan"-veld benoemen. Raakt store,
-      IFC-round-trip, taakraster (`FullTaskGrid`), `TaskDialog`, paneel, `check-ifc-roundtrip.ts` en
+      de `.opn`-round-trip, taakraster (`FullTaskGrid`), `TaskDialog`, paneel en
       i18n — eigen golf.
 
 ### Samenvattingsrelatie-propagatie — resterende punten (CPM-review, 2026-08-15)
@@ -675,13 +655,13 @@ met de dwingende volgorde, en het werkt alléén zolang de oude sleutel er nog i
   `.md` wél correct serveert. Alleen een gebundelde build met embedded assets vertoont het. CI bouwt
   die wel (`tauri build --no-bundle`) maar start hem nooit. `verify:docs` bewijst dat de bestanden
   kloppen, niets bewijst dat de app ze kán laden.
-  **Nog steeds latent** (uit de audit bij die fix): `.ifc`-voorbeelden (`Backstage.tsx`,
+  **Nog steeds latent** (uit de audit bij die fix): `.opn`-voorbeelden (`Backstage.tsx`,
   `HelpPanel.tsx`) krijgen op de desktop óók `text/html` en overleven alleen doordat dat pad geen
   header-check heeft — zet iemand daar ooit een guard neer, dan breken de voorbeelden op dezelfde
   manier. Idem `pdf/hbSubset.ts`: `arrayBuffer()` is veilig, maar een overstap naar
   `WebAssembly.instantiateStreaming` zou op de desktop stukgaan op het content-type.
   **Kandidaat-poort:** de gebundelde binary in CI daadwerkelijk starten en één asset per uitgeleverd
-  bestandstype (`.md`, `.ifc`, `.wasm`, fonts) laten laden — of, veel goedkoper, een headless check
+  bestandstype (`.md`, `.opn`, `.wasm`, fonts) laten laden — of, veel goedkoper, een headless check
   die de extensies die wij uitleveren aftoetst tegen de MIME-tabel van de gebruikte `tauri-utils` en
   waarschuwt zodra er één op de HTML-fallback landt. Dat laatste is geen echte end-to-end-poort,
   maar had deze bug wél gevangen.
@@ -696,15 +676,6 @@ met de dwingende volgorde, en het werkt alléén zolang de oude sleutel er nog i
   gemeten en werkt (0 nieuwe cache-fills bij een tweede solve op dezelfde kalenders).
   Benchmark-scripts: `/tmp/ops-perf/` (bench.ts + run.sh, herbruikbaar).
 
-- [ ] **D2 — opslaan naar een Web Worker verhuizen (prestatie-audit, geparkeerd 2026-07-23).**
-  Uit de prestatie-audit ([`superpowers/prestatie-modulariteit-audit.md`](superpowers/prestatie-modulariteit-audit.md)):
-  de IFC-serialisatie bij auto-save draait op de hoofd-thread en kan bij grote projecten een
-  korte hik geven. De pijn is al fors verzacht door de throttle (eens/10 s) en de dirty-cache
-  (alleen gewijzigde documenten her-serialiseren, `src/hooks/useAutoSave.ts`), dus dit is een
-  *nice-to-have*, geen blokker. *Aanpak:* `ifcWriter` in een Web Worker draaien zodat het
-  serialiseren de UI nooit blokkeert. **Let op:** er is al één worker (`src/services/leveling/backgroundLeveling.ts` →
-  `src/engine/scheduler/levelingWorker.ts`); gebruik dat patroon voor berichten, afbreken en fouten. Verificatie-eis: de worker moet **byte-identieke** IFC produceren
-  t.o.v. de huidige synchrone `writeIFC` (git-archive-vergelijking, zoals bij A1/A2).
 - [ ] **C3 — canvas-heralloc / renderer-hergebruik (prestatie-audit, geparkeerd 2026-07-23).**
   Marginale winst nadat de pijl-culling (C1) al binnen is; in de browser-preview bovendien
   lastig hard te bewijzen (het canvas composit niet in een verborgen tab). Alleen oppakken als
@@ -985,7 +956,7 @@ met de dwingende volgorde, en het werkt alléén zolang de oude sleutel er nog i
 - [ ] SVG-export van Gantt (PNG bestaat al)
 - [ ] MSPDI native `<Notes>`-mapping voor taak-aantekeningen (fase 2.10, item 1) — momenteel
   bewust weggelaten-met-warn (lossy voor onze checklist-vorm met done-vlaggen + parse-
-  complexiteit); IFC blijft de verliesloze route (`OPS_TaskNotes`-pset).
+  complexiteit); het `.opn` blijft de verliesloze route.
 
 #### 3.9 Rapportage
 - [ ] Afdrukken naar printer (multi-page)
@@ -998,24 +969,9 @@ met de dwingende volgorde, en het werkt alléén zolang de oude sleutel er nog i
 
 > §3.10 Volledige meertaligheid is afgerond (14 locales) — staat daarom niet als to-do.
 
-### Fase 4 — 4D/5D BIM & Geavanceerde Analyse (v2.0)
+### Fase 4 — Geavanceerde Analyse (v2.0)
 
-#### 4.1 4D BIM
-- [ ] IFC-gebouwmodel laden en renderen (Three.js + web-ifc)
-- [ ] Taken koppelen aan IFC-elementen (drag & drop)
-- [ ] 4D simulatie: tijdlijn-animatie
-- [ ] Bouwfase-visualisatie (kleurcodering per status)
-- [ ] Scrub door tijdlijn (slider)
-- [ ] Camera-posities opslaan
-- [ ] Screenshot/video-export van simulatie
-- [ ] BIM-model filteren op verdieping/sectie
-- [ ] Transparantie voor toekomstige elementen
-
-#### 4.2 5D kosten-koppeling
-- [ ] Quantity takeoff vanuit BIM-model
-- [ ] Kosten koppelen aan IFC-elementen
-- [ ] 5D visualisatie (kosten per fase in 3D)
-- [ ] Cumulatieve kostencurve gekoppeld aan 4D-simulatie
+> 4D/5D BIM vervalt: de fork werkt niet met BIM of IFC (`docs/plano-formato-opn.md`, F6).
 
 #### 4.3 Risico-analyse
 - [ ] Probabilistische duurschatting (3-point: optimistisch/realistisch/pessimistisch)

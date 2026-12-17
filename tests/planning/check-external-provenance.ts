@@ -5,13 +5,11 @@ import { buildTaskRelationIndex, taskRelations } from '@/engine/taskGrid/relatio
 import { buildRelationCellItems } from '@/engine/taskGrid/relationCell';
 import type { ParsedRelationToken } from '@/engine/taskGrid/relationPlan';
 import { createAppStoreContext } from '@/state/appStore';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { ExternalLink, Task } from '@/types/task';
 import type { RelationSetIntent, TaskColumnContext } from '@/types/taskGrid';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 let checks = 0;
 const failures: string[] = [];
@@ -165,7 +163,7 @@ const source = (extra: Partial<ExternalSourceDoc>): ExternalSourceDoc => ({
   eq('5h de herkomst blijft in de store', provenanceOf(current()), ['12', '2026-11-02T14:10:00.000Z', 'site-1']);
 
   const opened = createAppStoreContext().store;
-  opened.getState().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), { filePath: null, recompute: true });
+  opened.getState().applyLoadedProject(await opnRoundTrip(S()), { filePath: null, recompute: true });
   const reopened = opened.getState().tasks.find(t => t.name === 'Afbouw')!.externalLinks![0];
   eq('5i na opslaan en openen: lag 1d en dezelfde herkomst', [reopened.lagDays, ...provenanceOf(reopened)],
     [1, '12', '2026-11-02T14:10:00.000Z', 'site-1']);

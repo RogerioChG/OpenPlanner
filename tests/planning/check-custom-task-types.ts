@@ -1,9 +1,9 @@
 import './domStub';
 import { useAppStore } from '@/state/appStore';
 import { createAppStoreContext } from '@/state/appStoreFactory';
-import { serializeRecoverySnapshot } from '@/services/recovery/recoverySnapshotInput';
-import { readRecoveryDocument } from '@/state/readRecoveryDocument';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRecoverySnapshot } from '@/services/recovery/recoveryOpnSnapshot';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import { freshPayload } from '@/state/documentContract';
 import { createDefaultProject } from '@/state/slices/projectSlice';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
@@ -13,18 +13,15 @@ import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import type { Task } from '@/types/task';
 import { CUSTOM_TASK_TYPE_COLOR_ORDER as C } from '@/engine/renderer/resourcePalette';
 import { installDOMParser } from './xmldom-shim';
 import { applyProjectTaskTypeRename, projectTypesWithDeferredRenames } from '@/components/task-sections/projectTaskTypeRename';
-import { writeIFCForComparison } from '@/services/ifc/ifcWriter';
 import { RecoveryDeltaTracker } from '@/services/recovery/recoveryDelta';
-import { recoverySnapshotInput } from '@/services/recovery/recoverySnapshotInput';
 import { createFileAutoSaveController } from '@/services/actualAutosave/fileAutoSave';
 import type { AppState } from '@/state/appStore';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 installDOMParser();
 
@@ -49,7 +46,7 @@ for (const [format, parsed] of [
   ['CSV', readCSV(csv)],
   ['MSPDI', readMSPDI(mspdi)],
   ['P6', readP6XML(p6)],
-  ['IFC', readIFC(writeIFC({ project, calendar, tasks: [task], sequences: [], resources: [], assignments: [], customTaskTypes: [custom] }))],
+  ['OPN', await opnRoundTrip({ ...freshPayload(), project, calendar, tasks: [task], customTaskTypes: [custom] })],
 ] as const) {
   eq(`${format}: taaktype`, parsed.tasks[0]?.taskType, 'USERDEFINED');
   eq(`${format}: stabiele id`, parsed.tasks[0]?.customTaskTypeId, custom.id);
@@ -74,10 +71,8 @@ const hourTask: Task = {
   },
 };
 const p6Combined = readP6XML(writeP6XML(project, calendar, [hourTask], [], [], [], [], [custom]));
-const ifcCombined = readIFC(writeIFC({
-  project, calendar, tasks: [hourTask], sequences: [], resources: [], assignments: [], customTaskTypes: [custom],
-}));
-for (const [format, parsed] of [['P6', p6Combined], ['IFC', ifcCombined]] as const) {
+const opnCombined = await opnRoundTrip({ ...freshPayload(), project, calendar, tasks: [hourTask], customTaskTypes: [custom] });
+for (const [format, parsed] of [['P6', p6Combined], ['OPN', opnCombined]] as const) {
   eq(`${format}: combinatie taaktype`, parsed.tasks[0]?.customTaskTypeId, custom.id);
   eq(`${format}: combinatie catalogus`, parsed.customTaskTypes, [custom]);
   eq(`${format}: combinatie uur-eenheid`, parsed.tasks[0]?.time.durationUnit, 'hours');
@@ -97,9 +92,9 @@ eq('P6 schrijft geen losse UDFValue meer', p6.includes('<UDFValue>'), false);
 const orphanCsv = readCSV('Name;Task Type;OPS Custom Task Type ID\nZonder naam;USERDEFINED;ops-orphan\n');
 eq('CSV orphan-id blijft op taak', orphanCsv.tasks[0]?.customTaskTypeId, 'ops-orphan');
 eq('CSV orphan maakt geen naam', orphanCsv.customTaskTypes, []);
-const orphanIfc = readIFC(writeIFC({ project, calendar, tasks: [{ ...task, customTaskTypeId: 'ops-orphan' }], sequences: [], resources: [], assignments: [], customTaskTypes: [] }));
-eq('IFC orphan-id blijft op taak', orphanIfc.tasks[0]?.customTaskTypeId, 'ops-orphan');
-eq('IFC orphan maakt geen naam', orphanIfc.customTaskTypes, []);
+const orphanOpn = await opnRoundTrip({ ...freshPayload(), project, calendar, tasks: [{ ...task, customTaskTypeId: 'ops-orphan' }], customTaskTypes: [] });
+eq('OPN orphan-id blijft op taak', orphanOpn.tasks[0]?.customTaskTypeId, 'ops-orphan');
+eq('OPN orphan maakt geen naam', orphanOpn.customTaskTypes, []);
 
 const hostileMspdi = mspdi.replace('OpenPlannerStudio.CustomTaskType.v1', 'AnderProduct.Type.v1');
 eq('MSPDI vreemde marker genegeerd', readMSPDI(hostileMspdi).tasks[0]?.customTaskTypeId, undefined);
@@ -124,8 +119,8 @@ eq('hernoemen: ongedaan maken zet de oude naam terug', projectNames(), before);
 S().redo();
 eq('hernoemen: opnieuw zet de nieuwe naam terug', projectNames(), ['ctt-gevel=Gevelcontrole', 'ctt-dak=Dakinspectie']);
 
-const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-eq('hernoemen: na opslaan en heropenen staat de nieuwe naam in het IFC', reopened.customTaskTypes, [{ id: 'ctt-gevel', name: 'Gevelcontrole', color: C[0] }]);
+const reopened = await opnRoundTrip(S());
+eq('hernoemen: na opslaan en heropenen staat de nieuwe naam in het bestand', reopened.customTaskTypes, [{ id: 'ctt-gevel', name: 'Gevelcontrole', color: C[0] }]);
 
 const applied = () => S().historyEvents.filter(event => event.state === 'applied').length;
 const stepsBefore = applied();
@@ -142,12 +137,12 @@ eq('hoofdletters: uitslag', S().renameProjectTaskType(S().activeDocumentId, 'ctt
 eq('hoofdletters: nieuwe naam', projectNames()[0], 'ctt-gevel=GEVELCONTROLE');
 
 const docA = S().activeDocumentId;
-const recovered = await readRecoveryDocument({
-  id: docA, ifc: serializeRecoverySnapshot(S()), filePath: null,
+const recovered = await readRecoveryEntry({
+  id: docA, ifc: await opnRecoverySnapshot(S()), filePath: null,
   isDirty: S().isDirty, datesAsRecorded: S().datesAsRecorded, mtime: null,
-}, new Map(), false);
+});
 const fresh = createAppStoreContext().store;
-eq('herstel: geen document overgeslagen', fresh.getState().restoreDocuments([recovered], docA).skippedIds, []);
+eq('herstel: geen document overgeslagen', fresh.getState().restoreDocuments([recovered!], docA).skippedIds, []);
 eq('herstel: bevestigde naam terug', fresh.getState().customTaskTypes, [{ id: 'ctt-gevel', name: 'GEVELCONTROLE', color: C[0] }]);
 
 const docB = S().newDocument();
@@ -165,7 +160,7 @@ eq('documentbinding: in B zelf mag het', S().renameProjectTaskType(docB, 'ctt-ge
 S().switchDocument(docA);
 eq('documentbinding: A blijft daarna gelijk', projectNames(), ['ctt-gevel=GEVELCONTROLE', 'ctt-dak=Dakinspectie']);
 
-eq('ongebruikt: IFC bewaart alleen de gebruikte definitie', readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).customTaskTypes, [{ id: 'ctt-gevel', name: 'GEVELCONTROLE', color: C[0] }]);
+eq('ongebruikt: .opn bewaart alleen de gebruikte definitie', (await opnRoundTrip(S())).customTaskTypes, [{ id: 'ctt-gevel', name: 'GEVELCONTROLE', color: C[0] }]);
 
 const docC = S().newDocument();
 S().ensureProjectTaskType({ id: 'ctt-kozijn', name: 'Kozijnen' });
@@ -239,7 +234,7 @@ applyProjectTaskTypeRename({ documentId: docC, id: 'ctt-stel', oldName: 'Stelraa
 eq('1834: uitgestelde hernoeming van een ongebruikte kopie', [projectNames(), events(), S().isDirty], [['ctt-kozijn=Kozijnen', 'ctt-stel=Stelkozijn'], quiet, false]);
 
 S().updateTask(stelTask, { taskType: 'USERDEFINED', customTaskTypeId: 'ctt-stel' });
-eq('stil: daarna toegekend: nieuwe naam in het IFC', readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).customTaskTypes, [{ id: 'ctt-kozijn', name: 'Kozijnen', color: C[0] }, { id: 'ctt-stel', name: 'Stelkozijn', color: C[1] }]);
+eq('stil: daarna toegekend: nieuwe naam in het bestand', (await opnRoundTrip(S())).customTaskTypes, [{ id: 'ctt-kozijn', name: 'Kozijnen', color: C[0] }, { id: 'ctt-stel', name: 'Stelkozijn', color: C[1] }]);
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -263,8 +258,8 @@ const g = globalThis as unknown as { window?: unknown };
 async function siteSaveRace(during: (st: () => AppState, doc: string, task: string) => void) {
   const { store, doc, task } = raceDocument();
   const st = store.getState;
-  store.setState({ filePath: 'Planning.ifc', siteFileId: 'planning', siteFileVersion: 'v1' });
-  const existing = { id: 'planning', name: 'Planning.ifc', version: 'v1', data: writeIFCForComparison(buildWriteIFCInput(st(), 'merge')) };
+  store.setState({ filePath: 'Planning.opn', siteFileId: 'planning', siteFileVersion: 'v1' });
+  const existing = { id: 'planning', name: 'Planning.opn', version: 'v1', data: await opnBytes(st()) };
   const entered = deferred<void>();
   const release = deferred<void>();
   g.window = { openaecHost: { storage: {
@@ -308,7 +303,7 @@ async function autoSaveRace(silent: boolean): Promise<boolean> {
   const entered = deferred<void>();
   const release = deferred<void>();
   const handle = {
-    kind: 'file', name: 'Planning.ifc',
+    kind: 'file', name: 'Planning.opn',
     async queryPermission() { return 'granted'; },
     async isSameEntry(other: unknown) { return other === this; },
     async createWritable() {
@@ -319,7 +314,7 @@ async function autoSaveRace(silent: boolean): Promise<boolean> {
     },
   };
   g.window = {};
-  store.setState({ filePath: 'Planning.ifc', fileHandle: handle as unknown as FileSystemFileHandle });
+  store.setState({ filePath: 'Planning.opn', fileHandle: handle as unknown as FileSystemFileHandle });
   st().setAutoSaveToFile(true);
   const run = createFileAutoSaveController({ getState: st, enabled: () => true }).flush();
   await Promise.race([entered.promise, run.then(() => { throw new Error(`AutoSave schreef niet: ${JSON.stringify(st().ui.notifications)}`); })]);
@@ -337,18 +332,18 @@ delete g.window;
   const st = store.getState;
   const tracker = new RecoveryDeltaTracker();
   const recoveryDoc = (source: AppState) => ({ id: doc, filePath: null, isDirty: true, datesAsRecorded: false, source });
-  const ifcOf = (source: AppState) => () => writeIFCForComparison(recoverySnapshotInput(source).input);
+  const snapshotOf = (source: AppState) => () => JSON.stringify(source.customTaskTypes);
   const first = st();
-  tracker.prepare(doc, [recoveryDoc(first)], ifcOf(first));
+  tracker.prepare(doc, [recoveryDoc(first)], snapshotOf(first));
   tracker.commit(doc, [recoveryDoc(first)]);
   st().renameUnusedProjectTaskType(doc, 'ctt-eng', 'Ontwerp');
   const silent = st();
   eq('herstel (e): geen extra schrijfbeurt na een stille hernoeming',
-    tracker.prepare(doc, [recoveryDoc(silent)], ifcOf(silent))?.upserts.length ?? 0, 0);
+    tracker.prepare(doc, [recoveryDoc(silent)], snapshotOf(silent))?.upserts.length ?? 0, 0);
   st().renameProjectTaskType(doc, 'ctt-insp', 'Keuring');
   const used = st();
   eq('herstel (e): wel een schrijfbeurt na hernoeming van een gebruikte werksoort',
-    tracker.prepare(doc, [recoveryDoc(used)], ifcOf(used))?.upserts.length ?? 0, 1);
+    tracker.prepare(doc, [recoveryDoc(used)], snapshotOf(used))?.upserts.length ?? 0, 1);
 }
 
 {
@@ -370,5 +365,5 @@ delete g.window;
 if (errors.length) {
   for (const error of errors) console.error(`XX ${error}`);
   process.exitCode = 1;
-} else console.log('OK custom task types: IFC + CSV/MSPDI/P6 id+naam round-trip, foreign fallback en hernoemen in het project');
+} else console.log('OK custom task types: OPN + CSV/MSPDI/P6 id+naam round-trip, foreign fallback en hernoemen in het project');
 checkVoltooid();

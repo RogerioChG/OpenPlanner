@@ -4,11 +4,11 @@ Per file format: whether you can open, save and export it, what does and does no
 
 ## At a glance
 
-**Opening** works by default with IFC, CSV, MS Project XML, Primavera P6 XML, `.mpp` and `.xer`. If you use *File › Open* with an unknown extension, the app tries to read the file as IFC.
+**Opening** works with the project file (`.opn`), CSV, MS Project XML, Primavera P6 XML, `.mpp` and `.xer`. A file with another extension does not open: the app says *OpenPlanner can't open this type of file.* For an `.ifc` file it says *IFC files are no longer supported. Open an OpenPlanner project (.opn), or import the schedule from MS Project, Primavera P6 or CSV.*
 
-**Saving** writes IFC by default. With write access, the app can update the IFC file you opened. In Firefox, saving locally downloads a copy. A schedule imported from CSV, XML, `.mpp` or `.xer` gets a new IFC file when you choose *Save*.
+**Saving** writes a project file (`.opn`). With write access, the app can update the project file you opened. In Firefox, saving locally downloads a copy. A schedule imported from CSV, XML, `.mpp` or `.xer` gets a new project file when you choose *Save*.
 
-**Exporting** works to IFC, MS Project XML, Primavera P6 XML, Primavera XER (`.xer`), CSV and a progress sheet (Excel). An export does not change your project.
+**Exporting** works to MS Project XML, Primavera P6 XML, Primavera XER (`.xer`), CSV and a progress sheet (Excel). An export does not change your project.
 
 **Read-only** is `.mpp`: the app can open it, not write it. The app can open and export an `.xer`, but *Save* never writes to an `.xer`.
 
@@ -16,31 +16,19 @@ Per file format: whether you can open, save and export it, what does and does no
 
 **Where.** Opening: *Home › File › Open*, *File › Open* or Ctrl+O. Exporting: *Home › File › Export* or *File › Export*. You read a filled-in progress sheet in via *File › Import*, or with the button *Update progress from a spreadsheet* in the ribbon group *Progress* on the *Planning*, *Table* and *Report* tabs.
 
-**Calculation profile on opening.** Every format opens with a calculation profile; what that is, is in [Calculation options and conventions](docs://ref-rekenopties-en-conventies). `.xer` and P6 XML open with *Primavera P6*, `.mpp` with *Microsoft Project*, and CSV and MS Project XML with *OpenPlanner*. IFC keeps the profile stored in the file. For `.xer`, P6 XML and `.mpp` the app reports that the project calculates this way. Of the formats under *Export*, IFC carries the calculation profile and all calculation options. Of the calculation options, MS Project XML writes at most the critical threshold; an `.xer` and P6 XML write the scheduling settings of P6. A reopened export to `.xer` or P6 XML calculates as *Primavera P6*, a reopened CSV or MS Project XML export as *OpenPlanner*.
+**Calculation profile on opening.** Every format opens with a calculation profile; what that is, is in [Calculation options and conventions](docs://ref-rekenopties-en-conventies). `.xer` and P6 XML open with *Primavera P6*, `.mpp` with *Microsoft Project*, and CSV and MS Project XML with *OpenPlanner*. A project file keeps the profile stored in it. For `.xer`, P6 XML and `.mpp` the app reports that the project calculates this way. Only the project file carries the calculation profile and all calculation options. Of the calculation options, MS Project XML writes at most the critical threshold; an `.xer` and P6 XML write the scheduling settings of P6. A reopened export to `.xer` or P6 XML calculates as *Primavera P6*, a reopened CSV or MS Project XML export as *OpenPlanner*.
 
-## IFC
+## Project file (`.opn`)
 
-**Open** — yes, `.ifc`. The app reads IFC4 and IFC 4.3 (also ADD2). A schedule without a building model in another schema, such as IFC2X3, opens too. An IFC2X3 file with a building model does not open. At the first save you then choose a schema that the app can write (see [Choosing the IFC schema](docs://howto-ifc-schema-kiezen)). Calculation profile: the one in the file.
+**Open** — yes, `.opn`. A project file made by a newer version of OpenPlanner does not open: the app says *This .opn file was made by a newer version of OpenPlanner. Open it with a newer version.* Calculation profile: the one in the file.
 
-**Save** — yes, in the project’s IFC schema (IFC 4.3 ADD2 by default). For a plain schedule, *Save* writes back to the file if the app has write access.
+**Save** — yes. *Save* writes back to the file if the app has write access.
 
-**Export** — yes, as *IFC*, in the IFC schema of the project (default IFC 4.3 ADD2). Default name: the project name with the extension `.ifc`. If your project is linked to a resource library, the checkbox *Save library file alongside* is below the cards in *File › Export*. Ticked, the app asks for a place for *projectname-bibliotheek.ifc* after the project. The checkbox is not in the list on the *Home* tab.
+**Export** — no, the project file is not under *Export*. *Save As* writes a copy as a project file.
 
-**What goes along** — everything that belongs to the project: tasks with structure, duration, dates and progress; relations with lag; constraints and deadlines; calendars; resources and assignments, including the hour distribution; baselines; activity codes and custom fields; notes; external links to other projects; interruptions; task types and custom work categories; the project settings such as the status date, the progress mode, the calculation profile and the calculation options; the link with a resource library. For a project from a `.xer`, the original source file goes along too. A custom work category is stored as the IFC type `USERDEFINED` with its name in the ObjectType field, so other IFC programs read the task normally; the app also keeps the fixed id of the work category, so renaming does not break the link. If someone opens the file on another computer, the work category appears there under *From this project*, not in their own *My work categories*.
+**What goes along** — everything that belongs to the project: tasks with structure, duration, dates and progress; relations with lag; constraints and deadlines; calendars; resources and assignments, including the hour distribution; baselines; activity codes and custom fields; notes; external links to other projects; interruptions; task types and custom work categories; the project settings such as the status date, the progress mode, the calculation profile and the calculation options; the link with a resource library. For a project from a `.xer`, the original source file goes along too. The app keeps the fixed id of a custom work category, so renaming does not break the link. If someone opens the file on another computer, the work category appears there under *From this project*, not in their own *My work categories*.
 
-**Schedule span in other IFC programs.** The work plan and work schedule contain the earliest shown task start and latest shown task finish, including phases. A started task counts from its actual start; a completed task up to its actual finish. Otherwise the calculated dates apply, or the input dates before calculation. In *Dates as recorded*, the schedule currently shown applies. Saving does not recalculate. The start and finish dates you entered in *Project settings* are kept separately, even when empty.
-
-**What does not go along** — how you have set up the screen (zoom, scroll position, selected task, collapsed phases, chosen filter and grouping) and the app settings ([App settings](docs://ref-instellingen)). The *IFC* tab is an editor with the IFC text of your project. *Generate IFC* refreshes it and *Copy* puts it on the clipboard. *Apply* replaces the contents of the current project as a single *Undo* step. The resource library link and the file you save to are preserved. The edit remains *Unsaved* until you save.
-
-## IFCX
-
-**Opening and saving** — with the experimental setting *Open and save IFCX* on, the app opens `.ifcx` schedules it wrote itself. With write access, *Save* updates the opened file. When you use *Save As* locally, or *Save* without a writable file, the browser downloads a `.ifcx` copy. See [Opening and saving a file](docs://howto-bestand-openen-en-opslaan) for the file type choice in the desktop app's save dialog.
-
-**What goes along** — with the experimental setting *Open and save IFCX* on, the IFCX format keeps tasks, relations, calendars, resources, assignments and baselines, among other data. When opened, the schedule keeps the saved calculation profile and options.
-
-**What stays behind** — with the experimental setting *Open and save IFCX* on, converting to IFCX keeps the schedule. If the source contains a building model or data from other programs, the app asks whether to save just the schedule. For a schedule imported from XER, it asks whether to continue without the P6 source archive. An embedded resource library is not included in IFCX.
-
-**Exporting** — with the experimental setting *Open and save IFCX* on, IFCX is available from *File › Save As* in the desktop app. The list under *Export* includes IFC.
+**What does not go along** — how you have set up the screen (zoom, scroll position, selected task, collapsed phases, chosen filter and grouping) and the app settings ([App settings](docs://ref-instellingen)).
 
 ## MS Project XML (MSPDI)
 
@@ -64,7 +52,7 @@ Per file format: whether you can open, save and export it, what does and does no
 
 **Open** — yes, from MS Project 2010 through 2021. Calculation profile: *Microsoft Project*. The app only reads the file: it never changes your `.mpp`. A file from MS Project 2007 or older, and a password-protected file, it refuses with a message that points to the XML export of MS Project. After opening, the app tells you in one message what it did not take over.
 
-**Save** — no, and there is no save target: *Save* writes a new IFC file.
+**Save** — no, and there is no save target: *Save* writes a new project file (`.opn`).
 
 **Export** — no.
 
@@ -94,7 +82,7 @@ Per file format: whether you can open, save and export it, what does and does no
 
 **Export** — yes, as *Primavera P6 XML* (*For Oracle Primavera P6.*). Default name: the project name with `.xml`, with the project ID in brackets if the project has one. An MS Project XML export gets the same name: give them different names yourself.
 
-**Project name and project ID.** The app keeps the project ID from P6 separate from the project name, as with an `.xer`. *Project settings* shows only the name, for example *Bid for Facility Extension*. The tab shows *Bid for Facility Extension (OZB-05)*. If you rename the project to *Hall extension*, the tab is called *Hall extension (OZB-05)*. An export to P6 XML writes *OZB-05* back as the project ID and *Hall extension* as the name. That way P6 recognises the project. A project from an `.xer` also takes its project ID along. The project ID stays when you save the project as IFC. Brackets in the name itself, such as *New build (phase 2)*, stay in the name. A project without a project ID gets a unique ID of its own from the app at export, starting with *OPS:*.
+**Project name and project ID.** The app keeps the project ID from P6 separate from the project name, as with an `.xer`. *Project settings* shows only the name, for example *Bid for Facility Extension*. The tab shows *Bid for Facility Extension (OZB-05)*. If you rename the project to *Hall extension*, the tab is called *Hall extension (OZB-05)*. An export to P6 XML writes *OZB-05* back as the project ID and *Hall extension* as the name. That way P6 recognises the project. A project from an `.xer` also takes its project ID along. The project ID stays when you save the project as a project file (`.opn`). Brackets in the name itself, such as *New build (phase 2)*, stay in the name. A project without a project ID gets a unique ID of its own from the app at export, starting with *OPS:*.
 
 **What goes along** — WBS structure and tasks with duration, dates and progress; relations with lag; constraints (also a second one, as a soft constraint); calendars; resources and assignments; the status date (as `DataDate`); the scheduling settings of P6 (as `ScheduleOptions`); a hammock (as *Level of Effort*); a custom work category, in a field of its own, `OPS Custom Task Type`, that the app reads back and that P6 may ignore.
 
@@ -104,9 +92,9 @@ Per file format: whether you can open, save and export it, what does and does no
 
 **Open** — yes. Calculation profile: *Primavera P6*. The app never changes your file. It opens one tab per project with tasks. A file without activities or with damaged tables it refuses with a message.
 
-**Save** — no, and there is no save target: *Save* writes a new IFC file, with the original `.xer` inside.
+**Save** — no, and there is no save target: *Save* writes a new project file (`.opn`), with the original `.xer` inside.
 
-**Export** — yes, as *Primavera P6 XER* (*For Oracle Primavera P6, as a .xer file.*). Default name: the project name with `.xer`, with the project ID in brackets if the project has one. If the project has no project ID, the app writes the project name as the project ID (at most 40 characters). Activity IDs and WBS codes are unique in P6 and at most 40 characters; the app adjusts an empty, duplicate or too long code and reports how many. If you export a project from a `.xer` to CSV, MS Project XML or P6 XML, the app reports that XER source information is lost, even if you saved the project as IFC in between. To IFC nothing is lost.
+**Export** — yes, as *Primavera P6 XER* (*For Oracle Primavera P6, as a .xer file.*). Default name: the project name with `.xer`, with the project ID in brackets if the project has one. If the project has no project ID, the app writes the project name as the project ID (at most 40 characters). Activity IDs and WBS codes are unique in P6 and at most 40 characters; the app adjusts an empty, duplicate or too long code and reports how many. If you export a project from a `.xer` to CSV, MS Project XML or P6 XML, the app reports that XER source information is lost, even if you saved the project as a project file (`.opn`) in between. The project file loses nothing.
 
 **What the export includes** — the WBS structure; activities with duration, planned and actual dates, progress and two constraints; relations with lag; calendars with work times, days off and working exceptions; resources (labor, equipment and material) with rate and availability; assignments with rate, work and work distribution; notes; the status date; the scheduling settings of P6. The calculated dates and the float are also in the file. P6 shows them until you calculate the project again in P6.
 

@@ -23,11 +23,9 @@ O ponto de interrogação no canto superior direito da janela abre este artigo s
 
 **No computador, um projeto recuperado mantém o seu arquivo; no navegador, não.** No computador, *Salvar* grava no arquivo original, com o estado recuperado. No navegador, um projeto recuperado já não está associado ao seu arquivo: *Salvar* pergunta onde o arquivo deve ser gravado. A chave *Salvamento automático* também fica cinza até você salvar o projeto uma vez.
 
-**Uma cópia recuperada de um projeto com modelo de construção pergunta onde deve ser gravada.** Se você duplicou um projeto com modelo de construção e depois salvou o original enquanto a cópia estava aberta, o aplicativo mantém separadamente o modelo de construção da cópia. Quando a cópia volta depois de uma falha com esse modelo guardado, no computador ela não está associada a um arquivo: *Salvar* pergunta onde o arquivo deve ser gravado. Assim, a cópia não sobrescreve o original atualizado.
-
 **Um projeto na visualização *Datas como salvas* permanece nessa visualização.** Veja [Datas como salvas](docs://uitleg-datums-zoals-opgeslagen).
 
-**No computador, a janela não aparece a cada inicialização.** As cópias de recuperação ficam na pasta de dados do aplicativo, como arquivos IFC com nome que começa com *recovery*. Se você fechar o aplicativo do jeito normal, ele apaga as próprias cópias. Por isso a janela aparece depois de um encerramento inesperado, depois de uma reinicialização para uma atualização do aplicativo ou se você adiou a recuperação na inicialização anterior.
+**No computador, a janela não aparece a cada inicialização.** As cópias de recuperação ficam na pasta de dados do aplicativo, como arquivos com nome que começa com *recovery*. Se você fechar o aplicativo do jeito normal, ele apaga as próprias cópias. Por isso a janela aparece depois de um encerramento inesperado, depois de uma reinicialização para uma atualização do aplicativo ou se você adiou a recuperação na inicialização anterior.
 
 **No navegador, a cópia é mantida por aba.** A cópia fica no armazenamento do navegador. Uma nova aba ou janela não oferece as cópias de outra aba. Cópias de abas que não existem mais são apagadas depois de sete dias, assim que o aplicativo voltar a gravar cópias.
 
@@ -39,7 +37,7 @@ O ponto de interrogação no canto superior direito da janela abre este artigo s
 
 **O armazenamento da recuperação está temporariamente bloqueado.** Outra aba ou conexão aberta impede a atualização do armazenamento do navegador. O aplicativo mostra um aviso permanente para isso; isso não significa que as cópias existentes estejam danificadas. Elas são mantidas, mas esta página não consegue lê-las nem atualizá-las e não criará novas cópias de recuperação. Salve primeiro o seu trabalho, feche as outras abas com este aplicativo e recarregue esta página para tentar a recuperação de novo. Só fechar a outra aba não retoma a recuperação após falhas nesta página.
 
-**A recuperação após falhas está pausada.** O navegador não conseguiu estabelecer uma sessão de recuperação para esta aba. O aplicativo mantém as cópias existentes e não cria novas aqui. Salve o seu trabalho manualmente. Use *Salvar como* para criar um novo arquivo para um IFC com modelo de construção. Depois, recarregue a mesma aba, se o navegador conseguir estabelecer a sessão novamente. Abra o aplicativo por HTTPS se a recuperação estiver pausada em um endereço HTTP comum fora do localhost.
+**A recuperação após falhas está pausada.** O navegador não conseguiu estabelecer uma sessão de recuperação para esta aba. O aplicativo mantém as cópias existentes e não cria novas aqui. Salve o seu trabalho manualmente. Depois, recarregue a mesma aba, se o navegador conseguir estabelecer a sessão novamente. Abra o aplicativo por HTTPS se a recuperação estiver pausada em um endereço HTTP comum fora do localhost.
 
 **Não foi possível adiar a recuperação.** O aplicativo mantém as cópias existentes e pausa as novas rodadas de recuperação. Salve os novos trabalhos manualmente e recarregue a mesma aba para ver as cópias de novo. Depois, você pode restaurá-las ou adiar a escolha.
 

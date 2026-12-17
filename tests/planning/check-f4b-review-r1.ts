@@ -10,9 +10,7 @@ import {
   parseExternalLagInput,
   parseExternalRelationClipboard,
 } from '@/engine/taskGrid/relationFormat';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import type { CellEditIntent } from '@/types/taskGrid';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
 import type { Task } from '@/types/task';
@@ -139,7 +137,7 @@ for (const profile of ['ops', 'p6'] as const) {
   same(`3 ${profile}: SS na een anker om 07:00 start om 11:00`, f.solved(id)[0], '2026-06-01T11:00');
   same(`3 ${profile}: de dialoog toont "+0.5d"`, formatExternalLagShort(link(), 'u'), '+0.5d');
   same(`3 ${profile}: de cel toont "SS+0.5d"`, formatExternalRelationVisible(link()).endsWith('SS+0.5d'), true);
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(f.S(), 'planOnly'))).tasks.find(t => t.name === 'Opvolger');
+  const reopened = (await opnRoundTrip(f.S())).tasks.find(t => t.name === 'Opvolger');
   same(`3 ${profile}: na opslaan en openen nog 0,5 d`, reopened?.externalLinks?.map(l => l.lagDays), [0.5]);
   const text = formatExternalRelationClipboard(id, link()).replace('SS+0.5d', 'SS+1,5d');
   const parsed = parseExternalRelationClipboard(text, { ownerTaskId: id, direction: 'predecessor' });

@@ -20,9 +20,7 @@ import type { Task } from '@/types/task';
 import type { Resource } from '@/types/resource';
 import type { Baseline } from '@/types/baseline';
 import type { WorkCalendar } from '@/types/calendar';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { collectScheduleWarnings } from '@/engine/scheduler/scheduleWarnings';
 import { checkVoltooid } from './checkKit';
 
@@ -373,16 +371,6 @@ const emptyMove = S().moveProject('2027-03-01');
 eq('142 R3 leeg project: de actie slaagt', emptyMove.moved, true);
 eq('143 R3 leeg project: alleen de projectdatum verschuift', S().project.startDate, '2027-03-01');
 
-// ═══════════════════════════════════════════════════════════════════════════
-// 6) IFC-round-trip na een verschuiving (paragraaf 4 van het ontwerp)
-// ═══════════════════════════════════════════════════════════════════════════
-// "Project verplaatsen" wijzigt geen datamodel, alleen WAARDEN in bestaande, al round-trippende
-// velden — dus er is geen reader/writer-aanpassing nodig. Deze check bewijst dat: verplaats,
-// schrijf IFC, lees terug, vergelijk. Belangrijkste val: `ifcWriter` leidt planStart/planEnd af uit
-// min(scheduleStart)/max(scheduleFinish) en gebruikt `project.startDate` alleen als FALLBACK — zou
-// alleen `scheduleStart` schuiven (en `scheduleFinish` aan runCPM overgelaten worden), dan zou een
-// opslaan-vóór-herberekenen een IFC met een inconsistente planEnd wegschrijven. Dat is precies de
-// reden dat `scheduleFinish` in de MEE-lijst staat.
 S().newProject();
 S().setProject({ startDate: '2026-06-01', endDate: '2026-06-30' });
 const rtA = S().addTask({ name: 'A', time: createDefaultTaskTime('2026-06-01', 5) });
@@ -401,17 +389,9 @@ const movedAnchors = S().tasks.map(t => [t.name, t.time.scheduleStart, t.time.sc
 const movedConstraint = S().tasks.find(t => t.id === rtB)?.constraint?.date;
 const movedDeadline = S().tasks.find(t => t.id === rtB)?.deadline;
 
-const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-const back = readIFC(ifc);
+const back = await opnRoundTrip(S());
 
 eq('150 round-trip: project.startDate identiek terug', back.project?.startDate, movedProject.start);
-// De CONTRACTUELE einddatum overleeft de round-trip ongeschonden. Dat was ooit anders: `ifcWriter`
-// schreef 'm alleen naar IFCWORKPLAN.FinishTime — een slot dat de AFGELEIDE plan-omvang
-// (max(scheduleFinish)) draagt en `project.endDate` slechts als terugval bij nul taken gebruikte.
-// Opslaan+herladen verving de contractuele einddatum daardoor door de planningseinddatum (hier:
-// verschoven naar 2026-10-06, terug als 2026-09-16 = de laatste scheduleFinish). De contractuele
-// datums hebben nu eigen opslag in het OPS_ProjectSettings-pset; IFCWORKPLAN.StartTime/FinishTime
-// blijft onveranderd de afgeleide plan-omvang dragen, want dát is wat andere IFC-tools eruit lezen.
 eq('151 round-trip: contractuele project.endDate identiek terug (niet de afgeleide planningsdatum)',
   back.project?.endDate, movedProject.end);
 eq('152 de verschuiving zelf was wél correct toegepast op endDate', movedProject.end, '2026-10-06');

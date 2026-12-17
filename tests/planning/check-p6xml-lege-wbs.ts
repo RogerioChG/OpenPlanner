@@ -1,3 +1,4 @@
+import './domStub';
 import assert from 'node:assert/strict';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { computeWbsSummary } from '@/engine/reports/wbsSummary';
@@ -7,11 +8,17 @@ import { createDefaultProject } from '@/state/defaults';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { Task } from '@/types/task';
 import { taskColumnId } from '@/engine/taskGrid/fieldIds';
-import { openInStore } from './ifcAppRoute';
+import { createAppStoreContext } from '@/state/appStoreFactory';
 import { installDOMParser } from './xmldom-shim';
 import { checkVoltooid } from './checkKit';
 
 installDOMParser();
+
+async function openInStore(text: string, name: string) {
+  const { store } = createAppStoreContext();
+  await store.getState().openOpenedFile({ name, content: text, ref: null });
+  return { store };
+}
 
 const calendar = { ...createDefaultCalendar(), holidays: [] };
 const project = { ...createDefaultProject(), name: 'Lege WBS', calendarId: calendar.id, startDate: '2026-06-01' };
@@ -27,7 +34,7 @@ const tasks: Task[] = [
 const xml = writeP6XMLWithReport(project, calendar, tasks, [], [], []).xml;
 assert.equal((xml.match(/<WBS>/g) ?? []).length, 2, 'de export schrijft beide WBS-elementen');
 
-const { store } = await openInStore(new TextEncoder().encode(xml), 'lege-wbs.xml', {});
+const { store } = await openInStore(xml, 'lege-wbs.xml');
 store.getState().runCPM();
 const s = store.getState();
 const ctx: ReportContext = {
@@ -61,7 +68,7 @@ store.getState().runCPM();
 const w = store.getState();
 const onlyWbs = writeP6XMLWithReport(w.project, w.calendar, [...w.tasks], [...w.sequences], [...w.resources], [...w.assignments]).xml;
 assert.equal((onlyWbs.match(/<Activity>/g) ?? []).length, 0, 'na het wissen van de laatste activiteit schrijft de export alleen WBS');
-const { store: reopened } = await openInStore(new TextEncoder().encode(onlyWbs), 'alleen-wbs.xml', {});
+const { store: reopened } = await openInStore(onlyWbs, 'alleen-wbs.xml');
 assert.deepEqual(
   reopened.getState().tasks.map(task => [task.name, task.isSummary === true]).sort(),
   [['Reserve', true], ['Ruwbouw', true]],

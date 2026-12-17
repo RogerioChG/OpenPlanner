@@ -6,8 +6,8 @@ import {
   XER_SCHEDOPTIONS_COLUMN_DISPOSITIONS,
   XER_SCHEDULING_DEFAULTS,
 } from '@/services/xer/xerScheduleOptions';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { parseXerTables } from '@/services/xer/xerTables';
 import { expectedXerScheduleOptions, scanRawXerScheduleOptions } from './xerScheduleOptionsGroundTruth';
 import type { WorkCalendar } from '@/types/calendar';
@@ -15,7 +15,7 @@ import type { Sequence } from '@/types/sequence';
 import type { Task } from '@/types/task';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { legacyCpmOptions, legacyEffective } from './legacySolveOptions';
-import { optionKeysOnly } from '@/services/ifc/schedulingProfileMigration';
+import { optionKeysOnly } from '@/services/scheduleIo/schedulingProfileMigration';
 import type { LegacySchedulingOptions } from '@/types/project';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { builtInProfile, resolveConventions } from '@/engine/scheduler/conventions/registry';
@@ -1044,14 +1044,14 @@ eq('completed-late-klem: geen declaratie (leeg/leeg) houdt de vlag AAN (P6-defau
 eq('completed-late-klem: half paar Y/(leeg) telt als retained logic', completedLateFlagFor('Y', ''), true);
 eq('completed-late-klem: onbekend token zet de vlag UIT', completedLateFlagFor('MAYBE', 'N'), false);
 
-const ifcProject = {
+const opnProject = {
   ...createDefaultProject(),
-  id: 'P6-IFC',
+  id: 'P6-OPN',
   schedulingOptions: withoutTable.schedulingOptions,
   schedulingProfile: xerProfileOf(withoutTable),
 };
-const ifcRoundTrip = readIFC(writeIFC({
-  project: ifcProject,
+const opnReloaded = await opnRoundTrip(documentDataFromImport({
+  project: opnProject,
   calendar: predecessorCalendar,
   tasks: [],
   sequences: [],
@@ -1059,10 +1059,10 @@ const ifcRoundTrip = readIFC(writeIFC({
   assignments: [],
 }));
 const sortedKeys = (value: object) => Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
-eq('X5-bronvlaggen round-trippen verliesloos via IFC (opties + profiel ⇒ dezelfde opgeloste set)',
-  sortedKeys(solveOptionsFor(ifcRoundTrip.project).schedulingOptions), sortedKeys(xerEffective(withoutTable)));
+eq('X5-bronvlaggen round-trippen verliesloos via .opn (opties + profiel ⇒ dezelfde opgeloste set)',
+  sortedKeys(solveOptionsFor(opnReloaded.project).schedulingOptions), sortedKeys(xerEffective(withoutTable)));
 eq('X5: het optieblok na lezen draagt alleen projectopties',
-  optionKeysOnly(ifcRoundTrip.project.schedulingOptions), ifcRoundTrip.project.schedulingOptions);
+  optionKeysOnly(opnReloaded.project.schedulingOptions), opnReloaded.project.schedulingOptions);
 
 {
   const ssLag = (token: string) => deriveXerScheduleOptions(parseXerTables(xer(

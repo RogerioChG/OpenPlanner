@@ -35,7 +35,7 @@ const doc = [
   '',
   '## Tweede',
   '',
-  '![Beeld](img/{lang}/x.webp) en [voorbeeld](examples://demo.ifc) en `## code`.',
+  '![Beeld](img/{lang}/x.webp) en [voorbeeld](examples://demo.opn) en `## code`.',
   '',
 ].join('\n');
 
@@ -59,11 +59,11 @@ ok('14 16 hex-tekens', /^[0-9a-f]{16}$/.test(sectionHash('')));
 
 eq('20 structureOf', structureOf(doc), {
   headings: [1, 2, 3, 2],
-  links: ['docs://howto-a', 'examples://demo.ifc'],
+  links: ['docs://howto-a', 'examples://demo.opn'],
   images: ['img/{lang}/x.webp'],
   listItems: 3,
 });
-eq('21 project://-links tellen mee, in volgorde', structureOf('[b](examples://b.ifc) [a](project://a)').links, ['examples://b.ifc', 'project://a']);
+eq('21 project://-links tellen mee, in volgorde', structureOf('[b](examples://b.opn) [a](project://a)').links, ['examples://b.opn', 'project://a']);
 eq('21b settings://-links tellen mee: een vertaling houdt dezelfde instelling', structureOf('[Planning](settings://autoCalc)').links, ['settings://autoCalc']);
 const translated = doc
   .replace('# Titel', '# Title').replace('## Eerste', '## First').replace('## Tweede', '## Second')

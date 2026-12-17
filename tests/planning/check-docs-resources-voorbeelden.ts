@@ -6,6 +6,7 @@ import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/regis
 import type { WorkRule } from '@/types/workRule';
 import { buildTutorialProject, ASSIGNMENTS, HOUR_TASKS, RESOURCES, TASKS, WORK_RULE, type ResourceKey, type TaskKey } from '../../scripts/tutorial-project';
 import { checkVoltooid } from './checkKit';
+import { opnBytes } from './opnRoundTrip';
 
 const S = () => useAppStore.getState();
 const diffs: string[] = [];
@@ -28,11 +29,11 @@ const day = (iso: string): string => iso.slice(0, 10);
 const span = (k: TaskKey): string => `${day(task(k).time.earlyStart)}..${day(task(k).time.earlyFinish)}`;
 const oplevering = (): string => day(task('msHandover').time.earlyStart);
 
-let na4Ifc = '';
+let na4Opn: Uint8Array = new Uint8Array();
 let resIds = new Map<ResourceKey, string>();
 
 async function tutorialBase(opts: { noConstraint?: boolean; plasterRule?: boolean; hoursReference?: boolean } = {}): Promise<void> {
-  await S().openExampleFromString(na4Ifc, 'na-tut-4.ifc');
+  await S().openExampleFromBytes(na4Opn, 'na-tut-4.opn');
   resIds = new Map();
   for (const r of RESOURCES) {
     resIds.set(r.key, S().addResource({
@@ -68,7 +69,7 @@ const delaysByName = (r: ReturnType<typeof level>): Record<string, number> =>
   Object.fromEntries(Object.entries(r.delays).map(([id, v]) => [S().tasks.find(t => t.id === id)!.name, v]));
 
 async function plasterBase(rule: WorkRule, units = 1, maxUnits = 3, second = false): Promise<{ id: string; res: string; res2: string }> {
-  await S().openExampleFromString(na4Ifc, 'na-tut-4.ifc');
+  await S().openExampleFromBytes(na4Opn, 'na-tut-4.opn');
   S().runCPM();
   const p = byName(name('plaster'));
   const res = S().addResource({ name: 'Stukadoor', type: 'SUBCONTRACTOR', description: '', maxUnits });
@@ -92,7 +93,7 @@ function dayLoad(taskId: string, resId: string): number[] {
 }
 
 async function main(): Promise<void> {
-  na4Ifc = buildTutorialProject('nl').stages.find(s => s.id === 'na-tut-4')!.ifc;
+  na4Opn = await opnBytes(buildTutorialProject('nl').stages.find(s => s.id === 'na-tut-4')!.document);
 
   console.log('-- docs-resources: nivelleren --');
   {
@@ -346,7 +347,7 @@ async function main(): Promise<void> {
       [t.durationUnit, t.durationMinutes, t.earlyStart, t.earlyFinish], ['hours', 2400, ...before]);
   }
   {
-    await S().openExampleFromString(na4Ifc, 'na-tut-4.ifc');
+    await S().openExampleFromBytes(na4Opn, 'na-tut-4.opn');
     S().runCPM();
     S().setStatusDate('2027-06-30');
     const site = task('site');

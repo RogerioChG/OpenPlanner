@@ -1,17 +1,11 @@
 import { parseInstant, MS_PER_DAY } from '@/utils/dateUtils';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import './domStub';
 import { freshPayload, payloadFromImport } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { minuteModelWriteView } from '@/services/ifc/minuteModelWrite';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { Task } from '@/types/task';
 import { computeCalendarHash } from '@/services/library/libraryOps';
 import { migrateToMinuteModel } from '@/state/migrations/minuteModel';
-import { createAppStoreContext } from '@/state/appStoreFactory';
+import { opnRoundTrip } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 let checks = 0;
@@ -47,14 +41,8 @@ for (const variant of ['W0', 'W1', 'W2']) {
     }
   }
   const hashBefore = computeCalendarHash(payload.calendar);
-  const input = buildWriteIFCInput(payload, 'planOnly');
-  const view = minuteModelWriteView(input);
-  const text = writeIFC(input);
-  const compatOut = process.env.OPS_MINUTE_MODEL_COMPAT_OUT;
-  if (compatOut) { mkdirSync(compatOut, { recursive: true }); writeFileSync(join(compatOut, `${variant}.ifc`), text); }
-  const parsed = readIFC(text);
+  const parsed = await opnRoundTrip(payload);
   const roundtrip = payloadFromImport(parsed, null);
-  eq(`${variant} kalenderkeuze`, text.includes("'LiteralTimes'"), variant !== 'W0');
   eq(`${variant} kalender blijft scalair`, parsed.calendar.workTime, undefined);
   eq(`${variant} kalenderhash verandert niet door save`, computeCalendarHash(payload.calendar), hashBefore);
   eq(`${variant} markering`, parsed.timeModel, 'MINUTES-1');
@@ -65,8 +53,6 @@ for (const variant of ['W0', 'W1', 'W2']) {
     eq(`${variant} ${original.id} beperking`, back.constraint, original.constraint);
     eq(`${variant} ${original.id} deadline`, back.deadline, original.deadline);
   }
-  if (variant === 'W0') eq('W0 schrijft datums als anker', view.tasks[0].time.earlyFinish, '2026-06-01');
-  else eq(`${variant} dagtaak blijft letterlijk op de kalender`, view.tasks[0].time.earlyFinish, '2026-06-01T16:00');
 }
 {
   const payload = freshPayload();
@@ -74,9 +60,7 @@ for (const variant of ['W0', 'W1', 'W2']) {
   const ms = task('mijlpaal', '2026-06-01T16:00', '2026-06-01T16:00');
   ms.isMilestone = true; ms.time.scheduleDuration = 0;
   payload.tasks = [ms];
-  const text = writeIFC(buildWriteIFCInput(payload, 'planOnly'));
-  eq('D7 hint geschreven', text.includes("'AtDayEnd'"), true);
-  const back = payloadFromImport(readIFC(text), null).tasks[0];
+  const back = payloadFromImport(await opnRoundTrip(payload), null).tasks[0];
   eq('D7 begin en einde één moment', [back.time.earlyStart, back.time.earlyFinish], ['2026-06-01T16:00', '2026-06-01T16:00']);
   eq('D7 soort blijft oningevuld', back.milestoneKind, undefined);
 }
@@ -97,43 +81,6 @@ for (const variant of ['W0', 'W1', 'W2']) {
     (parseInstant(normalized.tasks[0].time.actualFinish!).getTime() - parseInstant(normalized.baselines[0].tasks[0].finish).getTime()) / MS_PER_DAY, 2);
 
 }
-for (const variant of ['literal', 'blokken'] as const) {
-  const p = freshPayload();
-  p.project = { ...p.project, startDate: '2026-06-01', statusDate: '2026-06-05' };
-  p.calendar = { ...p.calendar, holidays: [] };
-  if (variant === 'blokken') {
-    const band = [{ start: 480, end: 1020 }];
-    p.calendar = { ...p.calendar, workTime: { byWeekday: { 1: band, 2: band, 3: band, 4: band, 5: band, 6: [], 7: [] } } };
-    p.calendars = p.calendars.map(c => (c.id === p.calendar.id ? p.calendar : c));
-  }
-  const [begin, eind] = variant === 'blokken' ? ['08:00', '17:00'] : ['07:00', '16:00'];
-  const dag = task('Dag', `2026-06-01T${begin}`, `2026-06-02T${eind}`);
-  dag.status = 'COMPLETED';
-  dag.time = { ...dag.time, scheduleDuration: 2, completion: 1, actualStart: `2026-06-01T${begin}`, actualFinish: `2026-06-02T${eind}` };
-  const uur = task('Uur', `2026-06-01T${begin}`, `2026-06-01T${eind}`);
-  uur.time = { ...uur.time, durationUnit: 'hours', durationMinutes: 480 };
-  p.tasks = [dag, uur];
-  const own = writeIFC(buildWriteIFCInput(p, 'planOnly'));
-  if (variant === 'literal') eq('datumloze actuals: kalender is letterlijk', own.includes("'LiteralTimes'"), true);
-  const external = own.replace(/^(#\d+=IFCTASKTIME\('Dag Time'.*)$/m,
-    line => line.replace(/'(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}'/g, "'$1'"));
-  eq(`${variant} voorwaarde: het slot draagt datums zonder tijd`,
-    /IFCTASKTIME\('Dag Time'[^\n]*'2026-06-02'/.test(external) && !/IFCTASKTIME\('Dag Time'[^\n]*T\d{2}:/.test(external), true);
-  const read = readIFC(external);
-  const actuals = (tasks: readonly Task[]) => {
-    const t = tasks.find(x => x.name === 'Dag')!;
-    return [t.time.actualStart, t.time.actualFinish];
-  };
-  eq(`${variant} lezer houdt de datum tot de normalisatie`, actuals(read.tasks), ['2026-06-01', '2026-06-02']);
-  const want = [`2026-06-01T${begin}`, `2026-06-02T${eind}`];
-  eq(`${variant} normalisatie op de laadgrens: D1 en D2`, actuals(payloadFromImport(read, null).tasks), want);
-  const loaded = createAppStoreContext().store;
-  loaded.getState().applyLoadedProject(readIFC(external), { recompute: true });
-  eq(`${variant} na openen (met berekening)`, actuals(loaded.getState().tasks), want);
-  const reopened = payloadFromImport(readIFC(writeIFC(buildWriteIFCInput(loaded.getState(), 'planOnly'))), null);
-  eq(`${variant} na opslaan en heropenen`, actuals(reopened.tasks), want);
-}
-
 if (errors.length) { for (const e of errors) console.log(`XX ${e}`); process.exitCode = 1; }
-console.log(`minutenmodel IFC: ${checks - errors.length}/${checks} groen`);
+console.log(`minutenmodel opslaan: ${checks - errors.length}/${checks} groen`);
 checkVoltooid();

@@ -651,7 +651,7 @@ function docsLiteral(): void {
   const tut = 'scripts/tutorial-project.ts';
   sources[tut] = literalCandidates(tutorialNames(readFileSync(join(ROOT, tut), 'utf8')), ui);
   for (const [file, names] of Object.entries(lit.sources)) {
-    if (!(file in sources) && !file.startsWith('public/examples/')) sources[file] = names;
+    if (!(file in sources)) sources[file] = names;
   }
   const next: DocsLiteral = { ...lit, sources };
   writeJson(DOCS_LITERAL, next);

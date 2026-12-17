@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/ops';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+
+const EXTERN_MSPDI = readFileSync(join('tests', 'browser', 'fixtures', 'msproject', 'vastgelegd-extern.xml'), 'utf8');
 
 async function observe(page: Page) {
   return page.evaluate(() => {
@@ -16,10 +19,10 @@ async function observe(page: Page) {
 
 async function loadRecordedDatesDocument(page: Page): Promise<void> {
   await page.evaluate(async (text) => {
-    const modulePath = '/src/services/ifc/ifcReader.ts';
-    const { readIFC } = await import(/* @vite-ignore */ modulePath) as typeof import('@/services/ifc/ifcReader');
-    window.__OPS__!.store.getState().applyLoadedProject(readIFC(text), { filePath: null, recompute: true });
-  }, externIfc('2'));
+    const modulePath = '/src/services/msproject/mspdiReader.ts';
+    const { readMSPDI } = await import(/* @vite-ignore */ modulePath) as typeof import('@/services/msproject/mspdiReader');
+    window.__OPS__!.store.getState().applyLoadedProject(readMSPDI(text), { filePath: null, recompute: true });
+  }, EXTERN_MSPDI);
   await expect(page.locator('[data-ops-recorded-dates-active]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().datesAsRecorded)).toBe(true);
 }

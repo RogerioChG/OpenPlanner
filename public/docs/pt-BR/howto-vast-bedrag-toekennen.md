@@ -33,7 +33,7 @@ Um valor de 0 é válido. Se você esvaziar o campo, a atribuição deixa de ter
 
 **Marcos.** Em um marco você só pode atribuir um recurso de custo. Você pode transformar uma tarefa com apenas recursos de custo em marco; com trabalho ou material nela, não é possível.
 
-**Exportando.** O XML do MS Project, o XER do Primavera e o XML do Primavera P6 recebem recursos de custo em uma versão posterior. Para essas exportações, o aplicativo deixa de fora os recursos de custo, com suas atribuições e valores, e informa quantos foram. O arquivo IFC os mantém.
+**Exportando.** O XML do MS Project, o XER do Primavera e o XML do Primavera P6 recebem recursos de custo em uma versão posterior. Para essas exportações, o aplicativo deixa de fora os recursos de custo, com suas atribuições e valores, e informa quantos foram. O arquivo de projeto (.opn) os mantém.
 
 **Sem moeda.** O valor não tem símbolo de moeda, assim como a taxa.
 

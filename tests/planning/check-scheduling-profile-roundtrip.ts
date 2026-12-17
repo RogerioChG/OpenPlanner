@@ -1,26 +1,15 @@
 import { selectProfile } from '@/state/schedulingProfileDraft';
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC, readSchedulingProfile } from '@/services/ifc/ifcReader';
-import type { ImportResult } from '@/services/importTypes';
-import type { LegacySchedulingOptions, Project, ProjectSchedulingOptions, SchedulingOptions, SchedulingProfile } from '@/types/project';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import type { Project, ProjectSchedulingOptions, SchedulingProfile } from '@/types/project';
 import { freshPayload } from '@/state/documentContract';
-import type { Task } from '@/types/task';
-import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import {
-  builtInConventions, builtInProfile, resolveConventions, switchProfile,
+  builtInConventions, builtInProfile, resolveConventions,
 } from '@/engine/scheduler/conventions/registry';
-import { legacyOptionsToProfile } from '@/services/ifc/schedulingProfileMigration';
-import {
-  MAX_PROFILE_NAME_LENGTH, sanitizeSchedulingProfile,
-} from '@/services/ifc/schedulingOptionsRead';
+import { MAX_PROFILE_NAME_LENGTH, sanitizeSchedulingProfile } from '@/services/scheduleIo/schedulingOptionsRead';
 import {
   SCHEDULING_PROFILES_KEY, deleteCustomProfile, loadCustomProfiles, saveCustomProfiles,
   upsertCustomProfileResult, MAX_CUSTOM_PROFILES, type ProfileStorage,
 } from '@/services/schedulingProfiles/profileStore';
+import { opnRoundTrip } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 const diffs: string[] = [];
@@ -37,181 +26,40 @@ const canon = (value: unknown): string => JSON.stringify(value, (_k, v: unknown)
     ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)))
     : v);
 const same = (label: string, got: unknown, want: unknown) => eq(label, canon(got), canon(want));
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-function mkTask(id: string, wbs: string): Task {
-  return {
-    id, name: id, description: '', wbsCode: wbs, taskType: 'CONSTRUCTION', status: 'NOT_STARTED',
-    isMilestone: false, priority: 500, parentId: null, childIds: [],
-    time: createDefaultTaskTime('2026-06-01', 3), resourceIds: [],
-  };
-}
-function fixture(projectExtra: Partial<Project> = {}): ImportResult {
-  return {
-    project: {
-      id: 'p', name: 'Profieltest', description: '', startDate: '2026-06-01', endDate: '2026-06-30',
-      calendarId: 'cal', createdAt: '2026-01-01T00:00:00.000Z', modifiedAt: '2026-01-01T00:00:00.000Z',
-      author: '', company: '', ...projectExtra,
-    },
-    calendar: {
-      id: 'cal', name: 'Standaard', description: '',
-      workDays: [1, 2, 3, 4, 5], workStartHour: 8, workEndHour: 16, hoursPerDay: 8, holidays: [],
-    },
-    tasks: [mkTask('a', '1'), mkTask('b', '2')],
-    sequences: [{ id: 's', predecessorId: 'a', successorId: 'b', type: 'FINISH_START', lagDays: 0 }],
-    resources: [], assignments: [],
-  };
-}
-const PROFILE_LINE = /IFCPROPERTYSINGLEVALUE\('SchedulingProfile',\$,IFCTEXT\('[^']*'\),\$\)/;
-const withProfileJson = (ifc: string, json: string) =>
-  ifc.replace(PROFILE_LINE, `IFCPROPERTYSINGLEVALUE('SchedulingProfile',$,IFCTEXT('${json}'),$)`);
-const writeWithProfile = (input: ImportResult): string => writeIFC(input);
-const readProfile = (ifc: string): SchedulingProfile | undefined => readIFC(ifc).project.schedulingProfile;
-const OPTIONS_LINE = /IFCPROPERTYSINGLEVALUE\('SchedulingOptions',\$,IFCTEXT\('([^']*)'\),\$\)/;
-function legacyIfc(blob: LegacySchedulingOptions, profile?: SchedulingProfile): string {
-  const ifc = writeIFC(fixture({ schedulingProfile: profile, schedulingOptions: { nearCriticalThreshold: 1 } }));
-  if (!OPTIONS_LINE.test(ifc)) throw new Error('legacyIfc: geen optie-anker');
-  return ifc.replace(OPTIONS_LINE, `IFCPROPERTYSINGLEVALUE('SchedulingOptions',$,IFCTEXT('${JSON.stringify(blob)}'),$)`);
-}
 const CUSTOM: SchedulingProfile = {
   baseId: 'p6', id: 'eigen-1', name: 'Kopie van P6',
   overrides: { resumeFromActualElapsed: true, p6OpenLoeTargetSpan: false },
 };
 
-{
-  const plain = writeIFC(fixture({ schedulingProfile: builtInProfile('p6') }));
-  ok('00 writeIFC schrijft OPS_SchedulingProfile', plain.includes("'OPS_SchedulingProfile'"));
-  same('00b de losse lezer ziet dezelfde pset', readSchedulingProfile(plain), builtInProfile('p6'));
-  same('00c readIFC zet het profiel', readIFC(plain).project.schedulingProfile, builtInProfile('p6'));
-  eq('00d readIFC op een legacy-p6-blok migreert naar p6',
-    readIFC(legacyIfc({ p6Source: 'XER' })).project.schedulingProfile?.baseId, 'p6');
+async function reopened(project: Partial<Project>): Promise<Project> {
+  const base = freshPayload();
+  return (await opnRoundTrip({ ...base, project: { ...base.project, ...project } })).project;
 }
+const profileAfterReopen = async (profile: SchedulingProfile | undefined) => (await reopened({ schedulingProfile: profile })).schedulingProfile;
 
+for (const id of ['p6', 'msproject'] as const) {
+  same(`02 ${id}: round-trip`, await profileAfterReopen(builtInProfile(id)), builtInProfile(id));
+}
+const opsOverride: SchedulingProfile = { ...builtInProfile('ops'), overrides: { clampNegativeFreeFloat: true } };
+same('07 ops mét afwijking: round-trip', await profileAfterReopen(opsOverride), opsOverride);
+same('08 eigen profiel: round-trip (id, naam, basis, afwijkingen)', await profileAfterReopen(CUSTOM), CUSTOM);
 {
-  for (const id of ['p6', 'msproject'] as const) {
-    const ifc = writeWithProfile(fixture({ schedulingProfile: builtInProfile(id) }));
-    ok(`01 ${id}: pset geschreven`, ifc.includes("'OPS_SchedulingProfile'"));
-    same(`02 ${id}: round-trip`, readProfile(ifc), builtInProfile(id));
-    const match = ifc.match(/IFCTEXT\('(\{"id":"[^']*)'\)/);
-    const json = (match ? JSON.parse(match[1]) : {}) as Record<string, unknown>;
-    eq(`03 ${id}: geen naam voor ingebouwd profiel`, 'name' in json, false);
-    same(`04 ${id}: alle negenentwintig conventies opgelost weggeschreven`, json.conventions, builtInConventions(id));
-  }
-  const opsIfc = writeWithProfile(fixture({ schedulingProfile: builtInProfile('ops') }));
-  ok('05 ops zonder afwijkingen: GEEN pset', !opsIfc.includes('OPS_SchedulingProfile'));
-  eq('06 ops: na lezen afwezig (≡ ops)', readProfile(opsIfc), undefined);
-  const opsOverride: SchedulingProfile = { ...builtInProfile('ops'), overrides: { clampNegativeFreeFloat: true } };
-  same('07 ops mét afwijking: round-trip', readProfile(writeWithProfile(fixture({ schedulingProfile: opsOverride }))), opsOverride);
-  const customIfc = writeWithProfile(fixture({ schedulingProfile: CUSTOM }));
-  same('08 eigen profiel: round-trip (id, naam, basis, afwijkingen)', readProfile(customIfc), CUSTOM);
-  const profileLine = (ifc: string) => ifc.match(PROFILE_LINE)?.[0];
-  const reread = fixture({ schedulingProfile: readProfile(customIfc) });
-  eq('09 eigen profiel: idempotent (tweede write, zelfde profielregel)', profileLine(writeWithProfile(reread)), profileLine(customIfc));
+  const opts: ProjectSchedulingOptions = { totalFloatMode: 'finish', useProjectEndDateForFloat: true };
+  const read = await reopened({ schedulingProfile: builtInProfile('p6'), schedulingOptions: opts });
+  eq('C2-02 P6: opties lezen terug', read.schedulingOptions, opts);
 }
-
 {
-  const withoutClock = (ifc: string) => {
-    const stamp = /^FILE_NAME\('[^']*','([^']*)'/m.exec(ifc)?.[1];
-    return (stamp ? ifc.split(`'${stamp}'`).join("'<klok>'") : ifc)
-      .replace(/(IFCOWNERHISTORY\([^;]*,)\d+\);/, '$1<klok>);');
-  };
-  const bare = writeWithProfile(fixture());
-  ok('10 geen profiel ⇒ geen pset', !bare.includes('OPS_SchedulingProfile'));
-  eq('11a alle vier klokplekken gevonden (anders vergelijkt 11 te veel weg of te weinig)', withoutClock(bare).split('<klok>').length - 1, 4);
-  eq('11 standaardprofiel schrijft byte-identiek aan geen profiel',
-    withoutClock(writeWithProfile(fixture({ schedulingProfile: builtInProfile('ops') }))), withoutClock(bare));
-  const dir = join(ROOT, 'tests', 'fixtures', 'planningen');
-  const files = readdirSync(dir).filter(f => f.endsWith('.ifc'));
-  ok('12 er zijn voorbeeldbestanden om tegen te meten', files.length > 0);
-  for (const f of files) {
-    const text = readFileSync(join(dir, f), 'utf8');
-    ok(`13 ${f}: bevat nog geen OPS_SchedulingProfile`, !text.includes('OPS_SchedulingProfile'));
-    eq(`14 ${f}: na lezen geen profiel (≡ ops)`, readProfile(text), undefined);
-  }
+  const p6Adjusted: SchedulingProfile = { ...builtInProfile('p6'), overrides: { clampNegativeFreeFloat: false } };
+  const underOps = selectProfile(p6Adjusted, 'builtin:ops', [], p6Adjusted);
+  const back = selectProfile(await profileAfterReopen(underOps), 'builtin:p6', [], undefined);
+  eq('C2b-01 P6{A13 uit} → OPS → opslaan → heropenen → P6: A13 blijft uit', resolveConventions(back).clampNegativeFreeFloat, false);
+  same('C2b-01b …en is exact het origineel', back, p6Adjusted);
 }
-
 {
-  eq('20 geen pset + geen opties ⇒ ops (afwezig)', readProfile(writeWithProfile(fixture())), undefined);
-  const opts2: SchedulingOptions = { lagCalendar: 'successor', clampNegativeFreeFloat: true, p6UseTaskPlannedStartFloor: true };
-  const ifc2 = legacyIfc(opts2);
-  same('21 opties zonder p6Source ⇒ ops + niet-gepoorte afwijking; gepoorte vlag weg',
-    readProfile(ifc2), { ...builtInProfile('ops'), overrides: { clampNegativeFreeFloat: true } });
-  same('22 C2: schedulingOptions alleen projectopties', readIFC(ifc2).project.schedulingOptions, { lagCalendar: 'successor' });
-  eq('23 alleen optie-sleutels ⇒ ops zonder afwijking (afwezig)',
-    readProfile(legacyIfc({ nearCriticalThreshold: 2 })), undefined);
-  same('24 beide mpp-vlaggen ⇒ msproject',
-    readProfile(legacyIfc({ resumeFromActualElapsed: true, unstartedIgnoresStatusDate: true })),
-    builtInProfile('msproject'));
-  const opts3: LegacySchedulingOptions = { p6Source: 'XER', totalFloatMode: 'finish', clampNegativeFreeFloat: false, preserveActualDatesInBackwardPass: true };
-  const ifc3 = legacyIfc(opts3);
-  same('25 p6Source ⇒ p6; genoemde én ontbrekende A-conventies volgen de blob, B-set op P6-waarde', readProfile(ifc3), {
-    ...builtInProfile('p6'),
-    overrides: {
-      clampNegativeFreeFloat: false, p6ZeroDurationUsesPlannedBoundary: false, p6UseTaskPlannedStartFloor: false,
-      p6PreserveActualInstants: false, p6PreserveZeroDurationConstraintInstants: false,
-    },
-  });
-  same('26 C2: p6Source en conventies gestript uit schedulingOptions', readIFC(ifc3).project.schedulingOptions, { totalFloatMode: 'finish' });
-  same('27 pset wint van de legacy-migratie', readProfile(legacyIfc(opts3, builtInProfile('msproject'))), builtInProfile('msproject'));
-  const C_KEYS = [
-    'p6CompletedPredecessorAtDataDate', 'p6FreeFloatOnOwnCalendar', 'p6CompletedRemainingLag',
-    'p6CompletedOutOfSequenceWindow', 'p6CompletedPhysicalAtDataDate', 'p6InProgressStartLagElapsed',
-    'p6FinishFinishStartMilestoneLateFinish', 'p6StartedTaskIgnoresPlannedStartFloor',
-    'p6LateFinishOnOwnCalendar', 'p6ProgressOverrideIgnoresStartedSuccessor', 'p6FinishNotBeforeFinishFinishBound',
-    'p6AlapPositionedFromSuccessors',
-  ] as const;
-  const oldXer = resolveConventions(readProfile(legacyIfc({ p6Source: 'XER' })));
-  for (const key of C_KEYS) eq(`28 oud XER-IFC zonder ${key} ⇒ P6-profielwaarde`, oldXer[key], builtInConventions('p6')[key]);
-  const oldXerFalse = resolveConventions(readProfile(legacyIfc({
-    p6Source: 'XER', p6CompletedPredecessorAtDataDate: false, p6FreeFloatOnOwnCalendar: false, p6CompletedRemainingLag: false,
-    p6CompletedOutOfSequenceWindow: false, p6CompletedPhysicalAtDataDate: false, p6InProgressStartLagElapsed: false,
-    p6FinishFinishStartMilestoneLateFinish: false, p6StartedTaskIgnoresPlannedStartFloor: false,
-    p6LateFinishOnOwnCalendar: false, p6ProgressOverrideIgnoresStartedSuccessor: false, p6FinishNotBeforeFinishFinishBound: false,
-    p6AlapPositionedFromSuccessors: false,
-  })));
-  for (const key of C_KEYS) eq(`28b oud XER-IFC met ${key}=false ⇒ blijft false`, oldXerFalse[key], false);
+  const explicitOff: SchedulingProfile = { ...builtInProfile('p6'), overrides: { p6UseRemainingStartForProgress: false } };
+  same('A19-04 expliciete A19 uit onder p6: round-trip als afwijking', await profileAfterReopen(explicitOff), explicitOff);
 }
-
-{
-  const LEGACY_BLOB: LegacySchedulingOptions = { p6Source: 'XER' };
-  const base = legacyIfc(LEGACY_BLOB, CUSTOM);
-  const FALLBACK = legacyOptionsToProfile(LEGACY_BLOB).profile;
-  ok('30b anker: de terugval is herkenbaar (p6-basis)', FALLBACK.baseId === 'p6');
-  ok('30 anker: pset aanwezig', PROFILE_LINE.test(base));
-  const readWith = (json: string) => readProfile(withProfileJson(base, json));
-  same('31 onbekende baseId ⇒ ops', readWith('{"id":"x","baseId":"primavera","conventions":{}}'),
-    { baseId: 'ops', id: 'x', name: '', overrides: {} });
-  const hostile = readWith('{"baseId":"p6","conventions":{"clampNegativeFreeFloat":"ja","p6OpenLoeTargetSpan":1,"onzin":true}}');
-  eq('32 ongeldig getypeerd ⇒ legacyValue (clampNegativeFreeFloat uit)', hostile && resolveConventions(hostile).clampNegativeFreeFloat, false);
-  same('32b ongeldig/ontbrekend ⇒ alle conventies op legacy (uit)', hostile, { ...builtInProfile('p6'), overrides: diffAgainstLegacyForP6() });
-  same('33 conventions geen object ⇒ legacy-waarden', readWith('{"id":"p6","baseId":"p6","conventions":[1,2]}'),
-    { ...builtInProfile('p6'), overrides: diffAgainstLegacyForP6() });
-  eq('34 id "p6" op msproject-basis ⇒ id msproject', readWith('{"id":"p6","baseId":"msproject","conventions":{}}')?.id, 'msproject');
-  const longName = 'x'.repeat(MAX_PROFILE_NAME_LENGTH + 1);
-  eq('35 te lange naam ⇒ leeg', readWith(`{"id":"eigen","baseId":"ops","name":"${longName}","conventions":{}}`)?.name, '');
-  eq('36 naam precies op de grens blijft', readWith(`{"id":"eigen","baseId":"ops","name":"${'y'.repeat(MAX_PROFILE_NAME_LENGTH)}","conventions":{}}`)?.name.length, MAX_PROFILE_NAME_LENGTH);
-  eq('37 te lange id ⇒ basis-id', readWith(`{"id":"${'i'.repeat(65)}","baseId":"msproject","conventions":{}}`)?.id, 'msproject');
-  const huge = `{"id":"eigen","baseId":"ops","name":"${'z'.repeat(10 * 1024 * 1024)}","conventions":{}}`;
-  let hugeResult: SchedulingProfile | undefined;
-  let threw = false;
-  try { hugeResult = readWith(huge); } catch { threw = true; }
-  eq('38 10 MB naam: geen throw', threw, false);
-  same('39 10 MB naam: valt terug op de legacy-migratie', hugeResult, FALLBACK);
-  const safeRead = (json: string): SchedulingProfile | undefined | 'THROW' => {
-    try { return readWith(json); } catch { return 'THROW'; }
-  };
-  same('40 corrupte JSON ⇒ legacy-migratie (geen throw)', safeRead('{"id":'), FALLBACK);
-  same('41 JSON-array ⇒ legacy-migratie', safeRead('[1,2,3]'), FALLBACK);
-  eq('42 sanitize(null) ⇒ undefined', sanitizeSchedulingProfile(null), undefined);
-}
-function diffAgainstLegacyForP6(): Partial<Record<string, boolean>> {
-  const p6 = builtInConventions('p6');
-  const out: Record<string, boolean> = {};
-  for (const [k, v] of Object.entries(p6)) {
-    if (v !== false) out[k] = false;
-  }
-  return out;
-}
+eq('42 sanitize(null) ⇒ undefined', sanitizeSchedulingProfile(null), undefined);
 
 {
   const p6 = builtInConventions('p6');
@@ -295,50 +143,7 @@ function diffAgainstLegacyForP6(): Partial<Record<string, boolean>> {
   }
 }
 
-const optionsJsonOf = (ifc: string): string | undefined => OPTIONS_LINE.exec(ifc)?.[1];
-function roundTripC2(profile: SchedulingProfile | undefined, options: ProjectSchedulingOptions | SchedulingOptions | undefined) {
-  const base = freshPayload();
-  const written = writeIFC(buildWriteIFCInput({ ...base, project: { ...base.project, schedulingProfile: profile, schedulingOptions: options } }, 'planOnly'));
-  return { written, read: readIFC(written).project };
-}
 {
-  const opts: ProjectSchedulingOptions = { totalFloatMode: 'finish', useProjectEndDateForFloat: true };
-  const { written, read } = roundTripC2(builtInProfile('p6'), opts);
-  eq('C2-01 P6: optieblok = alleen de projectopties', optionsJsonOf(written), JSON.stringify(opts));
-  eq('C2-02 P6: opties lezen terug zonder conventies', read.schedulingOptions, opts);
-}
-{
-  const { written, read } = roundTripC2(builtInProfile('msproject'), undefined);
-  eq('C2-03 MS Project: A22/A23 gespiegeld, alleen als true (compat oude versies)',
-    optionsJsonOf(written), '{"resumeFromActualElapsed":true,"unstartedIgnoresStatusDate":true}');
-  eq('C2-04 gespiegelde conventies komen niet terug als optie', read.schedulingOptions, undefined);
-  eq('C2-05 profiel wint van de spiegel', read.schedulingProfile, builtInProfile('msproject'));
-}
-{
-  const { written, read } = roundTripC2(undefined, { lagCalendar: 'successor' });
-  eq('C2-06 OPS: geen profiel-pset', written.includes('OPS_SchedulingProfile'), false);
-  eq('C2-07 OPS: optieblok byte-identiek aan vóór de profielen', optionsJsonOf(written), '{"lagCalendar":"successor"}');
-  eq('C2-08 OPS leest terug zonder profiel', [read.schedulingProfile, read.schedulingOptions], [undefined, { lagCalendar: 'successor' }]);
-}
-{
-  const corrupt = writeIFC(fixture({ schedulingOptions: { nearCriticalThreshold: 1 } }))
-    .replace(OPTIONS_LINE, `IFCPROPERTYSINGLEVALUE('SchedulingOptions',$,IFCTEXT('{"lagCalendar":'),$)`);
-  let corruptRead: Project | 'THROW';
-  try { corruptRead = readIFC(corrupt).project; } catch { corruptRead = 'THROW'; }
-  eq('C2-11 corrupte optie-JSON ⇒ geen throw, geen opties, geen profiel',
-    corruptRead === 'THROW' ? 'THROW' : [corruptRead.schedulingOptions, corruptRead.schedulingProfile], [undefined, undefined]);
-}
-{
-  const p6Adjusted: SchedulingProfile = { ...builtInProfile('p6'), overrides: { clampNegativeFreeFloat: false } };
-  const underOps = selectProfile(p6Adjusted, 'builtin:ops', [], p6Adjusted);
-  const written = writeIFC(fixture({ schedulingProfile: underOps }));
-  const reread = readIFC(written).project.schedulingProfile;
-  const back = selectProfile(reread, 'builtin:p6', [], undefined);
-  eq('C2b-01 P6{A13 uit} → OPS → opslaan → heropenen → P6: A13 blijft uit', resolveConventions(back).clampNegativeFreeFloat, false);
-  same('C2b-01b …en is exact het origineel', back, p6Adjusted);
-  ok('C2b-02 OPS met alleen een basisgelijke letterlijke afwijking schrijft tóch een pset', written.includes("'OPS_SchedulingProfile'"));
-  const json = JSON.parse(written.match(/IFCTEXT\('(\{"id":"[^']*)'\)/)?.[1] ?? '{}') as Record<string, unknown>;
-  same('C2b-03 de pset draagt overrides letterlijk', json.overrides, { clampNegativeFreeFloat: false });
   const hostile = sanitizeSchedulingProfile({
     id: 'ops', baseId: 'ops', conventions: builtInConventions('ops'),
     overrides: { clampNegativeFreeFloat: false, preserveActualDatesInBackwardPass: true, onzin: true, p6OpenLoeTargetSpan: 'ja' },
@@ -346,37 +151,11 @@ function roundTripC2(profile: SchedulingProfile | undefined, options: ProjectSch
   same('C2b-04 vijandige overrides: alleen de consistente letterlijke afwijking blijft', hostile?.overrides, { clampNegativeFreeFloat: false });
   same('C2b-05 zonder overrides-veld (ouder bestand) ⇒ alleen het verschil met de basis',
     sanitizeSchedulingProfile({ id: 'ops', baseId: 'ops', conventions: builtInConventions('ops') }), builtInProfile('ops'));
-}
-
-{
-  const p6WithOldOverride: SchedulingProfile = { ...builtInProfile('p6'), overrides: { p6UseRemainingStartForProgress: true } };
-  const reread = readIFC(writeIFC(fixture({ schedulingProfile: p6WithOldOverride }))).project.schedulingProfile;
-  eq('A19-01 oude Y-override: A19 aan na heropenen', resolveConventions(reread).p6UseRemainingStartForProgress, true);
-  same('A19-02 oude Y-override: rekent als de kale P6-basis (geen semantische afwijking)',
-    resolveConventions(reread), builtInConventions('p6'));
   const oldBlankPset = sanitizeSchedulingProfile({
     id: 'p6', baseId: 'p6', conventions: { ...builtInConventions('p6'), p6UseRemainingStartForProgress: false },
   });
   same('A19-03 oud leeg/N-pset (conventions.A19 = false): expliciete afwijking blijft',
     oldBlankPset?.overrides, { p6UseRemainingStartForProgress: false });
-  const explicitOff: SchedulingProfile = { ...builtInProfile('p6'), overrides: { p6UseRemainingStartForProgress: false } };
-  same('A19-04 expliciete A19 uit onder p6: round-trip als afwijking',
-    readIFC(writeIFC(fixture({ schedulingProfile: explicitOff }))).project.schedulingProfile, explicitOff);
-  eq('A19-05 legacy XER-blok zonder A19-sleutel ⇒ A19 aan (P6-waarde, als een herimport)',
-    resolveConventions(legacyOptionsToProfile({ p6Source: 'XER' }).profile).p6UseRemainingStartForProgress, true);
-  same('A19-05b …en dus geen afwijking', legacyOptionsToProfile({ p6Source: 'XER' }).profile.overrides.p6UseRemainingStartForProgress, undefined);
-  eq('A19-06 legacy XER-blok met expliciete A19 false ⇒ afwijking uit',
-    legacyOptionsToProfile({ p6Source: 'XER', p6UseRemainingStartForProgress: false }).profile.overrides.p6UseRemainingStartForProgress, false);
-  same('A19-07 oude Y-override: na heropenen geen letterlijke afwijking meer', reread?.overrides, {});
-  eq('A19-08 oude Y-override → heropenen → wissel naar OPS ⇒ A19 uit',
-    resolveConventions(switchProfile(reread, 'ops')).p6UseRemainingStartForProgress, false);
-  const rbase = freshPayload();
-  const recovered = readIFC(writeIFC(buildWriteIFCInput({
-    ...rbase, project: { ...rbase.project, schedulingProfile: p6WithOldOverride },
-  }, 'planOnly'))).project.schedulingProfile;
-  same('A19-09 crashherstel met oude Y-override: overrides leeg', recovered?.overrides, {});
-  eq('A19-10 crashherstel → wissel naar OPS ⇒ A19 uit',
-    resolveConventions(switchProfile(recovered, 'ops')).p6UseRemainingStartForProgress, false);
 }
 
 if (diffs.length > 0) {

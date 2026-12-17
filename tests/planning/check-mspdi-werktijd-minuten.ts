@@ -1,8 +1,6 @@
 import './domStub';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { getCalendarBands } from '@/services/subdayIo';
 import { effectiveWorkTimeBands } from '@/utils/effectiveWorkTime';
 import { parseOpenedFile } from '@/services/formatRegistry';
@@ -15,6 +13,7 @@ import type { Task } from '@/types/task';
 import type { Project } from '@/types/project';
 import { installDOMParser } from './xmldom-shim';
 import { checkVoltooid } from './checkKit';
+import { opnBytes } from './opnRoundTrip';
 
 declare const process: { exit(code: number): never };
 
@@ -121,7 +120,6 @@ const calView = (p: DocumentPayload) => Object.fromEntries([p.calendar, ...p.cal
   .map((c) => [c.name, { ...scalar(c), ma: blocks(c, 1), za: blocks(c, 6) }]));
 const exportMSPDI = (p: DocumentPayload) => quiet(() => writeMSPDI(p.project, p.calendar, p.tasks, p.sequences,
   p.resources, p.assignments, p.calendars, p.baselines, p.activeBaselineId, p.customTaskTypes));
-const exportIFC = (p: DocumentPayload) => quiet(() => writeIFC(buildWriteIFCInput(p, 'planOnly')));
 {
   const before = openAndRecalc(await parseOpenedFile({ name: 'werktijd-minuten.xml', text: XML }));
   same('§2 F5 na MSPDI-import', dates(before), {
@@ -195,8 +193,8 @@ for (const shape of SHAPES) {
     shape.cal.simpleBreakStartMinute === 750 ? [750, 60] : [undefined, undefined]);
   const tweedeRonde = openAndRecalc(await parseOpenedFile({ name: 'pauze-2.xml', text: exportMSPDI(viaMspdi) }));
   same(`§4 ${shape.name}: tweede MSPDI-ronde gelijk`, view(tweedeRonde), view(original));
-  const viaIfc = openAndRecalc(await parseOpenedFile({ name: 'pauze.ifc', text: exportIFC(viaMspdi) }));
-  same(`§4 ${shape.name}: MSPDI ⇒ IFC ⇒ heropenen gelijk`, view(viaIfc), view(original));
+  const viaOpn = openAndRecalc(await parseOpenedFile({ name: 'pauze.opn', bytes: await opnBytes(viaMspdi) }));
+  same(`§4 ${shape.name}: MSPDI ⇒ .opn ⇒ heropenen gelijk`, view(viaOpn), view(original));
 }
 
 {

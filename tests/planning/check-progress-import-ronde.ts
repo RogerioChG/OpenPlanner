@@ -5,7 +5,7 @@ import type { ProgressRow } from '@/services/progressImport/types';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { shownFinish, shownStart } from '@/utils/taskDates';
 import type { Task } from '@/types/task';
-import { buildRichSchemaProject } from './ifcSchemaFixture';
+import { buildRichSchemaProject } from './richSchemaFixture';
 import { sheetFromText } from './progressSheetFixture';
 import { checkVoltooid } from './checkKit';
 
@@ -102,7 +102,7 @@ let partA: {
 } | undefined;
 
 {
-  const rich = buildRichSchemaProject(process.cwd());
+  const rich = buildRichSchemaProject();
   useAppStore.setState((s) => { hydratePayload(s, payloadFromImport(rich, null)); });
   S().runCPM();
 

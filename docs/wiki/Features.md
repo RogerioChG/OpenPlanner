@@ -41,7 +41,7 @@ bridge and automatic updates.
   (from the library, project-only, or orphaned) and a library/project view toggle. See
   [Using the resource library](docs://howto-resourcebibliotheek-gebruiken) in the manual.
 - **Assignments** — assign resources to tasks, with time-phased max-units availability.
-- **Cost resources** — assign fixed amounts to tasks or milestones without work hours or capacity. The resource panel totals the amounts; IFC preserves them, while MS Project and P6 exports explicitly report their omission. See [Assigning a fixed amount](docs://howto-vast-bedrag-toekennen).
+- **Cost resources** — assign fixed amounts to tasks or milestones without work hours or capacity. The resource panel totals the amounts; the `.opn` file preserves them, while MS Project and P6 exports explicitly report their omission. See [Assigning a fixed amount](docs://howto-vast-bedrag-toekennen).
 - **Task types and work** — a work rule per task (fixed duration and units, fixed duration and
   work, fixed work, fixed units — the MS Project task types and P6 duration types) decides which
   corner of work = remaining duration × units moves when you edit another; remaining work per
@@ -69,29 +69,20 @@ bridge and automatic updates.
 - **Layouts** — saved views with filter, grouping and sorting, including the built-in *Hide completed* layout. See [Creating and using a layout](docs://howto-layouts-gebruiken).
 - **Date markers** — optionally mark actual dates with `A` and constraint dates with `*` in the Start and Finish columns and the table reports; *Automatic* turns them on under the Primavera P6 profile.
 - **Context menus** — right-click tasks for quick actions.
-- **Office-style ribbon** — tabs for Start, Planning, Resources, View, Settings, Table, IFC,
+- **Office-style ribbon** — tabs for Start, Planning, Resources, View, Settings, Table,
   Report and (once enabled) MCP, plus a Backstage file menu. Relation actions are available from the
   task groups instead of a separate Relations tab.
 - **Multi-document** — work on several projects at once and switch between them.
 - **Progress sheets** — exchange progress as Excel, compare the returned sheet with its export snapshot and the current plan, and resolve conflicting changes before applying them.
 
-## IFC & interoperability
+## File format & interoperability
 
-- **IFC 4.3 native** — projects are saved and opened as IFC (buildingSMART); there is no separate project format.
-- **Planning IFC and building models** — edit the planning file separately, then combine it with a
-  building model in another IFC tool. Opening an IFC that contains building-model objects is
-  refused by default. Experimental building-model support can retain foreign content through guarded
-  Save As and export to new destinations, with source-aware recovery. The feature is disabled by
-  default. With it on, Save writes over the document's own file, Save As on the desktop can replace a
-  confirmed existing file, AutoSave runs on its own rhythm, and files with a building model open up
-  to 300 MB, with a warning above 150 MB that saving may run out of memory.
-- **IFCX (experimental)** — with the experimental setting *Open and save IFCX*, open and save the
-  schedule as an `.ifcx` file, choose IFC or IFCX in desktop Save As, and open a schedule or a new
-  plan next to a building model from another program's IFCX file. Off by default.
+- **`.opn` native** — projects are saved and opened as `.opn`: one SQLite database per project
+  (sql.js, WebAssembly, the same in the browser and on the desktop). IFC files are no longer opened.
 - **Import/export** — CSV, Microsoft Project XML and Primavera P6 XML adapters, experimental
   Primavera P6 XER export, and read-only opening of native Microsoft Project `.mpp` files. P6 XML
-  and XER export show explicit loss notices; save the editable project as IFC. An imported original
-  `.xer` travels inside the IFC as a source archive.
+  and XER export show explicit loss notices; save the editable project as `.opn`. An imported original
+  `.xer` travels inside the `.opn` as a source archive.
 
 ## MCP clients
 
@@ -132,10 +123,10 @@ bridge and automatic updates.
 - **Site hosting** — integrated file versions and preferences, live host language and theme changes, and planning tools for the hosting site’s assistant.
 - **macOS integration** — native window controls and translated menus share the app's document and pending-input guards. See [macOS window and menu bar](docs://ref-macos).
 - **Searchable settings** — one settings panel with search, eight groups, preview pictures and a reset button for every changed setting. See [Settings](docs://ref-instellingen).
-- **Background saving** — the IFC file is computed in the background and the status bar shows *Saving…*, *Saved* with the time, or *Unsaved*; closing waits for a running save.
+- **Background saving** — the `.opn` file is computed in a background worker and the status bar shows *Saving…*, *Saved* with the time, or *Unsaved*; closing waits for a running save.
 - **System-aware appearance** — optionally follow the operating system or browser light/dark colour scheme, including live changes while the app remains open; High Contrast stays an explicit choice.
 - **Auto-save & crash recovery** — recovery snapshots are written about every ten seconds and can
-  restore open work after an unexpected close. For an existing saved IFC file, you can separately
+  restore open work after an unexpected close. For an existing saved `.opn` file, you can separately
   opt in to writing changed work back to that same file on the same interval.
 - **Automatic updates** — the desktop app updates itself where the install type supports it, and
   shows a one-off "you've just been updated" summary the first time you reopen it afterwards.

@@ -10,15 +10,17 @@ import { expandSummaryRelations } from '@/engine/scheduler/expandSummaryRelation
 import { isLeafTask } from '@/utils/taskHierarchy';
 import { effHoursPerDay, effectiveCalendarOf } from '@/utils/taskDuration';
 import { useAppStore } from '@/state/appStore';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readOpn } from '@/services/opn';
+import './opnRoundTrip';
 import { materializeHolidays } from '@/engine/calendar/generateCalendarHolidays';
 import {
-  buildTutorialProject, collectStageFacts, STAGE_IDS, TASKS, RESOURCES, BOUWVAK_REGION,
-  type StageFacts, type StageId, type TaskKey, type TutorialBuild,
+  buildTutorialProject, collectStageFacts, stageBytes, STAGE_IDS, TASKS, RESOURCES, BOUWVAK_REGION,
+  type StageFacts, type StageId, type TaskKey, type TutorialBuild, type TutorialStage,
 } from '../../scripts/tutorial-project';
 import { checkVoltooid } from './checkKit';
 
 const S = () => useAppStore.getState();
+const readStage = async (stage: TutorialStage) => readOpn(await stageBytes(stage, 'test'));
 const diffs: string[] = [];
 let checks = 0;
 function eq(label: string, got: unknown, want: unknown): void {
@@ -857,7 +859,7 @@ function comparableBuild(b: TutorialBuild): unknown {
   };
 }
 
-function checkF3Reference(build: TutorialBuild): void {
+async function checkF3Reference(build: TutorialBuild): Promise<void> {
   const goals = JSON.parse(readFileSync(new URL('./fixtures/minute-model-tutorial-f3.json', import.meta.url), 'utf8')) as
     Record<string, { finish: string; duration: number; critical: TaskKey[]; table: Record<TaskKey, string> }>;
   const keyOfName = (name: string) => TASKS.find(d => d.name.nl === name)?.key;
@@ -865,7 +867,7 @@ function checkF3Reference(build: TutorialBuild): void {
   let leveled = false;
   for (const stage of build.stages) {
     if (stage.id === 'start-tut-1') continue;
-    const payload = payloadFromImport(readIFC(stage.ifc), null);
+    const payload = payloadFromImport(await readStage(stage), null);
     const tasks = payload.tasks.map(task => {
       if (task.time.durationUnit !== 'days' || task.isMilestone || task.childIds.length > 0) return task;
       const minutesPerDay = effHoursPerDay(effectiveCalendarOf(task, payload.calendar, payload.calendars)) * 60;
@@ -931,7 +933,7 @@ function checkF3Reference(build: TutorialBuild): void {
 async function main(): Promise<void> {
   console.log('-- tutorial-project: nl, gepinde getallen per stand --');
   const nl = buildTutorialProject('nl');
-  checkF3Reference(nl);
+  await checkF3Reference(nl);
   eq('standen (volgorde)', nl.stages.map(s => s.id), [...STAGE_IDS]);
   for (const stage of nl.stages) {
     const pinId = stage.id === 'na-tut-7' ? 'na-tut-6' : stage.id;
@@ -939,7 +941,7 @@ async function main(): Promise<void> {
   }
   const last = nl.stages[nl.stages.length - 1];
   const six = nl.stages.find(s => s.id === 'na-tut-6')!;
-  ok('na-tut-7 is dezelfde projectdata als na-tut-6', last.ifc === six.ifc);
+  ok('na-tut-7 is dezelfde projectdata als na-tut-6', last.document === six.document);
   eq('tut-3 einde na alleen de bouwvak', nl.finishAfterBouwvak, PINNED_EXTRA.finishAfterBouwvak);
   eq('tut-3 bouwvak', nl.bouwvak, PINNED_EXTRA.bouwvak);
   eq('tut-5 vóór nivelleren: einde', nl.beforeLeveling.finish, PINNED_EXTRA.beforeLeveling.finish);
@@ -965,14 +967,14 @@ async function main(): Promise<void> {
   for (const t of TASKS) ok(`taaknaam ${t.key} is vertaald`, t.name.nl !== t.name.en);
   for (const r of RESOURCES) ok(`resourcenaam ${r.key} is vertaald`, r.name.nl !== r.name.en);
   {
-    const p = readIFC(en.stages.find(s => s.id === 'na-tut-5')!.ifc);
+    const p = await readStage(en.stages.find(s => s.id === 'na-tut-5')!);
     ok('en-bestand draagt Engelse taaknamen', p.tasks.some(t => t.name === 'Build outer cavity leaf'));
     ok('en-bestand draagt geen Nederlandse taaknamen', !p.tasks.some(t => t.name === 'Buitenspouwblad metselen'));
     eq('en-projectnaam', p.project.name, 'House extension');
-    eq('en-kalendernaam', p.calendar.name, 'Standard calendar NL');
+    eq('en-kalendernaam', p.calendar.name, 'Construction calendar NL');
   }
   {
-    const p = readIFC(nl.stages.find(s => s.id === 'na-tut-1')!.ifc);
+    const p = await readStage(nl.stages.find(s => s.id === 'na-tut-1')!);
     const typeOf = (key: TaskKey) => p.tasks.find(t => t.name === TASKS.find(d => d.key === key)!.name.nl)?.taskType;
     eq('na-tut-1 taaktype Start bouw', typeOf('msStart'), 'USERDEFINED');
     eq('na-tut-1 taaktype Inspectie wapening', typeOf('inspection'), 'ATTENDANCE');
@@ -984,7 +986,7 @@ async function main(): Promise<void> {
   for (const build of [nl, en]) {
     for (const stage of build.stages) {
       const label = `${build.lang}/${stage.id} heropend`;
-      await S().openExampleFromString(stage.ifc, `${stage.id}.ifc`);
+      await S().openExampleFromBytes(await stageBytes(stage, 'test'), `${stage.id}.opn`);
       eq(`${label}: geen datumverschuiving na herberekenen`, S().recordedDates, null);
       ok(`${label}: berekening zonder fout`, !S().cpmResult?.error);
       const beforeCalendarEdit = ['start-tut-1', 'na-tut-1', 'na-tut-2'].includes(stage.id);
@@ -1022,9 +1024,9 @@ function taskIdOf(key: TaskKey): string {
 
 async function whatIfs(nl: TutorialBuild): Promise<void> {
   console.log('-- tutorial-project: wat-als-stappen uit de tutorialtekst --');
-  const ifcOf = (id: StageId) => nl.stages.find(s => s.id === id)!.ifc;
+  const bytesOf = (id: StageId) => stageBytes(nl.stages.find(s => s.id === id)!, 'test');
 
-  await S().openExampleFromString(ifcOf('na-tut-2'), 'na-tut-2.ifc');
+  await S().openExampleFromBytes(await bytesOf('na-tut-2'), 'na-tut-2.opn');
   eq('tut-2 statusbalk: werkdagen', S().cpmResult?.projectDuration, 45);
   eq('tut-2 statusbalk: kritieke taken', collectStageFacts('nl').critical.length, 21);
 
@@ -1042,10 +1044,10 @@ async function whatIfs(nl: TutorialBuild): Promise<void> {
     eq('tut-2 uitloop: kritieke taken', f.critical.length, 19);
   }
 
-  await S().openExampleFromString(ifcOf('tussen-tut-3-bouwvak'), 'tussen-tut-3-bouwvak.ifc');
+  await S().openExampleFromBytes(await bytesOf('tussen-tut-3-bouwvak'), 'tussen-tut-3-bouwvak.opn');
   eq('tut-3 na bouwvak: statusbalk werkdagen', S().cpmResult?.projectDuration, 45);
 
-  await S().openExampleFromString(ifcOf('na-tut-3'), 'na-tut-3.ifc');
+  await S().openExampleFromBytes(await bytesOf('na-tut-3'), 'na-tut-3.opn');
   eq('tut-3 na constraint: statusbalk werkdagen', S().cpmResult?.projectDuration, 48);
   eq('tut-3 na constraint: kritieke taken', collectStageFacts('nl').critical.length, 8);
 
@@ -1064,7 +1066,7 @@ async function whatIfs(nl: TutorialBuild): Promise<void> {
 
 async function tut5Stages(nl: TutorialBuild): Promise<void> {
   console.log('-- tutorial-project: tussenstanden tutorial 5 --');
-  const ifcOf = (id: StageId) => nl.stages.find(s => s.id === id)!.ifc;
+  const bytesOf = (id: StageId) => stageBytes(nl.stages.find(s => s.id === id)!, 'test');
   const plaster = () => S().tasks.find(t => t.id === taskIdOf('plaster'))!;
   const plasterUnits = () => S().assignments.filter(a => a.taskId === taskIdOf('plaster')).map(a => a.unitsPerDay);
   const bricklayerDays = () => {
@@ -1077,12 +1079,12 @@ async function tut5Stages(nl: TutorialBuild): Promise<void> {
   ];
   const metselaarOver = ['2027-06-28', '2027-06-29', '2027-06-30', '2027-07-01', '2027-07-02', '2027-07-05'];
 
-  await S().openExampleFromString(ifcOf('tussen-tut-5-resources'), 'tussen-tut-5-resources.ifc');
+  await S().openExampleFromBytes(await bytesOf('tussen-tut-5-resources'), 'tussen-tut-5-resources.opn');
   eq('tut-5 resources: de vijf resources', resourceNames(), fiveResources);
   eq('tut-5 resources: statusbalk werkdagen', S().cpmResult?.projectDuration, 48);
   eq('tut-5 resources: geen toewijzingen', S().assignments.length, 0);
 
-  await S().openExampleFromString(ifcOf('tussen-tut-5-toegewezen'), 'tussen-tut-5-toegewezen.ifc');
+  await S().openExampleFromBytes(await bytesOf('tussen-tut-5-toegewezen'), 'tussen-tut-5-toegewezen.opn');
   eq('tut-5 toegewezen: statusbalk werkdagen', S().cpmResult?.projectDuration, 48);
   eq('tut-5 toegewezen: kritieke taken', collectStageFacts('nl').critical.length, 8);
   eq('tut-5 toegewezen: metselaar overbezet', bricklayerDays(), metselaarOver);
@@ -1095,7 +1097,7 @@ async function tut5Stages(nl: TutorialBuild): Promise<void> {
       S().assignments.filter(a => a.resourceId === concrete.id).map(a => [a.taskId === taskIdOf('pour'), a.unitsPerDay]), [[true, 8]]);
   }
 
-  await S().openExampleFromString(ifcOf('tussen-tut-5-werkregel'), 'tussen-tut-5-werkregel.ifc');
+  await S().openExampleFromBytes(await bytesOf('tussen-tut-5-werkregel'), 'tussen-tut-5-werkregel.opn');
   eq('tut-5 werkregel: statusbalk werkdagen', S().cpmResult?.projectDuration, 46);
   eq('tut-5 werkregel: kritieke taken', collectStageFacts('nl').critical.length, 8);
   eq('tut-5 werkregel: einde oplevering', collectStageFacts('nl').finish, '2027-08-30T16:00');
@@ -1109,7 +1111,7 @@ async function tut5Stages(nl: TutorialBuild): Promise<void> {
 async function tut6Stages(build: TutorialBuild): Promise<void> {
   const { lang } = build;
   console.log(`-- tutorial-project: tussenstanden tutorial 6 (${lang}) --`);
-  const ifcOf = (id: StageId) => build.stages.find(s => s.id === id)!.ifc;
+  const bytesOf = (id: StageId) => stageBytes(build.stages.find(s => s.id === id)!, 'test');
   const task = (key: TaskKey) => {
     const name = TASKS.find(d => d.key === key)!.name[lang];
     return S().tasks.find(t => t.name === name)!;
@@ -1162,7 +1164,7 @@ async function tut6Stages(build: TutorialBuild): Promise<void> {
   };
   for (const [id, want] of Object.entries(expected)) {
     const label = `tut-6 ${lang}/${id} geopend`;
-    await S().openExampleFromString(ifcOf(id as StageId), `${id}.ifc`);
+    await S().openExampleFromBytes(await bytesOf(id as StageId), `${id}.opn`);
     const f = collectStageFacts(lang);
     eq(`${label}: niet verouderd`, S().scheduleStale, false);
     eq(`${label}: statusbalk einde`, f.finish, want.finish);

@@ -1,10 +1,5 @@
 import './domStub';
 import { isDeepStrictEqual } from 'node:util';
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { normalizeTaskDates } from '@/state/migrations/minuteModel';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { createAppStoreContext } from '@/state/appStoreFactory';
 import { computeResourceLoad, computeHistogramReport, type DailyLoad } from '@/engine/scheduler/ResourceLoad';
 import { levelResources, type LevelingOptions } from '@/engine/scheduler/ResourceLeveler';
@@ -12,7 +7,7 @@ import { solveProject } from '@/engine/scheduler/solveProject';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
 import { writeLevelingResult } from '@/utils/taskDefaults';
 import { makeBands } from '@/utils/effectiveWorkTime';
-import { legacyCpmOptions, opsSolveInput } from './legacySolveOptions';
+import { legacyCpmOptions } from './legacySolveOptions';
 import type { WorkCalendar } from '@/types/calendar';
 import type { EffectiveSchedulingOptions } from '@/types/project';
 import type { Task } from '@/types/task';
@@ -230,40 +225,6 @@ levelFixture('handmatig gepland volgt de eigen spanne', [task('t', '2026-06-01T0
   manuallyScheduled: true,
 })], calendar, { delays: {}, delayMinutes: {}, load: { '2026-06-01': 1, '2026-06-02': 1, '2026-06-03': 1 },
   final: [['t', '2026-06-01T08:00', '2026-06-03T16:00']] });
-
-const exampleLoads: Record<string, readonly [string, string]> = {
-  'plan-03.ifc': ['d33fbb996b53968f478f57ac84c09605c7fea856feb76f89d6bf072be2743fb1', 'd33fbb996b53968f478f57ac84c09605c7fea856feb76f89d6bf072be2743fb1'],
-  'plan-05.ifc': ['b2883cfc921ebd7adf8fb33aee775c39e746a685d7620a7429631bbf0c393e97', 'a13080654c136279405562c1c7a849bef9a3f987404d6544f6d738de5ca0056e'],
-  'plan-08.ifc': ['6f83e0166ef11f87211345896af693f606075ac41a1dc9fba05325d4766cd932', 'c5000aadab58bb778dfd22391e0226497ca3968814d804373e985d25fa1ae990'],
-  'plan-10.ifc': ['449147be5e5c43624639830eaa2f049e299db7eb9f49ae1732563b1128f9920f', '11d12f1c11c7987fd96868c29c37f351fb28fe6af023802d7e35ec01987fc577'],
-  'plan-15.ifc': ['298620a7dad7ba9abeda28a0624a49916cfc77ac6329e927a8782b0acc3fe571', '298620a7dad7ba9abeda28a0624a49916cfc77ac6329e927a8782b0acc3fe571'],
-  'showcase-groot.ifc': ['ee92327743eca8637c8070529f732acc77b57f8f8f2ae15880168cf21d88519c', 'ee92327743eca8637c8070529f732acc77b57f8f8f2ae15880168cf21d88519c'],
-  'showcase-middel.ifc': ['2ed597066a34b234b509ddb1435e9a655685dc46a17488312b4ac3ff8b59753a', 'f541c279e83e7d2892976f212bbd99737847af3bedc6d32c1e44e9058b6c7871'],
-  'showcase-klein.ifc': ['371824e48d67593eb34f8fc533c5de2921e6ae2e8f4c34abe5da5b6abb2f518f', '371824e48d67593eb34f8fc533c5de2921e6ae2e8f4c34abe5da5b6abb2f518f'],
-};
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, canonical(v)]));
-  return value;
-}
-function fingerprint(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
-}
-const examples = fileURLToPath(new URL('../fixtures/planningen/', import.meta.url));
-const frozen = fileURLToPath(new URL('./fixtures/minute-model-examples-f0/', import.meta.url));
-const files = readdirSync(examples).filter(f => f.endsWith('.ifc')).sort();
-eq('voorbeelden: dezelfde acht bestanden', files, Object.keys(exampleLoads).sort());
-for (const file of files) {
-  const parsed = readIFC(readFileSync(`${frozen}/${file}`, 'utf8'));
-  const { tasks, assignments, resources, calendar: cal, resourceCalendars: calendars } = parsed;
-  const before = computeResourceLoad(resources, assignments, tasks, cal, calendars ?? [], OPS);
-  eq(`voorbeeld ${file}: vóór Bereken`, fingerprint(before), exampleLoads[file]?.[0]);
-  const normalized = tasks.map(t => normalizeTaskDates(t, { calendar: cal, calendars: calendars ?? [] }));
-  const solved = solveProject(opsSolveInput({ tasks: normalized, sequences: parsed.sequences, calendar: cal, calendars: calendars ?? [] }));
-  eq(`voorbeeld ${file}: doorrekening`, solved.error, undefined);
-  const after = computeResourceLoad(resources, assignments, normalized, cal, calendars ?? [], OPS);
-  eq(`voorbeeld ${file}: na Bereken`, fingerprint(after), exampleLoads[file]?.[1]);
-}
 
 for (const failure of failures) console.error(`XX ${failure}`);
 console.log(`F3c productieroute belasting: ${checks} controles, ${failures.length} afwijkingen`);

@@ -1,15 +1,12 @@
 import './domStub';
 import { installDOMParser } from './xmldom-shim';
-import { readXerArchiveIFC } from './xerArchiveTestReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { readP6XML, readP6XMLDocuments } from '@/services/p6/p6xmlReader';
 import { readXER } from '@/services/xer/xerReader';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import type { ImportResult } from '@/services/importTypes';
 import { payloadFromImport } from '@/state/documentContract';
 import { createAppStoreContext } from '@/state/appStoreFactory';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { blocksClock, dayEndInstant, dayStartInstant } from '@/engine/calendar/workdayRules';
 import type { Task } from '@/types/task';
 import type { Baseline } from '@/types/baseline';
@@ -55,13 +52,12 @@ function view(source: DateSource, name: string): DateView {
   };
 }
 
-function chain(
+async function chain(
   format: string,
   read: () => ImportResult,
-  reopen: (ifc: string) => ImportResult,
   raw: Record<string, DateView>,
   normalized: Record<string, DateView>,
-): void {
+): Promise<void> {
   const parsed = read();
   for (const [name, want] of Object.entries(raw)) eq(`${format} lezer "${name}"`, view(parsed, name), want);
 
@@ -76,11 +72,11 @@ function chain(
     eq(`${format} laden met berekening "${name}"`, view(loaded.store.getState(), name), want);
   }
 
-  const saved = writeIFC(buildWriteIFCInput(loaded.store.getState(), 'planOnly'));
+  const saved = await opnRoundTrip(loaded.store.getState());
   const reopened = createAppStoreContext();
-  reopened.store.getState().applyLoadedProject(reopen(saved), { recompute: true });
+  reopened.store.getState().applyLoadedProject(saved, { recompute: true });
   for (const [name, want] of Object.entries(normalized)) {
-    eq(`${format} IFC opslaan en heropenen "${name}"`, view(reopened.store.getState(), name), want);
+    eq(`${format} opslaan en heropenen "${name}"`, view(reopened.store.getState(), name), want);
   }
 }
 
@@ -119,7 +115,7 @@ const mspdiMidnight: DateView = {
   baselineStart: '2026-06-03T00:00', baselineFinish: '2026-06-04T00:00',
 };
 eq('mspdi voorwaarde: de kalender heeft eigen werkblokken', readMSPDI(mspdi).calendar.workTime !== undefined, true);
-chain('mspdi', () => readMSPDI(mspdi), ifc => readIFC(ifc), {
+await chain('mspdi', () => readMSPDI(mspdi), {
   Gereed: {
     actualStart: '2026-06-01', actualFinish: '2026-06-02', constraint: '2026-06-05', deadline: '2026-06-05',
     baselineStart: '2026-06-01', baselineFinish: '2026-06-02',
@@ -176,7 +172,7 @@ const xerMidnight: DateView = {
   actualStart: '2026-06-03T00:00', actualFinish: '2026-06-04T00:00', constraint: '2026-06-05T00:00',
   baselineStart: '2026-06-03T00:00', baselineFinish: '2026-06-04T00:00',
 };
-chain('xer', readXerMain, ifc => readXerArchiveIFC(ifc), {
+await chain('xer', readXerMain, {
   Gereed: {
     actualStart: '2026-06-01', actualFinish: '2026-06-02', constraint: '2026-06-05',
     baselineStart: '2026-06-01', baselineFinish: '2026-06-02',
@@ -296,16 +292,16 @@ eq('ronde 3 xer voorwaarde: scalair zonder werkelijke tijd',
 for (const clock of ['11:00', '00:00']) {
   const p6Want: DateView = { actualStart: `2026-06-01T${clock}`, actualFinish: `2026-06-01T${clock}` };
   const p6Xml = p6Milestone(`2026-06-01T${clock}:00`);
-  chain(`ronde 3 p6xml ${clock}`, () => readP6Opened(p6Xml), ifc => readIFC(ifc),
+  await chain(`ronde 3 p6xml ${clock}`, () => readP6Opened(p6Xml),
     { Oplevering: p6Want }, { Oplevering: p6Want });
 
   const want: DateView = { actualStart: `2026-06-01T${clock}`, actualFinish: `2026-06-02T${clock}` };
   const mspdiXml = mspdiScalar(`2026-06-01T${clock}:00`, `2026-06-02T${clock}:00`);
-  chain(`ronde 3 mspdi ${clock}`, () => readMSPDI(mspdiXml), ifc => readIFC(ifc),
+  await chain(`ronde 3 mspdi ${clock}`, () => readMSPDI(mspdiXml),
     { Werkelijk: want }, { Werkelijk: want });
 
   const xerText = xerScalar(`2026-06-01 ${clock}`, `2026-06-02 ${clock}`);
-  chain(`ronde 3 xer ${clock}`, () => readXerSingle(xerText), ifc => readXerArchiveIFC(ifc),
+  await chain(`ronde 3 xer ${clock}`, () => readXerSingle(xerText),
     { Werkelijk: want }, { Werkelijk: want });
 }
 

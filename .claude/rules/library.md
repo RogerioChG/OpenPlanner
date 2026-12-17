@@ -16,13 +16,15 @@ paths:
 De bibliotheek (`librarySlice`) is app-globaal, net als extensies — niet per-document geswapt.
 Persistentie via een `isTauri()`-gesplitste `libraryStore`: IndexedDB `ops-library` in de browser,
 `ops-library.json` in `appDataDir` op desktop. Herkomststempels en bibliotheekbinding round-trippen
-door het project-IFC via het bestaande `OPS_`-pset-patroon. De **bibliotheek is de bron** met de
+door het `.opn` (velden op resource en project). De **bibliotheek is de bron** met de
 volledige resource-editor; het project toont de inzet, en toewijzen vanuit de bibliotheek *is*
 materialiseren (geen los "kopiëren"/"bijwerken-uit"). De Resources-tab kent daarom een
 Bibliotheek- en een Projectweergave, met markeringen voor *wijkt af* / *niet meer in de bibliotheek*
 en een gedeelde `LibraryLinkDialog` voor koppelen en afwijkingen. Let op de terminologie: code en
-IFC gebruiken nog `companyId`/`companyName`, de **gebruikersterm is "resourcebibliotheek"** —
+bestand gebruiken nog `companyId`/`companyName`, de **gebruikersterm is "resourcebibliotheek"** —
 "bedrijf" alleen waar het echt over de organisatie gaat. Zie `docs/library.md`.
+Een pool exporteren en importeren gaat als `.opnlib`, een eigen SQLite-bestand (`src/services/library/libraryOpn.ts`:
+`writeOpnLib`, `readOpnLib`, `isOpnLibBytes`).
 
 Een derde weergave op de Resources-tab (B1b) is **Bezetting**: per bibliotheekitem de boeking over
 **alle geopende documenten** die aan dezelfde bibliotheek gekoppeld zijn, met de bedrijfscapaciteit

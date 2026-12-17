@@ -51,7 +51,7 @@ Só as tarefas sem calendário próprio passam a usar o novo.
 
 ## Cuidados e o que o aplicativo faz nesses casos
 
-**Sem dias úteis.** Se todos os dias da semana estiverem desativados e o calendário não tiver tempo de trabalho limitado por data vindo do IFC, o cálculo informa *O calendário não tem dias úteis definidos*. Um calendário importado que só tenha tempo de trabalho limitado por data pode agendar trabalho dentro desses períodos.
+**Sem dias úteis.** Se todos os dias da semana estiverem desativados e o calendário não tiver tempo de trabalho limitado por data, o cálculo informa *O calendário não tem dias úteis definidos*. Um calendário que só tenha tempo de trabalho limitado por data pode agendar trabalho dentro desses períodos.
 
 **Entrada inválida.** Uma pausa fora do dia útil, um horário de início posterior ao de término ou um feriado com data incorreta recebe uma mensagem vermelha no campo, e *Aplicar* fica desativado até você corrigir. Para uma pausa ou um feriado inválido também há um sinal de aviso ao lado do calendário na lista (*Este calendário contém dados inválidos*).
 

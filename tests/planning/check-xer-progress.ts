@@ -1,7 +1,7 @@
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { isMultiDocumentImport } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { readXER, type XerReadResult } from '@/services/xer/xerReader';
 import { XerImportError } from '@/services/xer/xerTables';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
@@ -196,7 +196,7 @@ function solvedResume(taskId: string): string | undefined {
 eq('X7-5 losse P6-resume blijft brondata en opent nooit de MSP-resume-route',
   solvedResume('R'), '2026-08-10T14:00');
 
-const reloaded = readIFC(writeIFC(progress));
+const reloaded = await opnRoundTrip(documentDataFromImport(progress));
 const reloadedByCode = new Map(reloaded.tasks.map(task => [task.wbsCode, task]));
 eq('X7-5a writer→reader behoudt bronidentiteit, voortgangstype, verwacht einde en firewall',
   ['SR', 'R'].map(code => {
@@ -218,7 +218,7 @@ const reloadedSolve = solveProject({
   schedulingOptions: solveOptionsFor(reloaded.project).schedulingOptions,
   projectStartDate: reloaded.project.startDate,
 });
-eq('X7-5b losse P6-resume erft ook ná IFC-reload nooit de MSP-resume-route',
+eq('X7-5b losse P6-resume erft ook ná .opn-reload nooit de MSP-resume-route',
   reloadedSolve.tasks.get(reloadedLooseResume.id)?.earlyFinish, '2026-08-10T14:00');
 
 const multi = readXER(bytes([

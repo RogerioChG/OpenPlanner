@@ -23,11 +23,9 @@ Het vraagteken rechtsboven in het venster opent dit artikel zonder dat je iets k
 
 **Op de desktop houdt een hersteld project zijn bestand, in de browser niet.** Op de desktop schrijft *Opslaan* naar het oorspronkelijke bestand, met de herstelde stand. In de browser is een hersteld project niet meer aan zijn bestand gekoppeld: *Opslaan* vraagt waar het bestand moet komen. Ook de schakelaar *Automatisch opslaan* is dan grijs tot je het project één keer hebt opgeslagen.
 
-**Een herstelde kopie van een project met een gebouwmodel vraagt waar ze moet komen.** Heb je een project met een gebouwmodel gedupliceerd en daarna het origineel opgeslagen terwijl de kopie openstond, dan bewaart de app het gebouwmodel van de kopie apart. Herstelt de kopie na een crash met dat bewaarde model, dan is ze op de desktop niet aan een bestand gekoppeld: *Opslaan* vraagt waar het bestand moet komen. Zo overschrijft de kopie het bijgewerkte origineel niet.
-
 **Een project in de weergave *Datums zoals opgeslagen* blijft in die weergave.** Zie [Datums zoals opgeslagen](docs://uitleg-datums-zoals-opgeslagen).
 
-**Op de desktop verschijnt het venster niet na elke start.** De herstelkopieën staan in de datamap van de app, als IFC-bestanden met een naam die met *recovery* begint. Sluit je de app op de gewone manier af, dan ruimt ze haar eigen kopieën op. Het venster verschijnt dus na een onverwacht einde, na een herstart voor een app-update, of als je het herstel bij een vorige start had uitgesteld.
+**Op de desktop verschijnt het venster niet na elke start.** De herstelkopieën staan in de datamap van de app, als bestanden met een naam die met *recovery* begint. Sluit je de app op de gewone manier af, dan ruimt ze haar eigen kopieën op. Het venster verschijnt dus na een onverwacht einde, na een herstart voor een app-update, of als je het herstel bij een vorige start had uitgesteld.
 
 **In de browser staat de kopie per tabblad.** De kopie staat in de opslag van de browser. Een nieuw tabblad of venster biedt de kopieën van een ander tabblad niet aan. Kopieën van tabbladen die niet meer bestaan, worden na zeven dagen opgeruimd zodra de app weer kopieën schrijft.
 
@@ -39,7 +37,7 @@ Het vraagteken rechtsboven in het venster opent dit artikel zonder dat je iets k
 
 **De herstelopslag is tijdelijk geblokkeerd.** Een ander tabblad of een andere open verbinding houdt de upgrade van de browseropslag tegen. De app toont hiervoor een blijvende melding; dit betekent niet dat de bestaande kopieën beschadigd zijn. Ze blijven staan, maar deze pagina kan ze niet lezen of bijwerken en maakt geen nieuwe herstelkopieën. Sla je werk eerst zelf op, sluit andere tabbladen met deze app en laad deze pagina opnieuw om herstel opnieuw te proberen. Alleen het andere tabblad sluiten hervat crashherstel op deze pagina niet.
 
-**Crashherstel is gepauzeerd.** De browser kan voor dit tabblad geen eigen herstelsessie vastleggen. De app laat bestaande kopieën staan en maakt hier geen nieuwe kopieën. Sla je werk zelf op. Gebruik *Opslaan als* naar een nieuw bestand voor een IFC met gebouwmodel. Laad daarna hetzelfde tabblad opnieuw als de browser de sessie weer kan vastleggen. Open de app via HTTPS als crashherstel op een gewoon HTTP-adres buiten localhost is gepauzeerd.
+**Crashherstel is gepauzeerd.** De browser kan voor dit tabblad geen eigen herstelsessie vastleggen. De app laat bestaande kopieën staan en maakt hier geen nieuwe kopieën. Sla je werk zelf op. Laad daarna hetzelfde tabblad opnieuw als de browser de sessie weer kan vastleggen. Open de app via HTTPS als crashherstel op een gewoon HTTP-adres buiten localhost is gepauzeerd.
 
 **Uitstellen van herstel is mislukt.** De app bewaart de bestaande kopieën en pauzeert nieuwe herstelrondes. Sla nieuw werk zelf op en laad hetzelfde tabblad opnieuw om de kopieën weer te zien. Je kunt dan alsnog herstellen of de keuze uitstellen.
 

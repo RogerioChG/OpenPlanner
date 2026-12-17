@@ -33,7 +33,7 @@ An amount of 0 is valid. If you empty the field, the assignment no longer has an
 
 **Milestones.** On a milestone you can only assign a cost resource. You can make a task with only cost resources a milestone; with work or material on it you cannot.
 
-**Exporting.** MS Project XML, Primavera XER and Primavera P6 XML get cost resources in a later version. For those exports the app leaves out the cost resources, with their assignments and amounts, and tells you how many. The IFC file keeps them.
+**Exporting.** MS Project XML, Primavera XER and Primavera P6 XML get cost resources in a later version. For those exports the app leaves out the cost resources, with their assignments and amounts, and tells you how many. The project file (.opn) keeps them.
 
 **No currency.** The amount has no currency sign, just like the rate.
 

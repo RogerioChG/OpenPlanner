@@ -1,5 +1,5 @@
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { readOpn } from '@/services/opn';
+import { documentDataFromImport } from '@/services/documentData';
 import {
   decodeXerSourceArchive,
   sha256Hex,
@@ -7,6 +7,7 @@ import {
 } from '@/services/xerSourceArchive';
 import { isMultiDocumentImport } from '@/services/importTypes';
 import { readXER } from '@/services/xer/xerReader';
+import { opnBytes } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 declare const process: { exit(code: number): never; resourceUsage(): { maxRSS: number } };
@@ -16,7 +17,8 @@ const expect = (label: string, condition: boolean) => {
   checks += 1;
   if (!condition) failures.push(label);
 };
-const measurements = [1, 8, 32].map(chunkCount => {
+const measurements: { chunkCount: number; sourceBytes: number; opnBytes: number; elapsedMs: number; peakRssKiB: number }[] = [];
+for (const chunkCount of [1, 8, 32]) {
   const bytes = new TextEncoder().encode([
     'ERMHDR\t23.12\t2026-08-01\t\t\t\t\t\tEUR',
     '%T\tPROJECT',
@@ -39,8 +41,8 @@ const measurements = [1, 8, 32].map(chunkCount => {
   }
   const started = performance.now();
   const archive = opened.xerSourceArchive;
-  const ifc = writeIFC(opened);
-  const read = readIFC(ifc);
+  const file = await opnBytes(documentDataFromImport(opened));
+  const read = await readOpn(file);
   const elapsedMs = performance.now() - started;
   const peakRssKiB = process.resourceUsage().maxRSS;
   expect(`${chunkCount} chunks: count en decoded byteLength zijn exact`,
@@ -52,21 +54,11 @@ const measurements = [1, 8, 32].map(chunkCount => {
     && sha256Hex(decodeXerSourceArchive(read.xerSourceArchive)) === sha256Hex(bytes));
   expect(`${chunkCount} chunks: echte tijd en OS-gemeten peak RSS zijn eindige observaties`,
     Number.isFinite(peakRssKiB) && peakRssKiB > 0 && Number.isFinite(elapsedMs) && elapsedMs >= 0);
-  return { chunkCount, sourceBytes: bytes.length, ifcChars: ifc.length, elapsedMs, peakRssKiB };
-});
+  measurements.push({ chunkCount, sourceBytes: bytes.length, opnBytes: file.byteLength, elapsedMs, peakRssKiB });
+}
 
-expect('relatieve IFC-omvang groeit mee van 1 naar 8 naar 32 chunks',
-  measurements[1]!.ifcChars > measurements[0]!.ifcChars * 6
-  && measurements[2]!.ifcChars > measurements[1]!.ifcChars * 3);
-const MAX_IFC_CHARS_PER_SOURCE_BYTE = 1.6;
-const marginal = (measurements[2]!.ifcChars - measurements[1]!.ifcChars)
-  / (measurements[2]!.sourceBytes - measurements[1]!.sourceBytes);
-expect(`32 chunks: IFC-tekens per bronbyte ≤ ${MAX_IFC_CHARS_PER_SOURCE_BYTE} (gemeten ${(measurements[2]!.ifcChars / measurements[2]!.sourceBytes).toFixed(3)})`,
-  measurements[2]!.ifcChars / measurements[2]!.sourceBytes <= MAX_IFC_CHARS_PER_SOURCE_BYTE);
-expect(`marginale serialisatiekost 8→32 chunks ≤ ${MAX_IFC_CHARS_PER_SOURCE_BYTE} tekens per bronbyte (gemeten ${marginal.toFixed(3)})`,
-  marginal <= MAX_IFC_CHARS_PER_SOURCE_BYTE);
 console.log(`X9 archive scale: ${measurements.map(item =>
-  `${item.chunkCount}c source=${item.sourceBytes} ifc=${item.ifcChars} time=${item.elapsedMs.toFixed(1)}ms peak-rss=${item.peakRssKiB}KiB`
+  `${item.chunkCount}c source=${item.sourceBytes} opn=${item.opnBytes} time=${item.elapsedMs.toFixed(1)}ms peak-rss=${item.peakRssKiB}KiB`
 ).join(' | ')}`);
 
 if (failures.length === 0) {

@@ -1,8 +1,5 @@
 import { useAppStore } from '@/state/appStore';
 import { recoveryInputFromParsed } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { GanttRenderer } from '@/engine/renderer/GanttRenderer';
 import { computeEffectiveViewStart, computeFitToProject, computeScrollToDate } from '@/utils/ganttViewport';
 import { buildSharedAxis, computeContentSpanDays } from '@/components/canvas/ganttRenderOptions';
@@ -18,6 +15,7 @@ import { shownBaselineReach, type Baseline, type BaselineOverlay } from '@/types
 import type { Task } from '@/types/task';
 import type { ViewRow } from '@/engine/view/visibleRows';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const g = globalThis as unknown as Record<string, unknown>;
 g.document = { documentElement: {} };
@@ -352,26 +350,18 @@ eq(S().comparedBaselineIds, [null, null], 'B documentwissel: een nieuw document 
 S().switchDocument(doc1);
 eq(S().comparedBaselineIds, [blB, blC], 'B documentwissel: terug in document 1 is de keuze er weer');
 
-const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-ok(ifc.includes(`'ComparedBaselineIds'`), 'B IFC: OPS_Baselines bevat ComparedBaselineIds');
-const parsed = readIFC(ifc);
-eq(parsed.comparedBaselineIds, [blB, blC], 'B IFC: keuze terug na lezen');
-eq(parsed.activeBaselineId, blD, 'B IFC: actieve baseline terug na lezen');
+const parsed = await opnRoundTrip(S());
+eq(parsed.comparedBaselineIds, [blB, blC], 'B .opn: keuze terug na lezen');
+eq(parsed.activeBaselineId, blD, 'B .opn: actieve baseline terug na lezen');
 
-const broken = readIFC(ifc.replace(new RegExp(`"${blC}"\\]`), '"weg"]'));
-eq(broken.comparedBaselineIds, [blB, null], 'B IFC: onbekende id in het bestand valt weg');
-
-const input = recoveryInputFromParsed(parsed, { id: 'herstel-391', filePath: '/tmp/391.ifc', isDirty: true, datesAsRecorded: false });
+const input = recoveryInputFromParsed(parsed, { id: 'herstel-391', filePath: '/tmp/391.opn', isDirty: true, datesAsRecorded: false });
 S().restoreDocuments([input], 'herstel-391');
 eq(S().comparedBaselineIds, [blB, blC], 'B crashherstel: keuze terug');
 
 S().toggleComparedBaseline(blB);
 S().toggleComparedBaseline(blC);
 eq(S().comparedBaselineIds, [null, null], 'B setup oud bestand: niets gekozen');
-const oldIfc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-ok(!oldIfc.includes('ComparedBaselineIds'), 'B IFC zonder keuze: geen ComparedBaselineIds (bestand zoals vóór #391)');
-ok(oldIfc.includes(`'ActiveBaselineId'`), 'B IFC zonder keuze: OPS_Baselines staat er wel');
-eq(readIFC(oldIfc).comparedBaselineIds, [null, null], 'B IFC oud bestand: geen vergelijking');
+eq((await opnRoundTrip(S())).comparedBaselineIds, [null, null], 'B .opn zonder keuze: geen vergelijking');
 
 S().newProject();
 const cBar = S().addTask({ name: 'Balk' });

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { createAppStoreContext } from '@/state/appStoreFactory';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { opnBytes } from './opnRoundTrip';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { WorkCalendar } from '@/types/calendar';
 import { checkVoltooid } from './checkKit';
@@ -58,9 +57,9 @@ state().setActualStart(a, '2026-06-01');
 state().setActualFinish(a, '2026-06-01');
 state().runCPM();
 const { project } = state();
-const content = writeIFC(buildWriteIFCInput({ ...state(), project: { ...project, statusDate: '2026-06-02' } }, 'planOnly'));
+const content = await opnBytes({ ...state(), project: { ...project, statusDate: '2026-06-02' } });
 const reopened = createAppStoreContext().store.getState;
-await reopened().openOpenedFile({ name: 'genivelleerd.ifc', content, ref: null });
+await reopened().openOpenedFile({ name: 'genivelleerd.opn', content: '', bytes: content, ref: null });
 
 const assertExistingPlacement = () => {
   const task = reopened().tasks.find(task => task.name === 'B');
@@ -127,9 +126,9 @@ const assertRelatedPlacement = (current: ReturnType<typeof related>) => {
     overloaded: {},
   });
 };
-const relatedIfc = writeIFC(buildWriteIFCInput(related(), 'planOnly'));
+const relatedFile = await opnBytes(related());
 const relatedReopened = createAppStoreContext().store.getState;
-await relatedReopened().openOpenedFile({ name: 'nivelleren-einde-einde.ifc', content: relatedIfc, ref: null });
+await relatedReopened().openOpenedFile({ name: 'nivelleren-einde-einde.opn', content: '', bytes: relatedFile, ref: null });
 assertRelatedPlacement(related());
 assertRelatedPlacement(relatedReopened());
 relatedReopened().runCPM();
@@ -184,9 +183,9 @@ for (const withBreak of [true, false]) {
   schedule().updateTask(finishTask, { constraint: { type: 'FNLT', date: limit } });
   schedule().runCPM();
 
-  const sfIfc = writeIFC(buildWriteIFCInput(schedule(), 'planOnly'));
+  const sfFile = await opnBytes(schedule());
   const sfReopened = createAppStoreContext().store.getState;
-  await sfReopened().openOpenedFile({ name: 'nivelleren-begin-einde.ifc', content: sfIfc, ref: null });
+  await sfReopened().openOpenedFile({ name: 'nivelleren-begin-einde.opn', content: '', bytes: sfFile, ref: null });
   const pred = () => sfReopened().tasks.find(task => task.name === 'Voorganger')!;
   const succ = () => sfReopened().tasks.find(task => task.name === 'Opvolger')!;
   const snapshot = () => [pred().time.lateStart, pred().time.totalFloatMinutes];
@@ -279,9 +278,9 @@ for (const mode of ['project-pause', 'successor-calendar', 'work-lag', 'successo
   schedule().updateTask(next, { constraint: { type: 'FNLT', date: limit } });
   schedule().runCPM();
 
-  const ifc = writeIFC(buildWriteIFCInput(schedule(), 'planOnly'));
+  const file = await opnBytes(schedule());
   const reopened = createAppStoreContext().store.getState;
-  await reopened().openOpenedFile({ name: 'nivelleren-relatiekalender.ifc', content: ifc, ref: null });
+  await reopened().openOpenedFile({ name: 'nivelleren-relatiekalender.opn', content: '', bytes: file, ref: null });
   const pred = () => reopened().tasks.find(task => task.name === 'Voorganger')!;
   const succ = reopened().tasks.find(task => task.name === 'Opvolger')!;
   const takeSnapshot = () => [pred().time.lateStart, pred().time.totalFloatMinutes];
@@ -367,9 +366,9 @@ for (const finishStartFirst of [false, true]) {
   schedule().updateTask(leveled, { constraint: { type: 'FNLT', date: '2026-06-03T16:00' } });
   schedule().runCPM();
 
-  const content = writeIFC(buildWriteIFCInput(schedule(), 'planOnly'));
+  const content = await opnBytes(schedule());
   const reopened = createAppStoreContext().store.getState;
-  await reopened().openOpenedFile({ name: 'gelijke-eindgrenzen.ifc', content, ref: null });
+  await reopened().openOpenedFile({ name: 'gelijke-eindgrenzen.opn', content: '', bytes: content, ref: null });
   const prior = () => reopened().tasks.find(task => task.name === 'Voorganger')!;
   const recordLateDates = () => {
     const { lateStart, lateFinish, totalFloatMinutes } = prior().time;
@@ -387,9 +386,9 @@ for (const finishStartFirst of [false, true]) {
   for (const [type, date] of [['MSO', '2026-06-03T08:00'], ['MFO', '2026-06-03T09:00']] as const) {
     reopened().updateTask(prior().id, { constraint: { type, date, hard: true } });
     reopened().runCPM();
-    const pinnedFile = writeIFC(buildWriteIFCInput(reopened(), 'planOnly'));
+    const pinnedFile = await opnBytes(reopened());
     const reopenedPinned = createAppStoreContext().store.getState;
-    await reopenedPinned().openOpenedFile({ name: 'harde-datum.ifc', content: pinnedFile, ref: null });
+    await reopenedPinned().openOpenedFile({ name: 'harde-datum.opn', content: '', bytes: pinnedFile, ref: null });
     const recordPinnedDates = () => {
       const task = reopenedPinned().tasks.find(task => task.name === 'Voorganger')!;
       assert.equal(task.constraint?.hard, true);

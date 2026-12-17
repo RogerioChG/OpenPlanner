@@ -1,24 +1,23 @@
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { CsvDateImportError, readCSV } from '@/services/csv/csvReader';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { readOpn } from '@/services/opn';
+import { documentDataFromImport } from '@/services/documentData';
 import { criticalSlackLimitDaysOf, mppTotalSlackTenths, openMppProject, parseProjectProperties, readMPP, readTasks } from '@/services/mpp/mppReader';
 import { createTaskFieldMap } from '@/services/mpp/fieldMap14';
 import { readCalendars } from '@/services/mpp/mppCalendars';
 import type { ImportResult } from '@/services/importTypes';
 import type { RecordedTime } from '@/engine/scheduler/recordedDates';
-import { externIfc } from '../fixtures/recordedDatesIfc';
 import { CSV_FIXTURE, CSV_FIXTURE_DATES_ONLY, CSV_FIXTURE_UNREADABLE_DATES, MSPDI_FIXTURE, P6XML_FIXTURE } from '../fixtures/recordedTimesFormats';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { installDOMParser } from './xmldom-shim';
 import { useAppStore } from '@/state/appStore';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { unrecordedAxes } from '@/state/recordedDatesSelectors';
 import { withRecordedDatesNotice } from '@/state/slices/fileSlice';
 import { recoveryInputFromParsed } from '@/state/documentContract';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 installDOMParser();
 
@@ -104,30 +103,6 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
 }
 
 {
-  const extern = readIFC(externIfc('F'));
-  eq('4a IFC zonder IFCAPPLICATION "OPS" en zonder OPS_-pset is een verse import uit een ander pakket', extern.recordedTimesOrigin, 'ifc');
-  eq('4b …en draagt geen importPristine-uitspraak (de payload zet hem zelf op true)', extern.importPristine, undefined);
-  const own = writeIFC({ ...extern, recordedTimesOrigin: undefined });
-  const ownRead = readIFC(own);
-  eq('4c een IFC dat deze app schreef is een heropening', ownRead.recordedTimesOrigin, 'ifc-own');
-  eq('4d zonder OPS_ImportProvenance leest de vlag als false (nooit een gok)', ownRead.importPristine, false);
-  truthy('4e zonder vlag géén OPS_ImportProvenance-pset (bestaande bestanden byte-identiek)', !own.includes('OPS_ImportProvenance'));
-  const pristine = writeIFC({ ...extern, recordedTimesOrigin: undefined, importPristine: true });
-  truthy('4f met vlag exact één OPS_ImportProvenance-pset met UnchangedSinceImport .T.',
-    pristine.split("'OPS_ImportProvenance'").length === 2 && pristine.includes("IFCPROPERTYSINGLEVALUE('UnchangedSinceImport',$,IFCBOOLEAN(.T.),$)"));
-  eq('4g …en die leest terug als true', readIFC(pristine).importPristine, true);
-  const tampered = pristine.replace(
-    "IFCPROPERTYSINGLEVALUE('UnchangedSinceImport',$,IFCBOOLEAN(.T.),$)",
-    "IFCPROPERTYSINGLEVALUE('UnchangedSinceImport',$,IFCBOOLEAN(.F.),$)");
-  truthy('4h0 de vervanging raakt de herkomstvlag', tampered !== pristine);
-  eq('4h .F. leest als false', readIFC(tampered).importPristine, false);
-  const noPsets = own.split('\n').filter(line => !line.includes("'OPS_")).join('\n');
-  eq('4i IFCAPPLICATION "OPS" alleen is voldoende voor "eigen bestand"', readIFC(noPsets).recordedTimesOrigin, 'ifc-own');
-  const noApp = own.split('\n').filter(line => !line.includes('IFCAPPLICATION(')).join('\n');
-  eq('4j een OPS_-pset alleen is óók voldoende', readIFC(noApp).recordedTimesOrigin, 'ifc-own');
-}
-
-{
   const S = () => useAppStore.getState();
   const idOf = (wbs: string) => S().tasks.find(t => t.wbsCode === wbs)!.id;
   const meldingen = () => S().ui.notifications.filter(n =>
@@ -136,13 +111,7 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
   S().applyOpenedImport(readMSPDI(MSPDI_FIXTURE), { filePath: null, recompute: true });
   eq('6a tegenproef: verse MSPDI-import staat in de modus, B mist vier assen',
     [S().datesAsRecorded, unrecordedAxes(S().recordedDates?.times[idOf('1.2')])], [true, ['ls', 'lf', 'tf', 'ff']]);
-  const saved = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const reopened = readIFC(saved);
-  const bReopened = reopened.tasks.find(t => t.wbsCode === '1.2')!.id;
-  const aReopened = reopened.tasks.find(t => t.wbsCode === '1.1')!.id;
-  eq('6b het opgeslagen bestand draagt voor B alleen de vroege slots en de invoerslots (geen late/speling/kritiek)',
-    reopened.recordedFields?.[bReopened], ['earlyStart', 'earlyFinish', 'scheduleStart', 'scheduleFinish', 'scheduleDuration']);
-  eq('6c …terwijl A (volledig vastgelegd) al zijn negen slots en de duur houdt', reopened.recordedFields?.[aReopened]?.length, 10);
+  const reopened = await opnRoundTrip(S());
   S().newProject();
   const voorHeropen = meldingen();
   S().applyOpenedImport(reopened, { filePath: null, recompute: true });
@@ -153,10 +122,6 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
     totalFloat: 5, freeFloat: 0, isCritical: false,
   });
   eq('6g …en geeft GEEN openingsmelding (ook niet in de automatisch-aan-tak)', meldingen() - voorHeropen, 0);
-  S().runCPM();
-  const savedOutside = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-  const bOutside = savedOutside.tasks.find(t => t.wbsCode === '1.2')!.id;
-  eq('6h buiten de modus opgeslagen: alle negen slots en de duur (echte CPM-uitvoer)', savedOutside.recordedFields?.[bOutside]?.length, 10);
 }
 
 {
@@ -186,30 +151,29 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
   S().newProject();
   S().applyOpenedImport(readMSPDI(MSPDI_FIXTURE), { filePath: null, recompute: true });
   S().setProject({ description: 'bewerkt, zonder datumwijziging' });
-  const savedEdited = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  truthy('8c het opgeslagen bestand noemt zijn bron (SourceFormat mspdi)', savedEdited.includes("IFCPROPERTYSINGLEVALUE('SourceFormat',$,IFCLABEL('mspdi'),$)"));
-  const reopenedEdited = readIFC(savedEdited);
+  const reopenedEdited = await opnRoundTrip(S());
   eq('8c2 …en dat leest terug', [reopenedEdited.recordedTimesOrigin, reopenedEdited.recordedSourceFormat, reopenedEdited.importPristine], ['ifc-own', 'mspdi', false]);
   S().newProject();
   S().applyOpenedImport(reopenedEdited, { filePath: null, recompute: true });
-  eq('8d heropend eigen IFC met MSPDI-bron, bewerkt maar in de modus opgeslagen: vastlegging en modus',
+  eq('8d heropend eigen .opn met MSPDI-bron, bewerkt maar in de modus opgeslagen: vastlegging en modus',
     [S().recordedDates?.sourceFormat, S().datesAsRecorded], ['mspdi', true]);
 
   S().newProject();
-  S().applyOpenedImport(readIFC(writeIFC({ ...readMSPDI(MSPDI_FIXTURE), recordedTimes: undefined, recordedTimesOrigin: undefined })), { filePath: null, recompute: true });
-  const eigenZonderBron = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  truthy('8e0 het eigen bestand zonder bron draagt geen SourceFormat', !eigenZonderBron.includes("'SourceFormat'"));
+  S().applyOpenedImport(await opnRoundTrip(documentDataFromImport({ ...readMSPDI(MSPDI_FIXTURE), recordedTimes: undefined, recordedTimesOrigin: undefined })), { filePath: null, recompute: true });
+  eq('8e0 het eigen bestand zonder bron draagt geen bronformaat', (await opnRoundTrip(S())).recordedSourceFormat, undefined);
   const bStart = S().tasks.find(t => t.wbsCode === '1.2')!.time.earlyStart;
-  const verschoven = eigenZonderBron.replace(new RegExp(`'${bStart.slice(0, 10)}T`, 'g'), "'2026-03-23T");
-  truthy('8e1 tegenproef: de fixture verschuift B echt in het bestand', verschoven !== eigenZonderBron);
+  const naar = (moment: string) => `2026-03-23T${moment.slice(11)}`;
+  const verschoven = await opnRoundTrip({ ...S(), tasks: S().tasks.map(t => t.wbsCode !== '1.2' ? t : { ...t, time: {
+    ...t.time, earlyStart: naar(t.time.earlyStart), scheduleStart: naar(t.time.scheduleStart),
+  } }) });
+  truthy('8e1 tegenproef: de fixture verschuift B echt in het bestand', verschoven.tasks.find(t => t.wbsCode === '1.2')!.time.earlyStart !== bStart);
   S().newProject();
-  S().applyOpenedImport(readIFC(verschoven), { filePath: null, recompute: true });
-  eq('8e eigen IFC zonder bron: geen vastlegging en geen modus', [S().recordedDates, S().datesAsRecorded], [null, false]);
+  S().applyOpenedImport(verschoven, { filePath: null, recompute: true });
+  eq('8e eigen .opn zonder bron: geen vastlegging en geen modus', [S().recordedDates, S().datesAsRecorded], [null, false]);
 }
 
 {
   const S = () => useAppStore.getState();
-  const wbsId = (r: ImportResult, wbs: string) => r.tasks.find(t => t.wbsCode === wbs)!.id;
   const bump = (wbs: string) => {
     const t = S().tasks.find(x => x.wbsCode === wbs)!;
     S().updateTask(t.id, { time: { ...t.time, scheduleDuration: 3 } });
@@ -218,19 +182,18 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
   S().newProject();
   S().applyOpenedImport(readMSPDI(MSPDI_FIXTURE), { filePath: null, recompute: true });
   eq('9a0 tegenproef: verse import legt 2 taken vast (A, B), C niet', S().recordedDates?.total, 2);
-  const savedInMode = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const re = readIFC(savedInMode);
-  eq('9a C (geen vastlegging) wordt zonder rekenslots opgeslagen', re.recordedFields?.[wbsId(re, '1.3')], ['scheduleStart', 'scheduleFinish', 'scheduleDuration']);
+  const savedInMode = await opnBytes(S());
+  const re = await readOpn(savedInMode);
   S().newProject();
   S().applyOpenedImport(re, { filePath: null, recompute: true });
   eq('9b N vastgelegd ⇒ N na heropenen (2, niet 3)', [S().recordedDates?.total, S().datesAsRecorded], [2, true]);
 
   const cSchedule = '2026-04-06';
-  const sleepingParsed = readIFC(savedInMode);
+  const sleepingParsed = await readOpn(savedInMode);
   const cSleep = sleepingParsed.tasks.find(t => t.wbsCode === '1.3')!;
   cSleep.time.scheduleStart = cSchedule; cSleep.time.scheduleFinish = cSchedule;
   const sleeping = recoveryInputFromParsed(sleepingParsed, { id: 'rec-9-slaap', filePath: null, isDirty: true, datesAsRecorded: true });
-  const active = recoveryInputFromParsed(readIFC(savedInMode), { id: 'rec-9-actief', filePath: null, isDirty: true, datesAsRecorded: true });
+  const active = recoveryInputFromParsed(await readOpn(savedInMode), { id: 'rec-9-actief', filePath: null, isDirty: true, datesAsRecorded: true });
   S().newProject();
   S().restoreDocuments([sleeping, active], 'rec-9-actief');
   const slaap = S().documents.find(d => d.id === 'rec-9-slaap')?.payload;
@@ -253,9 +216,7 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
   S().newProject();
   S().applyOpenedImport(readMSPDI(withSummary), { filePath: null, recompute: true });
   eq('9d0 voorwaarde: met samenvatting in de modus, alleen de bladen vastgelegd', [S().datesAsRecorded, S().recordedDates?.total], [true, 2]);
-  const savedSummary = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-  eq('9d0b de samenvatting (geen eigen vastlegging) wordt zonder rekenslots opgeslagen',
-    savedSummary.recordedFields?.[savedSummary.tasks.find(t => t.name === 'S')!.id], ['scheduleStart', 'scheduleFinish', 'scheduleDuration']);
+  const savedSummary = await opnRoundTrip(S());
   S().newProject();
   S().applyOpenedImport(savedSummary, { filePath: null, recompute: true });
   eq('9d met samenvatting: 2 vastgelegd ⇒ 2 na heropenen (de fase telt niet mee)', [S().recordedDates?.total, S().datesAsRecorded], [2, true]);
@@ -263,27 +224,27 @@ const recordedOf = (r: ImportResult, wbs: string): RecordedTime | undefined => {
   S().newProject();
   S().applyOpenedImport(readMSPDI(MSPDI_FIXTURE), { filePath: null, recompute: true });
   S().setProject({ description: 'bewerkt, zonder datumwijziging' });
-  const bewerkt = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const bewerkt = await opnRoundTrip(S());
   S().newProject();
   S().applyOpenedImport(bewerkt, { filePath: null, recompute: true });
   eq('9e0 voorwaarde: heropend in de modus (in de modus opgeslagen)', [S().recordedDates !== null, S().datesAsRecorded], [true, true]);
   bump('1.1');
   eq('9e1 voorwaarde: buiten de modus, planning verouderd', [S().recordedDates, S().datesAsRecorded, S().scheduleStale], [null, false, true]);
-  const aanbodOpslag = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  truthy('9e opslaan buiten de modus schrijft GEEN SourceFormat', !aanbodOpslag.includes("'SourceFormat'"));
+  const aanbodOpslag = await opnRoundTrip(S());
+  eq('9e opslaan buiten de modus schrijft GEEN bronformaat', aanbodOpslag.recordedSourceFormat, undefined);
   S().newProject();
-  S().applyOpenedImport(readIFC(aanbodOpslag), { filePath: null, recompute: true });
+  S().applyOpenedImport(aanbodOpslag, { filePath: null, recompute: true });
   eq('9f heropenen van die opslag: geen vastlegging, geen modus', [S().recordedDates, S().datesAsRecorded], [null, false]);
 
   S().newProject();
   S().applyOpenedImport(readMSPDI(MSPDI_FIXTURE), { filePath: null, recompute: true });
   bump('1.1');
   eq('9g0 voorwaarde: de datumbewerking verliet de modus en wiste de vastlegging', [S().datesAsRecorded, S().recordedDates], [false, null]);
-  truthy('9g na een datumbewerking schrijft opslaan geen SourceFormat', !writeIFC(buildWriteIFCInput(S(), 'planOnly')).includes("'SourceFormat'"));
+  eq('9g na een datumbewerking schrijft opslaan geen bronformaat', (await opnRoundTrip(S())).recordedSourceFormat, undefined);
   S().newProject();
   S().applyOpenedImport(readMSPDI(MSPDI_FIXTURE), { filePath: null, recompute: true });
   S().runCPM();
-  truthy('9h na F5 in de modus schrijft opslaan geen SourceFormat', !writeIFC(buildWriteIFCInput(S(), 'planOnly')).includes("'SourceFormat'"));
+  eq('9h na F5 in de modus schrijft opslaan geen bronformaat', (await opnRoundTrip(S())).recordedSourceFormat, undefined);
 }
 
 {

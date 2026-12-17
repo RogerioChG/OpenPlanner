@@ -1,13 +1,10 @@
 import './domStub';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   renderReport, measureTableColumnWidths, buildPrintRows, AUTO_COLUMN_MIN_WIDTH, createTableColumnMeasureCache,
   CUSTOM_COLUMN_FALLBACK_WIDTH, REPORT_MAX_ZOOM, REPORT_MIN_DAY_WIDTH, type PrintOptions, type PrintTableColumn,
 } from '@/services/print/printPreview';
 import type { Draw2D, TextAlign, TextBaseline } from '@/services/pdf/draw2d';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readFixturePlan } from './opnRoundTrip';
 import { createTaskGridAdapter, createTaskGridAdapterDomain } from '@/engine/taskGrid/taskGridAdapter';
 import { taskColumnId } from '@/engine/taskGrid/fieldIds';
 import { effHoursPerDay, effectiveCalendarOf, effectiveDurationDisplay } from '@/utils/taskDuration';
@@ -21,8 +18,6 @@ import {
 } from '@/components/panels/reportStudio/reportColumns';
 import type { ViewRow } from '@/engine/view/visibleRows';
 import { checkVoltooid } from './checkKit';
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 let failures = 0;
 const fail = (msg: string) => { console.log(`   XX ${msg}`); failures++; };
@@ -63,7 +58,7 @@ function record(options: PrintOptions): Recorded & { result: ReturnType<typeof r
   return { log, texts, result };
 }
 
-const project = readIFC(readFileSync(join(ROOT, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
+const project = await readFixturePlan('plan-03');
 const baseOptions = (over: Partial<PrintOptions> = {}): PrintOptions => ({
   showCritical: true, showFloat: true, showDeps: true, showWeekends: true, showLegend: true,
   showTaskNames: true, showCompletion: true, autoFit: true, customZoom: 22,

@@ -178,13 +178,12 @@ guards; alles wat de JSON-batterij niet kan zien omdat het niet via de solver lo
 
 ### Gedeelde fixtures (`tests/fixtures/`)
 
-Fixtures die door MEER DAN ÉÉN suite gebruikt worden staan in `tests/fixtures/`: `recordedDatesIfc.ts`
-(de IFC van issue #63: twee taken, één FS-relatie, opgeslagen datums die niet uit de logica volgen) en
+Fixtures die door MEER DAN ÉÉN suite gebruikt worden staan in `tests/fixtures/`, zoals
 `recordedTimesFormats.ts` (de "datums zoals opgeslagen"-formaten). Zoek de gebruikers met grep; noem ze hier niet.
 Eén bron, zodat de batterijen niet uit elkaar lopen over wat het geval precies ís. Fixtures die
 maar één batterij dient horen gewoon in die batterij thuis.
 
-## Minutenmodel: twee extra runs en de voorbeeldensnapshot
+## Minutenmodel: twee extra runs
 
 Fase F0 van "alleen uren" (spec `docs/superpowers/specs/2026-10-20-alleen-uren-design.md` §6.1 en §6.3).
 De volledige `run.sh` draait de harness daarna nog twee keer, niet in de tijdzone-matrix:
@@ -222,15 +221,6 @@ OPS_MINUTE_MODEL_UPDATE=1 OPS_MINUTE_MODEL_RUN=2 node tests/planning/.harness.mj
 Analyseren:
 `OPS_MINUTE_MODEL_VERBOSE=1` toont de verschillen per case, `OPS_MINUTE_MODEL_DEBUG=1` daarbij de
 datums van alle taken uit de motor.
-
-**De voorbeeldensnapshot.** `check-minute-model-examples.ts` laadt elk IFC-voorbeeld uit `examples/`,
-rekent het en vergelijkt per taak (WBS-code plus naam) vroege en late start, vroeg en laat einde en de
-speling met `fixtures/minute-model-examples.json`, op dagniveau. F2 en F3 moeten die snapshot halen.
-Bijwerken alleen na een bewuste wijziging, met de reden in de commit:
-
-```bash
-OPS_MINUTE_MODEL_EXAMPLES_UPDATE=1 bash tests/planning/run.sh check-minute-model-examples.ts
-```
 
 `check-minute-model.ts` toetst de dagregels (werkdag van een moment, D1–D7) en de migratiefunctie los.
 De werkdagfunctie staat bij de gedeelde kalenderregels in `src/engine/calendar/workdayRules.ts`.
@@ -270,25 +260,8 @@ De lege sleutel hours-blokgrenzen ontbrak nog na PR #402 en staat nu in beide ru
 
 `check-minute-model-transition.ts` controleert de echte laadroute, undo/redo, opslaan en heropenen,
 slapend herstel en het echte MCP-oppervlak (naam, batch met leesstap, werkregel en de aansluitvoorwaarde).
-`check-minute-model-ifc.ts` toetst W0/W1/W2, de keuze per kalender, D7 en het baseline-einde.
+`check-minute-model-ifc.ts` toetst W0/W1/W2, D7 en het baseline-einde na opslaan en heropenen als `.opn`.
 `check-minute-model-routes.ts` telt de rekenaanroepen uit de TypeScript-bron en bewaakt de gekozen route.
-
-De optionele lezervergelijking `check-minute-model-compat.ts` krijgt via `OPS_MINUTE_MODEL_OLD_READER`
-een uit tag v2026.9.0 gebundelde lezer en via `OPS_MINUTE_MODEL_COMPAT_OUT` de W0/W1/W2-bestanden die
-`check-minute-model-ifc.ts` in die map kan schrijven. Hij schrijft alle voorbeelden met de nieuwe schrijver
-in het geheugen en vergelijkt de geschreven datums en hoeveelheden met die oude lezer. Unieke WBS-codes
-koppelen de taken; de al bestaande tekstdecodering en kalenderverliezen van die versie vallen erbuiten.
-Zonder deze twee opties wordt de lezervergelijking niet uitgevoerd. Staan in die map ook D0 en D1, dan
-vergelijkt hij die mee: de dagenmaat met breuken, de lagmaat en de speling. `check-ifc-dagenmaat.ts` schrijft
-ze met dezelfde optie `OPS_MINUTE_MODEL_COMPAT_OUT`.
-
-### F3c: dagenmaat, lagmaat en speling in IFC
-
-`check-ifc-dagenmaat.ts` toetst de vormen uit `docs/ifc-round-trip.md` ("Dagenmaat met een breuk, lagmaat en
-speling") heen en terug: duur, rest en werkelijke duur met een breuk, de zes lagvormen per lagkalender, de
-speling in hele dagen met het `ExactFloat`-record, de leesregel bij een gewijzigd standaardveld, en de
-voorbeeldweek met drie relaties. Met `OPS_MINUTE_MODEL_OLD_READER` leest hij dezelfde bestanden ook met de
-lezer van v2026.9.0: geen dag kwijt, geen dag te veel, alle datums gelijk.
 
 `check-minute-model-scale.ts` meet vijf berekeningen van rehab-2 als `OPS_XER_CORPUS` beschikbaar is.
 Hij meldt de losse tijden en de mediaan; dit is een meting, geen vervanging van de profielpoort.

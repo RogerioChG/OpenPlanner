@@ -28,8 +28,8 @@ module.exports = {
       id: 'tut-test-eerste', kind: 'tutorial', order: 1,
       title: { nl: 'Testtutorial', en: 'Test tutorial' },
       body: {
-        nl: '# Testtutorial\\n\\n[Open het startproject](project://start.ifc)',
-        en: '# Test tutorial\\n\\n[Open the starting project](project://start.ifc)',
+        nl: '# Testtutorial\\n\\n[Open het startproject](project://start.opn)',
+        en: '# Test tutorial\\n\\n[Open the starting project](project://start.opn)',
       },
     }]);
     api.ui.addRibbonButton({
@@ -48,7 +48,7 @@ module.exports = {
               anchor: 'ribbon:start:addTask',
               check: (a) => a.data.getTasks().length > baseline,
               prepare: (a) => { a.data.addTask({ name: 'Shown by the guide' }); },
-              resetAsset: 'start.ifc',
+              resetAsset: 'start.opn',
             },
             {
               id: 'kijken',
@@ -79,9 +79,9 @@ async function installTestExtension(
   images: Record<string, string> = { 'img/en/stap.png': PNG_1X1, 'img/nl/stap.png': PNG_1X1 },
 ): Promise<void> {
   await page.evaluate(async ({ id, code, pngs }) => {
-    const res = await fetch('/tests/fixtures/planningen/showcase-klein.ifc');
-    const ifc = new Uint8Array(await res.arrayBuffer());
-    const assets: Record<string, Uint8Array> = { 'start.ifc': ifc };
+    const res = await fetch('/tests/fixtures/planningen/showcase-klein.opn');
+    const opn = new Uint8Array(await res.arrayBuffer());
+    const assets: Record<string, Uint8Array> = { 'start.opn': opn };
     for (const [name, b64] of Object.entries(pngs)) assets[name] = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     await window.__OPS__!.extensions.installFromCode({
       id,
@@ -128,7 +128,7 @@ test('help-API: tutorial in Help, meegeleverd project openen, begeleiding met co
   await expect(tutorials.locator('.help-toc-item')).toHaveText(['1.Test tutorial']);
   await tutorials.getByRole('button', { name: /Test tutorial/ }).click();
   const before = await state(page);
-  await page.locator('.help-article-body [data-help-project="start.ifc"]').click();
+  await page.locator('.help-article-body [data-help-project="start.opn"]').click();
   await expect.poll(async () => (await state(page)).documentIds.length).toBe(before.documentIds.length + 1);
   const opened = await state(page);
   expect(opened.activeDocumentId).not.toBe(before.activeDocumentId);

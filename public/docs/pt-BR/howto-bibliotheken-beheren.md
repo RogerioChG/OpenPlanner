@@ -47,14 +47,14 @@ Depois de *Calendários* há um número de versão, por exemplo *v2*. Ele sobe a
 
 1. Escolha a biblioteca na lista.
 2. Clique em *Exportar*.
-3. No aplicativo de desktop e no Chrome e no Edge você escolhe onde o arquivo vai ficar. Nos outros navegadores ele vai direto para a pasta de downloads, e o aplicativo informa isso. O arquivo se chama `bibliotheek-` seguido do nome da biblioteca, com a extensão `.ifc`.
+3. No aplicativo de desktop e no Chrome e no Edge você escolhe onde o arquivo vai ficar. Nos outros navegadores ele vai direto para a pasta de downloads, e o aplicativo informa isso. O arquivo se chama `bibliotheek-` seguido do nome da biblioteca, com a extensão `.opnlib`.
 
 Abaixo dos botões está escrito *Exportar também serve de backup: salve o arquivo em um local seguro*.
 
 ### Importar uma biblioteca
 
 1. Clique em *Importar*. Abre-se a janela *Importar biblioteca* para a biblioteca que você tinha selecionado na lista.
-2. Clique em *Escolher arquivo…* e escolha o arquivo `.ifc` de uma exportação. Se o arquivo não contiver uma biblioteca, aparece *Este arquivo IFC não contém uma biblioteca de recursos*.
+2. Clique em *Escolher arquivo…* e escolha o arquivo `.opnlib` de uma exportação. Se o arquivo não contiver uma biblioteca, o aplicativo avisa e não importa nada.
 3. O aplicativo mostra o que há nele, por exemplo *2 calendários, 5 recursos (versão 3)*.
 4. Escolha o que você quer fazer com ele, veja abaixo.
 5. Clique em *Adicionar* ou *Substituir*, ou em *Cancelar* para parar.
@@ -75,13 +75,11 @@ A biblioteca então desaparece, com todos os recursos e calendários nela. Os pr
 
 ### Passar adiante um projeto junto com a sua biblioteca
 
-Um arquivo de projeto contém suas próprias cópias dos recursos. Se você também quiser entregar a biblioteca inteira, faça o seguinte. A exportação em si também é descrita em [Exportar](docs://howto-exporteren).
+Um arquivo de projeto (.opn) contém suas próprias cópias dos recursos. Se você também quiser entregar a biblioteca inteira, envie dois arquivos. A exportação para outros formatos é descrita em [Exportar](docs://howto-exporteren).
 
-1. Abra um projeto vinculado a uma biblioteca e escolha *Arquivo › Exportar*.
-2. Marque *Salvar também o arquivo de biblioteca*. A caixa de seleção só aparece para um projeto vinculado.
-3. Escolha o cartão *IFC* e salve o arquivo. O aplicativo então também pede um segundo arquivo. Ele recebe o nome do projeto seguido de `-bibliotheek`, e contém a biblioteca.
-
-A caixa de seleção funciona só para a exportação IFC, não para os outros formatos de exportação. Seu colega importa o segundo arquivo como descrito acima.
+1. Salve o projeto como arquivo de projeto (.opn).
+2. Escolha *Arquivo › Biblioteca*, escolha a biblioteca à qual o projeto está vinculado e clique em *Exportar*, como descrito acima.
+3. Envie os dois arquivos. Seu colega abre o arquivo de projeto e importa o arquivo `.opnlib` como descrito acima.
 
 ## Armadilhas e o que o aplicativo faz então
 
@@ -94,4 +92,4 @@ A caixa de seleção funciona só para a exportação IFC, não para os outros f
 ## Veja também
 
 - [Usar a biblioteca de recursos](docs://howto-resourcebibliotheek-gebruiken): vincular recursos, atribuí-los e resolver divergências.
-- [Exportar](docs://howto-exporteren): os formatos de exportação, incluindo IFC com um arquivo de biblioteca.
+- [Exportar](docs://howto-exporteren): os formatos de exportação.

@@ -27,10 +27,7 @@ import { useAppStore } from '@/state/appStore';
 import { runGridMutation } from '@/state/gridTransaction';
 import { draft, runInMcpTransaction } from '@/state/mcpTransaction';
 import { readXER } from '@/services/xer/xerReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readXerArchiveIFC } from './xerArchiveTestReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -326,14 +323,11 @@ openFixture();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-console.log('-- (k) IFC opslaan en heropenen houdt de nieuwe rest en het nieuwe restwerk --');
+console.log('-- (k) .opn opslaan en heropenen houdt de nieuwe rest en het nieuwe restwerk --');
 openFixture();
 {
   setHours('E-1010', 88);
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  // Opslaan zoals de app (`buildWriteIFCInput`, met het XER-bronarchief) en heropenen met de
-  // archiefreconstructie die productie ook gebruikt.
-  const back: ImportResult = readXerArchiveIFC(ifc);
+  const back: ImportResult = await opnRoundTrip(S());
   const t = back.tasks.find((x) => x.wbsCode === 'E-1010')!;
   const a = back.assignments.find((x) => x.taskId === t.id)!;
   eq('k1 duur en rest 88 h na heropenen', [t.time.durationMinutes, t.time.remainingMinutes], [88 * H, 88 * H]);
@@ -591,7 +585,6 @@ console.log('-- (r) voltooien door duurverkorting: restwerk 0, verricht werk bli
     S().runCPM();
     useAppStore.setState((s) => { s.ui.notifications = []; });
   };
-  // Opzoeken op naam: een IFC-heropening geeft nieuwe ids.
   const taskNamed = (name: string): Task => S().tasks.find((t) => t.name === name)!;
   const own = (name: string): ResourceAssignment => S().assignments.find((a) => a.taskId === taskNamed(name).id)!;
   const load = (name: string) => assignmentDayUnits(taskNamed(name), own(name), 480).reduce((sum, v) => sum + v, 0) * 480;
@@ -620,7 +613,6 @@ console.log('-- (r) voltooien door duurverkorting: restwerk 0, verricht werk bli
     eq(`${label}: belasting is het verrichte werk van 16 u`, r4(load(name)), 960);
   };
 
-  // Het gemelde geval op de drie routes, met undo/redo, F5 en IFC-heropening.
   for (const route of ['store', 'raster', 'MCP'] as const) {
     const name = `a03 ${route}`;
     start(name, 'FIXED_DURATION_RATE');
@@ -637,9 +629,9 @@ console.log('-- (r) voltooien door duurverkorting: restwerk 0, verricht werk bli
     eq(`r5 ${route}: redo herstelt de voltooide stand exact`, snapshot(name), done);
     S().runCPM();
     completed(name, `r6 ${route} na F5`);
-    const back = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+    const back = await opnRoundTrip(S());
     const a = back.assignments.find((x) => x.taskId === back.tasks.find((t) => t.name === name)!.id)!;
-    eq(`r7 ${route}: IFC schrijft 960 verricht en 0 restwerk`, [a.actualWorkMinutes, a.remainingWorkMinutes], [960, 0]);
+    eq(`r7 ${route}: .opn bewaart 960 verricht en 0 restwerk`, [a.actualWorkMinutes, a.remainingWorkMinutes], [960, 0]);
     S().applyLoadedProject(back, { linkedOpen: true, recompute: true, filePath: null });
     completed(name, `r8 ${route} na heropenen`);
   }
@@ -697,8 +689,8 @@ console.log('-- (r) voltooien door duurverkorting: restwerk 0, verricht werk bli
       eq(`r17 ${name}: redo herstelt exact`, snapshot(name), saved);
       S().runCPM();
       eq(`r18 ${name}: F5 houdt het werkpaar`, pair(name), before);
-      S().applyLoadedProject(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), { linkedOpen: true, recompute: true, filePath: null });
-      eq(`r19 ${name}: IFC-heropening houdt het werkpaar`, pair(name), before);
+      S().applyLoadedProject(await opnRoundTrip(S()), { linkedOpen: true, recompute: true, filePath: null });
+      eq(`r19 ${name}: heropening van .opn houdt het werkpaar`, pair(name), before);
     }
   }
 }

@@ -7,13 +7,12 @@ import { solveProject } from '@/engine/scheduler/solveProject';
 import {
   fromExtCalendar, fromExtProject, fromExtSequence, fromExtTask, toExtTask,
 } from '@/extensions/extMappers';
-import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
 import { readXER } from '@/services/xer/xerReader';
 import type { WorkCalendar } from '@/types/calendar';
 import { usesP6CompletedDataDateWindow } from '@/engine/scheduler/p6CompletedTargetWindow';
+import { opnRoundTrip } from './opnRoundTrip';
 import { buildXerTargetBaseline, type XerCorpusFile, type XerCorpusManifest, type XerSolvedProject } from './xerFidelity';
 import { scanXerGroundTruth, XER_FIDELITY_AXES, type XerFidelityAxis } from './xerGroundTruth';
 import { parseInstant } from '@/utils/dateUtils';
@@ -709,9 +708,9 @@ async function productBaseline(
       normalErrors: [], absurdErrors: [], sixAxesChanged: true, drivingChanged: true,
     });
 
-    const ifcNormal = await readIFCWithXerReconstruction(writeIFC(normal));
-    const ifcAbsurd = await readIFCWithXerReconstruction(writeIFC(absurd));
-    eq(`X12 ${statusCase.id}: XER→solve→IFC→solve laat forbidden output niet teruglekken`,
+    const ifcNormal = await opnRoundTrip(documentDataFromImport(normal));
+    const ifcAbsurd = await opnRoundTrip(documentDataFromImport(absurd));
+    eq(`X12 ${statusCase.id}: XER→solve→.opn→solve laat forbidden output niet teruglekken`,
       axes(ifcAbsurd), axes(ifcNormal));
 
     const extNormal: ImportResult = { ...normal, tasks: normal.tasks.map(task => fromExtTask(toExtTask(task))) };
@@ -1211,7 +1210,7 @@ async function productBaseline(
   const ifcNoSource = readXER(bytes);
   if (isMultiDocumentImport(ifcNoSource)) throw new Error('X12 taakprovenancefixture moet enkelproject zijn');
   withoutP6Semantics(ifcNoSource);
-  const ifcNoSourceRead = readIFC(writeIFC({
+  const ifcNoSourceRead = await opnRoundTrip(documentDataFromImport({
     ...ifcNoSource, xer: undefined, xerSourceArchive: undefined, xerSourceProjectId: undefined,
   }));
   const ifcFloorSolve = solveProject({
@@ -1222,7 +1221,7 @@ async function productBaseline(
   });
   if (ifcFloorSolve.error) throw new Error(ifcFloorSolve.error);
   const ifcFloor = ifcNoSourceRead.tasks.find(task => task.wbsCode === 'FLOOR');
-  eq('X12 taakvloer: IFC zonder bron met A16-vlag aan houdt de netwerkbasis', {
+  eq('X12 taakvloer: .opn zonder bron met A16-vlag aan houdt de netwerkbasis', {
     floorConvention: solveOptionsFor(ifcNoSourceRead.project).schedulingOptions.p6UseTaskPlannedStartFloor,
     p6Off: p6SemanticsOff(ifcNoSourceRead.project),
     floorStart: canonicalProductMinute(ifcFloor?.time.earlyStart),
@@ -1515,7 +1514,7 @@ async function productBaseline(
   eq('X12 conventie B1 uit maakt de rauwe P6-relatievlag solver-identiek aan geen vlag',
     relationAxes(b1Off as ImportResult), relationAxes(b1OffNoFlag as ImportResult));
 
-  const roundTripped = await readIFCWithXerReconstruction(writeIFC(imported));
+  const roundTripped = await opnRoundTrip(documentDataFromImport(imported));
   const roundTripSolve = solveProject({
     tasks: roundTripped.tasks,
     sequences: roundTripped.sequences,
@@ -1530,7 +1529,7 @@ async function productBaseline(
   if (roundTripSolve.error) throw new Error(roundTripSolve.error);
   const rtPredecessor = roundTripped.tasks.find(task => task.name === 'Voorganger');
   const rtSuccessor = roundTripped.tasks.find(task => task.name === 'Opvolger');
-  eq('X12 XER-IFC-XER bewaart de P6-FS-finishgrens in de echte datumuitkomst', {
+  eq('X12 XER-.opn-XER bewaart de P6-FS-finishgrens in de echte datumuitkomst', {
     relationFlag: roundTripped.sequences[0]?.p6StartAtPredecessorFinishBoundary,
     predecessorFinish: rtPredecessor?.time.earlyFinish,
     successorStart: rtSuccessor?.time.earlyStart,
@@ -1702,10 +1701,10 @@ async function productBaseline(
   };
   const xerForIfc = readXER(projectionBytes);
   if (isMultiDocumentImport(xerForIfc)) throw new Error('X12 XER-naar-IFC-fixture moet enkelproject zijn');
-  const ifcRoundTrip = await readIFCWithXerReconstruction(writeIFC(xerForIfc));
+  const ifcRoundTrip = await opnRoundTrip(documentDataFromImport(xerForIfc));
   const directForParity = readXER(projectionBytes);
   if (isMultiDocumentImport(directForParity)) throw new Error('X12 directe pariteitsfixture moet enkelproject zijn');
-  eq('X12 XER-naar-IFC bewaart P6-provenance en alle zes solve-assen', {
+  eq('X12 XER-naar-.opn bewaart P6-provenance en alle zes solve-assen', {
     projectProfile: ifcRoundTrip.project.schedulingProfile?.id,
     calendarSource: ifcRoundTrip.calendar.p6Source,
     axes: sixAxes(ifcRoundTrip),
@@ -1724,10 +1723,10 @@ async function productBaseline(
   delete ordinaryIfcSource.calendar.p6Source;
   withoutP6Semantics(ordinaryDirect);
   delete ordinaryDirect.calendar.p6Source;
-  const ordinaryIfc = readIFC(writeIFC({
+  const ordinaryIfc = await opnRoundTrip(documentDataFromImport({
     ...ordinaryIfcSource, xer: undefined, xerSourceArchive: undefined, xerSourceProjectId: undefined,
   }));
-  eq('X12 gewone IFC zonder XER-bronstempels blijft zesassig formaatneutraal', {
+  eq('X12 gewone .opn zonder XER-bronstempels blijft zesassig formaatneutraal', {
     projectP6Off: p6SemanticsOff(ordinaryIfc.project),
     calendarSource: ordinaryIfc.calendar.p6Source,
     axes: sixAxes(ordinaryIfc),
@@ -1740,10 +1739,10 @@ async function productBaseline(
   if (isMultiDocumentImport(allOffIfcSource)) throw new Error('X12 gewone-IFC-provenancefixture moet enkelproject zijn');
   withoutP6Conventions(allOffIfcSource);
   delete allOffIfcSource.calendar.p6Source;
-  const allOffIfc = readIFC(writeIFC({
+  const allOffIfc = await opnRoundTrip(documentDataFromImport({
     ...allOffIfcSource, xer: undefined, xerSourceArchive: undefined, xerSourceProjectId: undefined,
   }));
-  eq('X12 gewone IFC met alle P6-conventies uit = gewone IFC zonder bronstempels',
+  eq('X12 gewone .opn met alle P6-conventies uit = gewone .opn zonder bronstempels',
     sixAxes(allOffIfc), sixAxes(ordinaryIfc));
 
   const unprovenImport = readXER(projectionBytes);
@@ -1948,9 +1947,9 @@ async function productBaseline(
     noRecordedAxisLeak(oneRawMutated.tasks, [
       '2040-11-04T08:00', '2040-11-03T16:00', '2040-11-03T08:00',
     ]), true);
-  const oneReloaded = await readIFCWithXerReconstruction(writeIFC(one));
+  const oneReloaded = await opnRoundTrip(documentDataFromImport(one));
   const oneReloadedResult = resultOf(oneReloaded);
-  eq('X12 F1 XER→IFC→reload behoudt alleen de completed data-datesemantiek', {
+  eq('X12 F1 XER→.opn→reload behoudt alleen de completed data-datesemantiek', {
     explicitTargetWindow: oneReloaded.tasks.find(task => task.wbsCode === 'A100')?.p6ExplicitTargetWindow,
     axes: [oneReloadedResult?.earlyStart, oneReloadedResult?.earlyFinish,
       oneReloadedResult?.lateStart, oneReloadedResult?.lateFinish],
@@ -2174,7 +2173,7 @@ async function productBaseline(
     xerSourceArchive: undefined,
     xerSourceProjectId: undefined,
   };
-  const genericIfc = readIFC(writeIFC(generic));
+  const genericIfc = await opnRoundTrip(documentDataFromImport(generic));
   const genericTask = (input: ImportResult) => {
     const cpm = solveProject({
       tasks: input.tasks, sequences: input.sequences, calendar: input.calendar,
@@ -2187,7 +2186,7 @@ async function productBaseline(
   };
   const genericResult = genericTask(generic);
   const genericIfcResult = genericTask(genericIfc);
-  eq('X12 F5 generieke non-XER-bron en gewoon IFC behouden alle bestaande datum-/floatvelden', {
+  eq('X12 F5 generieke non-XER-bron en gewoon .opn behouden alle bestaande datum-/floatvelden', {
     generic: [genericResult?.time.earlyStart, genericResult?.time.earlyFinish,
       genericResult?.time.lateStart, genericResult?.time.lateFinish,
       genericResult?.time.totalFloat, genericResult?.time.freeFloat],

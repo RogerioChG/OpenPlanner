@@ -1,11 +1,10 @@
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { readXER } from '@/services/xer/xerReader';
 import { createAppStore } from '@/state/appStore';
 import { recoveryInputFromParsed } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import type { Task } from '@/types/task';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { checkVoltooid } from './checkKit';
@@ -85,10 +84,10 @@ eq('updateTask naar losse resume wist onmiddellijk de semantische vlag maar bewa
   flag: looseEdited.p6SuspendResume,
 }, { stop: undefined, resume: '2026-08-20T08:00', flag: undefined });
 
-const looseParsed = readIFC(writeIFC(buildWriteIFCInput(looseStore.getState(), 'planOnly')));
+const looseParsed = await opnRoundTrip(looseStore.getState());
 const recoveryStore = createAppStore();
 recoveryStore.getState().restoreDocuments([
-  recoveryInputFromParsed(looseParsed, { id: 'x7-recovery', filePath: '/tmp/x7-recovery.ifc', isDirty: true, datesAsRecorded: false }),
+  recoveryInputFromParsed(looseParsed, { id: 'x7-recovery', filePath: '/tmp/x7-recovery.opn', isDirty: true, datesAsRecorded: false }),
 ], 'x7-recovery');
 const recovered = recoveryStore.getState();
 const recoveredTask = recovered.tasks.find(task => task.wbsCode === 'INV')!;
@@ -103,7 +102,7 @@ const recoveredImport: ImportResult = {
   activityCodeTypes: recovered.activityCodeTypes,
   customFieldDefs: recovered.customFieldDefs,
 };
-eq('losse resume blijft na IFC/recovery raw data zonder P6-route', {
+eq('losse resume blijft na .opn/recovery raw data zonder P6-route', {
   stop: recoveredTask.time.stop,
   resume: recoveredTask.time.resume,
   flag: recoveredTask.p6SuspendResume,
@@ -134,31 +133,7 @@ staleSolverTask.p6SuspendResume = true;
 eq('solverpredicate weigert stale true bij een omgekeerd paar', solveFinish(staleSolverInput),
   '2026-08-10T10:00');
 
-const staleWriterInput = structuredClone(opened);
-const staleWriterTask = staleWriterInput.tasks.find(task => task.wbsCode === 'INV')!;
-staleWriterTask.time.stop = '2026-08-21T08:00';
-staleWriterTask.p6SuspendResume = true;
-const gatedIfc = writeIFC(staleWriterInput);
-eq('IFC-writergate serialiseert stale true niet', gatedIfc.includes("'SuspendResume'"), false);
-const gatedReloadTask = readIFC(gatedIfc).tasks.find(task => task.wbsCode === 'INV')!;
-eq('IFC-writergate bewaart omgekeerde raw datums maar niet de vlag', {
-  stop: gatedReloadTask.time.stop,
-  resume: gatedReloadTask.time.resume,
-  flag: gatedReloadTask.p6SuspendResume,
-}, { stop: '2026-08-21T08:00', resume: '2026-08-20T08:00', flag: undefined });
-
-const validIfc = writeIFC(opened);
-const staleIfc = validIfc.replace('2026-08-04T15:30', '2026-08-21T08:00');
-if (staleIfc === validIfc) throw new Error('stale-IFC-fixture kon de Stop-datum niet muteren');
-const staleReload = readIFC(staleIfc);
-const staleTask = staleReload.tasks.find(task => task.wbsCode === 'INV')!;
-eq('IFC-reader herstelt een stale true niet bij een omgekeerd raw paar', {
-  stop: staleTask.time.stop,
-  resume: staleTask.time.resume,
-  flag: staleTask.p6SuspendResume,
-}, { stop: '2026-08-21T08:00', resume: '2026-08-20T08:00', flag: undefined });
-
-const validReload = readIFC(validIfc);
+const validReload = await opnRoundTrip(documentDataFromImport(opened));
 eq('geldig onveranderd paar round-tript exact en houdt P6-semantiek', {
   flag: validReload.tasks.find(task => task.wbsCode === 'INV')?.p6SuspendResume,
   finish: solveFinish(validReload),

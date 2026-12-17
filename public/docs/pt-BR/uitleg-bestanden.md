@@ -4,31 +4,27 @@ O que existe de fato no arquivo que você salva? E o que acontece com o seu plan
 
 ## O conceito
 
-Por padrão, o aplicativo salva um planejamento no **formato IFC** (`.ifc`), um formato aberto de troca de informações de construção. O aplicativo grava o esquema IFC do projeto, por padrão IFC 4.3 ADD2 (veja [Escolher o esquema IFC](docs://howto-ifc-schema-kiezen)). A aba *IFC* mostra o texto IFC do planejamento. *Gerar IFC* atualiza o texto e *Copiar* o coloca na área de transferência. Use *Aplicar* para substituir o planejamento na aba atual pelo texto editado. O botão fica desativado para um modelo de edificação ou para dados de outro programa.
-
-Com a configuração experimental *Abrir e salvar IFCX* ativada, você também pode salvar um planejamento no **formato IFCX** (`.ifcx`), um formato de troca de informações de construção que ainda está em desenvolvimento. No desktop, use *Salvar como* para salvar seu planejamento em um novo arquivo IFCX e reabri-lo no OpenPlanner. O modelo de edificação ou o arquivo de origem do P6 permanece no arquivo original. Para trocar arquivos com outro programa, use o formato IFC, caso esse programa leia IFC. Uma versão futura do aplicativo pode recusar um arquivo IFCX experimental.
+Por padrão, o aplicativo salva um planejamento em um **arquivo de projeto** (`.opn`): um arquivo por projeto, com tudo o que pertence ao projeto.
 
 CSV, XML, MPP e XER servem para trocar dados com outros programas. O aplicativo lê CSV, MS Project XML, Primavera P6 XML, arquivos do MS Project (`.mpp`) e arquivos do Primavera (`.xer`). Ele grava CSV, MS Project XML, Primavera P6 XML, arquivos do Primavera (`.xer`) e uma planilha de progresso para Excel. Não é possível exportar para `.mpp`.
 
-Ao exportar para outro programa, o formato de exportação escolhido determina quais dados vão junto. Uma exportação CSV, por exemplo, contém a lista de tarefas. O formato IFC também mantém a lógica, os recursos e os calendários do planejamento.
+Ao exportar para outro programa, o formato de exportação escolhido determina quais dados vão junto. Uma exportação CSV, por exemplo, contém a lista de tarefas. Um arquivo de projeto (.opn) também mantém a lógica, os recursos e os calendários do planejamento.
 
 ## Como o aplicativo lida com arquivos
 
 ### O que a abertura faz
 
-Ao usar *Arquivo › Abrir*, o aplicativo escolhe o leitor pela extensão. Com um arquivo `.xml`, ele examina o conteúdo para ver se é MS Project XML ou Primavera P6 XML. Para uma extensão desconhecida, o aplicativo tenta ler o arquivo como IFC. Se isso falhar, o aplicativo mostra o motivo.
+Ao usar *Arquivo › Abrir*, o aplicativo escolhe o leitor pela extensão. Com um arquivo `.xml`, ele examina o conteúdo para ver se é MS Project XML ou Primavera P6 XML. Um arquivo com extensão desconhecida não abre: o aplicativo informa *O OpenPlanner não consegue abrir este tipo de arquivo.* Para um arquivo `.ifc`, ele informa que arquivos IFC não são mais suportados.
 
 Cada arquivo abre em uma aba própria. A exceção é uma aba que ainda está vazia e sem alterações: essa aba assume o arquivo. Um único arquivo do Primavera pode gerar várias abas, uma para cada projeto que tenha tarefas.
 
 Depois de abrir, o aplicativo sempre recalcula. Se o arquivo vier de outro programa, as datas podem diferir do que o arquivo indicava. Isso é descrito em [Datas como registradas](docs://uitleg-datums-zoals-opgeslagen).
 
-O **destino de salvamento** é o arquivo que *Salvar* atualiza. Pode ser o arquivo IFC que você abriu, se o aplicativo puder gravar nele. Depois de importar CSV, XML, `.mpp` ou `.xer`, *Salvar* grava o planejamento em um novo arquivo IFC. No Firefox, salvar localmente baixa uma cópia.
-
-Com a configuração experimental *Abrir e salvar IFCX* ativada, *Salvar* atualiza o arquivo IFCX aberto se o aplicativo tiver permissão de gravação. Para um novo arquivo IFCX local, o navegador baixa uma cópia. Para mudar o tipo, use [Salvar como no aplicativo de desktop](docs://howto-bestand-openen-en-opslaan).
+O **destino de salvamento** é o arquivo que *Salvar* atualiza. Pode ser o arquivo de projeto (.opn) que você abriu, se o aplicativo puder gravar nele. Depois de importar CSV, XML, `.mpp` ou `.xer`, *Salvar* grava o planejamento em um novo arquivo de projeto (.opn). No Firefox, salvar localmente baixa uma cópia.
 
 ### O que o salvamento grava
 
-Ao salvar no formato IFC, o aplicativo mantém dados como:
+Em um arquivo de projeto (.opn), o aplicativo mantém dados como:
 
 - tarefas com estrutura, duração, datas e progresso;
 - relações com latência, restrições e prazos;
@@ -52,9 +48,9 @@ Cada adaptador leva consigo o que o seu formato conhece.
 
 **CSV** é uma lista de tarefas. O arquivo tem estas colunas para cada tarefa: id da tarefa, EAP, nível, nome, duração, início, término, predecessoras, categoria de trabalho, o id de uma categoria de trabalho personalizada (`OPS Custom Task Type ID`), status, conclusão, início real, término real, crítica, folga total e descrição. Recursos, atribuições, calendários, restrições, prazos, linhas de base e a data de status não estão nele. Os cabeçalhos das colunas estão sempre em inglês.
 
-**Uma exportação IFC leva o perfil de cálculo e todas as opções de cálculo.** Se você exportar para CSV ou MS Project XML, o perfil não está no arquivo; das opções de cálculo, o MS Project XML grava no máximo o limiar crítico. Esse arquivo reabre como *OpenPlanner*. Um `.xer` e um Primavera P6 XML reabrem como *Primavera P6*, com as configurações de planejamento do P6 que estão no arquivo. Se o seu projeto foi calculado com *Primavera P6* ou *Microsoft Project*, por exemplo porque veio de um `.xer` ou `.mpp`, as datas podem mudar por causa disso. O que é um perfil de cálculo está explicado em [Perfis de cálculo e convenções](docs://uitleg-rekenprofielen).
+**Um arquivo de projeto (.opn) mantém o perfil de cálculo e todas as opções de cálculo.** Se você exportar para CSV ou MS Project XML, o perfil não está no arquivo; das opções de cálculo, o MS Project XML grava no máximo o limiar crítico. Esse arquivo reabre como *OpenPlanner*. Um `.xer` e um Primavera P6 XML reabrem como *Primavera P6*, com as configurações de planejamento do P6 que estão no arquivo. Se o seu projeto foi calculado com *Primavera P6* ou *Microsoft Project*, por exemplo porque veio de um `.xer` ou `.mpp`, as datas podem mudar por causa disso. O que é um perfil de cálculo está explicado em [Perfis de cálculo e convenções](docs://uitleg-rekenprofielen).
 
-Se o seu projeto vier de um arquivo do Primavera (`.xer`), mesmo que você o tenha salvo como IFC no meio do caminho, o aplicativo informa, depois de uma exportação para CSV, MS Project XML ou P6 XML: *A exportação para CSV perde informações de origem XER.* Para MS Project XML, aparece *MSPDI* em vez de *CSV*; para P6 XML, aparece *P6*. Você não recebe essa mensagem para IFC: o arquivo IFC leva junto o arquivo de origem do Primavera. Veja [Abrir um arquivo do Primavera P6 (.xer)](docs://howto-xer-openen).
+Se o seu projeto vier de um arquivo do Primavera (`.xer`), mesmo que você o tenha salvo como arquivo de projeto (.opn) no meio do caminho, o aplicativo informa, depois de uma exportação para CSV, MS Project XML ou P6 XML: *A exportação para CSV perde informações de origem XER.* Para MS Project XML, aparece *MSPDI* em vez de *CSV*; para P6 XML, aparece *P6*. Ao salvar como arquivo de projeto (.opn), você não recebe essa mensagem: o arquivo de projeto leva junto o arquivo de origem do Primavera. Veja [Abrir um arquivo do Primavera P6 (.xer)](docs://howto-xer-openen).
 
 Duas outras coisas o aplicativo faz com uma exportação. Se o planejamento estiver desatualizado, ele recalcula primeiro e exporta depois. E ele não exporta um planejamento com dependência circular: você recebe uma mensagem com o ciclo, por exemplo *Dependência circular entre tarefas: Set up site → Demolish existing extension → Set up site*.
 
@@ -78,7 +74,7 @@ No desktop, o aplicativo trabalha com caminhos reais. *Salvar* grava diretamente
 
 Em um navegador que consegue guardar arquivos onde você quiser (como Chrome e Edge), você tem uma janela comum de abrir e salvar. Depois disso, *Salvar* grava diretamente no arquivo; para um arquivo que você abriu, o navegador pede permissão uma vez. A lista *Recentes* funciona, apenas com os nomes dos arquivos.
 
-Em um navegador sem essa capacidade (como o Firefox), o aplicativo abre um arquivo pelo seletor de arquivos e salva por meio de um download. Com *Salvar*, a mensagem *Salvo como download: 'name.ifc' está na sua pasta de downloads. …* explica isso uma vez por sessão; com *Salvar como* e exportações, você vê *Salvo como download: 'name.ifc' agora está na sua pasta de downloads. Este ambiente não permite que o aplicativo grave diretamente no local escolhido.* Se o navegador conseguir mostrar uma janela de salvamento, mas não conseguir gravar de volta no arquivo do projeto, *Salvar* pede um local novamente a cada vez. Uma mensagem também explica isso uma vez por sessão. *Arquivo › Recentes* existe, mas abre uma página vazia, e o salvamento automático não está disponível. Você recebe a mesma mensagem em qualquer ambiente que não permita ao aplicativo gravar no local escolhido.
+Em um navegador sem essa capacidade (como o Firefox), o aplicativo abre um arquivo pelo seletor de arquivos e salva por meio de um download. Com *Salvar*, a mensagem *Salvo como download: 'name.opn' está na sua pasta de downloads. …* explica isso uma vez por sessão; com *Salvar como* e exportações, você vê *Salvo como download: 'name.opn' agora está na sua pasta de downloads. Este ambiente não permite que o aplicativo grave diretamente no local escolhido.* Se o navegador conseguir mostrar uma janela de salvamento, mas não conseguir gravar de volta no arquivo do projeto, *Salvar* pede um local novamente a cada vez. Uma mensagem também explica isso uma vez por sessão. *Arquivo › Recentes* existe, mas abre uma página vazia, e o salvamento automático não está disponível. Você recebe a mesma mensagem em qualquer ambiente que não permita ao aplicativo gravar no local escolhido.
 
 ## Exemplo: exportar um projeto
 
@@ -86,7 +82,7 @@ Tome um pequeno projeto para a parada de uma linha de produção. Ele tem 20 tar
 
 Veja como o projeto volta de cada formato, depois que você reabre o arquivo exportado:
 
-- O arquivo IFC devolve tudo: tarefas, relações, recursos, atribuições, a linha de base, a restrição, o prazo e o vínculo com a biblioteca. A data de término continua a mesma.
+- Um arquivo de projeto (.opn), salvo e aberto de novo, devolve tudo: tarefas, relações, recursos, atribuições, a linha de base, a restrição, o prazo e o vínculo com a biblioteca. A data de término continua a mesma.
 - O arquivo MS Project XML também devolve tudo, exceto o vínculo com a biblioteca. A data de término continua a mesma.
 - O arquivo P6 XML devolve as tarefas, relações, recursos, atribuições e a restrição. A linha de base e o prazo estão ausentes. A data de término continua a mesma, porque a restrição continua nele.
 - O arquivo CSV devolve apenas as tarefas e as relações. Recursos, atribuições, linha de base, restrição e prazo estão ausentes, e o projeto se chama *CSV Import*. Sem a restrição, o trabalho avança e o planejamento termina antes.
@@ -95,7 +91,7 @@ Se você tirar a restrição do projeto original, ele termina na mesma data que 
 
 ## Consequências e mal-entendidos
 
-**Manter o seu projeto.** Use *Salvar* para manter o planejamento em que você está trabalhando. O formato IFC também mantém o arquivo de origem de uma importação XER. Use *Exportar* para fazer uma cópia para o programa que vai receber o planejamento.
+**Manter o seu projeto.** Use *Salvar* para manter o planejamento em que você está trabalhando. O arquivo de projeto (.opn) também mantém o arquivo de origem de uma importação XER. Use *Exportar* para fazer uma cópia para o programa que vai receber o planejamento.
 
 **Reabrir uma exportação nem sempre dá o mesmo planejamento.** O aplicativo sempre recalcula ao abrir, com o perfil de cálculo que pertence ao formato. Se a lógica estiver faltando, como a restrição no exemplo CSV, ou se o perfil calcular de outra forma, o resultado muda.
 

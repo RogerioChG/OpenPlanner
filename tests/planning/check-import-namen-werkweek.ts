@@ -1,12 +1,7 @@
 import { createDefaultProject } from '@/state/slices/projectSlice';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
-import { createDefaultTaskTime } from '@/utils/taskDefaults';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
-import type { Task } from '@/types/task';
-import type { Resource } from '@/types/resource';
 import { installDOMParser } from './xmldom-shim';
 
 installDOMParser();
@@ -17,27 +12,6 @@ const ok = (label: string, cond: boolean) => {
   addCheck();
   if (!cond) diffs.push(label);
 };
-
-{
-  const project = createDefaultProject();
-  const calendar = { ...createDefaultCalendar(), name: '', holidays: [{ name: '', startDate: '2026-12-25', endDate: '2026-12-25' }] };
-  const task: Task = {
-    id: 'task-leeg', name: '', description: '', wbsCode: '1', taskType: 'CONSTRUCTION', status: 'NOT_STARTED',
-    isMilestone: false, priority: 500, parentId: null, childIds: [], resourceIds: [],
-    time: createDefaultTaskTime(project.startDate, 1),
-  };
-  const resource = { id: 'res-leeg', name: '', type: 'LABOR', maxUnits: 1 } as unknown as Resource;
-  const ifc = writeIFC({ project, calendar, tasks: [task], sequences: [], resources: [resource], assignments: [], customTaskTypes: [] });
-  const back = readIFC(ifc);
-  const names = [
-    back.tasks[0]?.name,
-    back.resources?.[0]?.name,
-    back.calendar?.name,
-    ...(back.calendar?.holidays ?? []).map(h => h.name),
-  ];
-  ok(`1 geen letterlijke "$" als naam na IFC-round-trip, kreeg ${JSON.stringify(names)}`, names.every(n => n !== '$'));
-  ok(`1 elke naam is een string, kreeg ${JSON.stringify(names)}`, names.every(n => typeof n === 'string'));
-}
 
 {
   const project = createDefaultProject();

@@ -23,7 +23,6 @@ const MIME: Record<string, string> = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
-  '.ifc': 'text/plain; charset=utf-8',
 };
 
 let server: Server | undefined;
@@ -177,7 +176,7 @@ test('de bundel: manifest, basispad in index.html, geen catalogus-URL', () => {
   const tools = JSON.parse(readFileSync(join(OUT_DIR, 'mcp-tools.json'), 'utf8')) as { name: string }[];
   const names = tools.map((tool) => tool.name);
   expect(names).toContain('planner_add_tasks');
-  expect(names).not.toContain('planner_export_ifc');
+  expect(names).not.toContain('planner_export_opn');
   expect(names).not.toContain('planner_import_schedule');
 });
 
@@ -300,8 +299,8 @@ test('Ctrl+S direct na het typen van een inzet slaat de nieuwe inzet op', async 
 
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const ifc = readFileSync(await (await download).path(), 'utf8');
-  expect(ifc).toMatch(/IFCTEXT\('3\.25\|/);
+  const saved = readFileSync(await (await download).path()).toString('latin1');
+  expect(saved).toContain('"unitsPerDay":3.25');
 
   await expect(input).toBeFocused();
   const rowsBefore = await taskRows(page).count();
@@ -325,7 +324,7 @@ interface WorkplaceHostCall {
   assistant?: string;
 }
 
-const WORKPLACE_IFC = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
+const WORKPLACE_OPN = Array.from(readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.opn')));
 const WORKPLACE_TASK = 'Task 0002';
 const FLOAT_BAND = (JSON.parse(readFileSync(join(ROOT, 'src/i18n/locales/en/menu.json'), 'utf8')) as {
   ribbon: { toggleFloatBand: string };
@@ -333,7 +332,7 @@ const FLOAT_BAND = (JSON.parse(readFileSync(join(ROOT, 'src/i18n/locales/en/menu
 const FLOAT_BAND_KEY = 'ops-showFloatBand';
 
 async function installWorkplaceHost(page: Page): Promise<void> {
-  await page.addInitScript((ifc) => {
+  await page.addInitScript((opn) => {
     if (window.top === window) return;
     type Call = Record<string, unknown>;
     const waiting: Record<'settings' | 'open', (() => void)[]> = { settings: [], open: [] };
@@ -366,7 +365,7 @@ async function installWorkplaceHost(page: Page): Promise<void> {
     }
 
     interface HostFile { id: string; name: string; version: number; bytes: Uint8Array }
-    const files = new Map<string, HostFile>([['f1', { id: 'f1', name: 'Verbouwing.ifc', version: 7, bytes: new TextEncoder().encode(ifc) }]]);
+    const files = new Map<string, HostFile>([['f1', { id: 'f1', name: 'Verbouwing.opn', version: 7, bytes: new Uint8Array(opn) }]]);
     let seq = 0;
     const hostSettings = new Map<string, unknown>([['ops-autoCalcCPM', 'false']]);
     const modified = '2026-11-06T10:00:00Z';
@@ -389,7 +388,7 @@ async function installWorkplaceHost(page: Page): Promise<void> {
         let file: HostFile;
         if (options.id === undefined) {
           seq += 1;
-          file = { id: `nieuw-${seq}`, name: options.name ?? 'Naamloos.ifc', version: 1, bytes };
+          file = { id: `nieuw-${seq}`, name: options.name ?? 'Naamloos.opn', version: 1, bytes };
           files.set(file.id, file);
         } else {
           const current = files.get(options.id);
@@ -417,7 +416,7 @@ async function installWorkplaceHost(page: Page): Promise<void> {
         async delete(key: string) { state.calls.push({ fn: 'settings.delete', key }); hostSettings.delete(key); return null; },
       },
     };
-  }, WORKPLACE_IFC);
+  }, WORKPLACE_OPN);
 }
 
 async function toolFrame(page: Page): Promise<Frame> {
@@ -497,7 +496,7 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
     const tools = await app.tools();
     const list = await app.run('planner_list_tasks', { limit: 5 }) as { ok: boolean; data: { tasks: { name: string }[]; total: number } };
     let refusal: { message: string; code: unknown } | null = null;
-    try { await app.run('planner_export_ifc', {}); } catch (error) {
+    try { await app.run('planner_export_opn', {}); } catch (error) {
       refusal = { message: (error as Error).message, code: (error as { code?: unknown }).code };
     }
     return {
@@ -511,7 +510,7 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
   expect(assistant, 'window.__OPDS_APP__ staat in het frame').not.toBeNull();
   expect(assistant!.names.length).toBeGreaterThan(10);
   expect(assistant!.names.every((name) => name.startsWith('planner_'))).toBe(true);
-  expect(assistant!.names).not.toContain('planner_export_ifc');
+  expect(assistant!.names).not.toContain('planner_export_opn');
   expect(assistant!.names).not.toContain('planner_import_schedule');
   expect(assistant!.schemas).toBe(true);
   expect(assistant!.tools).toEqual(assistant!.names);
@@ -520,7 +519,7 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
   expect(assistant!.list.total).toBeGreaterThan(5);
   expect(assistant!.list.names).toContain(WORKPLACE_TASK);
   expect(assistant!.refusal?.code).toBe('niet_in_browser');
-  expect(assistant!.refusal?.message).toMatch(/^niet_in_browser: planner_export_ifc/);
+  expect(assistant!.refusal?.message).toMatch(/^niet_in_browser: planner_export_opn/);
   const toolsFile = await page.request.get(`${origin}${BASE}mcp-tools.json`);
   expect(toolsFile.status()).toBe(200);
   expect(((await toolsFile.json()) as { name: string }[]).map((tool) => tool.name)).toEqual(assistant!.names);
@@ -538,7 +537,7 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
   const [save] = await workplaceSaves(frame);
   expect(save).toMatchObject({ fn: 'save', id: 'f1', name: null, expectedVersion: 7, bytes: true });
   expect(typeof save.expectedVersion).toBe('number');
-  expect(save.text).toContain("'In de werkplek'");
+  expect(save.text).toContain('"name":"In de werkplek"');
   await expect(frame.locator('[data-ops-site-save-dialog]')).toHaveCount(0);
 
   await grid.getByText('In de werkplek', { exact: true }).first().click();
@@ -558,7 +557,7 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
   await saveDialog.locator('[data-ops-site-save-confirm]').click();
   await expect(saveDialog).toHaveCount(0);
   await expect.poll(() => workplaceSaves(frame).then((saves) => saves.length)).toBe(3);
-  expect((await workplaceSaves(frame))[2]).toMatchObject({ fn: 'save', id: null, name: 'Variant.ifc', expectedVersion: null, bytes: true });
+  expect((await workplaceSaves(frame))[2]).toMatchObject({ fn: 'save', id: null, name: 'Variant.opn', expectedVersion: null, bytes: true });
 
   expect((await workplaceCalls(frame)).some((call) => call.fn === 'settings.get' && call.key === FLOAT_BAND_KEY)).toBe(true);
   await frame.locator('[data-ops-ribbon-tab="beeld"]').click();

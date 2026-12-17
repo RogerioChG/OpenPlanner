@@ -2,15 +2,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createAppStoreContext } from '@/state/appStore';
-import { readExternalSource } from '@/state/externalSource';
+import { externalSourceFromImport, readExternalSource } from '@/state/externalSource';
 import { computedFinish, computedStart } from '@/utils/taskDates';
 import type { FormatIO } from '@/services/formatRegistry';
 import type { ExternalLink } from '@/types/task';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { externIfc } from '../fixtures/recordedDatesIfc';
+import { readOpn } from '@/services/opn';
+import { externSchedule } from '../mcp/recordedDatesExtern';
 import { checkVoltooid } from './checkKit';
+import { opnBytes } from './opnRoundTrip';
 
 let checks = 0;
 const failures: string[] = [];
@@ -22,7 +21,7 @@ const eq = (label: string, actual: unknown, expected: unknown) => {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const sourcePath = resolve(root, 'tests/fixtures/planningen/showcase-groot-bron.ifc');
+const sourcePath = resolve(root, 'tests/fixtures/planningen/showcase-groot-bron.opn');
 const nodeIo: FormatIO = {
   readTextFile: async path => readFileSync(path, 'utf8'),
   readFile: async path => new Uint8Array(readFileSync(path)),
@@ -76,7 +75,7 @@ eq('3c geen nieuwe undo-stap bij een actuele koppeling', applied(), before);
 eq('3d het document blijft rekenkundig actueel', S().scheduleStale, false);
 
 {
-  const grootPath = resolve(root, 'tests/fixtures/planningen/showcase-groot.ifc');
+  const grootPath = resolve(root, 'tests/fixtures/planningen/showcase-groot.opn');
   const groot = createAppStoreContext().store;
   const parsedGroot = await readExternalSource(grootPath, nodeIo);
   const linked = parsedGroot.tasks.filter(task => (task.externalLinks?.length ?? 0) > 0);
@@ -95,9 +94,9 @@ eq('3d het document blijft rekenkundig actueel', S().scheduleStale, false);
 }
 
 {
-  const memoryIo = (text: string): FormatIO => ({
-    readTextFile: async () => text,
-    readFile: async () => new TextEncoder().encode(text),
+  const memoryIo = (bytes: Uint8Array): FormatIO => ({
+    readTextFile: async () => '',
+    readFile: async () => bytes,
   });
   const bFinish = (tasks: readonly { name: string }[]) => {
     const b = tasks.find(task => task.name === 'B') as Parameters<typeof computedFinish>[0] | undefined;
@@ -105,19 +104,19 @@ eq('3d het document blijft rekenkundig actueel', S().scheduleStale, false);
   };
   const opener = createAppStoreContext().store;
   opener.getState().newProject();
-  opener.getState().applyLoadedProject(readIFC(externIfc('ext5')), { filePath: null, recompute: true });
+  opener.getState().applyLoadedProject(externSchedule('5'), { filePath: null, recompute: true });
   eq('5a de verse import opent in de modus, met B op 20 maart', [opener.getState().datesAsRecorded, bFinish(opener.getState().tasks)],
     [true, '2026-03-20T16:00']);
-  const savedInMode = writeIFC(buildWriteIFCInput(opener.getState(), 'planOnly'));
+  const savedInMode = await opnBytes(opener.getState());
   opener.getState().newProject();
-  opener.getState().applyLoadedProject(readIFC(savedInMode), { filePath: null, recompute: true });
-  eq('5b het eigen IFC, opgeslagen in de modus, opent weer met B op 20 maart',
+  opener.getState().applyLoadedProject(await readOpn(savedInMode), { filePath: null, recompute: true });
+  eq('5b het eigen .opn, opgeslagen in de modus, opent weer met B op 20 maart',
     [opener.getState().datesAsRecorded, bFinish(opener.getState().tasks)], [true, '2026-03-20T16:00']);
 
-  const ownPath = '/projecten/bron-in-modus.ifc';
+  const ownPath = '/projecten/bron-in-modus.opn';
   const ownSource = await readExternalSource(ownPath, memoryIo(savedInMode));
   eq('5c de bronlezer geeft B dezelfde datum als openen', bFinish(ownSource.tasks), '2026-03-20T16:00');
-  const foreignSource = await readExternalSource('/projecten/extern.ifc', memoryIo(externIfc('ext5')));
+  const foreignSource = externalSourceFromImport(externSchedule('5'), '/projecten/extern.xml');
   eq('5d ook een verse import als bron: B op 20 maart', bFinish(foreignSource.tasks), '2026-03-20T16:00');
 
   const linked = createAppStoreContext().store;

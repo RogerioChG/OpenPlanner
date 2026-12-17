@@ -93,7 +93,7 @@ opslag met een andere duur én eigen voortgang boekt die voortgang (nog) niet in
 `setTaskSplits` valt erbuiten. Schrijft de brug de rest expliciet vanuit de driehoek of een kalenderwissel
 op een gestarte taak, dan volgt `completion` daaruit als 1 − rest ÷ duur (`syncCompletionToRemaining`,
 eigenaarsbesluit 2026-09-06), zodat Gantt-balk, solver en rapportage één waarheid delen — spec §6.4/§6.5,
-meetlat 32–36. IFC schrijft `completion` verliesvrij (`ifcCompletionReal`; hele procenten byte-identiek).
+meetlat 32–36.
 
 Regressie: `tests/planning/check-work-triangle.ts` (kern + meetlat `work-triangle-cases.json`),
 `check-work-rule-mapping.ts` (MSP/P6/XER-vertaling) en `check-work-rule-store.ts` (store/raster/MCP). Via de

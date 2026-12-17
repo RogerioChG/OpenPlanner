@@ -2,23 +2,19 @@ import './domStub';
 import { installDOMParser } from './xmldom-shim';
 import { useAppStore } from '@/state/appStore';
 import { createAppStore } from '@/state/appStoreFactory';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { freshPayload, payloadFromImport, type DocumentPayload } from '@/state/documentContract';
-import { prepareLoadedPayload } from '@/state/documentActivation';
+import { payloadFromImport } from '@/state/documentContract';
 import { formatRemainingDurationText } from '@/utils/taskDuration';
-import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { readMPP } from '@/services/mpp/mppReader';
 import { readXER } from '@/services/xer/xerReader';
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { solveInputFor } from '@/engine/scheduler/solveInput';
 import type { Task } from '@/types/task';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import {
   buildCalFixedDataRecord, buildCalFixedMetaBlob, buildCalHoursBlock, buildNestedCfb, buildVarMetaBytes,
   encodeCompObjFileFormat, encodePropsEntries, encodePropsSingleByteEntry, mppTimestampBytes,
@@ -159,7 +155,7 @@ function solved(imported: ImportResult): ImportResult {
   if (result.error) throw new Error(`solve faalde: ${result.error}`);
   return imported;
 }
-const reopen = (imported: ImportResult): ImportResult => readIFC(writeIFC(imported));
+const reopen = (imported: ImportResult): Promise<ImportResult> => opnRoundTrip(payloadFromImport(imported, null));
 const leaf = (r: { tasks: Task[] }): Task => r.tasks.find(t => t.childIds.length === 0)!;
 
 {
@@ -171,9 +167,9 @@ const leaf = (r: { tasks: Task[] }): Task => r.tasks.find(t => t.childIds.length
     [t.time.remainingMinutes, t.time.remainingTime], [1920, 4]);
   const d = solved(imported);
   eq('MPP: einde na F5 volgt de bronrest (ma 8 juni 16:00, niet di 9 juni 08:10)', leaf(d).time.earlyFinish, '2026-06-08T16:00');
-  const back = reopen(d);
-  eq('MPP → IFC → heropenen: nog 4 d rest', leaf(back).time.remainingTime, 4);
-  eq('MPP → IFC → heropenen: zelfde einde na F5', leaf(solved(back)).time.earlyFinish, '2026-06-08T16:00');
+  const back = await reopen(d);
+  eq('MPP → opslaan → heropenen: nog 4 d rest', leaf(back).time.remainingTime, 4);
+  eq('MPP → opslaan → heropenen: zelfde einde na F5', leaf(solved(back)).time.earlyFinish, '2026-06-08T16:00');
 }
 
 {
@@ -219,14 +215,13 @@ function xer(dateOnly: boolean): ImportResult {
   const minutes = (r: { tasks: Task[] }) => r.tasks.map(t => [t.time.durationUnit, t.time.completion, t.time.remainingMinutes]);
   eq('XER zonder kloktijd: direct na lezen 2160 / 1920 / 1920 min rest (4,5 / 4 / 4 d)', minutes(imported),
     [['hours', 0.25, 2160], ['hours', 0.75, 1920], ['hours', 0.5, 1920]]);
-  const back = reopen(solved(imported));
-  const rest = (r: { tasks: Task[] }) => r.tasks.map(t => [t.time.durationUnit, t.time.completion, t.time.remainingMinutes, t.time.remainingTime]);
-  eq('XER zonder kloktijd → IFC → heropenen: CP_Phys houdt 32 u = 4 d (niet 1,5 d), CP_Units 4 d (niet 3 d)', rest(back),
-    [['hours', 0.25, 2160, 4.5], ['hours', 0.75, 1920, 4], ['hours', 0.5, 1920, 4]]);
+  const back = await reopen(solved(imported));
+  eq('XER zonder kloktijd → opslaan → heropenen: CP_Phys houdt 32 u = 4 d (niet 1,5 d), CP_Units 4 d (niet 3 d)', minutes(back),
+    [['hours', 0.25, 2160], ['hours', 0.75, 1920], ['hours', 0.5, 1920]]);
 }
 {
-  const back = reopen(solved(xer(false)));
-  eq('XER urenmaat → IFC → heropenen: restminuten 2160 / 1920 / 1920',
+  const back = await reopen(solved(xer(false)));
+  eq('XER urenmaat → opslaan → heropenen: restminuten 2160 / 1920 / 1920',
     back.tasks.map(t => [t.time.durationUnit, t.time.remainingMinutes]), [['hours', 2160], ['hours', 1920], ['hours', 1920]]);
 }
 
@@ -245,26 +240,12 @@ function xer(dateOnly: boolean): ImportResult {
 
 {
   const S = () => useAppStore.getState();
-  const restAfterSave = () => readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks
-    .filter(t => t.childIds.length === 0).map(t => t.time.remainingTime);
+  const restAfterSave = async () => (await opnRoundTrip(S())).tasks
+    .filter(t => t.childIds.length === 0).map(t => t.time.remainingMinutes);
   S().openAsDocument(readMPP(runningMpp()), { name: 'a07-rest.mpp', ref: null });
-  eq('app: MPP openen → opslaan → heropenen houdt 4 d', restAfterSave(), [4]);
+  eq('app: MPP openen → opslaan → heropenen houdt 4 d (1920 min)', await restAfterSave(), [1920]);
   S().openAsDocument(xer(true), { name: 'a07-xer-date.xer', ref: null });
-  eq('app: XER dagenmaat openen → opslaan → heropenen houdt 4,5 / 4 / 4 d', restAfterSave(), [4.5, 4, 4]);
-}
-
-{
-  const withMarker = writeIFC(solved(readMPP(runningMpp())));
-  const legacy = withMarker.replace("IFCPROPERTYSINGLEVALUE('TimeModel'", "IFCPROPERTYSINGLEVALUE('Onbekend'");
-  eq('zonder markering: voorwaarde (het bestand had de markering, de kopie niet)',
-    [readIFC(withMarker).timeModel, readIFC(legacy).timeModel], ['MINUTES-1', undefined]);
-  eq('zonder markering: de expliciete rest 4 d blijft 4 d (niet 4,02 d)', leaf(readIFC(legacy)).time.remainingTime, 4);
-  const app = createAppStore();
-  app.getState().openAsDocument(readIFC(legacy), { name: 'zonder-markering.ifc', ref: null });
-  app.getState().runCPM();
-  eq('zonder markering: na openen en F5 einde ma 8 juni 16:00', leaf(app.getState()).time.earlyFinish, '2026-06-08T16:00');
-  eq('zonder markering: openen → opslaan → heropenen houdt 4 d',
-    leaf(readIFC(writeIFC(buildWriteIFCInput(app.getState(), 'planOnly')))).time.remainingTime, 4);
+  eq('app: XER dagenmaat openen → opslaan → heropenen houdt 4,5 / 4 / 4 d', await restAfterSave(), [2160, 1920, 1920]);
 }
 
 {
@@ -284,68 +265,41 @@ function xer(dateOnly: boolean): ImportResult {
   q.tasks[0].workRule = 'FIXED_WORK';
   q.tasks[1].workRule = 'FIXED_DURATION_RATE';
   const app = createAppStore();
-  app.getState().openAsDocument(readIFC(writeIFC(q)), { name: 'B1a.ifc', ref: null });
+  const oldOwnFile = await opnRoundTrip({
+    project: q.project, calendar: q.calendar, tasks: q.tasks, sequences: q.sequences, resources: q.resources,
+    assignments: q.assignments, calendars: q.resourceCalendars ?? [], activityCodeTypes: [], customFieldDefs: [],
+    customTaskTypes: [], baselines: [], activeBaselineId: null, comparedBaselineIds: [null, null], minuteModelPending: true,
+  });
+  app.getState().openAsDocument(oldOwnFile, { name: 'B1a.opn', ref: null });
   const rest = (r: { tasks: Task[] }) => r.tasks.find(t => t.name === 'Lopend expliciete rest')?.time.remainingTime;
   eq('B1a/B5: voorwaarde (omzetting gesloten, één undo-stap, vast werk in uren)',
     [app.getState().minuteModelPending, app.getState().historyEvents.length, app.getState().tasks[0].time.durationUnit],
     [false, 1, 'hours']);
   eq('B1a/B5: na openen 4 d rest', rest(app.getState()), 4);
   app.getState().undo();
-  const saved = writeIFC(buildWriteIFCInput(app.getState(), 'planOnly'));
-  eq('B1a/B5 → Ctrl+Z: voorwaarde (omgezet, in de modus, bestand met markering en bronformaat)',
-    [app.getState().minuteModelPending, app.getState().datesAsRecorded, readIFC(saved).timeModel, readIFC(saved).recordedSourceFormat],
-    [false, true, 'MINUTES-1', 'ifc']);
-  eq('B1a/B5 → Ctrl+Z → opslaan → heropenen houdt 4 d (niet 4,02 d)', rest(readIFC(saved)), 4);
+  const saved = await opnRoundTrip(app.getState());
+  eq('B1a/B5 → Ctrl+Z: voorwaarde (omgezet, in de modus, bestand met markering)',
+    [app.getState().minuteModelPending, app.getState().datesAsRecorded, saved.timeModel],
+    [false, true, 'MINUTES-1']);
+  eq('B1a/B5 → Ctrl+Z → opslaan → heropenen houdt 4 d (niet 4,02 d)', rest(saved), 4);
 }
 
 {
   const imported = readMPP(runningMpp({ name: 'Voltooid met bronrest', pct: 100, actualFinish: [900, 1] }));
   const state = (t: Task) => [t.status, t.time.durationUnit, t.time.remainingMinutes, t.time.remainingTime];
   eq('voltooid: urentaak krijgt rest 0 (niet 1920 min)', state(leaf(imported)), ['COMPLETED', 'hours', 0, 0]);
-  eq('voltooid → IFC → heropenen: rest 0', state(leaf(reopen(solved(imported)))), ['COMPLETED', 'hours', 0, 0]);
-}
-
-{
-  const LONG = [{ start: 420, end: 885 }];
-  const SHORT = [{ start: 420, end: 720 }];
-  const p: DocumentPayload = freshPayload();
-  p.calendar = {
-    ...p.calendar, workStartHour: 7, workEndHour: 14.75, hoursPerDay: 7.75, holidays: [],
-    workTime: { byWeekday: { 1: LONG, 2: LONG, 3: LONG, 4: LONG, 5: SHORT, 6: [], 7: [] } },
-  };
-  p.calendars = [p.calendar];
-  p.project = { ...p.project, startDate: '2026-06-01', statusDate: '2026-06-05' };
-  p.tasks = [{
-    id: 'C', name: 'C', description: '', wbsCode: 'C', taskType: 'CONSTRUCTION', status: 'STARTED', isMilestone: false,
-    priority: 500, parentId: null, childIds: [], resourceIds: [],
-    time: {
-      ...createDefaultTaskTime('2026-06-01', 3), scheduleStart: '2026-06-01T07:00', scheduleFinish: '2026-06-04T14:45',
-      earlyStart: '2026-06-01T07:00', earlyFinish: '2026-06-04T14:45', actualStart: '2026-06-01T07:00',
-      completion: 13 / 18, remainingTime: 5 / 6,
-    },
-  }];
-  const record = (ifc: string) => ifc.match(/"RemainingTime":\[([^,\]]+),(\d+)\]/)?.slice(1, 3).map(Number);
-  const restDurations = (ifc: string) => ifc.match(/'PT6H\d+M0S'/g) ?? [];
-  let ifc = writeIFC(buildWriteIFCInput(prepareLoadedPayload(p, { recompute: true }), 'planOnly'));
-  for (const round of [1, 2, 3]) {
-    eq(`357 export ${round}: de rest is 388 min (5/6 × 465), ook in het record`,
-      [restDurations(ifc), record(ifc)?.[1]], [["'PT6H28M0S'"], 388]);
-    const back = readIFC(ifc);
-    eq(`357 heropenen ${round}: de rest is de waarde uit het record, niet 3 × 5/18`,
-      back.tasks[0].time.remainingTime, record(ifc)?.[0]);
-    ifc = writeIFC(buildWriteIFCInput(payloadFromImport(back, null), 'planOnly'));
-  }
+  eq('voltooid → opslaan → heropenen: rest 0', state(leaf(await reopen(solved(imported)))), ['COMPLETED', 'hours', 0, 0]);
 }
 
 installDOMParser();
 type Point = [string, number | undefined, number | undefined, string | null];
-function threePoints(imported: ImportResult, name: string): Point[] {
+async function threePoints(imported: ImportResult, name: string): Promise<Point[]> {
   const state = (t: Task): Point => [t.status, t.time.remainingMinutes, t.time.remainingTime, t.time.actualFinish ?? null];
   const read = state(leaf(imported));
   const app = createAppStore();
   app.getState().openAsDocument(imported, { name, ref: null });
   const opened = state(leaf(app.getState()));
-  const back = state(leaf(readIFC(writeIFC(buildWriteIFCInput(app.getState(), 'planOnly')))));
+  const back = state(leaf(await opnRoundTrip(app.getState())));
   return [read, opened, back];
 }
 const thrice = <T,>(want: T): T[] => [want, want, want];
@@ -365,12 +319,12 @@ function p6xml(over: { status?: string; actualFinish?: string; restHours?: numbe
   const imported = p6xml();
   eq('P6 XML lopend 100 %: voorwaarde urenmaat, 2880 min, 100 %',
     [leaf(imported).time.durationUnit, leaf(imported).time.durationMinutes, leaf(imported).time.completion], ['hours', 2880, 1]);
-  eq('P6 XML lopend 100 %: STARTED, 1920 restminuten, geen werkelijk einde (lezen, openen, IFC heropenen)',
-    threePoints(imported, 'p6-physical100.xml').map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 1920, null]));
+  eq('P6 XML lopend 100 %: STARTED, 1920 restminuten, geen werkelijk einde (lezen, openen, heropenen)',
+    (await threePoints(imported, 'p6-physical100.xml')).map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 1920, null]));
   eq('P6 XML status Completed (geen werkelijk einde): voltooid met rest 0',
-    threePoints(p6xml({ status: 'Completed' }), 'p6-completed.xml').map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
+    (await threePoints(p6xml({ status: 'Completed' }), 'p6-completed.xml')).map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
   eq('P6 XML In Progress mét werkelijk einde: voltooid met rest 0 (het werkelijke einde wint)',
-    threePoints(p6xml({ actualFinish: '2026-06-02T15:00:00' }), 'p6-af.xml').map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
+    (await threePoints(p6xml({ actualFinish: '2026-06-02T15:00:00' }), 'p6-af.xml')).map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
 }
 
 function mspdi(over: { actualFinish?: string; rest?: string } = {}): ImportResult {
@@ -389,23 +343,23 @@ function mspdi(over: { actualFinish?: string; rest?: string } = {}): ImportResul
   const imported = mspdi();
   eq('MSPDI 100 % zonder werkelijk einde: voorwaarde urenmaat, 2880 min, 100 %',
     [leaf(imported).time.durationUnit, leaf(imported).time.durationMinutes, leaf(imported).time.completion], ['hours', 2880, 1]);
-  eq('MSPDI 100 % zonder werkelijk einde met rest: STARTED, 1920 restminuten (lezen, openen, IFC heropenen)',
-    threePoints(imported, 'lopend100.xml').map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 1920, null]));
+  eq('MSPDI 100 % zonder werkelijk einde met rest: STARTED, 1920 restminuten (lezen, openen, heropenen)',
+    (await threePoints(imported, 'lopend100.xml')).map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 1920, null]));
   eq('MSPDI 100 % mét werkelijk einde: voltooid met rest 0',
-    threePoints(mspdi({ actualFinish: '2026-06-02T15:00:00' }), 'af.xml').map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
+    (await threePoints(mspdi({ actualFinish: '2026-06-02T15:00:00' }), 'af.xml')).map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
   eq('MSPDI 100 % zonder werkelijk einde met rest 0: voltooid met rest 0',
-    threePoints(mspdi({ rest: 'PT0H0M0S' }), 'rest0.xml').map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
+    (await threePoints(mspdi({ rest: 'PT0H0M0S' }), 'rest0.xml')).map(p => [p[0], p[1]]), thrice(['COMPLETED', 0]));
 }
 
 {
-  eq('MPP op een dagkalender 100 % zonder werkelijk einde met 4 d rest: STARTED, 1920 min (lezen, openen, IFC heropenen)',
-    threePoints(readMPP(runningMpp({ name: 'Lopend 100', pct: 100 })), 'lopend100.mpp').map(p => [p[0], p[1], p[3]]),
+  eq('MPP op een dagkalender 100 % zonder werkelijk einde met 4 d rest: STARTED, 1920 min (lezen, openen, heropenen)',
+    (await threePoints(readMPP(runningMpp({ name: 'Lopend 100', pct: 100 })), 'lopend100.mpp')).map(p => [p[0], p[1], p[3]]),
     thrice(['STARTED', 1920, null]));
   eq('MPP urenmaat 100 % zonder werkelijk einde met 1920 min rest: STARTED, 1920 min',
-    threePoints(readMPP(runningMpp({ name: 'Lopend 100 uur', pct: 100, actualStart: [555, 0] })), 'lopend100u.mpp')
+    (await threePoints(readMPP(runningMpp({ name: 'Lopend 100 uur', pct: 100, actualStart: [555, 0] })), 'lopend100u.mpp'))
       .map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 1920, null]));
   eq('MPP 100 % zonder werkelijk einde met rest 0: voltooid met rest 0',
-    threePoints(readMPP(runningMpp({ name: 'Klaar zonder einde', pct: 100, rest: 0 })), 'rest0.mpp').map(p => [p[0], p[2]]),
+    (await threePoints(readMPP(runningMpp({ name: 'Klaar zonder einde', pct: 100, rest: 0 })), 'rest0.mpp')).map(p => [p[0], p[2]]),
     thrice(['COMPLETED', 0]));
 }
 
@@ -425,9 +379,9 @@ for (const [name, imported] of [
   app.getState().runCPM();
   check('berekenen');
   for (let round = 1; round <= 2; round++) {
-    const back = readIFC(writeIFC(buildWriteIFCInput(app.getState(), 'planOnly')));
-    app.getState().openAsDocument(back, { name: `${name}-${round}.ifc`, ref: null });
-    check(`IFC ${round}`);
+    const back = await opnRoundTrip(app.getState());
+    app.getState().openAsDocument(back, { name: `${name}-${round}.opn`, ref: null });
+    check(`opslaan ${round}`);
   }
 }
 
@@ -443,8 +397,8 @@ for (const [name, imported] of [
   const exportP6 = (q: ImportResult) => writeP6XML(q.project, q.calendar, q.tasks, q.sequences, [], [], q.resourceCalendars ?? []);
   const zero = p6xml({ restHours: 0 });
   eq('381 bron loopt op 100 % met nul rest', state(zero), ['STARTED', 0, null]);
-  eq('381 eigen P6-export houdt lopend bij nul rest: lezen, openen en IFC',
-    threePoints(viaP6(zero), 'eigen-p6-rest0.xml').map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 0, null]));
+  eq('381 eigen P6-export houdt lopend bij nul rest: lezen, openen en heropenen',
+    (await threePoints(viaP6(zero), 'eigen-p6-rest0.xml')).map(p => [p[0], p[1], p[3]]), thrice(['STARTED', 0, null]));
   const oldExport = exportP6(p6xml()).replace('<Status>In Progress</Status>', '<Status>Completed</Status>');
   eq('381 oude OPS-export met Completed en positieve rest blijft lopend', state(readP6XML(oldExport)), ['STARTED', 1920, null]);
   const actualEnd = exportP6(zero).replace('<Status>In Progress</Status>',

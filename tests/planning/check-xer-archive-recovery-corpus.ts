@@ -2,18 +2,17 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMultiDocumentImport } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { clearRecovery, loadRecovery } from '@/services/recovery/recoveryStore';
 import { RecoveryDeltaTracker, type RecoverySourceDocument } from '@/services/recovery/recoveryDelta';
 import { runRecoveryTick } from '@/services/recovery/recoverySnapshot';
-import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
+import { readOpn } from '@/services/opn';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { readXER } from '@/services/xer/xerReader';
 import { decodeXerSourceArchive, sha256Hex } from '@/services/xerSourceArchive';
 import { useAppStore } from '@/state/appStore';
-import { recoveryInputFromParsed, type RecoveryDocInput } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import type { RecoveryDocInput } from '@/state/documentContract';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import { opnBytes } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 declare const process: {
@@ -25,13 +24,13 @@ declare const process: {
   resourceUsage(): { maxRSS: number };
 };
 
-type ProbeMode = 'ifc' | 'recovery';
+type ProbeMode = 'opn' | 'recovery';
 interface RecoveryProbe {
   label: string;
   mode: ProbeMode;
   sourceBytes: number;
   documents: number;
-  ifcChars: number;
+  opnBytes: number;
   elapsedMs: number;
   peakRssKiB: number;
   recoveredDocuments: number;
@@ -41,7 +40,7 @@ interface RecoveryProbe {
   deltaManifestWrites: number;
   deltaEditRestored: boolean;
   editTickBytes: number;
-  editedEmbeddedIfcChars: number;
+  editedEmbeddedOpnBytes: number;
   editTickArchiveBytes: number;
   archiveBlobs: number;
   firstTickMs: number;
@@ -101,8 +100,8 @@ async function runProbe(label: string, mode: ProbeMode, filePath: string): Promi
     linkedOpen: false,
   });
   const docs = useAppStore.getState().getOpenDocumentPayloads();
-  const ifcs = docs.map(document => writeIFC(buildWriteIFCInput(document.payload, 'planOnly')));
-  const independent = ifcs.map(ifc => readIFC(ifc));
+  const saved = await Promise.all(docs.map(document => opnBytes(document.payload)));
+  const independent = await Promise.all(saved.map(file => readOpn(file)));
   const exactBytes = independent.every(result => result.xerSourceArchive !== undefined
     && sha256Hex(decodeXerSourceArchive(result.xerSourceArchive)) === archive.sha256);
 
@@ -113,7 +112,7 @@ async function runProbe(label: string, mode: ProbeMode, filePath: string): Promi
   let deltaEditRestored = false;
   let editTickBytes = 0;
   let editTickArchiveBytes = 0;
-  let editedEmbeddedIfcChars = 0;
+  let editedEmbeddedOpnBytes = 0;
   let archiveBlobs = 0;
   let firstTickMs = 0;
   let editTickMs = 0;
@@ -143,7 +142,7 @@ async function runProbe(label: string, mode: ProbeMode, filePath: string): Promi
     editTickBytes = storageWrites.recordBytes + storageWrites.archiveBytes;
     editTickArchiveBytes = storageWrites.archiveBytes;
     const edited = useAppStore.getState().getOpenDocumentPayloads().find((document) => document.id === activeId)!;
-    editedEmbeddedIfcChars = writeIFC(buildWriteIFCInput(edited.payload, 'planOnly')).length;
+    editedEmbeddedOpnBytes = (await opnBytes(edited.payload)).byteLength;
     if (storageWrites.readwriteTransactions !== 1) {
       throw new Error(`${label}: recoverydelta gebruikte ${storageWrites.readwriteTransactions} readwrite-transacties`);
     }
@@ -152,15 +151,12 @@ async function runProbe(label: string, mode: ProbeMode, filePath: string): Promi
     const loaded = await loadRecovery();
     const inputs: RecoveryDocInput[] = [];
     for (const document of loaded.docs) {
-      const parsed = await readIFCWithXerReconstruction(document.ifc, {}, {
-        resolveXerArchiveReference: (sha256) => loaded.archives.get(sha256),
-      });
+      const parsed = await readRecoveryEntry(document);
+      if (!parsed) throw new Error(`${label}: herstelsnapshot ${document.id} is geen .opn`);
       if (document.id === activeId) deltaEditRestored = parsed.project.description === '__x9-recovery-delta__';
       restoredExact &&= parsed.xerSourceArchive !== undefined
         && sha256Hex(decodeXerSourceArchive(parsed.xerSourceArchive)) === archive.sha256;
-      inputs.push(recoveryInputFromParsed(parsed, {
-        id: document.id, filePath: document.filePath, isDirty: document.isDirty, datesAsRecorded: document.datesAsRecorded,
-      }));
+      inputs.push(parsed);
     }
     useAppStore.getState().restoreDocuments(inputs, loaded.activeDocumentId);
     restoreMs = performance.now() - started;
@@ -175,7 +171,7 @@ async function runProbe(label: string, mode: ProbeMode, filePath: string): Promi
     mode,
     sourceBytes: bytes.length,
     documents: docs.length,
-    ifcChars: ifcs.reduce((total, ifc) => total + ifc.length, 0),
+    opnBytes: saved.reduce((total, file) => total + file.byteLength, 0),
     elapsedMs: performance.now() - started,
     peakRssKiB: process.resourceUsage().maxRSS,
     recoveredDocuments,
@@ -186,7 +182,7 @@ async function runProbe(label: string, mode: ProbeMode, filePath: string): Promi
     deltaEditRestored,
     editTickBytes,
     editTickArchiveBytes,
-    editedEmbeddedIfcChars,
+    editedEmbeddedOpnBytes,
     archiveBlobs,
     firstTickMs,
     editTickMs,
@@ -208,7 +204,7 @@ function runChild(label: string, mode: ProbeMode, filePath: string): RecoveryPro
 const probeArgs = process.argv.slice(2);
 if (probeArgs[0] === '--x9-recovery-probe') {
   const [_, label, mode, filePath] = probeArgs;
-  if (!label || (mode !== 'ifc' && mode !== 'recovery') || !filePath) {
+  if (!label || (mode !== 'opn' && mode !== 'recovery') || !filePath) {
     throw new Error('X9-recoveryprobe kreeg ongeldige argumenten');
   }
   console.log(`X9_RECOVERY_PROBE ${JSON.stringify(await runProbe(label, mode, filePath))}`);
@@ -223,7 +219,7 @@ if (!root || !existsSync(rehab) || !existsSync(ozb)) {
   console.log('OK  X9-recovery-corpus: rehab-2/OZB niet aanwezig — corpusprobe overgeslagen');
 } else {
   const probes = [
-    runChild('rehab-2 zelfstandige compacte IFC-ronde', 'ifc', rehab),
+    runChild('rehab-2 zelfstandige .opn-ronde', 'opn', rehab),
     runChild('rehab-2 recovery', 'recovery', rehab),
     runChild('OZB recovery', 'recovery', ozb),
   ];
@@ -237,17 +233,17 @@ if (!root || !existsSync(rehab) || !existsSync(ozb)) {
     expect(`${probe.label}: bron, tijd en OS-peak RSS zijn werkelijk gemeten`,
       probe.sourceBytes > 0 && probe.documents > 0 && Number.isFinite(probe.elapsedMs) && probe.elapsedMs >= 0
       && Number.isFinite(probe.peakRssKiB) && probe.peakRssKiB > 0);
-    expect(`${probe.label}: iedere compacte IFC herleest de exacte bronbytes`, probe.exactBytes);
+    expect(`${probe.label}: ieder .opn herleest de exacte bronbytes`, probe.exactBytes);
     if (probe.mode === 'recovery') {
       expect(`${probe.label}: recovery herstelt elk document en canoniseert het gedeelde archief`,
         probe.recoveredDocuments === probe.documents && probe.recoveredArchives === 1);
-      expect(`${probe.label}: één documentedit schrijft één IFC en één snapshotrecord, niet alle documenten`,
+      expect(`${probe.label}: één documentedit schrijft één document en één snapshotrecord, niet alle documenten`,
         probe.deltaDocumentWrites === MAX_DELTA_DOCUMENT_WRITES
         && probe.deltaManifestWrites === REQUIRED_DELTA_MANIFEST_WRITES
         && probe.deltaEditRestored);
-      expect(`${probe.label}: bewerkingstick schrijft geen archiefbytes en ≥ ${EDIT_TICK_ARCHIVE_SAVING} × bron minder dan een ingebedde snapshot (gemeten ${probe.editTickBytes} B, ingebed ${probe.editedEmbeddedIfcChars} tekens)`,
+      expect(`${probe.label}: bewerkingstick schrijft geen archiefbytes en ≥ ${EDIT_TICK_ARCHIVE_SAVING} × bron minder dan een ingebedde snapshot (gemeten ${probe.editTickBytes} B, ingebed ${probe.editedEmbeddedOpnBytes} B)`,
         probe.editTickArchiveBytes === 0
-        && probe.editTickBytes + EDIT_TICK_ARCHIVE_SAVING * probe.sourceBytes <= probe.editedEmbeddedIfcChars + EDIT_TICK_SLACK_BYTES);
+        && probe.editTickBytes + EDIT_TICK_ARCHIVE_SAVING * probe.sourceBytes <= probe.editedEmbeddedOpnBytes + EDIT_TICK_SLACK_BYTES);
       expect(`${probe.label}: alle documenten uit één bestand delen één archiefblob (gemeten ${probe.archiveBlobs})`,
         probe.archiveBlobs === 1);
       expect(`${probe.label}: tick- en hersteltijden zijn werkelijk gemeten`,
@@ -259,7 +255,7 @@ if (!root || !existsSync(rehab) || !existsSync(ozb)) {
     ozbProbe.documents === OZB_RECOVERY_DOCUMENTS
     && ozbProbe.recoveredDocuments === OZB_RECOVERY_DOCUMENTS);
   console.log(`X9 recovery corpus: ${probes.map(probe =>
-    `${probe.label}: docs=${probe.documents} source=${probe.sourceBytes} ifc=${probe.ifcChars} time=${probe.elapsedMs.toFixed(1)}ms peak-rss=${probe.peakRssKiB}KiB delta-ifc=${probe.deltaDocumentWrites} delta-manifest=${probe.deltaManifestWrites}`
+    `${probe.label}: docs=${probe.documents} source=${probe.sourceBytes} opn=${probe.opnBytes} time=${probe.elapsedMs.toFixed(1)}ms peak-rss=${probe.peakRssKiB}KiB delta-doc=${probe.deltaDocumentWrites} delta-manifest=${probe.deltaManifestWrites}`
     + (probe.mode === 'recovery'
       ? ` tick1=${probe.firstTickMs.toFixed(0)}ms edit-tick=${probe.editTickBytes}B/${probe.editTickMs.toFixed(1)}ms restore=${probe.restoreMs.toFixed(0)}ms blobs=${probe.archiveBlobs}`
       : '')

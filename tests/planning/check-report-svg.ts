@@ -11,7 +11,7 @@ import {
 } from '@/services/pdf/svgDraw2d';
 import { createReportPaperRecorder, ganttTileOptions, recordReportPaper } from '@/services/print/reportPaperModel';
 import { hitPaperRegion, pageLabel, pageWindows, reportPageSvg, reportPaperRegions } from '@/services/print/reportPaper';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readFixturePlan } from './opnRoundTrip';
 import { ARABIC_REPORT_UNICODE_RANGE, reportFontStack } from '@/services/pdf/reportFont';
 import { layoutRuns } from '@/services/pdf/bidiShape';
 import { fontkit } from '@/services/pdf/fontkit';
@@ -119,7 +119,7 @@ function compare(label: string, expected: Expected[], rec: SvgRecordingDraw2D): 
   }
 }
 
-const project = readIFC(readFileSync(join(ROOT, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
+const project = await readFixturePlan('plan-03');
 const baseOptions = (over: Partial<PrintOptions> = {}): PrintOptions => ({
   showCritical: true, showFloat: true, showDeps: true, showWeekends: true, showLegend: true,
   showTaskNames: true, showCompletion: true, autoFit: true, customZoom: 22,

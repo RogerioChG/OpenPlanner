@@ -4,8 +4,8 @@ import { solveInputFor, solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { workPlacement } from '@/engine/scheduler/workPlacement';
 import { makeBands } from '@/utils/effectiveWorkTime';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { freshPayload } from '@/state/documentContract';
+import { opnRoundTrip } from './opnRoundTrip';
 import { createDefaultProject } from '@/state/defaults';
 import type { Task, TaskConstraint, TaskTime } from '@/types/task';
 import type { Sequence } from '@/types/sequence';
@@ -140,36 +140,36 @@ const hourTask = (minutes: number) => ({ durationUnit: 'hours' as const, duratio
     task('lang', shortHours(360), { calendarId: cal.id, resourceIds: [KRAAN.id] }),
   ];
   const assignments = tasks.map(t => ({ id: 'a-' + t.id, taskId: t.id, resourceId: KRAAN.id, unitsPerDay: 1 }));
-  const reopened = readIFC(writeIFC({ project, calendar: cal, tasks, sequences: [], resources, assignments }));
+  const reopened = await opnRoundTrip({ ...freshPayload(), project, calendar: cal, calendars: [], tasks, sequences: [], resources, assignments });
   const engine = new CalendarEngine(reopened.calendar);
   const lastStart = new Date(dates[1] + 'T08:00:00Z');
-  eq('werkzaterdagen uit IFC: na de laatste werkdag ontbreekt een halve dag',
+  eq('werkzaterdagen na heropenen: na de laatste werkdag ontbreekt een halve dag',
     workPlacement(engine, { start: lastStart, duration: 1.5, measure: 'workdays' }).capped, true);
-  eq('werkzaterdagen uit IFC: een werkdag past precies op de laatste zaterdag',
+  eq('werkzaterdagen na heropenen: een werkdag past precies op de laatste zaterdag',
     workPlacement(engine, { start: lastStart, duration: 1, measure: 'workdays' }).capped, undefined);
   const calendars = reopened.resourceCalendars ?? [];
   const solveInput = solveInputFor(reopened.project, reopened.tasks, reopened.sequences, reopened.calendar, calendars);
   const base = solveProject(solveInput);
   const long = reopened.tasks.find(t => t.name === 'lang')!;
-  eq('werkzaterdagen uit IFC: basisplanning past volledig', base.error, undefined);
-  eq('werkzaterdagen uit IFC: zes uur gebruikt beide zaterdagen',
+  eq('werkzaterdagen na heropenen: basisplanning past volledig', base.error, undefined);
+  eq('werkzaterdagen na heropenen: zes uur gebruikt beide zaterdagen',
     [base.tasks.get(long.id)?.earlyStart, base.tasks.get(long.id)?.earlyFinish],
     ['2026-06-13T08:00', '2026-06-20T10:00']);
   for (const allowSplits of [false, true]) {
     const r = levelResources(reopened.tasks, reopened.sequences, reopened.resources, reopened.assignments,
       reopened.calendar, calendars, base, { constrainToFloat: false, allowSplits }, solveInput);
-    eq(`werkzaterdagen uit IFC (splits ${allowSplits}): onvolledige plaatsing geeft geen verschuiving`,
+    eq(`werkzaterdagen na heropenen (splits ${allowSplits}): onvolledige plaatsing geeft geen verschuiving`,
       r.delays[long.id], undefined);
-    eq(`werkzaterdagen uit IFC (splits ${allowSplits}): conflict op eerste zaterdag blijft staan`,
+    eq(`werkzaterdagen na heropenen (splits ${allowSplits}): conflict op eerste zaterdag blijft staan`,
       r.unresolved[long.id], [dates[0]]);
-    eq(`werkzaterdagen uit IFC (splits ${allowSplits}): geen onhaalbare splitsing`, r.gaps[long.id], undefined);
+    eq(`werkzaterdagen na heropenen (splits ${allowSplits}): geen onhaalbare splitsing`, r.gaps[long.id], undefined);
   }
   Object.assign(long.time, shortHours(240));
   const shortBase = solveProject(solveInput);
   const r = levelResources(reopened.tasks, reopened.sequences, reopened.resources, reopened.assignments,
     reopened.calendar, calendars, shortBase, { constrainToFloat: false }, solveInput);
-  eq('werkzaterdagen uit IFC: vier uur kan wel naar de laatste zaterdag', r.delayMinutes?.[long.id], 240);
-  eq('werkzaterdagen uit IFC: volledig passende kandidaat lost het conflict op', r.unresolved[long.id], undefined);
+  eq('werkzaterdagen na heropenen: vier uur kan wel naar de laatste zaterdag', r.delayMinutes?.[long.id], 240);
+  eq('werkzaterdagen na heropenen: volledig passende kandidaat lost het conflict op', r.unresolved[long.id], undefined);
 }
 
 if (diffs.length === 0) { console.log(`OK  leveler-candidate-axis: alle checks groen (${checks})`); checkVoltooid(); process.exit(0); }

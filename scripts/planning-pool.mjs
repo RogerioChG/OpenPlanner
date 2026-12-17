@@ -173,14 +173,8 @@ function runProcess(program, args, { cwd, env, logPath }) {
 }
 
 function bundleItems(items, esbuildArgs, root, logs) {
-  const comparison = new Set(readFileSync(join(root, 'tests/planning/ifc-comparison-checks.txt'), 'utf8').trim().split(/\r?\n/));
-  const groups = Map.groupBy(items.filter(item => item.src), item => comparison.has(basename(item.src)));
-  const failed = new Map();
-  for (const [compare, group] of groups) {
-    const args = [...esbuildArgs, `--define:__OPS_IFC_MERGE_COMPARISON__=${compare}`];
-    for (const [id, log] of bundleGroup(group, args, root, logs, Number(compare))) failed.set(id, log);
-  }
-  return failed;
+  const sources = items.filter(item => item.src);
+  return sources.length ? bundleGroup(sources, esbuildArgs, root, logs, 0) : new Map();
 }
 
 function bundleGroup(todo, esbuildArgs, root, logs, group) {

@@ -12,7 +12,7 @@ Um cliente ou a construtora principal trabalha no Primavera e entrega o planejam
 2. O aplicativo abre uma aba para cada projeto que tem tarefas. O projeto com mais tarefas é a aba ativa. Uma aba se chama *Nome do projeto (ID do projeto)* quando o ID do projeto no P6 é diferente do nome. *Configurações do projeto* mostra apenas o nome. Se você renomear o projeto, o ID do projeto continua depois dele. Em seguida, uma janela explica brevemente o que o aplicativo assumiu do arquivo e como o salvamento funciona; veja [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan).
 3. Leia a mensagem na parte inferior. Para um arquivo com três projetos, ela pode ter esta aparência: *Arquivo XER aberto: 3 documentos de projeto.* Abaixo dela há linhas que explicam o que o aplicativo fez. Veja o título abaixo.
 4. Verifique se há uma barra sob a faixa de opções: *Você está vendo o cronograma como o Primavera o registrou; recalcular deslocaria 1 tarefa.* O Primavera grava no arquivo as próprias datas calculadas. Se o cálculo do aplicativo for diferente delas, o aplicativo mostra as datas do Primavera enquanto você não alterar nada. Uma tarefa iniciada ou concluída fica sempre nas datas reais, como no Primavera. O que isso significa e como você muda para o cálculo próprio do aplicativo está em [Datas como registradas](docs://uitleg-datums-zoals-opgeslagen).
-5. Salve seu projeto com Ctrl+S. Como um `.xer` nunca é sobrescrito, o aplicativo pergunta onde deve ficar o novo arquivo IFC. Ele sugere *Nome do projeto (ID do projeto)* como nome do arquivo.
+5. Salve seu projeto com Ctrl+S. Como um `.xer` nunca é sobrescrito, o aplicativo pergunta onde deve ficar o novo arquivo de projeto (.opn). Ele sugere *Nome do projeto (ID do projeto)* como nome do arquivo.
 
 ### As linhas abaixo da mensagem
 
@@ -39,11 +39,11 @@ As demais linhas são diagnósticos da própria leitura. Elas não exigem nada d
 
 **Nem tudo vira aba ou relação.** Um projeto sem tarefas não abre, um projeto de linha de base não abre como aba própria e uma relação entre dois projetos não se torna relação no seu planejamento. O aplicativo informa isso nas linhas abaixo da mensagem.
 
-**Cada aba é um projeto próprio.** Se você salvar uma delas, o arquivo IFC mantém junto o `.xer` original completo. Se você reabrir esse arquivo IFC depois, o aplicativo ainda conhece as datas do Primavera. Se esse arquivo de origem estiver danificado, ou se outro programa IFC tiver regravado o arquivo, o aplicativo informa: *O arquivo de origem XER incorporado neste arquivo é inutilizável e foi omitido; o projeto em si foi aberto por completo.* O planejamento, o perfil de cálculo e todos os dados do projeto estão completos. O que falta: as datas como o Primavera as armazenou e a procedência da origem para clientes MCP e extensões. Abra novamente o `.xer` original para recuperar o arquivo de origem.
+**Cada aba é um projeto próprio.** Se você salvar uma delas, o arquivo de projeto (.opn) mantém junto o `.xer` original completo. Se você reabrir esse arquivo de projeto depois, o aplicativo ainda conhece as datas do Primavera. Se o arquivo de projeto estiver danificado, o aplicativo não o abre e informa: *Este arquivo não é um projeto OpenPlanner (.opn) legível. Ele pode estar danificado.* Abra então novamente o `.xer` original.
 
-**O arquivo IFC fica maior.** Como o arquivo IFC carrega o `.xer` original inteiro, ele é maior do que um arquivo IFC sem esse arquivo de origem. Com um `.xer` grande, você percebe isso no tamanho do arquivo e no tempo que o salvamento leva. Se um `.xer` abrir vários projetos, cada aba que você salvar carrega o `.xer` inteiro, e não apenas o próprio projeto.
+**O arquivo de projeto fica maior.** Como o arquivo de projeto (.opn) carrega o `.xer` original inteiro, ele é maior do que um arquivo de projeto sem esse arquivo de origem. Com um `.xer` grande, você percebe isso no tamanho do arquivo e no tempo que o salvamento leva. Se um `.xer` abrir vários projetos, cada aba que você salvar carrega o `.xer` inteiro, e não apenas o próprio projeto.
 
-**Uma exportação para CSV, MS Project XML ou P6 XML perde dados.** O aplicativo avisa: *A exportação para CSV perde informações de origem XER.* O IFC não perde nada.
+**Uma exportação para CSV, MS Project XML ou P6 XML perde dados.** O aplicativo avisa: *A exportação para CSV perde informações de origem XER.* O arquivo de projeto (.opn) não perde nada.
 
 **Um sábado ou domingo livre que não consta do arquivo.** O aplicativo pode tornar esse dia de final de semana livre por conta própria. Nesse caso, o dia recebe o nome *Exceção de calendário (reconstrução de final de semana)* no calendário. O padrão está em [Formatos de importação e exportação](docs://ref-import-exportformaten).
 

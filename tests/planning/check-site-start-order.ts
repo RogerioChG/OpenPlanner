@@ -60,7 +60,7 @@ await esbuild.build({
     setup(build) {
       build.onResolve({ filter: /^\.\/App$/ }, (args) => (args.importer.endsWith(path.join('src', 'main.tsx')) ? { path: stubApp } : undefined));
       build.onResolve({ filter: /^react-dom\/client$/ }, () => ({ path: stubReactDom }));
-      build.onResolve({ filter: /\?url$/ }, () => ({ path: 'data:text/plain,', external: true }));
+      build.onResolve({ filter: /\?url$/ }, () => ({ path: 'data:text/javascript,export default ""', external: true }));
     },
   }],
 });

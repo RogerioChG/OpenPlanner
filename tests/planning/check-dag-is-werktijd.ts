@@ -1,17 +1,15 @@
 import './domStub';
 import { readXER } from '@/services/xer/xerReader';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { writeP6XMLWithReport } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { mspdiBaselineDays, readMSPDI } from '@/services/msproject/mspdiReader';
 import { createBaselineOldDayCheck } from '@/engine/baselineOldDay';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { documentDataFromImport } from '@/services/documentData';
 import { parseOpenedFile } from '@/services/formatRegistry';
 import { createAppStoreContext } from '@/state/appStore';
 import { isMultiDocumentImport, type ImportResult, type OpenedImport } from '@/services/importTypes';
-import type { DocumentPayload } from '@/state/documentContract';
+import { freshPayload, type DocumentPayload } from '@/state/documentContract';
 import type { CellEditIntent } from '@/types/taskGrid';
 import type { WorkCalendar, WorkTimeBands } from '@/types/calendar';
 import type { Task } from '@/types/task';
@@ -24,6 +22,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 declare const process: { exit(code: number): never };
 
@@ -85,16 +84,12 @@ const imported = quiet(() => single(readXER(XER_BYTES)));
 }
 
 {
-  const ifc = quiet(() => writeIFC(imported));
-  const back = quiet(() => readIFC(ifc));
-  same('§2 IFC-round-trip: urentaak 187', shape(taskCoded(back.tasks, 'A')), HOUR_TASK);
-  same('§2 IFC-round-trip: dagtaak 5', shape(taskCoded(back.tasks, 'D')), DAY_TASK);
-  same('§2 IFC-round-trip: "Lange dagen" houdt 8 u/dag', calNamed(calendarsOf(back), 'Lange dagen')?.hoursPerDay, 8);
-  same('§2 IFC-bestand: de urentaak staat er als 1870 u (de geschreven uren veranderen niet)',
-    /'PT1870H0M0S'/.test(ifc), true);
-  same('§2 IFC-bestand: HoursPerDay 8 apart bewaard bij de blokkenkalender', /'HoursPerDay',\$,IFCREAL\(8\.\)/.test(ifc), true);
-  const twice = quiet(() => readIFC(writeIFC(back)));
-  same('§2 tweede IFC-round-trip: nog steeds 187 en 8',
+  const back = await opnRoundTrip({ ...freshPayload(), ...documentDataFromImport(imported) });
+  same('§2 .opn-round-trip: urentaak 187', shape(taskCoded(back.tasks, 'A')), HOUR_TASK);
+  same('§2 .opn-round-trip: dagtaak 5', shape(taskCoded(back.tasks, 'D')), DAY_TASK);
+  same('§2 .opn-round-trip: "Lange dagen" houdt 8 u/dag', calNamed(calendarsOf(back), 'Lange dagen')?.hoursPerDay, 8);
+  const twice = await opnRoundTrip({ ...freshPayload(), ...documentDataFromImport(back) });
+  same('§2 tweede .opn-round-trip: nog steeds 187 en 8',
     [shape(taskCoded(twice.tasks, 'A')), calNamed(calendarsOf(twice), 'Lange dagen')?.hoursPerDay], [HOUR_TASK, 8]);
 }
 
@@ -119,23 +114,22 @@ function gridDuration(ctx: Ctx, code: string, text: string): void {
   if (!(res as { ok: boolean }).ok) failures.push(`§3 rasterbewerking ${text} geweigerd: ${JSON.stringify(res).slice(0, 300)}`);
   checks++;
 }
-async function reopenAsIfc(ctx: Ctx): Promise<Ctx> {
-  const ifc = quiet(() => writeIFC(buildWriteIFCInput(payloadOf(ctx), 'planOnly')));
-  return openInStore(await parseOpenedFile({ name: 'dag-is-werktijd.ifc', text: ifc }));
+async function reopenAsOpn(ctx: Ctx): Promise<Ctx> {
+  return openInStore(await parseOpenedFile({ name: 'dag-is-werktijd.opn', bytes: await opnBytes(payloadOf(ctx)) }));
 }
 const ctx = openInStore(await parseOpenedFile({ name: 'dag-is-werktijd.xer', bytes: XER_BYTES }));
 {
   same('§3 geopend via de openroute: 187', shape(taskIn(ctx, 'A')), HOUR_TASK);
   gridDuration(ctx, 'A', '1870h');
   same('§3 rasterbewerking (dezelfde 1870 u): 187', shape(taskIn(ctx, 'A')), HOUR_TASK);
-  const reopened = await reopenAsIfc(ctx);
-  same('§3 rasterbewerking + IFC: 187, zelfde datums',
+  const reopened = await reopenAsOpn(ctx);
+  same('§3 rasterbewerking + .opn: 187, zelfde datums',
     [shape(taskIn(reopened, 'A')), taskIn(reopened, 'A').time.earlyFinish],
     [HOUR_TASK, taskIn(ctx, 'A').time.earlyFinish]);
   gridDuration(ctx, 'A', '1880h');
   same('§3 rasterbewerking 1880 u: 188', shape(taskIn(ctx, 'A')), { unit: 'hours', min: 112800, sd: 188 });
-  const reopened2 = await reopenAsIfc(ctx);
-  same('§3 rasterbewerking 1880 u + IFC: 188 en de kalender houdt 8',
+  const reopened2 = await reopenAsOpn(ctx);
+  same('§3 rasterbewerking 1880 u + .opn: 188 en de kalender houdt 8',
     [shape(taskIn(reopened2, 'A')), calNamed(reopened2.store.getState().calendars, 'Lange dagen')?.hoursPerDay],
     [{ unit: 'hours', min: 112800, sd: 188 }, 8]);
 }
@@ -250,8 +244,8 @@ const loadCtx = openInStore(await parseOpenedFile({ name: 'dag-is-werktijd.xer',
     [8, 187, 5]);
 
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const oldIfc = readFileSync(join(ROOT, 'tests', 'browser', 'fixtures', 'ifc', 'oude-baseline.ifc'), 'utf8');
-  const o = openInStore(await parseOpenedFile({ name: 'oude-baseline.ifc', text: oldIfc }));
+  const oldOpn = new Uint8Array(readFileSync(join(ROOT, 'tests', 'planning', 'fixtures', 'oude-baseline.opn')));
+  const o = openInStore(await parseOpenedFile({ name: 'oude-baseline.opn', bytes: oldOpn }));
   const os = o.store.getState();
   const oldA = taskIn(o, 'A');
   same('§8c testvoorwaarde: taak 187 d, oude baseline 233,75 d',
@@ -285,7 +279,7 @@ const loadCtx = openInStore(await parseOpenedFile({ name: 'dag-is-werktijd.xer',
   }
 
   {
-    const e = openInStore(await parseOpenedFile({ name: 'oude-baseline.ifc', text: oldIfc }));
+    const e = openInStore(await parseOpenedFile({ name: 'oude-baseline.opn', bytes: oldOpn }));
     gridDuration(e, 'A', '2337.5h');
     quiet(() => e.store.getState().runCPM());
     const st = e.store.getState();

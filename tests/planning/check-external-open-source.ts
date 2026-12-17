@@ -7,14 +7,12 @@ import { readExternalSource, type ExternalSourceRead } from '@/state/externalSou
 import {
   externalSourceFromOpenDocument, proposalFingerprint, openSourceDocument, unsavedOpenSources,
 } from '@/state/openSourceDocument';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { capturePayload, type DocumentPayload } from '@/state/documentContract';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { projectInfoPatch } from '@/state/projectInfoPatch';
-import { readIFC } from '@/services/ifc/ifcReader';
 import type { ExternalLink, Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 async function main(): Promise<void> {
   let checks = 0;
@@ -26,7 +24,7 @@ async function main(): Promise<void> {
     }
   };
 
-  const PATH = '/projecten/Installateur.ifc';
+  const PATH = '/projecten/Installateur.opn';
 
   {
     const doc = (id: string, payload: { filePath?: string | null; siteFileId?: string | null; projectId: string; isDirty?: boolean }) => ({
@@ -38,31 +36,31 @@ async function main(): Promise<void> {
         isDirty: payload.isDirty ?? true,
       },
     });
-    const path: ExternalSourceLocator = { kind: 'path', filePath: '/projecten/./Installateur.ifc' };
+    const path: ExternalSourceLocator = { kind: 'path', filePath: '/projecten/./Installateur.opn' };
     const docs = [
       doc('actief', { filePath: PATH, projectId: 'p1' }),
-      doc('bron', { filePath: '/projecten/Installateur.ifc', projectId: 'p1' }),
-      doc('kopie', { filePath: '/archief/Installateur.ifc', projectId: 'p1' }),
+      doc('bron', { filePath: '/projecten/Installateur.opn', projectId: 'p1' }),
+      doc('kopie', { filePath: '/archief/Installateur.opn', projectId: 'p1' }),
       doc('variant', { projectId: 'p1' }),
-      doc('site', { filePath: 'Installateur.ifc', siteFileId: 's1', projectId: 'p1' }),
+      doc('site', { filePath: 'Installateur.opn', siteFileId: 's1', projectId: 'p1' }),
     ];
     eq('1a met pad: het genormaliseerde pad, niet het actieve document', openSourceDocument(path, docs, 'actief')?.id, 'bron');
     eq('1b met pad: het actieve document zelf telt niet', openSourceDocument(path, docs, 'bron')?.id, 'actief');
     eq('1c met pad: een ander pad met hetzelfde project-id telt niet',
-      openSourceDocument({ kind: 'path', filePath: '/elders/Installateur.ifc' }, docs, 'actief'), null);
+      openSourceDocument({ kind: 'path', filePath: '/elders/Installateur.opn' }, docs, 'actief'), null);
     eq('1d op de site: hetzelfde site-id', openSourceDocument({ kind: 'site', siteFileId: 's1' }, docs, 'actief')?.id, 'site');
     eq('1e op de site: een ander site-id telt niet', openSourceDocument({ kind: 'site', siteFileId: 's2' }, docs, 'actief'), null);
     eq('1f zonder pad: twee documenten met dit project-id ⇒ geen', openSourceDocument({ kind: 'project', projectId: 'p1' }, docs, 'actief'), null);
-    const one = [doc('actief', { filePath: 'Aannemer.ifc', projectId: 'p0' }), doc('bron', { filePath: 'Installateur.ifc', projectId: 'p1' }),
-      doc('variant', { projectId: 'p1' }), doc('site', { filePath: 'Installateur.ifc', siteFileId: 's1', projectId: 'p1' })];
+    const one = [doc('actief', { filePath: 'Aannemer.opn', projectId: 'p0' }), doc('bron', { filePath: 'Installateur.opn', projectId: 'p1' }),
+      doc('variant', { projectId: 'p1' }), doc('site', { filePath: 'Installateur.opn', siteFileId: 's1', projectId: 'p1' })];
     eq('1g zonder pad: het ene document uit een bestand; geen variant en geen document van de site',
       openSourceDocument({ kind: 'project', projectId: 'p1' }, one, 'actief')?.id, 'bron');
-    const clean = [doc('actief', { filePath: 'Aannemer.ifc', projectId: 'p0' }), doc('bron', { filePath: PATH, projectId: 'p1', isDirty: false })];
+    const clean = [doc('actief', { filePath: 'Aannemer.opn', projectId: 'p0' }), doc('bron', { filePath: PATH, projectId: 'p1', isDirty: false })];
     eq('1h een schoon geopend document ⇒ geen melding', unsavedOpenSources([{ kind: 'path', filePath: PATH }], clean, 'actief'), []);
-    const dirty = [doc('actief', { filePath: 'Aannemer.ifc', projectId: 'p0' }), doc('bron', { filePath: PATH, projectId: 'p1' })];
+    const dirty = [doc('actief', { filePath: 'Aannemer.opn', projectId: 'p0' }), doc('bron', { filePath: PATH, projectId: 'p1' })];
     eq('1i niet-opgeslagen wijzigingen ⇒ één melding met de bestandsnaam (ook bij twee keer dezelfde bron)',
-      unsavedOpenSources([{ kind: 'path', filePath: PATH }, { kind: 'path', filePath: '/projecten//Installateur.ifc' }], dirty, 'actief'),
-      [{ key: normalizeExternalSourcePath(PATH), fileName: 'Installateur.ifc' }]);
+      unsavedOpenSources([{ kind: 'path', filePath: PATH }, { kind: 'path', filePath: '/projecten//Installateur.opn' }], dirty, 'actief'),
+      [{ key: normalizeExternalSourcePath(PATH), fileName: 'Installateur.opn' }]);
   }
 
   {
@@ -72,13 +70,13 @@ async function main(): Promise<void> {
     S().setProject({ startDate: '2027-03-01', name: 'Installateur' });
     S().addTask({ name: 'Installatie', time: createDefaultTaskTime('2027-03-01', 5, 'days') });
     S().runCPM();
-    store.setState({ filePath: 'Installateur.ifc' });
+    store.setState({ filePath: 'Installateur.opn' });
     const payload = capturePayload(S());
     const at = () => new Date('2027-01-01T00:00:00.000Z');
     const withPath = await externalSourceFromOpenDocument(payload, { kind: 'path', filePath: PATH }, undefined, at);
     eq('7a met pad: het pad van de koppeling, geen versie, wel een leestijd',
       [withPath.filePath, withPath.siteFileId, withPath.version, withPath.readAt, withPath.fileName, withPath.projectId],
-      [PATH, undefined, undefined, '2027-01-01T00:00:00.000Z', 'Installateur.ifc', S().project.id]);
+      [PATH, undefined, undefined, '2027-01-01T00:00:00.000Z', 'Installateur.opn', S().project.id]);
     const onSite = await externalSourceFromOpenDocument(payload, { kind: 'site', siteFileId: 's1' }, undefined, at);
     eq('7b op de site: het site-id, geen pad', [onSite.filePath, onSite.siteFileId, onSite.version], [undefined, 's1', undefined]);
     const noPath = await externalSourceFromOpenDocument(payload, { kind: 'project', projectId: S().project.id }, undefined, at);
@@ -106,13 +104,13 @@ async function main(): Promise<void> {
     S().setProject({ startDate: '2027-03-01', name: 'Installateur' });
     const install = S().addTask({ name: 'Installatie', time: createDefaultTaskTime('2027-03-01', 5, 'days') });
     S().runCPM();
-    store.setState({ filePath: kind === 'path' ? PATH : 'Installateur.ifc', isDirty: false });
+    store.setState({ filePath: kind === 'path' ? PATH : 'Installateur.opn', isDirty: false });
     const sourceDocumentId = S().activeDocumentId;
     const sourceProjectId = S().project.id;
-    const disk = { text: writeIFC(buildWriteIFCInput(S(), 'planOnly')), version: 'v1', reads: 0 };
+    const disk = { bytes: await opnBytes(S()), version: 'v1', reads: 0 };
     const readDisk = async (filePath: string): Promise<ExternalSourceRead | null> => {
       disk.reads++;
-      const read = await readExternalSource(filePath, { readTextFile: async () => disk.text, readFile: async () => new Uint8Array() });
+      const read = await readExternalSource(filePath, { readTextFile: async () => '', readFile: async () => disk.bytes });
       return { ...read, version: disk.version, readAt: new Date().toISOString() };
     };
     store.setState({
@@ -136,7 +134,7 @@ async function main(): Promise<void> {
     S().updateTask(a, { externalLinks: [ext] });
     if (on) S().setProject({ anchorsFromOpenDocuments: true });
     S().runCPM();
-    store.setState({ filePath: '/projecten/Aannemer.ifc' });
+    store.setState({ filePath: '/projecten/Aannemer.opn' });
     return { store, S, a, b, install, sourceDocumentId, targetDocumentId: S().activeDocumentId, disk };
   };
   type App = Awaited<ReturnType<typeof app>>;
@@ -160,11 +158,11 @@ async function main(): Promise<void> {
     S().updateTask(s.install, { name });
     S().switchDocument(s.targetDocumentId);
   };
-  const saveSource = (s: App, version: string) => {
+  const saveSource = async (s: App, version: string) => {
     const { S } = s;
     S().switchDocument(s.sourceDocumentId);
     S().runCPM();
-    s.disk.text = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+    s.disk.bytes = await opnBytes(S());
     s.disk.version = version;
     S().markAutoSaveVersionSaved(documentContentOf(S(), s.sourceDocumentId)!, S());
     S().switchDocument(s.targetDocumentId);
@@ -189,7 +187,7 @@ async function main(): Promise<void> {
     await S().refreshAllExternalAnchors();
     eq('3b het anker uit het opgeslagen bestand, met de versie', [linkOf(S, a).anchorDate, linkOf(S, a).sourceVersion], ['2027-03-05T16:00', 'v2']);
     eq('3c één gewone melding, zonder knop', unsavedNotices(S).map(n => [n.params, n.action, n.sticky, n.severity]),
-      [[{ file: 'Installateur.ifc' }, undefined, undefined, 'info']]);
+      [[{ file: 'Installateur.opn' }, undefined, undefined, 'info']]);
     await S().refreshAllExternalAnchors();
     eq('3d nog eens vernieuwen ⇒ nog steeds één melding', unsavedNotices(S).length, 1);
     for (const n of S().ui.notifications) S().dismissNotification(n.id);
@@ -234,7 +232,7 @@ async function main(): Promise<void> {
     const bar = bars(S);
     eq('5a de balk: uit het geopende document, zonder versie of auteur, één koppeling',
       bar.map(u => [u.key, u.openDocumentId, u.version.startsWith('open:'), u.changedLinks, u.fileName, u.author, u.siteVersionLabel]),
-      [[normalizeExternalSourcePath(PATH), s.sourceDocumentId, true, 1, 'Installateur.ifc', undefined, undefined]]);
+      [[normalizeExternalSourcePath(PATH), s.sourceDocumentId, true, 1, 'Installateur.opn', undefined, undefined]]);
     eq('5b het plan verandert niet zonder klik', [linkOf(S, a).anchorDate, linkOf(S, a).sourceVersion, applied(S) - steps, s.disk.reads - reads],
       ['2027-03-05T16:00', 'v1', 0, 0]);
     const src = bar[0] ? await S().readExternalSourceUpdate(bar[0]) : null;
@@ -265,7 +263,7 @@ async function main(): Promise<void> {
     const s = await app('path', true);
     const { S } = s;
     editSource(s);
-    saveSource(s, 'v2');
+    await saveSource(s, 'v2');
     editSource(s, 5 / 8);
     await S().checkExternalSources();
     eq('5i vinkje aan, de bron open met wijzigingen ⇒ geen balk voor de opgeslagen versie', bars(S).length, 0);
@@ -295,7 +293,7 @@ async function main(): Promise<void> {
     const s = await app('path', true);
     const { S } = s;
     editSource(s);
-    saveSource(s, 'v2');
+    await saveSource(s, 'v2');
     await S().checkExternalSources();
     const bar = bars(S).map(u => [u.version, u.openDocumentId]);
     S().dismissExternalSourceUpdate(bars(S)[0]?.key ?? '');
@@ -309,7 +307,7 @@ async function main(): Promise<void> {
     editSource(s);
     await S().checkExternalSources();
     S().dismissExternalSourceUpdate(bars(S)[0]?.key ?? '');
-    saveSource(s, 'v2');
+    await saveSource(s, 'v2');
     await S().checkExternalSources();
     eq('6e Later, daarna opgeslagen en nog afwijkend ⇒ de balk bij die versie', bars(S).map(u => [u.version, u.openDocumentId]), [['v2', undefined]]);
   }
@@ -319,14 +317,14 @@ async function main(): Promise<void> {
     const { S, a } = s;
     editSource(s);
     await S().refreshAllExternalAnchors();
-    saveSource(s, 'v3');
+    await saveSource(s, 'v3');
     await S().checkExternalSources();
     eq('8a opgeslagen met dezelfde ankers ⇒ geen balk; de koppeling houdt "versie onbekend"',
       [sourcePayload(s).isDirty, bars(S).length, linkOf(S, a).anchorDate, linkOf(S, a).sourceVersion], [false, 0, '2027-03-10T16:00', undefined]);
     await S().checkExternalSources();
     eq('8b ook een volgende controle niet', [bars(S).length, linkOf(S, a).sourceVersion], [0, undefined]);
     editSource(s, 10 / 8);
-    saveSource(s, 'v4');
+    await saveSource(s, 'v4');
     await S().checkExternalSources();
     const bar = bars(S);
     eq('8c een latere opgeslagen datumwijziging ⇒ de gewone balk', bar.map(u => [u.version, u.openDocumentId, u.changedLinks]), [['v4', undefined, 1]]);
@@ -339,7 +337,7 @@ async function main(): Promise<void> {
     const { S, a } = s;
     editSource(s);
     await S().refreshAllExternalAnchors();
-    saveSource(s, 'v3');
+    await saveSource(s, 'v3');
     const steps = applied(S);
     await S().refreshAllExternalAnchors();
     eq('8e zelf vernieuwen uit het opgeslagen bestand legt de versie vast',
@@ -356,8 +354,8 @@ async function main(): Promise<void> {
     g.window = {
       ...(before ?? {}),
       showOpenFilePicker: async () => [{
-        kind: 'file', name: 'Installateur.ifc',
-        getFile: async () => new File([s.disk.text], 'Installateur.ifc', { lastModified: Date.parse('2027-01-02T00:00:00.000Z') }),
+        kind: 'file', name: 'Installateur.opn',
+        getFile: async () => new File([new Uint8Array(s.disk.bytes)], 'Installateur.opn', { lastModified: Date.parse('2027-01-02T00:00:00.000Z') }),
       }],
     };
     try {
@@ -377,15 +375,14 @@ async function main(): Promise<void> {
     eq('11a ongewijzigd (afwezig ≡ uit) ⇒ lege patch', projectInfoPatch(S().project, form), {});
     eq('11b aan ⇒ alleen het vinkje', projectInfoPatch(S().project, { ...form, anchorsFromOpenDocuments: true }), { anchorsFromOpenDocuments: true });
     eq('11c zonder het veld in het formulier (de wizard) ⇒ niets', projectInfoPatch(S().project, { ...S().project, anchorsFromOpenDocuments: undefined }), {});
-    const off = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+    const off = await opnRoundTrip(S());
     const steps = applied(S);
     S().applyProjectInfo(projectInfoPatch(S().project, { ...form, anchorsFromOpenDocuments: true }), undefined);
-    const on = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+    const on = await opnRoundTrip(S());
     eq('11d Toepassen: één undo-stap, het document gewijzigd', [S().project.anchorsFromOpenDocuments, applied(S) - steps, S().isDirty], [true, 1, true]);
-    eq('11e het IFC-bestand: alleen wanneer aan, en het leest terug',
-      [off.includes('AnchorsFromOpenDocuments'), on.includes(`'AnchorsFromOpenDocuments',$,IFCBOOLEAN(.T.)`),
-        readIFC(on).project.anchorsFromOpenDocuments, readIFC(off).project.anchorsFromOpenDocuments],
-      [false, true, true, undefined]);
+    eq('11e het .opn-bestand: alleen wanneer aan, en het leest terug',
+      [on.project.anchorsFromOpenDocuments, off.project.anchorsFromOpenDocuments],
+      [true, undefined]);
     const offPatch = projectInfoPatch(S().project, { ...S().project, anchorsFromOpenDocuments: false });
     eq('11f uit ⇒ het veld wordt leeg', ['anchorsFromOpenDocuments' in offPatch, offPatch.anchorsFromOpenDocuments], [true, undefined]);
     S().undo();
@@ -409,7 +406,7 @@ async function main(): Promise<void> {
     const s = await app('path', true);
     const { S, store, a } = s;
     editSource(s);
-    saveSource(s, 'v2');
+    await saveSource(s, 'v2');
     const gated = gateFirstRead(S().parseExternalSource);
     store.setState({ parseExternalSource: gated.wrapped });
     const checking = S().checkExternalSources();
@@ -441,7 +438,7 @@ async function main(): Promise<void> {
     const gated = gateFirstRead(siteRead);
     store.setState({ parseExternalSiteSource: gated.wrapped, externalSiteSourceVersion: async () => ({ version: s.disk.version }) });
     editSource(s);
-    saveSource(s, 'v2');
+    await saveSource(s, 'v2');
     const checking = S().checkExternalSources();
     await gated.hasStarted;
     editSource(s);
@@ -458,7 +455,7 @@ async function main(): Promise<void> {
     editSource(s);
     const original = linkOf(S, a);
     S().updateTask(b, { externalLinks: [{
-      ...original, id: 'later-source', sourceRef: { ...original.sourceRef, filePath: '/projecten/Tweede-bron.ifc' },
+      ...original, id: 'later-source', sourceRef: { ...original.sourceRef, filePath: '/projecten/Tweede-bron.opn' },
     }] });
     const read = gateFirstRead(S().parseExternalSource);
     store.setState({ parseExternalSource: read.wrapped });
@@ -478,7 +475,7 @@ async function main(): Promise<void> {
   const savedSource = async () => {
     const s = await app();
     editSource(s);
-    saveSource(s, 'v2');
+    await saveSource(s, 'v2');
     await s.S().checkExternalSources();
     return s;
   };

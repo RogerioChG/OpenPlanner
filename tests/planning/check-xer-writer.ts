@@ -6,7 +6,7 @@ import { readXER, type XerReadResult } from '@/services/xer/xerReader';
 import { parseXerTables } from '@/services/xer/xerTables';
 import { writeXER, encodeWindows1252, type XerWriteInput, type XerWriteResult } from '@/services/xer/xerWriter';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { readOpnFile } from './opnRoundTrip';
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { solveInputFor } from '@/engine/scheduler/solveInput';
 import { builtInProfile } from '@/engine/scheduler/conventions/registry';
@@ -511,10 +511,10 @@ function synthetic(): Doc {
 
 {
   const dir = join(ROOT, 'tests/fixtures/planningen');
-  const files = readdirSync(dir).filter(f => f.endsWith('.ifc')).sort();
+  const files = readdirSync(dir).filter(f => f.endsWith('.opn')).sort();
   ok('E0 voorbeeldprojecten gevonden', files.length >= 5);
   for (const file of files) {
-    const original = docOf(readIFC(readFileSync(join(dir, file), 'utf8')));
+    const original = docOf(await readOpnFile(join(dir, file)));
     const err = solve(original);
     eq(`E1 ${file}: rekent`, err, undefined);
     const written = write(original);

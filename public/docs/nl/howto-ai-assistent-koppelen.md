@@ -137,7 +137,7 @@ Bij *Veiligheid* staan de knoppen waarmee jij de MCP-client begrenst:
 
 - *Pauzeren*: de MCP-client mag tijdelijk niets wijzigen, lezen mag nog wel. De bridge blijft actief. De knop wordt *Hervatten*.
 - *Alleen lezen*: alle wijzigende tools worden geweigerd zolang dit aanstaat.
-- *Auto-backup: aan*: vóór de eerste wijziging van de MCP-client in een document schrijft de app een IFC-backup. Dat staat standaard aan. Met de knop schakel je het uit, en dan staat er *Auto-backup: uit*. Dat gebeurt één keer per document per keer dat je de bridge start.
+- *Auto-backup: aan*: vóór de eerste wijziging van de MCP-client in een document schrijft de app een backup als `.opn`-bestand. Dat staat standaard aan. Met de knop schakel je het uit, en dan staat er *Auto-backup: uit*. Dat gebeurt één keer per document per keer dat je de bridge start.
 - *Nu backup maken*: maakt meteen een backup van het actieve document. Daarna staat er *Backup gemaakt:* met de bestandsnaam.
 - *Backup-map openen*: opent de map met de backups.
 
@@ -163,7 +163,7 @@ Of de MCP-client de gids echt heeft gelezen, zie je in het *Activiteitenpaneel*:
 
 **Je wisselt van tabblad terwijl de MCP-client werkt.** De MCP-client werkt op het document waarop zijn eerste wijziging landde. Wissel jij intussen van tabblad, dan weigert de app zijn volgende wijziging totdat hij bevestigt dat hij op het andere tabblad wil werken. Zo belandt er niets in het verkeerde project. Opent of dupliceert de MCP-client zelf een document, dan werkt hij daarna in dat nieuwe document.
 
-**De MCP-client schrijft of opent een bestand.** De MCP-client kan een planning als IFC-bestand wegschrijven en een planningsbestand openen als nieuw tabblad. Dat kan alleen binnen je gebruikersmap. Een bestaand bestand overschrijft hij alleen als hij daar uitdrukkelijk om vraagt.
+**De MCP-client schrijft of opent een bestand.** De MCP-client kan een planning als `.opn`-bestand wegschrijven en een planningsbestand openen als nieuw tabblad. Dat kan alleen binnen je gebruikersmap. Een bestaand bestand overschrijft hij alleen als hij daar uitdrukkelijk om vraagt.
 
 **De status is *Poort 3877 bezet*.** Een ander programma gebruikt de poort. De melding van de app staat eronder. Het poortveld blijft dan op slot (*Alleen wijzigbaar wanneer de server gestopt is.*), ook al draait de bridge niet, en een stopknop is er niet. Dat is een bekende tekortkoming. Tot die is opgelost: zet *MCP-koppeling toestaan* uit en weer aan. Dan staat de status weer op *Uit* en kun je een andere poort kiezen. Kopieer daarna de verbindingsgegevens opnieuw, want het endpoint bevat de poort.
 
@@ -185,8 +185,8 @@ De release bevat geen kant-en-klare download van de server. Je bouwt hem uit de 
 
 1. Kies een werkmap met je planningsbestanden. De server leest en schrijft alleen in die map.
 2. Koppel je MCP-client. Voor Claude Code staat de opdracht onder deze stappen.
-3. Vraag de MCP-client een planning te openen, bijvoorbeeld `~/plan.ifc`. In deze server betekent `~` de werkmap.
-4. Vraag de MCP-client om het resultaat op te slaan. Er is geen automatisch opslaan: de MCP-client schrijft het bestand met `planner_export_ifc`. Wat hij niet opslaat, is weg als de server stopt.
+3. Vraag de MCP-client een planning te openen, bijvoorbeeld `~/plan.opn`. In deze server betekent `~` de werkmap.
+4. Vraag de MCP-client om het resultaat op te slaan. Er is geen automatisch opslaan: de MCP-client schrijft het bestand met `planner_export_opn`. Wat hij niet opslaat, is weg als de server stopt.
 
 Voor stap 2 in Claude Code geef je in een terminal deze opdracht, met je eigen paden:
 

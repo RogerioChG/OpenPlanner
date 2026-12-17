@@ -4,11 +4,11 @@ Por formato de arquivo: se você pode abrir, salvar e exportar, o que vai junto 
 
 ## Visão geral
 
-**Abrir** funciona por padrão com IFC, CSV, MS Project XML, Primavera P6 XML, `.mpp` e `.xer`. Se você usar *Arquivo › Abrir* com uma extensão desconhecida, o aplicativo tenta ler o arquivo como IFC.
+**Abrir** funciona com o arquivo de projeto (`.opn`), CSV, MS Project XML, Primavera P6 XML, `.mpp` e `.xer`. Um arquivo com outra extensão não abre: o aplicativo informa *O OpenPlanner não consegue abrir este tipo de arquivo.* Para um arquivo `.ifc`, ele informa *Arquivos IFC não são mais suportados. Abra um projeto do OpenPlanner (.opn) ou importe o cronograma do MS Project, Primavera P6 ou CSV.*
 
-**Salvar** grava IFC por padrão. Com acesso de gravação, o aplicativo pode atualizar o arquivo IFC que você abriu. No Firefox, salvar localmente baixa uma cópia. Um planejamento importado de CSV, XML, `.mpp` ou `.xer` recebe um novo arquivo IFC quando você escolhe *Salvar*.
+**Salvar** grava um arquivo de projeto (`.opn`). Com acesso de gravação, o aplicativo pode atualizar o arquivo de projeto que você abriu. No Firefox, salvar localmente baixa uma cópia. Um planejamento importado de CSV, XML, `.mpp` ou `.xer` recebe um novo arquivo de projeto quando você escolhe *Salvar*.
 
-**Exportar** funciona para IFC, MS Project XML, Primavera P6 XML, Primavera XER (`.xer`), CSV e uma planilha de progresso (Excel). Uma exportação não altera o seu projeto.
+**Exportar** funciona para MS Project XML, Primavera P6 XML, Primavera XER (`.xer`), CSV e uma planilha de progresso (Excel). Uma exportação não altera o seu projeto.
 
 **Somente leitura** é o `.mpp`: o aplicativo pode abri-lo, mas não gravá-lo. O aplicativo pode abrir e exportar um `.xer`, mas *Salvar* nunca grava em um `.xer`.
 
@@ -16,31 +16,19 @@ Por formato de arquivo: se você pode abrir, salvar e exportar, o que vai junto 
 
 **Onde.** Abrir: *Página Inicial › Arquivo › Abrir*, *Arquivo › Abrir* ou Ctrl+O. Exportar: *Página Inicial › Arquivo › Exportar* ou *Arquivo › Exportar*. Você lê uma planilha de progresso preenchida por meio de *Arquivo › Importar*, ou com o botão *Atualizar o progresso a partir de uma planilha* no grupo da faixa de opções *Progresso*, nas abas *Planejamento*, *Tabela* e *Relatório*.
 
-**Perfil de cálculo na abertura.** Todo formato abre com um perfil de cálculo; o que ele é está em [Opções de cálculo e convenções](docs://ref-rekenopties-en-conventies). `.xer` e P6 XML abrem com *Primavera P6*, `.mpp` com *Microsoft Project*, e CSV e MS Project XML com *OpenPlanner*. O IFC mantém o perfil guardado no arquivo. Para `.xer`, P6 XML e `.mpp`, o aplicativo informa que o projeto é calculado desta forma. Dos formatos em *Exportar*, o IFC leva o perfil de cálculo e todas as opções de cálculo. Das opções de cálculo, o MS Project XML grava no máximo o limiar crítico; um `.xer` e um P6 XML gravam as configurações de planejamento do P6. Uma exportação reaberta para `.xer` ou P6 XML calcula como *Primavera P6*; uma exportação reaberta de CSV ou MS Project XML calcula como *OpenPlanner*.
+**Perfil de cálculo na abertura.** Todo formato abre com um perfil de cálculo; o que ele é está em [Opções de cálculo e convenções](docs://ref-rekenopties-en-conventies). `.xer` e P6 XML abrem com *Primavera P6*, `.mpp` com *Microsoft Project*, e CSV e MS Project XML com *OpenPlanner*. Um arquivo de projeto mantém o perfil guardado nele. Para `.xer`, P6 XML e `.mpp`, o aplicativo informa que o projeto é calculado desta forma. Só o arquivo de projeto leva o perfil de cálculo e todas as opções de cálculo. Das opções de cálculo, o MS Project XML grava no máximo o limiar crítico; um `.xer` e um P6 XML gravam as configurações de planejamento do P6. Uma exportação reaberta para `.xer` ou P6 XML calcula como *Primavera P6*; uma exportação reaberta de CSV ou MS Project XML calcula como *OpenPlanner*.
 
-## IFC
+## Arquivo de projeto (`.opn`)
 
-**Abrir** — sim, `.ifc`. O aplicativo lê IFC4 e IFC 4.3 (também ADD2). Um planejamento sem modelo de construção em outro esquema, como IFC2X3, também abre. Um arquivo IFC2X3 com modelo de construção não abre. No primeiro salvamento, você então escolhe um esquema que o aplicativo consegue gravar (veja [Escolher o esquema IFC](docs://howto-ifc-schema-kiezen)). Perfil de cálculo: o que estiver no arquivo.
+**Abrir** — sim, `.opn`. Um arquivo de projeto criado por uma versão mais nova do OpenPlanner não abre: o aplicativo informa *Este arquivo .opn foi criado por uma versão mais nova do OpenPlanner. Abra-o com uma versão mais nova.* Perfil de cálculo: o do arquivo.
 
-**Salvar** — sim, no esquema IFC do projeto (IFC 4.3 ADD2 por padrão). Para um planejamento simples, *Salvar* grava de volta no arquivo se o aplicativo tiver acesso de gravação.
+**Salvar** — sim. *Salvar* grava de volta no arquivo se o aplicativo tiver acesso de gravação.
 
-**Exportar** — sim, como *IFC*, no esquema IFC do projeto (padrão IFC 4.3 ADD2). Nome padrão: o nome do projeto com a extensão `.ifc`. Se o seu projeto estiver vinculado a uma biblioteca de recursos, a caixa de seleção *Salvar também o arquivo de biblioteca* fica abaixo dos cartões em *Arquivo › Exportar*. Marcada, o aplicativo pede um local para *projectname-bibliotheek.ifc* depois do projeto. A caixa não está na lista da aba *Página Inicial*.
+**Exportar** — não, o arquivo de projeto não está em *Exportar*. *Salvar como* grava uma cópia como arquivo de projeto.
 
-**O que vai junto** — tudo o que pertence ao projeto: tarefas com estrutura, duração, datas e progresso; relações com latência; restrições e prazos; calendários; recursos e atribuições, incluindo a distribuição de horas; linhas de base; códigos de atividade e campos personalizados; notas; relações externas para outros projetos; interrupções; tipos de tarefa e categorias de trabalho personalizadas; as configurações do projeto, como a data de status, o modo de progresso, o perfil de cálculo e as opções de cálculo; o vínculo com uma biblioteca de recursos. Para um projeto de um `.xer`, o arquivo de origem original também vai junto. Uma categoria de trabalho personalizada é guardada como o tipo IFC `USERDEFINED`, com o nome no campo ObjectType, para que outros programas IFC leiam a tarefa normalmente; o aplicativo também mantém o id fixo da categoria de trabalho, então renomear não quebra o vínculo. Se alguém abrir o arquivo em outro computador, a categoria de trabalho aparece lá em *Deste projeto*, e não em *Minhas categorias de trabalho* dessa pessoa.
+**O que vai junto** — tudo o que pertence ao projeto: tarefas com estrutura, duração, datas e progresso; relações com latência; restrições e prazos; calendários; recursos e atribuições, incluindo a distribuição de horas; linhas de base; códigos de atividade e campos personalizados; notas; relações externas para outros projetos; interrupções; tipos de tarefa e categorias de trabalho personalizadas; as configurações do projeto, como a data de status, o modo de progresso, o perfil de cálculo e as opções de cálculo; o vínculo com uma biblioteca de recursos. Para um projeto de um `.xer`, o arquivo de origem original também vai junto. O aplicativo mantém o id fixo de uma categoria de trabalho personalizada, então renomear não quebra o vínculo. Se alguém abrir o arquivo em outro computador, a categoria de trabalho aparece lá em *Deste projeto*, e não em *Minhas categorias de trabalho* dessa pessoa.
 
-**Período do planejamento em outros programas IFC.** O plano de trabalho e o cronograma de trabalho contêm o início mais cedo mostrado de tarefa e o término mais tarde mostrado de tarefa, incluindo as fases. Uma tarefa iniciada conta a partir do seu início real; uma tarefa concluída, até o seu término real. Caso contrário, valem as datas calculadas, ou as datas de entrada antes do cálculo. Em *Dates as recorded*, vale o planejamento que estiver sendo mostrado no momento. Salvar não recalcula. As datas de início e término que você informou em *Configurações do projeto* são mantidas separadamente, mesmo quando vazias.
-
-**O que não vai junto** — como você configurou a tela (zoom, posição da rolagem, tarefa selecionada, fases recolhidas, filtro e agrupamento escolhidos) e as configurações do aplicativo ([Configurações do aplicativo](docs://ref-instellingen)). A aba *IFC* é um editor com o texto IFC do seu projeto. *Gerar IFC* atualiza o texto, e *Copiar* o coloca na área de transferência. *Aplicar* substitui o conteúdo do projeto atual como uma única etapa de *Desfazer*. O vínculo com a biblioteca de recursos e o arquivo onde você salva são preservados. A edição continua *Não salvo* até você salvar.
-
-## IFCX
-
-**Abrir e salvar** — com a configuração experimental *Abrir e salvar IFCX* ativada, o aplicativo abre planejamentos `.ifcx` que ele mesmo gravou. Com acesso de gravação, *Salvar* atualiza o arquivo aberto. Quando você usa *Salvar como* localmente, ou *Salvar* sem um arquivo gravável, o navegador baixa uma cópia `.ifcx`. Veja [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan) para a escolha do tipo de arquivo na caixa de salvar do aplicativo de desktop.
-
-**O que vai junto** — com a configuração experimental *Abrir e salvar IFCX* ativada, o formato IFCX mantém tarefas, relações, calendários, recursos, atribuições e linhas de base, entre outros dados. Ao abrir, o planejamento mantém o perfil de cálculo e as opções salvos.
-
-**O que fica de fora** — com a configuração experimental *Abrir e salvar IFCX* ativada, a conversão para IFCX mantém o planejamento. Se a origem contiver um modelo de construção ou dados de outros programas, o aplicativo pergunta se deve salvar somente o planejamento. Para um planejamento importado de XER, ele pergunta se deve continuar sem o arquivo de origem do P6. Uma biblioteca de recursos incorporada não está incluída no IFCX.
-
-**Exportar** — com a configuração experimental *Abrir e salvar IFCX* ativada, o IFCX está disponível em *Arquivo › Salvar como* no aplicativo de desktop. A lista em *Exportar* inclui IFC.
+**O que não vai junto** — como você configurou a tela (zoom, posição da rolagem, tarefa selecionada, fases recolhidas, filtro e agrupamento escolhidos) e as configurações do aplicativo ([Configurações do aplicativo](docs://ref-instellingen)).
 
 ## MS Project XML (MSPDI)
 
@@ -64,7 +52,7 @@ Por formato de arquivo: se você pode abrir, salvar e exportar, o que vai junto 
 
 **Abrir** — sim, do MS Project 2010 ao 2021. Perfil de cálculo: *Microsoft Project*. O aplicativo somente lê o arquivo: ele nunca altera o seu `.mpp`. Um arquivo do MS Project 2007 ou anterior, e um arquivo protegido por senha, ele recusa com uma mensagem que aponta para a exportação XML do MS Project. Após a abertura, o aplicativo informa em uma única mensagem o que não aproveitou.
 
-**Salvar** — não, e não há alvo de gravação: *Salvar* grava um novo arquivo IFC.
+**Salvar** — não, e não há alvo de gravação: *Salvar* grava um novo arquivo de projeto (`.opn`).
 
 **Exportar** — não.
 
@@ -94,7 +82,7 @@ Por formato de arquivo: se você pode abrir, salvar e exportar, o que vai junto 
 
 **Exportar** — sim, como *Primavera P6 XML* (*Para o Oracle Primavera P6.*). Nome padrão: o nome do projeto com `.xml`, com o ID do projeto entre parênteses, se o projeto tiver um. Uma exportação do MS Project XML recebe o mesmo nome: dê nomes diferentes você mesmo.
 
-**Nome do projeto e ID do projeto.** O aplicativo mantém o ID do projeto do P6 separado do nome do projeto, como com um `.xer`. *Configurações do projeto* mostra só o nome, por exemplo *Bid for Facility Extension*. A aba mostra *Bid for Facility Extension (OZB-05)*. Se você renomear o projeto para *Hall extension*, a aba se chama *Hall extension (OZB-05)*. Uma exportação para P6 XML grava *OZB-05* de volta como ID do projeto e *Hall extension* como nome. Assim o P6 reconhece o projeto. Um projeto de um `.xer` também leva consigo o seu ID do projeto. O ID do projeto permanece quando você salva o projeto como IFC. Parênteses no próprio nome, como em *New build (phase 2)*, permanecem no nome. Um projeto sem ID do projeto recebe na exportação um ID único próprio do aplicativo, começando com *OPS:*.
+**Nome do projeto e ID do projeto.** O aplicativo mantém o ID do projeto do P6 separado do nome do projeto, como com um `.xer`. *Configurações do projeto* mostra só o nome, por exemplo *Bid for Facility Extension*. A aba mostra *Bid for Facility Extension (OZB-05)*. Se você renomear o projeto para *Hall extension*, a aba se chama *Hall extension (OZB-05)*. Uma exportação para P6 XML grava *OZB-05* de volta como ID do projeto e *Hall extension* como nome. Assim o P6 reconhece o projeto. Um projeto de um `.xer` também leva consigo o seu ID do projeto. O ID do projeto permanece quando você salva o projeto como arquivo de projeto (`.opn`). Parênteses no próprio nome, como em *New build (phase 2)*, permanecem no nome. Um projeto sem ID do projeto recebe na exportação um ID único próprio do aplicativo, começando com *OPS:*.
 
 **O que vai junto** — estrutura EAP e tarefas com duração, datas e progresso; relações com latência; restrições (também uma segunda, como restrição flexível); calendários; recursos e atribuições; a data de status (como `DataDate`); as configurações de planejamento do P6 (como `ScheduleOptions`); uma tarefa hammock (como *Nível de esforço*); uma categoria de trabalho própria, em um campo próprio, `OPS Custom Task Type`, que o aplicativo lê de volta e que o P6 pode ignorar.
 
@@ -104,9 +92,9 @@ Por formato de arquivo: se você pode abrir, salvar e exportar, o que vai junto 
 
 **Abrir** — sim. Perfil de cálculo: *Primavera P6*. O aplicativo nunca altera o seu arquivo. Ele abre uma aba por projeto com tarefas. Um arquivo sem tarefas ou com tabelas danificadas é recusado com uma mensagem.
 
-**Salvar** — não, e não há destino de salvamento: *Salvar* grava um novo arquivo IFC, com o `.xer` original dentro.
+**Salvar** — não, e não há destino de salvamento: *Salvar* grava um novo arquivo de projeto (`.opn`), com o `.xer` original dentro.
 
-**Exportar** — sim, como *Primavera P6 XER* (*Para o Oracle Primavera P6, como arquivo .xer.*). Nome padrão: o nome do projeto com `.xer`, com o ID do projeto entre parênteses, se o projeto tiver um. Se o projeto não tiver ID, o aplicativo grava o nome do projeto como ID do projeto (no máximo 40 caracteres). IDs de tarefas e códigos EAP são únicos no P6 e têm no máximo 40 caracteres; o aplicativo ajusta um código vazio, duplicado ou longo demais e informa quantos foram. Se você exportar um projeto de um `.xer` para CSV, MS Project XML ou P6 XML, o aplicativo informa que a informação da fonte XER se perde, mesmo que você tenha salvo o projeto como IFC antes. Para IFC, nada se perde.
+**Exportar** — sim, como *Primavera P6 XER* (*Para o Oracle Primavera P6, como arquivo .xer.*). Nome padrão: o nome do projeto com `.xer`, com o ID do projeto entre parênteses, se o projeto tiver um. Se o projeto não tiver ID, o aplicativo grava o nome do projeto como ID do projeto (no máximo 40 caracteres). IDs de tarefas e códigos EAP são únicos no P6 e têm no máximo 40 caracteres; o aplicativo ajusta um código vazio, duplicado ou longo demais e informa quantos foram. Se você exportar um projeto de um `.xer` para CSV, MS Project XML ou P6 XML, o aplicativo informa que a informação da fonte XER se perde, mesmo que você tenha salvo o projeto como arquivo de projeto (`.opn`) antes. O arquivo de projeto não perde nada.
 
 **O que a exportação inclui** — a estrutura EAP; tarefas com duração, datas planejadas e reais, progresso e duas restrições; relações com latência; calendários com horários de trabalho, dias de folga e exceções de trabalho; recursos (mão de obra, equipamento e material) com taxa e disponibilidade; atribuições com taxa, trabalho e distribuição do trabalho; notas; a data de status; as configurações de planejamento do P6. As datas calculadas e a folga também estão no arquivo. O P6 as mostra até você calcular o projeto de novo no P6.
 

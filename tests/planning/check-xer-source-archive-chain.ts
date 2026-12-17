@@ -1,12 +1,13 @@
 import { isMultiDocumentImport } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { opnRoundTrip } from './opnRoundTrip';
 import { clearRecovery, fullRecoverySave, loadRecovery, saveRecovery } from '@/services/recovery/recoveryStore';
 import { readXER } from '@/services/xer/xerReader';
 import { decodeXerSourceArchive, sha256Hex } from '@/services/xerSourceArchive';
 import { useAppStore } from '@/state/appStore';
-import { recoveryInputFromParsed } from '@/state/documentContract';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRecoverySnapshot } from '@/services/recovery/recoveryOpnSnapshot';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
+import { recoveryArchivesOf, xerArchiveRef } from './recoveryArchiveRefs';
+import type { RecoveryDocInput } from '@/state/documentContract';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { checkVoltooid } from './checkKit';
 
@@ -125,9 +126,9 @@ expect('8 documentspecifieke semantiek blijft geïsoleerd van de duplicate',
   thirteen.find(document => document.id === duplicateId)?.payload.project.description === 'keten-99'
   && thirteen.filter(document => document.id !== duplicateId).every(document => document.payload.project.description === ''));
 
-const ifcs = thirteen.map(document => writeIFC(buildWriteIFCInput(document.payload, 'planOnly')));
-const independentlyReopened = ifcs.map(ifc => readIFC(ifc));
-expect('9 iedere zelfstandige IFC is zonder siblingstate heropenbaar met exacte bytes en SHA',
+const snapshots = await Promise.all(thirteen.map(document => opnRecoverySnapshot(document.payload)));
+const independentlyReopened = await Promise.all(thirteen.map(document => opnRoundTrip(document.payload)));
+expect('9 iedere zelfstandige .opn is zonder siblingstate heropenbaar met exacte bytes en SHA',
   independentlyReopened.every(result => result.xerSourceArchive !== undefined
     && sha256Hex(decodeXerSourceArchive(result.xerSourceArchive)) === initialArchive.sha256
     && result.xerSourceArchive.sha256 === initialArchive.sha256
@@ -136,17 +137,16 @@ expect('9 iedere zelfstandige IFC is zonder siblingstate heropenbaar met exacte 
 await clearRecovery();
 await saveRecovery(fullRecoverySave(thirteen[0]!.id, thirteen.map((document, index) => ({
   id: document.id,
-  ifc: ifcs[index]!,
+  ifc: snapshots[index]!,
   filePath: null,
   isDirty: true,
   datesAsRecorded: false,
-}))));
+  ...xerArchiveRef(document.payload),
+})), recoveryArchivesOf(thirteen.map(document => document.payload))));
 const loaded = await loadRecovery();
-expect('10 headless recoveryStore laadt alle dertien zelfstandige IFC-snapshots', loaded.docs.length === 13);
-const recoveryInputs = loaded.docs.map(document => recoveryInputFromParsed(
-  readIFC(document.ifc),
-  { id: document.id, filePath: null, isDirty: true, datesAsRecorded: false },
-));
+expect('10 headless recoveryStore laadt alle dertien zelfstandige .opn-snapshots', loaded.docs.length === 13);
+const recoveryInputs = (await Promise.all(loaded.docs.map(document => readRecoveryEntry(document))))
+  .filter((input): input is RecoveryDocInput => input !== null);
 store().restoreDocuments(recoveryInputs, duplicateId);
 const recovered = store().getOpenDocumentPayloads();
 const canonicalArchive = recovered[0]?.payload.xerSourceArchive;

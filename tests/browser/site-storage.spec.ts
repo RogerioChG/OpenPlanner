@@ -4,7 +4,7 @@ import type { Frame, Page } from '@playwright/test';
 import { expect, test, waitForOps, waitForWelcomeCheck } from './fixtures/ops';
 
 const HOST_KEY = 'ops-test-site-host';
-const IFC = readFileSync(resolve(process.cwd(), 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
+const OPN_BASE64 = readFileSync(resolve(process.cwd(), 'tests/fixtures/planningen/showcase-klein.opn')).toString('base64');
 
 interface HostFile { id: string; name: string; versions: { version: string; data: string; author: string }[] }
 interface HostCall {
@@ -24,10 +24,10 @@ interface HostCall {
 
 const SEED: HostFile[] = [{
   id: 'p1',
-  name: 'Planning.ifc',
+  name: 'Planning.opn',
   versions: [
-    { version: '1', data: IFC, author: 'Anna' },
-    { version: '2', data: IFC, author: 'Bram' },
+    { version: '1', data: OPN_BASE64, author: 'Anna' },
+    { version: '2', data: OPN_BASE64, author: 'Bram' },
   ],
 }];
 
@@ -48,6 +48,8 @@ async function installSiteHost(
     const write = (db: Db) => sessionStorage.setItem(key, JSON.stringify(db));
     const log = (call: Record<string, unknown>) => { const db = read(); db.calls.push(call); write(db); };
     const latest = (f: F) => f.versions[f.versions.length - 1];
+    const fromBase64 = (data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
     const info = (f: F, v: V = latest(f)) => ({ id: f.id, name: f.name, version: v.version });
     const find = (db: Db, id: string): F => {
       const f = db.files.find((x) => x.id === id);
@@ -66,10 +68,10 @@ async function installSiteHost(
         const f = find(read(), id);
         const v = version === undefined ? latest(f) : f.versions.find((x) => x.version === version);
         if (!v) throw new Error(`Versie ${version} bestaat niet.`);
-        return { file: info(f, v), data: new Blob([v.data]) };
+        return { file: info(f, v), data: new Blob([fromBase64(v.data)]) };
       },
       async save(request: { id?: string; name: string; data: Blob; baseVersion?: string }) {
-        const text = await request.data.text();
+        const text = toBase64(new Uint8Array(await request.data.arrayBuffer()));
         log({
           fn: 'save', id: request.id ?? null, name: request.name, baseVersion: request.baseVersion ?? null, type: request.data.type,
           ...(onlyTop ? { realm: request.data instanceof Blob ? 'host' : 'other' } : {}),
@@ -118,11 +120,11 @@ async function installSiteHost(
         const f = find(read(), id);
         const v = version === undefined ? latest(f) : f.versions.find((x) => Number(x.version) === version);
         if (!v) throw new Error(`Versie ${version} bestaat niet.`);
-        return { id: f.id, name: f.name, version: Number(v.version), readOnly: version !== undefined, bytes: new TextEncoder().encode(v.data) };
+        return { id: f.id, name: f.name, version: Number(v.version), readOnly: version !== undefined, bytes: fromBase64(v.data) };
       },
       async save(bytes: Uint8Array, opts: { id?: string; name?: string; expectedVersion?: number }) {
         log({ fn: 'save', id: opts.id ?? null, name: opts.name, expectedVersion: opts.expectedVersion ?? null, bytes: bytes instanceof Uint8Array });
-        const text = new TextDecoder().decode(bytes);
+        const text = toBase64(bytes);
         const db = read();
         const created = (name: string): F => {
           db.seq += 1;
@@ -135,7 +137,7 @@ async function installSiteHost(
         else {
           f = find(db, opts.id);
           if (opts.expectedVersion !== undefined && opts.expectedVersion !== Number(latest(f).version)) {
-            f = created(f.name.replace(/\.ifc$/, ' (kopie).ifc'));
+            f = created(f.name.replace(/\.opn$/, ' (kopie).opn'));
           } else f.versions.push({ version: String(f.versions.length + 1), data: text, author: 'Test' });
         }
         write(db);
@@ -169,7 +171,7 @@ async function editHost(page: Page, change: 'fail-open' | 'heal-open' | 'delete-
     if (what === 'fail-open') db.failOpen = 'Netwerkfout: de site antwoordt niet.';
     if (what === 'heal-open') delete db.failOpen;
     if (what === 'delete-p1') db.files = db.files.filter((f) => f.id !== 'p1');
-    if (what === 'push-broken') p1!.versions.push({ version: String(p1!.versions.length + 1), data: 'GEEN IFC', author: 'Kapot' });
+    if (what === 'push-broken') p1!.versions.push({ version: String(p1!.versions.length + 1), data: btoa('GEEN OPN'), author: 'Kapot' });
     if (what === 'pop') p1!.versions.pop();
     sessionStorage.setItem(key, JSON.stringify(db));
   }, { key: HOST_KEY, what: change });
@@ -301,7 +303,7 @@ async function openFromSiteDialog(page: Page, id: string): Promise<void> {
   await expect.poll(() => doc(page).then((d) => d.siteFileId)).toBe(id);
 }
 
-const recentItem = (page: Page) => page.locator('.backstage-recent-item').filter({ hasText: 'Planning.ifc' });
+const recentItem = (page: Page) => page.locator('.backstage-recent-item').filter({ hasText: 'Planning.opn' });
 
 const siteTest = test.extend({
   page: async ({ page }, use) => {
@@ -313,10 +315,10 @@ const siteTest = test.extend({
 siteTest('openen van de site, Ctrl+S schrijft zonder dialoog, en Recent heropent na herladen', async ({ page, ops: _ops }) => {
   await openFromSiteDialog(page, 'p1');
   const opened = await doc(page);
-  expect(opened.filePath).toBe('Planning.ifc');
+  expect(opened.filePath).toBe('Planning.opn');
   expect(opened.tasks).toBeGreaterThan(0);
   const calls = await hostCalls(page);
-  expect(calls.filter((c) => c.fn === 'list').every((c) => c.extensions?.includes('ifc'))).toBe(true);
+  expect(calls.filter((c) => c.fn === 'list').every((c) => c.extensions?.includes('opn'))).toBe(true);
   expect(calls.filter((c) => c.fn === 'list').length).toBeGreaterThan(0);
   expect(calls.filter((c) => c.fn === 'open')).toEqual([{ fn: 'open', id: 'p1', version: null }]);
 
@@ -324,7 +326,7 @@ siteTest('openen van de site, Ctrl+S schrijft zonder dialoog, en Recent heropent
   await page.keyboard.press('Control+s');
   await expect.poll(() => saves(page).then((s) => s.length)).toBe(1);
   expect((await saves(page))[0]).toEqual({
-    fn: 'save', id: 'p1', name: 'Planning.ifc', baseVersion: '2', type: 'application/x-step',
+    fn: 'save', id: 'p1', name: 'Planning.opn', baseVersion: '2', type: 'application/x-step',
   });
   await expect(saveDialog(page)).toHaveCount(0);
   await expect.poll(() => doc(page).then((d) => d.isDirty)).toBe(false);
@@ -336,7 +338,7 @@ siteTest('openen van de site, Ctrl+S schrijft zonder dialoog, en Recent heropent
   await expect(saveDialog(page)).toHaveCount(0);
 
   await page.locator('.ribbon-tab--file').click();
-  const recent = page.locator('.backstage-recent-item').filter({ hasText: 'Planning.ifc' });
+  const recent = page.locator('.backstage-recent-item').filter({ hasText: 'Planning.opn' });
   await expect(recent).toHaveCount(1);
   await expect(recent.locator('[data-ops-recent-site]')).toHaveText(/^(On the site|Op de site)$/);
 
@@ -347,7 +349,7 @@ siteTest('openen van de site, Ctrl+S schrijft zonder dialoog, en Recent heropent
 
   const opensBefore = (await hostCalls(page)).filter((c) => c.fn === 'open').length;
   await page.locator('.ribbon-tab--file').click();
-  const recentAfterReload = page.locator('.backstage-recent-item').filter({ hasText: 'Planning.ifc' });
+  const recentAfterReload = page.locator('.backstage-recent-item').filter({ hasText: 'Planning.opn' });
   await expect(recentAfterReload).toHaveCount(1);
   await recentAfterReload.click();
   await expect.poll(() => doc(page).then((d) => d.siteFileId)).toBe('p1');
@@ -369,18 +371,18 @@ siteTest('nieuw document: Ctrl+S vraagt een naam en maakt een nieuw bestand op d
   await expect(saveDialog(page)).toBeVisible();
   const nameField = saveDialog(page).locator('[data-ops-site-save-name]');
   await expect(nameField).toBeFocused();
-  await expect(nameField).toHaveValue('Nieuwbouw school.ifc');
+  await expect(nameField).toHaveValue('Nieuwbouw school.opn');
   await page.keyboard.type('School Noord');
-  await expect(nameField).toHaveValue('School Noord.ifc');
+  await expect(nameField).toHaveValue('School Noord.opn');
   await page.keyboard.press('Control+s');
   await saveDialog(page).locator('[data-ops-site-save-confirm]').click();
   await expect(saveDialog(page)).toHaveCount(0);
 
   await expect.poll(() => saves(page).then((s) => s.length)).toBe(1);
   expect((await saves(page))[0]).toEqual({
-    fn: 'save', id: null, name: 'School Noord.ifc', baseVersion: null, type: 'application/x-step',
+    fn: 'save', id: null, name: 'School Noord.opn', baseVersion: null, type: 'application/x-step',
   });
-  await expect.poll(() => doc(page)).toMatchObject({ siteFileId: 'nieuw-1', filePath: 'School Noord.ifc', isDirty: false });
+  await expect.poll(() => doc(page)).toMatchObject({ siteFileId: 'nieuw-1', filePath: 'School Noord.opn', isDirty: false });
 
   await makeDirty(page, 'Ruwbouw');
   await page.keyboard.press('Control+s');
@@ -401,13 +403,13 @@ siteTest('sluiten met Opslaan: de site-vraag ligt boven de sluitvraag en het tab
   await expect(close).toBeVisible();
   await close.locator('[data-ops-close-choice="save"]').click();
   await expect(saveDialog(page)).toBeVisible();
-  await expect(saveDialog(page).locator('[data-ops-site-save-name]')).toHaveValue('Te sluiten.ifc');
+  await expect(saveDialog(page).locator('[data-ops-site-save-name]')).toHaveValue('Te sluiten.opn');
   await saveDialog(page).locator('[data-ops-site-save-confirm]').click();
 
   await expect(saveDialog(page)).toHaveCount(0);
   await expect(close).toHaveCount(0);
   await expect.poll(() => saves(page).then((s) => s.length)).toBe(1);
-  expect((await saves(page))[0]).toMatchObject({ id: null, name: 'Te sluiten.ifc' });
+  expect((await saves(page))[0]).toMatchObject({ id: null, name: 'Te sluiten.opn' });
   await expect.poll(() => page.evaluate((id) => window.__OPS__!.store.getState().documents.some((d) => d.id === id), closing)).toBe(false);
 });
 
@@ -438,7 +440,7 @@ siteClockTest('AutoSave: voor een site-bestand grijs met eigen uitleg, en de tim
     const store = window.__OPS__!.store;
     const id = store.getState().newDocument();
     store.setState({
-      filePath: 'klokcontrole.ifc',
+      filePath: 'klokcontrole.opn',
       fileHandle: {
         queryPermission: async () => 'granted',
         createWritable: async () => ({ write: async () => {}, close: async () => {} }),
@@ -478,7 +480,7 @@ siteTest('twee tabbladen op één site-bestand: elk zijn eigen basis, ook na een
 
   await editHost(page, 'push-broken');
   await clickOpenFromSite(page, 'p1');
-  await expect.poll(() => lastNotification(page).then((n) => n?.messageKey)).toBe('notifications.openFailed');
+  await expect.poll(() => lastNotification(page).then((n) => n?.messageKey)).toBe('opn.open.invalid');
   await editHost(page, 'pop');
 
   await page.locator(`[data-testid="document-tab"][data-ops-tab="${tabA.activeDocumentId}"]`).click();
@@ -515,9 +517,9 @@ siteTest('Recent: een storing laat het bestand staan; alleen "bestaat niet" haal
   await editHost(page, 'heal-open');
   await editHost(page, 'delete-p1');
   await recentItem(page).click();
-  const goneToast = page.locator('.ops-toast[role="alert"]').filter({ hasText: 'Planning.ifc' });
+  const goneToast = page.locator('.ops-toast[role="alert"]').filter({ hasText: 'Planning.opn' });
   await expect(goneToast).toBeVisible();
-  expect(await lastNotification(page)).toMatchObject({ messageKey: 'notifications.siteFileGone', name: 'Planning.ifc' });
+  expect(await lastNotification(page)).toMatchObject({ messageKey: 'notifications.siteFileGone', name: 'Planning.opn' });
   await page.locator('.ribbon-tab--file').click();
   await expect(recentItem(page)).toHaveCount(0);
 });
@@ -532,7 +534,7 @@ siteTest('conflict: iemand anders sloeg op; eigen melding en het document blijft
   await expect.poll(() => saves(page).then((s) => s.length)).toBe(1);
   expect((await saves(page))[0]).toMatchObject({ id: 'p1', baseVersion: '2' });
 
-  const toast = page.locator('.ops-toast[role="alert"]').filter({ hasText: 'Planning.ifc' });
+  const toast = page.locator('.ops-toast[role="alert"]').filter({ hasText: 'Planning.opn' });
   await expect(toast).toBeVisible();
   await expect(toast).toContainText('Op de site staat al versie 3.');
   expect(await page.evaluate(() => window.__OPS__!.store.getState().ui.notifications.at(-1)?.messageKey))
@@ -619,7 +621,7 @@ siteTest('versie-lijst race bij expand/sluit/expand en stale file-lijst; histori
   await expect.poll(() => doc(page).then((d) => d.tasks)).toBeGreaterThan(0);
   const copy = await doc(page);
   expect(copy.siteFileId).toBeNull();
-  expect(copy.filePath).toMatch(/^Planning \((version|versie) 2\)\.ifc$/);
+  expect(copy.filePath).toMatch(/^Planning \((version|versie) 2\)\.opn$/);
   expect((await hostCalls(page)).filter((c) => c.fn === 'open')).toEqual([{ fn: 'open', id: 'p1', version: '2' }]);
 
   await makeDirty(page, 'Op de kopie');
@@ -662,7 +664,7 @@ siteTest('herstel na een crash houdt het site-doel en de basisversie', async ({ 
 
   await page.keyboard.press('Control+s');
   await expect.poll(() => saves(page).then((s) => s.length)).toBe(1);
-  expect((await saves(page))[0]).toMatchObject({ id: 'p1', name: 'Planning.ifc', baseVersion: '2' });
+  expect((await saves(page))[0]).toMatchObject({ id: 'p1', name: 'Planning.opn', baseVersion: '2' });
   await expect(saveDialog(page)).toHaveCount(0);
   await expect.poll(() => doc(page).then((d) => d.isDirty)).toBe(false);
 });
@@ -704,7 +706,7 @@ for (const [label, lateMs] of [['meteen', undefined], ['pas na het laden', 3_000
     await refuseIndexedDbInIframe(page);
     const frame = await openToolInIframe(page, { initialFileId: 'p1', lateMs });
     await expect.poll(() => doc(frame).then((d) => d.siteFileId), { timeout: 20_000 }).toBe('p1');
-    expect(await doc(frame)).toMatchObject({ filePath: 'Planning.ifc', siteFileVersion: '2' });
+    expect(await doc(frame)).toMatchObject({ filePath: 'Planning.opn', siteFileVersion: '2' });
     expect((await doc(frame)).tasks).toBeGreaterThan(0);
 
     await frame.locator('.ribbon-tab--file').waitFor();
@@ -719,7 +721,7 @@ for (const [label, lateMs] of [['meteen', undefined], ['pas na het laden', 3_000
     await page.keyboard.press('Control+s');
     await expect.poll(() => saves(page).then((s) => s.length)).toBe(1);
     expect((await saves(page))[0]).toEqual({
-      fn: 'save', id: 'p1', name: 'Planning.ifc', baseVersion: '2', type: 'application/x-step', realm: 'other',
+      fn: 'save', id: 'p1', name: 'Planning.opn', baseVersion: '2', type: 'application/x-step', realm: 'other',
     });
     await expect.poll(() => doc(frame)).toMatchObject({ isDirty: false, siteFileVersion: '3' });
 
@@ -781,7 +783,7 @@ for (const [label, lateMs, shape] of [
     await page.goto('/');
     await waitForOps(page);
     await expect.poll(() => doc(page).then((d) => d.siteFileId), { timeout: 20_000 }).toBe('p1');
-    expect((await doc(page)).filePath).toBe('Planning.ifc');
+    expect((await doc(page)).filePath).toBe('Planning.opn');
     expect((await hostCalls(page)).filter((c) => c.fn === 'open')).toEqual([{ fn: 'open', id: 'p1', version: null }]);
     if (shape !== 'supercloud') return;
 
@@ -799,10 +801,10 @@ for (const [label, lateMs, shape] of [
     await expect.poll(() => saves(page).then((s) => s.length)).toBe(2);
     expect((await saves(page))[1]).toEqual({ fn: 'save', id: 'p1', expectedVersion: 3, bytes: true });
     await expect.poll(() => doc(page)).toMatchObject({
-      siteFileId: 'nieuw-1', filePath: 'Planning (kopie).ifc', siteFileVersion: '1', isDirty: false,
+      siteFileId: 'nieuw-1', filePath: 'Planning (kopie).opn', siteFileVersion: '1', isDirty: false,
     });
-    await expect(page.locator('.ops-toast').filter({ hasText: 'Planning (kopie).ifc' })).toBeVisible();
-    expect(await lastNotification(page)).toMatchObject({ messageKey: 'notifications.siteSaveConflictCopy', name: 'Planning (kopie).ifc' });
+    await expect(page.locator('.ops-toast').filter({ hasText: 'Planning (kopie).opn' })).toBeVisible();
+    expect(await lastNotification(page)).toMatchObject({ messageKey: 'notifications.siteSaveConflictCopy', name: 'Planning (kopie).opn' });
 
     await makeDirty(page, 'Verder in de kopie');
     await page.keyboard.press('Control+s');
@@ -816,8 +818,8 @@ for (const [label, lateMs, shape] of [
     await saveDialog(page).locator('[data-ops-site-save-confirm]').click();
     await expect(saveDialog(page)).toHaveCount(0);
     await expect.poll(() => saves(page).then((s) => s.length)).toBe(4);
-    expect((await saves(page))[3]).toEqual({ fn: 'save', id: null, name: 'Variant.ifc', expectedVersion: null, bytes: true });
-    await expect.poll(() => doc(page)).toMatchObject({ siteFileId: 'nieuw-2', filePath: 'Variant.ifc', isDirty: false });
+    expect((await saves(page))[3]).toEqual({ fn: 'save', id: null, name: 'Variant.opn', expectedVersion: null, bytes: true });
+    await expect.poll(() => doc(page)).toMatchObject({ siteFileId: 'nieuw-2', filePath: 'Variant.opn', isDirty: false });
   });
 }
 
@@ -854,7 +856,7 @@ test('zonder site: Ctrl+O en Ctrl+S gaan als vanouds naar bestandskiezer en down
   await makeDirty(page, 'Taak');
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  expect((await download).suggestedFilename()).toBe('Lokaal plan.ifc');
+  expect((await download).suggestedFilename()).toBe('Lokaal plan.opn');
   await expect(saveDialog(page)).toHaveCount(0);
   expect((await doc(page)).siteFileId).toBeNull();
   const warning = page.getByRole('alert').filter({ hasText: /Crashherstel is gepauzeerd|Crash recovery is paused/ });
@@ -892,6 +894,6 @@ test('zonder site: Ctrl+O en Ctrl+S gaan als vanouds naar bestandskiezer en down
   await makeDirty(page, 'Gewijzigde taak');
   const saveAsDownload = page.waitForEvent('download');
   await page.keyboard.press('Control+Shift+s');
-  expect((await saveAsDownload).suggestedFilename()).toBe('Plan zonder crashherstel.ifc');
+  expect((await saveAsDownload).suggestedFilename()).toBe('Plan zonder crashherstel.opn');
   await expect(warning).toBeVisible();
 });

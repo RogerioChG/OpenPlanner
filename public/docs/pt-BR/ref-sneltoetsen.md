@@ -32,21 +32,21 @@ O aplicativo instalado (desktop e a versão web no site) também bloqueia alguma
 
 ## Editar
 
-**Ctrl+C** — *Copiar*: copia as tarefas selecionadas. Somente com uma seleção. Não em uma caixa de diálogo. Não em *Arquivo*, não nas abas *Relatório* e *IFC* e não enquanto o painel de recursos completo estiver aberto. Na tabela de tarefas, Ctrl+C copia as células selecionadas e também as tarefas dessas células, para que você possa colá-las em outro planejamento.
+**Ctrl+C** — *Copiar*: copia as tarefas selecionadas. Somente com uma seleção. Não em uma caixa de diálogo. Não em *Arquivo*, não na aba *Relatório* e não enquanto o painel de recursos completo estiver aberto. Na tabela de tarefas, Ctrl+C copia as células selecionadas e também as tarefas dessas células, para que você possa colá-las em outro planejamento.
 
-**Ctrl+V** — *Colar*: cola as tarefas copiadas. Não em uma caixa de diálogo. Não em *Arquivo*, não nas abas *Relatório* e *IFC* e não enquanto o painel de recursos completo estiver aberto, porque a lista de tarefas não está visível ali. Na tabela de tarefas, cola as células. Se você copiou na tabela de tarefas de outro planejamento, cola essas tarefas.
+**Ctrl+V** — *Colar*: cola as tarefas copiadas. Não em uma caixa de diálogo. Não em *Arquivo*, não na aba *Relatório* e não enquanto o painel de recursos completo estiver aberto, porque a lista de tarefas não está visível ali. Na tabela de tarefas, cola as células. Se você copiou na tabela de tarefas de outro planejamento, cola essas tarefas.
 
 **Ctrl+Z** — *Desfazer*. Não em uma caixa de diálogo: feche a janela antes.
 
 **Ctrl+Y** ou **Ctrl+Shift+Z** — *Refazer*: repete o que você desfez. Não em uma caixa de diálogo.
 
-**Delete** ou **Backspace** — *Excluir*: exclui as tarefas selecionadas. Somente com uma seleção. Não em uma caixa de diálogo. Não em *Arquivo*, não nas abas *Relatório* e *IFC* e não enquanto o painel de recursos completo estiver aberto, porque a lista de tarefas não está visível ali. Em uma célula da tabela de tarefas, Delete e Backspace apenas limpam o conteúdo da célula (veja *Tabela*).
+**Delete** ou **Backspace** — *Excluir*: exclui as tarefas selecionadas. Somente com uma seleção. Não em uma caixa de diálogo. Não em *Arquivo*, não na aba *Relatório* e não enquanto o painel de recursos completo estiver aberto, porque a lista de tarefas não está visível ali. Em uma célula da tabela de tarefas, Delete e Backspace apenas limpam o conteúdo da célula (veja *Tabela*).
 
 **F2** — *Editar...*: abre a caixa de diálogo da primeira tarefa selecionada. Somente com uma seleção. Não em uma caixa de diálogo. Em uma célula da tabela de tarefas, F2 começa a editar a célula.
 
 **Ctrl+A** — *Selecionar tudo*: seleciona todas as tarefas. Não em uma caixa de diálogo.
 
-**Ctrl+F2** — *Vincular as tarefas selecionadas em cadeia*: cria uma relação término-início sem latência entre cada tarefa selecionada e a seguinte, na ordem da lista na tela. Somente com pelo menos duas tarefas selecionadas, todas visíveis. Não em uma caixa de diálogo. Não em *Arquivo*, não nas abas *Relatório* e *IFC* e não enquanto o painel de recursos completo estiver aberto, porque a lista de tarefas não está visível ali. Veja [Criando relações](docs://howto-relaties-leggen).
+**Ctrl+F2** — *Vincular as tarefas selecionadas em cadeia*: cria uma relação término-início sem latência entre cada tarefa selecionada e a seguinte, na ordem da lista na tela. Somente com pelo menos duas tarefas selecionadas, todas visíveis. Não em uma caixa de diálogo. Não em *Arquivo*, não na aba *Relatório* e não enquanto o painel de recursos completo estiver aberto, porque a lista de tarefas não está visível ali. Veja [Criando relações](docs://howto-relaties-leggen).
 
 **Esc** — *Limpar seleção*: limpa a seleção e ao mesmo tempo desliga o modo de relação, o modo de divisão e o rastreamento de caminho, e fecha a caixa de diálogo da tarefa e a visão geral do projeto. Durante a apresentação, Esc só fecha a apresentação (veja *Exibição*). Em um campo de entrada, Esc não faz nada disso.
 
@@ -78,7 +78,7 @@ Aumentar recuo, diminuir recuo e inserir acima ou abaixo de uma tarefa seleciona
 
 **Ctrl+-** — *Diminuir zoom*: diminui o zoom em um passo fixo.
 
-**+** ou **=** — *Aumentar zoom*: aumenta o zoom em 10% ao redor do meio da área do Gantt. Não em um campo de entrada, e somente quando a linha do tempo do Gantt está visível (portanto, não nas abas *Tabela*, *IFC* e *Relatório*).
+**+** ou **=** — *Aumentar zoom*: aumenta o zoom em 10% ao redor do meio da área do Gantt. Não em um campo de entrada, e somente quando a linha do tempo do Gantt está visível (portanto, não nas abas *Tabela* e *Relatório*).
 
 **-** — *Diminuir zoom*: diminui o zoom em 10%. Mesmas restrições.
 

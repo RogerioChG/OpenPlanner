@@ -60,7 +60,7 @@ Een gekoppelde MCP-client zet onderbrekingen met de tool `planner_set_task_split
 
 **Nivelleren maakt ook onderbrekingen.** Die staan in het blok *Onderbrekingen* met het label *nivellering*. *Resources › Nivellering › Nivellering wissen* haalt ze weer weg. Bewerk je de onderbrekingen van zo'n taak zelf, dan worden al haar nivelleerpauzes van jou en haalt *Nivellering wissen* ze niet meer weg.
 
-**Onderbrekingen komen niet mee naar MS Project of Primavera.** Exporteer je naar *MS Project XML* of *Primavera P6 XML*, dan kent dat programma een onderbreking alleen als urenverdeling van een toewijzing. Zonder zo'n urenverdeling komt de taak zonder onderbreking aan, en de app meldt hoeveel taken dat zijn: *1 taak met onderbrekingen is zonder onderbrekingen geëxporteerd: MS Project/P6 kennen die alleen als urenverdeling.* In het IFC-bestand van de app blijven ze wel bewaard.
+**Onderbrekingen komen niet mee naar MS Project of Primavera.** Exporteer je naar *MS Project XML* of *Primavera P6 XML*, dan kent dat programma een onderbreking alleen als urenverdeling van een toewijzing. Zonder zo'n urenverdeling komt de taak zonder onderbreking aan, en de app meldt hoeveel taken dat zijn: *1 taak met onderbrekingen is zonder onderbrekingen geëxporteerd: MS Project/P6 kennen die alleen als urenverdeling.* In het projectbestand (.opn) blijven ze wel bewaard.
 
 **Bestand met onderbrekingen die de app niet kan bewerken.** Onderbrekingen uit een bronbestand die niet in de vorm van de app passen, tonen in het paneel de melding *Deze onderbrekingen komen uit het bronbestand in een vorm die hier niet bewerkt kan worden*, met alleen *Alle onderbrekingen opheffen*.
 

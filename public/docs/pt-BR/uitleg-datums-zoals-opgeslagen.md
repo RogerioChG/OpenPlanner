@@ -14,7 +14,7 @@ Se o cálculo próprio chegar a outras datas que as do arquivo, você não sabe 
 
 ### Qual perfil de cálculo o aplicativo usa
 
-O aplicativo calcula com um **perfil de cálculo**: um conjunto de regras de cálculo (convenções) que decide, por exemplo, como trata o início planejado de uma tarefa e as restrições. Veja [Perfis de cálculo e convenções](docs://uitleg-rekenprofielen). Há três perfis integrados: *Primavera P6*, *Microsoft Project* e *OpenPlanner*. Um `.xer` abre com *Primavera P6* e um `.mpp` com *Microsoft Project*. CSV, XML do MS Project e XML do Primavera P6 abrem com *OpenPlanner*. O perfil de um projeto está em *Arquivo › Configurações do projeto*, em *Perfil de cálculo e opções*. Um arquivo IFC do aplicativo mantém o seu perfil.
+O aplicativo calcula com um **perfil de cálculo**: um conjunto de regras de cálculo (convenções) que decide, por exemplo, como trata o início planejado de uma tarefa e as restrições. Veja [Perfis de cálculo e convenções](docs://uitleg-rekenprofielen). Há três perfis integrados: *Primavera P6*, *Microsoft Project* e *OpenPlanner*. Um `.xer` abre com *Primavera P6* e um `.mpp` com *Microsoft Project*. CSV, XML do MS Project e XML do Primavera P6 abrem com *OpenPlanner*. O perfil de um projeto está em *Arquivo › Configurações do projeto*, em *Perfil de cálculo e opções*. Um arquivo de projeto (.opn) mantém o seu perfil.
 
 ### Quando o aplicativo compara
 
@@ -22,10 +22,9 @@ Ao abrir, o aplicativo registra o que o arquivo dizia e compara isso com o próp
 
 - um arquivo Primavera (`.xer`) e XML do Primavera P6;
 - XML do MS Project e arquivos do MS Project (`.mpp`);
-- um arquivo IFC de outro programa, para as tarefas cujos inícios mais cedo estão no arquivo;
-- um arquivo IFC do próprio aplicativo que registrou a sua origem. Abaixo você lê quando isso acontece.
+- um arquivo de projeto (.opn) que registrou a sua origem. Abaixo você lê quando isso acontece.
 
-O aplicativo nunca compara um arquivo CSV: a data de início em um CSV é um dado de entrada, não o resultado de um cálculo. Um arquivo IFC do próprio aplicativo sem origem registrada também não é comparado.
+O aplicativo nunca compara um arquivo CSV: a data de início em um CSV é um dado de entrada, não o resultado de um cálculo. Um arquivo de projeto (.opn) sem origem registrada também não é comparado.
 
 Se nenhuma tarefa difere, você não nota nada. Se pelo menos uma tarefa difere em um arquivo que você está importando agora, o aplicativo ativa a visualização imediatamente.
 
@@ -60,7 +59,7 @@ Você sai da visualização de duas formas:
 
 Uma alteração de calendário na biblioteca de recursos mantém a visualização ativa e as datas do arquivo no lugar, mas atualiza o número na barra.
 
-Depois de sair, não há botão para voltar à visualização. Ctrl+Z a traz de volta, logo após o recálculo ou logo após uma edição desse tipo. Caso contrário, você pode abrir o arquivo de origem novamente. Com um `.xer`, abrir um arquivo IFC que você salvou após recalcular, mas sem editar, também ativa a visualização outra vez.
+Depois de sair, não há botão para voltar à visualização. Ctrl+Z a traz de volta, logo após o recálculo ou logo após uma edição desse tipo. Caso contrário, você pode abrir o arquivo de origem novamente. Com um `.xer`, abrir um arquivo de projeto (.opn) que você salvou após recalcular, mas sem editar, também ativa a visualização outra vez.
 
 ### Recuperação após falha
 
@@ -68,7 +67,7 @@ Se você recuperar um projeto após uma falha que estava na visualização, a vi
 
 ### Salvar e reabrir
 
-Se você salvar enquanto usa a visualização, o aplicativo grava as datas exibidas no arquivo IFC, junto com o formato de origem. Se você abrir esse arquivo IFC depois, a visualização volta a ficar ativa, sem nova mensagem. Isso também vale se você mudou algo na visualização que não afeta as datas, como um nome. O aplicativo abre o arquivo do jeito que você o deixou.
+Se você salvar enquanto usa a visualização, o aplicativo grava as datas exibidas no arquivo de projeto (.opn), junto com o formato de origem. Se você abrir esse arquivo de projeto depois, a visualização volta a ficar ativa, sem nova mensagem. Isso também vale se você mudou algo na visualização que não afeta as datas, como um nome. O aplicativo abre o arquivo do jeito que você o deixou.
 
 Se você salvar depois de sair da visualização, ao recalcular ou por uma edição que possa mudar as datas, o arquivo guarda o cálculo do próprio aplicativo. Ao reabrir, você vê esse cálculo, sem barra e sem bloco no painel *Propriedades*. Há uma exceção: um `.xer` que você apenas recalculou e não editou (veja acima). O seu planejamento editado passa a ser o planejamento; as datas antigas do programa de origem não pertencem mais a ele. Se ainda quiser vê-las, abra novamente o arquivo de origem.
 
@@ -84,8 +83,8 @@ E se for diferente?
 
 - Se Metselwerk também estiver planejada para segunda-feira, 17 de maio, no arquivo, o perfil de cálculo *Primavera P6* mantém esse início. O cálculo termina de 17 a 28 de maio, não há diferença e a visualização não é ativada.
 - Você adiciona uma tarefa na visualização: o mesmo recálculo. Metselwerk passa para 10 a 21 de maio.
-- Você salva na visualização e abre o arquivo IFC novamente, sem editar: Metselwerk volta para 17 a 28 de maio.
-- Você recalcula, salva sem editar mais e abre o arquivo IFC novamente: a visualização volta a ficar ativa e Metselwerk está de 17 a 28 de maio.
+- Você salva na visualização e abre o arquivo de projeto novamente, sem editar: Metselwerk volta para 17 a 28 de maio.
+- Você recalcula, salva sem editar mais e abre o arquivo de projeto novamente: a visualização volta a ficar ativa e Metselwerk está de 17 a 28 de maio.
 - Você só altera o nome de Metselwerk na visualização, salva e abre de novo: a visualização volta a ficar ativa e Metselwerk está de 17 a 28 de maio.
 - Você adiciona uma tarefa na visualização, salva e abre de novo: o aplicativo esquece as datas do arquivo. Metselwerk fica de 10 a 21 de maio, sem barra e sem bloco.
 - Fundering já está concluída no arquivo: ela realmente começou em 3 de maio e realmente terminou em 7 de maio. O arquivo registra a data de status como o início mais cedo dela. A barra de Fundering continua em 3 a 7 de maio, na visualização e após o recálculo. Fundering não conta como diferença.
@@ -96,7 +95,7 @@ E se for diferente?
 
 **A visualização não é um resultado de cálculo.** O aplicativo não calculou as datas. Não as adote simplesmente como resultado do seu próprio planejamento.
 
-**Salvar na visualização mantém as datas do programa de origem.** O arquivo IFC então guarda o que o programa de origem dizia, e não o que o aplicativo calcularia.
+**Salvar na visualização mantém as datas do programa de origem.** O arquivo de projeto (.opn) então guarda o que o programa de origem dizia, e não o que o aplicativo calcularia.
 
 **Após uma edição que pode mudar as datas, as datas do arquivo não voltam.** Se você saiu da visualização por uma edição assim, só vê o cálculo próprio do aplicativo após salvar e reabrir. Alterar um nome não conta: a visualização então continua ativa (veja *Salvar e reabrir*). Abra o arquivo de origem novamente se quiser ver as datas do programa de origem.
 

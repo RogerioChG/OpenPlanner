@@ -1,12 +1,9 @@
 import './domStub';
-import { readFileSync } from 'node:fs';
 import { useAppStore } from '@/state/appStore';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { freshPayload } from '@/state/documentContract';
 import { createDefaultProject } from '@/state/slices/projectSlice';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { readCSV } from '@/services/csv/csvReader';
 import { CUSTOM_TASK_TYPE_COLOR_ORDER, paletteColorForId } from '@/engine/renderer/resourcePalette';
 import { TASK_TYPES, type Task } from '@/types/task';
@@ -16,6 +13,7 @@ import { withTaskTypeColors } from '@/services/taskTypes/customTaskTypeColors';
 import { resolveBarCategoryValues } from '@/engine/view/barColorCategories';
 import { TASK_TYPE_BAR_COLOR_FIELD } from '@/types/barColor';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const errors: string[] = [];
 let checks = 0;
@@ -36,59 +34,19 @@ const tasks = [taskOf('t1', 'ctt-b'), taskOf('t2', 'ctt-a'), taskOf('t3', 'ctt-c
 const builtinColors = new Set(TASK_TYPES.map(type => paletteColorForId(type)));
 const colors = (types: readonly { color?: string }[] | undefined) => (types ?? []).map(type => type.color);
 
-const withoutColorField = (ifc: string) => ifc.replace(/,"color":"#[0-9A-Fa-f]{6}"/g, '');
-const write = (types: CustomTaskType[]) => writeIFC({
-  project, calendar, tasks, sequences: [], resources: [], assignments: [], customTaskTypes: types,
-});
-
-const typed: CustomTaskType[] = [
-  { id: 'ctt-b', name: 'Bekisting', color: '#000001' },
-  { id: 'ctt-a', name: 'Betonstort', color: '#000002' },
-  { id: 'ctt-c', name: 'Wapening', color: '#000003' },
-];
-const oldFile = withoutColorField(write(typed));
-ok('oud bestand: heeft echt geen kleurveld', !oldFile.includes('"color"'));
-const opened = readIFC(oldFile);
-eq('oud bestand: opent met dezelfde ids en namen', opened.customTaskTypes?.map(type => `${type.id}=${type.name}`),
-  ['ctt-b=Bekisting', 'ctt-a=Betonstort', 'ctt-c=Wapening']);
-eq('oud bestand: de taken houden hun werksoort', opened.tasks.map(task => task.customTaskTypeId), ['ctt-b', 'ctt-a', 'ctt-c']);
-eq('oud bestand: elke werksoort krijgt een vrije kleur, op volgorde van id', colors(opened.customTaskTypes),
-  [CUSTOM_TASK_TYPE_COLOR_ORDER[1], CUSTOM_TASK_TYPE_COLOR_ORDER[0], CUSTOM_TASK_TYPE_COLOR_ORDER[2]]);
-eq('oud bestand: drie verschillende kleuren', new Set(colors(opened.customTaskTypes)).size, 3);
-ok('oud bestand: geen kleur van een vaste werkcategorie', colors(opened.customTaskTypes).every(c => !builtinColors.has(c!)));
-eq('oud bestand: elke keer openen dezelfde kleuren', colors(readIFC(oldFile).customTaskTypes), colors(opened.customTaskTypes));
-const reordered = withoutColorField(write([typed[2], typed[0], typed[1]]));
 const byId = (types: readonly { id: string; color?: string }[] | undefined) =>
   Object.fromEntries((types ?? []).map(type => [type.id, type.color]).sort(([a], [b]) => (a! < b! ? -1 : 1)));
-eq('oud bestand: kleur per werksoort los van de volgorde', byId(readIFC(reordered).customTaskTypes), byId(opened.customTaskTypes));
-const savedOnce = write(opened.customTaskTypes!);
-eq('oud bestand: na opslaan staat de kleur in het bestand', byId(readIFC(savedOnce).customTaskTypes), byId(opened.customTaskTypes));
-const withoutTimestamps = (file: string) => {
-  const stamp = /^FILE_NAME\('[^']*','([^']*)'/m.exec(file)?.[1];
-  return (stamp ? file.split(`'${stamp}'`).join("''") : file).replace(/(IFCOWNERHISTORY\([^\n]*,)\d+\);/g, '$1);');
-};
-eq('oud bestand: tweede opslaan identiek', withoutTimestamps(write(readIFC(savedOnce).customTaskTypes!)), withoutTimestamps(savedOnce));
-ok('oud bestand: na opslaan staat elke kleur letterlijk in het bestand',
-  opened.customTaskTypes!.every(type => savedOnce.includes(`"id":"${type.id}","name":"${type.name}","color":"${type.color}"`)));
-const fewerFile = writeIFC({ project, calendar, tasks: tasks.filter(task => task.customTaskTypeId !== 'ctt-a'), sequences: [], resources: [], assignments: [], customTaskTypes: opened.customTaskTypes! });
-ok('een werksoort minder: het kleurveld staat erin', fewerFile.includes('"color"'));
-eq('een werksoort minder: de anderen houden hun kleur', byId(readIFC(fewerFile).customTaskTypes),
-  byId(opened.customTaskTypes!.filter(type => type.id !== 'ctt-a')));
+const saved = async (types: CustomTaskType[]) =>
+  (await opnRoundTrip({ ...freshPayload(), project, calendar, tasks, customTaskTypes: types })).customTaskTypes;
 
 const exact: CustomTaskType[] = [
   { id: 'ctt-b', name: 'Bekisting', color: '#12ab9F' },
   { id: 'ctt-a', name: 'Betonstort', color: CUSTOM_TASK_TYPE_COLOR_ORDER[0] },
   { id: 'ctt-c', name: 'Wapening', color: CUSTOM_TASK_TYPE_COLOR_ORDER[0] },
 ];
-const exactFile = write(exact);
-ok('met kleur: het veld staat in het bestand', exactFile.includes('"color":"#12ab9F"'));
-eq('met kleur: openen houdt precies de kleur', readIFC(exactFile).customTaskTypes, exact);
-eq('met kleur: opslaan na openen houdt precies de kleur', readIFC(write(readIFC(exactFile).customTaskTypes!)).customTaskTypes, exact);
-
-const brokenFile = exactFile.replace('"color":"#12ab9F"', '"color":"rood"');
-const broken = readIFC(brokenFile).customTaskTypes!;
-eq('ongeldige kleur: andere werksoorten houden hun kleur', colors(broken).slice(1), [CUSTOM_TASK_TYPE_COLOR_ORDER[0], CUSTOM_TASK_TYPE_COLOR_ORDER[0]]);
-eq('ongeldige kleur: krijgt de eerste vrije kleur', broken[0].color, CUSTOM_TASK_TYPE_COLOR_ORDER[1]);
+const exactBack = await saved(exact);
+eq('met kleur: openen houdt precies de kleur', exactBack, exact);
+eq('met kleur: opslaan na openen houdt precies de kleur', await saved(exactBack!), exact);
 
 const twelve = withTaskTypeColors(Array.from({ length: 12 }, (_, i) => ({ id: `w-${String(i).padStart(2, '0')}`, name: `W${i}` })));
 eq('twaalf eigen werksoorten: twaalf verschillende kleuren', new Set(twelve.map(type => type.color)).size, 12);
@@ -138,17 +96,7 @@ ok('document: een bibliotheekkleur die hier al bezet is, wordt een vrije kleur',
   && new Set(S().customTaskTypes.map(type => type.color.toUpperCase())).size === 3);
 const storeTask = S().addTask({ name: 'Metselen' });
 S().updateTask(storeTask, { taskType: 'USERDEFINED', customTaskTypeId: library[0].id });
-eq('document: opslaan bewaart de kleur', readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).customTaskTypes?.[0]?.color, library[0].color);
-
-const oldFixture = readFileSync('tests/planning/fixtures/ifc-arity-oude-writer.ifc');
-await S().openOpenedFile({ name: 'oud.ifc', content: oldFixture.toString('latin1'), bytes: new Uint8Array(oldFixture), ref: null });
-const keuring = S().customTaskTypes.find(type => type.name === 'Keuring')!;
-S().ensureProjectTaskType({ id: 'lib-asbest-2', name: 'Asbest', color: keuring.color });
-S().updateTask(S().addTask({ name: 'Asbest saneren' }), { taskType: 'USERDEFINED', customTaskTypeId: 'lib-asbest-2' });
-const reopened = byId(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).customTaskTypes);
-eq('oud bestand plus bibliotheek: Keuring houdt de kleur van het openen', reopened[keuring.id], keuring.color);
-ok(`oud bestand plus bibliotheek: Asbest krijgt een eigen kleur (${reopened['lib-asbest-2']})`,
-  !!reopened['lib-asbest-2'] && reopened['lib-asbest-2'].toUpperCase() !== keuring.color.toUpperCase());
+eq('document: opslaan bewaart de kleur', (await opnRoundTrip(S())).customTaskTypes?.[0]?.color, library[0].color);
 
 const [value] = resolveBarCategoryValues(taskOf('t9', 'ctt-b'), TASK_TYPE_BAR_COLOR_FIELD, {
   resources: [], assignments: [], activityCodeTypes: [], customFieldDefs: [], noneLabel: '—', customTaskTypes: exact,

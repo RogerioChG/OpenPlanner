@@ -2,14 +2,10 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
-import { readIFCWithXerReconstruction } from '@/services/ifc/ifcReadWithXer';
 import { documentDataFromImport } from '@/services/documentData';
 import { isOpnBytes, OpnError, OPN_FILE_KEYS, provideSqliteWasm, readOpn, writeOpn, type OpnDocument } from '@/services/opn';
 import { createCheckKit } from './checkKit';
-import { loadStore } from './ifcAppRoute';
 import { installNodeFileIpc } from './nodeFileIpc';
-import { settledAfterOpen } from './scanNaOpenen';
-import type { FeatureFlagValues } from '@/utils/featureFlags';
 
 const require = createRequire(import.meta.url);
 const wasm = readFileSync(require.resolve('sql.js/dist/sql-wasm-browser.wasm'));
@@ -37,24 +33,21 @@ async function codeOf(run: () => Promise<unknown>): Promise<string> {
   }
 }
 
-for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).sort()) {
-  const data = documentDataFromImport(await readIFCWithXerReconstruction(readFileSync(join(FIXTURES, file), 'utf8')));
-  const doc: OpnDocument = { ...data, datesAsRecorded: false, recordedDates: null };
+const fixtureDocument = (name: string) => openedDocument(new Uint8Array(readFileSync(join(FIXTURES, name))));
+
+for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.opn')).sort()) {
+  const doc = await fixtureDocument(file);
   const bytes = await writeOpn(doc, { appVersion: '0.0.0-test', writtenAt });
   eq(`${file}: herkend als .opn`, isOpnBytes(bytes), true);
   const reopened = await openedDocument(bytes);
   eq(`${file}: opslaan en heropenen geeft dezelfde planning`, fileFields(reopened), fileFields(doc));
   const again = await writeOpn(reopened, { appVersion: '0.0.0-test', writtenAt });
   eq(`${file}: tweede opslag is bytegelijk`, Buffer.from(again).equals(Buffer.from(bytes)), true);
-  const fixture = await openedDocument(new Uint8Array(readFileSync(join(FIXTURES, file.replace(/\.ifc$/, '.opn')))));
-  const withoutAssignmentIds = (d: OpnDocument) => ({ ...fileFields(d), assignments: d.assignments.map(({ id: _id, ...rest }) => rest) });
-  eq(`${file}: de vaste .opn-fixture heeft dezelfde planning`, withoutAssignmentIds(fixture), withoutAssignmentIds(doc));
 }
 
 {
-  const data = documentDataFromImport(await readIFCWithXerReconstruction(readFileSync(join(FIXTURES, 'showcase-klein.ifc'), 'utf8')));
   const recorded: OpnDocument = {
-    ...data, datesAsRecorded: true, importPristine: true,
+    ...await fixtureDocument('showcase-klein.opn'), datesAsRecorded: true, importPristine: true,
     recordedDates: { sourceFormat: 'mspdi' } as OpnDocument['recordedDates'],
   };
   const parsed = await readOpn(await writeOpn(recorded, { appVersion: '0.0.0-test', writtenAt }));
@@ -63,10 +56,7 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
 }
 
 {
-  const small = await writeOpn({
-    ...documentDataFromImport(await readIFCWithXerReconstruction(readFileSync(join(FIXTURES, 'plan-01.ifc'), 'utf8'))),
-    datesAsRecorded: false, recordedDates: null,
-  }, { appVersion: '0.0.0-test', writtenAt });
+  const small = await writeOpn(await fixtureDocument('plan-01.opn'), { appVersion: '0.0.0-test', writtenAt });
   eq('weigering: willekeurige bytes zijn geen .opn', await codeOf(() => readOpn(new Uint8Array(4096).fill(7))), 'not-opn');
   const otherSqlite = new Uint8Array(small);
   new DataView(otherSqlite.buffer).setUint32(68, 0);
@@ -78,8 +68,23 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
 }
 
 {
-  const { createAppStoreContext } = await loadStore();
-  const { openDialogFilters, readOptionsFor, readsAsBytes } = await import('@/services/formatRegistry');
+  const g0 = globalThis as unknown as Record<string, unknown>;
+  if (g0.window === undefined) {
+    const win0: Record<string, unknown> = {};
+    win0.parent = win0;
+    g0.window = win0;
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => mem.get(key) ?? null,
+      setItem: (key: string, value: string) => { mem.set(key, value); },
+      removeItem: (key: string) => { mem.delete(key); },
+      clear: () => { mem.clear(); },
+    };
+    g0.localStorage = storage;
+    g0.sessionStorage = storage;
+  }
+  const { createAppStoreContext } = await import('@/state/appStoreFactory');
+  const { openDialogFilters, readsAsBytes } = await import('@/services/formatRegistry');
   const { createFileAutoSaveController } = await import('@/services/actualAutosave/fileAutoSave');
   const dir = mkdtempSync(join(tmpdir(), 'ops-opn-app-'));
   installNodeFileIpc({ appDataDir: mkdtempSync(join(tmpdir(), 'ops-opn-appdata-')) });
@@ -94,16 +99,11 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
     }
     return invoke(...args);
   };
-  const ON: FeatureFlagValues = { opn: true };
-  const newApp = (flags: FeatureFlagValues) => {
-    const app = createAppStoreContext({});
-    app.store.setState(s => { s.ui.featureFlags = { ...flags }; });
-    return app.store;
-  };
+  const newApp = () => createAppStoreContext({}).store;
   type Store = ReturnType<typeof newApp>;
   const openInto = async (store: Store, path: string) => {
     const data = new Uint8Array(readFileSync(path));
-    const opened = readsAsBytes(path, readOptionsFor(store.getState().ui.featureFlags))
+    const opened = readsAsBytes(path)
       ? { content: '', bytes: data } : { content: new TextDecoder().decode(data) };
     await store.getState().openOpenedFile({ name: basename(path), ...opened, ref: { kind: 'path', path } });
   };
@@ -112,10 +112,9 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
   const names = (store: Store) => store.getState().tasks.map(t => t.name).sort();
   const errors = (store: Store) => store.getState().ui.notifications.filter(n => n.severity === 'error').map(n => n.messageKey);
 
-  eq('app: met de flag biedt Openen .opn als eerste formaat', openDialogFilters(readOptionsFor(ON))[1]?.extensions, ['opn']);
-  eq('app: zonder de flag kent Openen geen .opn', openDialogFilters(readOptionsFor({})).some(f => f.extensions.includes('opn')), false);
+  eq('app: Openen biedt .opn als eerste formaat', openDialogFilters()[1]?.extensions, ['opn']);
 
-  const fresh = newApp(ON);
+  const fresh = newApp();
   fresh.getState().addTask({ name: 'Parada da linha 3' });
   fresh.getState().runCPM();
   const newPath = join(dir, 'parada.opn');
@@ -123,68 +122,52 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
   eq('app: Ctrl+S van een nieuw project slaagt', await save(fresh), true);
   eq('app: de kiezer van een nieuw project stelt .opn voor', dialogs.at(-1)?.filters?.[0]?.extensions, ['opn']);
   eq('app: het geschreven bestand is .opn', isOpnBytes(fileAt(newPath)), true);
-  eq('app: na opslaan is het document .opn en opgeslagen', [fresh.getState().fileFormat, fresh.getState().isDirty, fresh.getState().filePath],
-    ['opn', false, newPath]);
+  eq('app: na opslaan is het document opgeslagen met dit bestand als doel', [fresh.getState().isDirty, fresh.getState().filePath],
+    [false, newPath]);
 
   const task = fresh.getState().tasks.find(t => t.name === 'Parada da linha 3')!;
   fresh.getState().updateTask(task.id, { name: 'Parada da linha 3 (revisada)' });
   const dialogCount = dialogs.length;
   eq('app: Ctrl+S op het eigen .opn slaagt', await save(fresh), true);
   eq('app: Ctrl+S op het eigen .opn opent geen kiezer', dialogs.length, dialogCount);
-  const reopened = newApp(ON);
+  const reopened = newApp();
   await openInto(reopened, newPath);
   eq('app: heropenen toont de bewerking', names(reopened).includes('Parada da linha 3 (revisada)'), true);
-  eq('app: heropenen geeft een .opn-document met dit bestand als doel',
-    [reopened.getState().fileFormat, reopened.getState().filePath, reopened.getState().isDirty], ['opn', newPath, false]);
+  eq('app: heropenen geeft een document met dit bestand als doel',
+    [reopened.getState().filePath, reopened.getState().isDirty], [newPath, false]);
 
-  const ifcApp = newApp(ON);
-  await openInto(ifcApp, join(FIXTURES, 'plan-03.ifc'));
-  const ifcNames = names(ifcApp);
-  const asPath = join(dir, 'plan-03.opn');
+  const planApp = newApp();
+  await openInto(planApp, join(FIXTURES, 'plan-03.opn'));
+  const planNames = names(planApp);
+  const asPath = join(dir, 'plan-03-kopie.opn');
   chosen = asPath;
-  await ifcApp.getState().saveFileAs();
-  eq('app: Opslaan als van een .ifc stelt een .opn-naam voor', dialogs.at(-1)?.defaultPath?.endsWith('plan-03.opn'), true);
-  eq('app: Opslaan als schrijft .opn en het document wordt .opn', [isOpnBytes(fileAt(asPath)), ifcApp.getState().fileFormat, ifcApp.getState().filePath],
-    [true, 'opn', asPath]);
-  const fromSaveAs = newApp(ON);
+  await planApp.getState().saveFileAs();
+  eq('app: Opslaan als stelt een .opn-naam voor', dialogs.at(-1)?.defaultPath?.endsWith('.opn'), true);
+  eq('app: Opslaan als schrijft .opn en het document krijgt het nieuwe doel', [isOpnBytes(fileAt(asPath)), planApp.getState().filePath],
+    [true, asPath]);
+  const fromSaveAs = newApp();
   await openInto(fromSaveAs, asPath);
-  eq('app: het .opn van Opslaan als heeft dezelfde taken', names(fromSaveAs), ifcNames);
+  eq('app: het .opn van Opslaan als heeft dezelfde taken', names(fromSaveAs), planNames);
 
-  const withoutFlag = newApp(ON);
-  await openInto(withoutFlag, newPath);
-  withoutFlag.setState(s => { s.ui.featureFlags = {}; });
-  withoutFlag.getState().addTask({ name: 'Inspeção' });
-  eq('app: zonder de flag schrijft Ctrl+S een .opn-document nog steeds als .opn', [await save(withoutFlag), isOpnBytes(fileAt(newPath))], [true, true]);
-
-  const auto = newApp(ON);
+  const auto = newApp();
   await openInto(auto, newPath);
   auto.setState(s => { s.autoSaveToFile = true; });
   auto.getState().addTask({ name: 'Troca de rolamento' });
   await createFileAutoSaveController({ getState: auto.getState, enabled: () => true }).flush();
-  const afterAuto = newApp(ON);
+  const afterAuto = newApp();
   await openInto(afterAuto, newPath);
   eq('app: Automatisch opslaan schrijft .opn met de bewerking', [isOpnBytes(fileAt(newPath)), names(afterAuto).includes('Troca de rolamento'), auto.getState().isDirty],
     [true, true, false]);
 
   const damagedPath = join(dir, 'kapot.opn');
   writeFileSync(damagedPath, fileAt(newPath).slice(0, 2000));
-  const damaged = newApp(ON);
+  const damaged = newApp();
   await openInto(damaged, damagedPath);
   eq('app: een beschadigd .opn meldt dat het onleesbaar is', errors(damaged), ['opn.open.invalid']);
 
-  const model = newApp({ ...ON, ifcForeignContent: true });
-  await openInto(model, 'tests/fixtures/ifc-foreign/bonsai-4d.ifc');
-  await settledAfterOpen(model);
-  eq('app: het gebouwmodel heeft een bron met een vreemd deel', model.getState().ifcSource?.foreign, true);
-  const modelOpn = join(dir, 'bonsai-4d.opn');
-  chosen = modelOpn;
-  await model.getState().saveFileAs();
-  eq('app: na Opslaan als .opn draagt het document geen IFC-bron meer',
-    [isOpnBytes(fileAt(modelOpn)), model.getState().fileFormat, model.getState().ifcSource], [true, 'opn', null]);
-
   const { isOpnLibBytes, readOpnLib } = await import('@/services/library/libraryOpn');
-  const libraryApp = newApp(ON);
-  await openInto(libraryApp, join(FIXTURES, 'plan-03.ifc'));
+  const libraryApp = newApp();
+  await openInto(libraryApp, join(FIXTURES, 'plan-03.opn'));
   const companyId = libraryApp.getState().defaultCompanyId;
   const [first] = libraryApp.getState().resources;
   const poolResources = [...libraryApp.getState().resources, { ...first, id: 'res-frete', name: 'Frete', type: 'COST' as const }];
@@ -194,7 +177,7 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
   const libPath = join(dir, 'manutencao.opnlib');
   chosen = libPath;
   await libraryApp.getState().exportLibrary(companyId);
-  eq('bibliotheek: met de flag stelt de kiezer .opnlib voor', [dialogs.at(-1)?.filters?.[0]?.extensions, dialogs.at(-1)?.defaultPath?.endsWith('.opnlib')],
+  eq('bibliotheek: de kiezer stelt .opnlib voor', [dialogs.at(-1)?.filters?.[0]?.extensions, dialogs.at(-1)?.defaultPath?.endsWith('.opnlib')],
     [['opnlib'], true]);
   eq('bibliotheek: het bestand is een .opnlib en geen .opn', [isOpnLibBytes(fileAt(libPath)), isOpnBytes(fileAt(libPath))], [true, false]);
   const libRead = await readOpnLib(fileAt(libPath));
@@ -203,47 +186,34 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
   eq('bibliotheek: naam, id en versie van de bibliotheek komen terug',
     [libRead.companyId, libRead.companyName, libRead.poolVersion], [companyId, 'Manutenção', 4]);
   eq('bibliotheek: een .opn is geen bibliotheek', await codeOf(() => readOpnLib(fileAt(newPath))), 'not-opn');
-  libraryApp.setState(s => { s.ui.featureFlags = {}; });
-  const libIfcPath = join(dir, 'manutencao.ifc');
-  chosen = libIfcPath;
-  await libraryApp.getState().exportLibrary(companyId);
-  eq('bibliotheek: zonder de flag blijft de export IFC', [dialogs.at(-1)?.filters?.[0]?.extensions, readFileSync(libIfcPath, 'utf8').includes('OPS_Library')],
-    [['ifc'], true]);
 
   const { readDependentFolder } = await import('@/services/fileAccess/dependentFolder');
   const { candidateFromFile, importAsSaved } = await import('@/state/dependentCandidates');
   const folderFiles = [
     new File([fileAt(newPath)], 'parada.opn'),
-    new File([readFileSync(join(FIXTURES, 'plan-01.ifc'))], 'plan-01.ifc'),
+    new File([readFileSync(join(FIXTURES, 'plan-01.opn'))], 'plan-01.opn'),
     new File(['x'], 'notas.txt'),
   ];
-  const withOpn = await readDependentFolder({ kind: 'files', files: folderFiles }, { opn: true });
-  eq('afhankelijk: met de flag leest de map .opn als bytes en .ifc als tekst',
-    withOpn.map(f => [f.name, !!f.bytes, typeof f.text]), [['parada.opn', true, 'undefined'], ['plan-01.ifc', false, 'string']]);
-  eq('afhankelijk: zonder de flag leest de map alleen .ifc',
-    (await readDependentFolder({ kind: 'files', files: folderFiles })).map(f => f.name), ['plan-01.ifc']);
-  const candidate = await candidateFromFile(withOpn[0], undefined, { opn: true });
+  const withOpn = await readDependentFolder({ kind: 'files', files: folderFiles });
+  eq('afhankelijk: de map leest alleen de .opn-bestanden, als bytes',
+    withOpn.map(f => [f.name, f.bytes.length > 0]), [['parada.opn', true], ['plan-01.opn', true]]);
+  const candidate = await candidateFromFile(withOpn[0]);
   eq('afhankelijk: een .opn in de map is een kandidaat met zijn project en taken',
     [candidate?.projectName, candidate?.fileName, candidate?.tasks.map(t => t.name).sort()],
     [afterAuto.getState().project.name, 'parada.opn', names(afterAuto)]);
   const asSaved = await importAsSaved(reopened.getState(), 'parada');
   eq('afhankelijk: "zoals opgeslagen" van een .opn-document gaat door .opn', [asSaved.name, asSaved.result.tasks.map(t => t.name).sort()],
     ['parada.opn', names(reopened)]);
-  const ifcAsSaved = await importAsSaved(ifcApp.getState().fileFormat === 'opn' ? fromSaveAs.getState() : ifcApp.getState(), 'plan-03');
-  eq('afhankelijk: "zoals opgeslagen" volgt het formaat van het document', ifcAsSaved.name, 'plan-03.opn');
-  const ifcOnly = newApp({});
-  await openInto(ifcOnly, join(FIXTURES, 'plan-01.ifc'));
-  eq('afhankelijk: een IFC-document blijft "zoals opgeslagen" IFC', (await importAsSaved(ifcOnly.getState(), 'plan-01')).name, 'plan-01.ifc');
 
   const { runBenchmark } = await import('@/services/benchmark/runner');
   const g = globalThis as unknown as { document?: unknown };
   const hadDocument = 'document' in g;
   if (!hadDocument) g.document = { createElement: () => ({ getContext: () => null }) };
-  const bench = await runBenchmark({ size: 120, version: '0.0.0-test', fileFormat: 'opn' });
+  const bench = await runBenchmark({ size: 120, version: '0.0.0-test' });
   if (!hadDocument) delete g.document;
-  eq('benchmark: met .opn meet hij schrijven en lezen van .opn, en de ronde klopt',
-    [bench.phases.map(p => p.phase), bench.fileFormat, bench.fileBytes > 0, bench.roundTripOk],
-    [['generate', 'cpm', 'opnWrite', 'opnRead', 'render'], 'opn', true, true]);
+  eq('benchmark: hij meet schrijven en lezen van .opn, en de ronde klopt',
+    [bench.phases.map(p => p.phase), bench.fileBytes > 0, bench.roundTripOk],
+    [['generate', 'cpm', 'opnWrite', 'opnRead', 'render'], true, true]);
 
   const { RecoveryDeltaTracker } = await import('@/services/recovery/recoveryDelta');
   const { runRecoveryTick } = await import('@/services/recovery/recoverySnapshot');
@@ -251,41 +221,37 @@ for (const file of readdirSync(FIXTURES).filter(name => name.endsWith('.ifc')).s
   const { isOpnRecoverySnapshot } = await import('@/services/recovery/recoveryOpnSnapshot');
   const { recoverySourceDocument } = await import('@/state/recoverySourceDocument');
   const { readRecoveryEntry } = await import('@/state/readRecoveryDocument');
-  const crashed = newApp(ON);
+  const crashed = newApp();
   await openInto(crashed, newPath);
   crashed.getState().addTask({ name: 'Lubrificação' });
   const opnId = crashed.getState().activeDocumentId;
-  await openInto(crashed, join(FIXTURES, 'plan-01.ifc'));
-  const ifcId = crashed.getState().activeDocumentId;
+  await openInto(crashed, join(FIXTURES, 'plan-01.opn'));
   crashed.getState().newDocument();
   crashed.getState().addTask({ name: 'Calibração' });
   const newId = crashed.getState().activeDocumentId;
   const state = crashed.getState();
   await runRecoveryTick(new RecoveryDeltaTracker(), state.activeDocumentId, state.getOpenDocumentPayloads()
-    .map(({ id, payload }) => recoverySourceDocument(id, payload, false, false, state.ui.featureFlags)));
+    .map(({ id, payload }) => recoverySourceDocument(id, payload)));
   const loaded = await loadRecovery();
   const snapshotOf = (id: string) => loaded.docs.find(d => d.id === id)?.ifc ?? '';
-  eq('herstel: een .opn-document, een .ifc-document en een nieuw project krijgen elk hun formaat als momentopname',
-    [opnId, ifcId, newId].map(id => isOpnRecoverySnapshot(snapshotOf(id))), [true, false, true]);
-  const restored = newApp(ON);
-  const inputs = await Promise.all(loaded.docs.map(d => readRecoveryEntry(d, loaded.archives, false)));
-  eq('herstel: alle drie de documenten komen terug', restored.getState().restoreDocuments(inputs, loaded.activeDocumentId).skippedIds, []);
+  eq('herstel: een bewerkt .opn-document en een nieuw project krijgen een .opn-momentopname',
+    [opnId, newId].map(id => isOpnRecoverySnapshot(snapshotOf(id))), [true, true]);
+  const restored = newApp();
+  const inputs = (await Promise.all(loaded.docs.map(d => readRecoveryEntry(d))))
+    .filter((input): input is NonNullable<typeof input> => input !== null);
+  eq('herstel: de documenten komen terug', restored.getState().restoreDocuments(inputs, loaded.activeDocumentId).skippedIds, []);
   const payloads = new Map(restored.getState().getOpenDocumentPayloads().map(({ id, payload }) => [id, payload]));
   const after = (id: string) => payloads.get(id);
-  eq('herstel: het .opn-document komt terug als .opn, met zijn bestand en de niet-opgeslagen bewerking',
-    [after(opnId)?.fileFormat, after(opnId)?.filePath, after(opnId)?.isDirty, after(opnId)?.tasks.some(t => t.name === 'Lubrificação')],
-    ['opn', newPath, true, true]);
-  eq('herstel: het .ifc-document blijft IFC', after(ifcId)?.fileFormat, 'ifc');
+  eq('herstel: het .opn-document komt terug met zijn bestand en de niet-opgeslagen bewerking',
+    [after(opnId)?.filePath, after(opnId)?.isDirty, after(opnId)?.tasks.some(t => t.name === 'Lubrificação')],
+    [newPath, true, true]);
   eq('herstel: het nieuwe project komt terug met zijn taak en zonder bestand',
-    [after(newId)?.fileFormat, after(newId)?.filePath, after(newId)?.tasks.some(t => t.name === 'Calibração')], ['opn', null, true]);
+    [after(newId)?.filePath, after(newId)?.tasks.some(t => t.name === 'Calibração')], [null, true]);
 }
 
 {
   const { createOpnWriter } = await import('@/services/opn/opnWorkerClient');
-  const doc: OpnDocument = {
-    ...documentDataFromImport(await readIFCWithXerReconstruction(readFileSync(join(FIXTURES, 'plan-02.ifc'), 'utf8'))),
-    datesAsRecorded: false, recordedDates: null,
-  };
+  const doc = await fixtureDocument('plan-02.opn');
   const options = { appVersion: '0.0.0-test', writtenAt };
   const expected = await writeOpn(doc, options);
   type Fake = Parameters<typeof createOpnWriter>[0] extends (() => infer W) | undefined ? W : never;

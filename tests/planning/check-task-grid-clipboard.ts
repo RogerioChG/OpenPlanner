@@ -5,9 +5,7 @@ import { effectiveCalendarOf, effHoursPerDay } from '@/utils/taskDuration';
 import { buildTaskColumnRegistry } from '@/engine/taskGrid/taskColumnRegistry';
 import { buildTaskRelationIndex } from '@/engine/taskGrid/relationIndex';
 import { taskColumnId } from '@/engine/taskGrid/fieldIds';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { createTaskGridRowIndex } from '@/engine/taskGrid/rowIndex';
 import { createEmptyGridSelection, updateGridSelection } from '@/engine/taskGrid/selection';
 import {
@@ -1244,20 +1242,20 @@ function planAndCommitPaste(
     completionReadBack.push(label);
   }
 
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const reopened = await opnRoundTrip(S());
   const reopenedResource = (name: string) => reopened.resources.find(resource => resource.name === name)?.id;
   for (const name of readBackNames) {
     const id = reopened.tasks.find(t => t.name === name)?.id;
     const workFor = (resource: string) => reopened.assignments.find(a => a.taskId === id
       && a.resourceId === reopenedResource(resource))?.remainingWorkMinutes;
-    eq(name + ': beide waarden blijven exact in IFC', [workFor('Beta'), workFor('Alpha')], [4800, 3600]);
+    eq(name + ': beide waarden blijven exact na opslaan', [workFor('Beta'), workFor('Alpha')], [4800, 3600]);
   }
 
   const savedCompletionControl = reopened.tasks.find(t => t.name === completionControlName)!;
   for (const name of completionReadBack) {
     const saved = reopened.tasks.find(t => t.name === name)!;
-    eq(name + ': de duur en voltooiing blijven na IFC gelijk aan de controle', completedTime(saved), completedTime(savedCompletionControl));
-    eq(name + ': nul restwerk overleeft IFC',
+    eq(name + ': de duur en voltooiing blijven na opslaan gelijk aan de controle', completedTime(saved), completedTime(savedCompletionControl));
+    eq(name + ': nul restwerk overleeft opslaan',
       reopened.assignments.filter(assignment => assignment.taskId === saved.id).map(assignment => assignment.remainingWorkMinutes), [0, 0]);
   }
 
@@ -1318,7 +1316,7 @@ function planAndCommitPaste(
   eq('Beta behoudt het volledige werkpaar naast Alpha',
     assignmentsOf(progressId).map(workPair), [[1200, 2640], [1200, 3600]]);
 
-  S().openAsDocument(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), { name: 'resterend-werk.ifc', ref: null });
+  S().openAsDocument(await opnRoundTrip(S()), { name: 'resterend-werk.opn', ref: null });
   const resumed = S().tasks.find(item => item.name === progressName)!;
   const betaId = S().resources.find(resource => resource.name === 'Beta')!.id;
   eq('Na heropenen heeft Beta nog het volledige werkpaar',
@@ -1327,10 +1325,10 @@ function planAndCommitPaste(
   eq('Voltooien boekt al het werk van Beta als werkelijk werk',
     workPair(assignmentsOf(resumed.id).find(assignment => assignment.resourceId === betaId)), [4800, 0]);
 
-  const finished = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+  const finished = await opnRoundTrip(S());
   const finishedTask = finished.tasks.find(item => item.name === progressName)!;
   const finishedBeta = finished.resources.find(resource => resource.name === 'Beta')!.id;
-  eq('Het voltooide werk van Beta overleeft een tweede IFC-rondgang', [
+  eq('Het voltooide werk van Beta overleeft een tweede rondgang', [
     finishedTask.time.completion,
     workPair(finished.assignments.find(assignment => assignment.taskId === finishedTask.id && assignment.resourceId === finishedBeta)),
   ], [1, [4800, 0]]);

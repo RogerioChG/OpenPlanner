@@ -21,8 +21,8 @@ import { installDOMParser } from './xmldom-shim';
 import { resolveMppCrawlScopes } from './mppCorpus';
 import { formatDate } from '@/utils/dateUtils';
 import { solveProject } from '@/engine/scheduler/solveProject';
-import { writeIFC, type WriteIFCInput } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { payloadFromImport } from '@/state/documentContract';
+import { opnRoundTrip } from './opnRoundTrip';
 import {
   buildNestedCfb, encodeCompObjFileFormat, encodePropsEntries, encodePropsSingleByteEntry,
   buildCalFixedMetaBlob, buildCalFixedDataRecord, buildCalHoursBlock, buildCalExceptionsTail, concatBytes,
@@ -276,8 +276,7 @@ function buildI4T6FixtureBytes(
   const efBefore = taskBefore?.time.earlyFinish;
   truthy('B2 vóór save: taak heeft een earlyStart/earlyFinish', !!esBefore && !!efBefore);
 
-  const ifcText = writeIFC(before as WriteIFCInput);
-  const after = readIFC(ifcText);
+  const after = await opnRoundTrip(payloadFromImport(before, null));
   truthy('B2 ná save+heropenen: projectkalender NOG STEEDS 0 feestdagen (het bewijs van de fix)', after.calendar.holidays.length === 0);
 
   const solveInputAfter = {

@@ -1,10 +1,7 @@
 name: Rust-tests per platform
 
-# De Rust-unit-tests van `place_file_exclusive` (src-tauri/src/commands/place_file.rs) op Linux, macOS en Windows.
-# Het commando plaatst een bestand exclusief onder een nieuwe naam; de systeemaanroep verschilt per platform
-# (`renameat2`, `renameatx_np`, `SetFileInformationByHandle`), dus het bewijs moet per platform komen (besluit van
-# 9 november 2026, ontwerp #804 §11). Bewust NIET in de verplichte CI-keten: hij compileert de Rust-app op drie
-# platforms. Hij draait alleen als `src-tauri/` verandert, of met de hand.
+# De Rust-unit-tests op Linux, macOS en Windows. Bewust NIET in de verplichte CI-keten: hij compileert de Rust-app op
+# drie platforms. Hij draait alleen als `src-tauri/` verandert, of met de hand.
 on:
   pull_request:
     branches:
@@ -28,8 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  place-file:
-    name: place_file (${{ matrix.os }})
+  rust-tests:
+    name: rust-tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -54,12 +51,6 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       # `dist/` hoeft alleen te bestaan: de standaardfeature `custom-protocol` sluit de frontend in bij het compileren.
-      - name: Rust-tests van place_file_exclusive
-        shell: bash
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path src-tauri/Cargo.toml place_file
-
       # Startbestanden uit de opdrachtregel (#1091); één test draait alleen op Windows.
       - name: Rust-tests van launch_files
         shell: bash

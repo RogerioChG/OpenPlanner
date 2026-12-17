@@ -10,9 +10,7 @@ import type { CompanyPool } from '@/types/library';
 import { createAppStoreContext, type AppStoreContext } from '@/state/appStoreFactory';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { parseTaskDurationInput } from '@/utils/taskDurationInput';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { computeResourceLoading } from '@/engine/reports/resourceLoading';
@@ -98,12 +96,12 @@ const finishOf = (c: AppStoreContext) => c.store.getState().tasks.find(t => t.id
   S().switchDocument(first);
   eq('p10 documentwissel: de belasting van het teruggehaalde document leest het profiel', loadOf(context), P6_LOAD);
 
-  const parsed = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-  eq('p11 IFC: het profiel gaat mee', parsed.project.schedulingProfile?.baseId, 'p6');
+  const parsed = await opnRoundTrip(S());
+  eq('p11 opslaan: het profiel gaat mee', parsed.project.schedulingProfile?.baseId, 'p6');
   const reopened = createAppStoreContext();
   reopened.store.getState().applyLoadedProject(parsed, { recompute: true });
   const r = reopened.store.getState();
-  eq('p12 openen uit IFC: de belasting leest het profiel', r.resourceLoadResult?.load[r.resources[0].id] ?? null, P6_LOAD);
+  eq('p12 heropenen: de belasting leest het profiel', r.resourceLoadResult?.load[r.resources[0].id] ?? null, P6_LOAD);
 }
 
 {

@@ -4,7 +4,7 @@ A faixa de opções no topo da tela tem abas, e cada aba tem grupos de botões. 
 
 ## Como a faixa de opções se comporta
 
-- **Abas** — *Arquivo* fica à esquerda, depois *Página Inicial*, *Planejamento*, *Recursos*, *Exibição*, *Configurações*, *Tabela*, *IFC*, *Relatório* e, somente com a conexão MCP ativada, *MCP*.
+- **Abas** — *Arquivo* fica à esquerda, depois *Página Inicial*, *Planejamento*, *Recursos*, *Exibição*, *Configurações*, *Tabela*, *Relatório* e, somente com a conexão MCP ativada, *MCP*.
 - **Trocar com a roda do mouse** — gire a roda do mouse sobre a faixa de opções, sobre as abas ou sobre os botões. Para baixo vai para a próxima aba, para cima para a anterior. Para na primeira e na última aba. *Arquivo* não está incluída. Para desligar: *Configurações do aplicativo*, grupo *Espaço de trabalho*, [Trocar abas com a roda do mouse](settings://ribbonWheel).
 - **Janela estreita** — quando a faixa de opções não cabe, os botões encolhem para um ícone da direita para a esquerda. O nome passa então a ser a dica de ferramenta do botão. Todo botão sem dica própria mostra o seu nome.
 - **Recolher a faixa de opções** — a pequena seta no canto inferior direito da faixa de opções a transforma em uma tira plana, só com ícones. Os grupos *Linhas de base e progresso* e *Conexão* da aba MCP então desaparecem atrás de um único botão com janela suspensa. Padrão: expandida. Sua escolha fica salva.
@@ -17,9 +17,9 @@ Ao clicar em *Arquivo*, uma tela própria (o Backstage) toma conta do espaço de
 - **Novo** — abre a janela *Novo projeto* e fecha o Backstage. Os campos estão em [Novo projeto e Configurações do projeto](docs://ref-projectinfo).
 - **Abrir** — escolhe um arquivo e o abre como documento. Fecha o Backstage.
 - **Recentes** — uma lista de projetos abertos recentemente; um clique abre um deles, o X à direita tira um da lista e *Limpar lista* tira todos. Visível somente quando o ambiente pode reabrir arquivos: no aplicativo de desktop e em navegadores que oferecem acesso a arquivos, como Chrome e Edge. Em outros navegadores o botão existe, mas a página fica vazia.
-- **Salvar** — atualiza o arquivo do projeto quando o aplicativo pode gravar nele. Após importar CSV, XML, MPP ou XER, o aplicativo salva o planejamento em um novo arquivo IFC. Salvar localmente no Firefox baixa uma cópia.
-- **Salvar como** — salva uma cópia do planejamento. Com a configuração experimental *Abrir e salvar IFCX* ativada, você também pode escolher o tipo de arquivo no aplicativo de desktop. Veja [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan).
-- **Exportar** — cartões por formato de exportação, com uma descrição. Um clique converte o projeto e o salva, e leva você de volta para *Página Inicial*. Se o planejamento tiver um ciclo, o erro aparece no Backstage e você permanece ali. Se o projeto estiver vinculado a uma biblioteca de recursos, abaixo aparece a caixa de seleção *Salvar também o arquivo de biblioteca*; ela só funciona no cartão IFC.
+- **Salvar** — atualiza o arquivo do projeto quando o aplicativo pode gravar nele. Após importar CSV, XML, MPP ou XER, o aplicativo salva o planejamento em um novo arquivo de projeto (.opn). Salvar localmente no Firefox baixa uma cópia.
+- **Salvar como** — salva uma cópia do planejamento como arquivo de projeto (.opn). Veja [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan).
+- **Exportar** — cartões por formato de exportação, com uma descrição. Um clique converte o projeto e o salva, e leva você de volta para *Página Inicial*. Se o planejamento tiver um ciclo, o erro aparece no Backstage e você permanece ali.
 - **Importar** — no topo, o cartão *Atualizar o progresso a partir de uma planilha* (desativado sem tarefas); abaixo, os importadores que as extensões adicionam.
 - **Imprimir** — o botão *Abrir visualização de impressão* leva você à aba *Relatório*.
 - **Configurações do projeto** — os metadados e o perfil de cálculo deste projeto. As alterações só têm efeito após *Aplicar*. Veja [Novo projeto e Configurações do projeto](docs://ref-projectinfo) e [Perfis de cálculo e convenções](docs://uitleg-rekenprofielen).
@@ -49,7 +49,7 @@ Ao clicar em *Arquivo*, uma tela própria (o Backstage) toma conta do espaço de
 - **Tarefa** — adiciona uma tarefa chamada *Nova tarefa*, com duração de 5 dias úteis, começando no início do projeto. (Se você escolheu *Unidade em horas* em *Unidade padrão para novas tarefas* em *Configurações do projeto*, a duração é de 5 horas. Nos perfis P6 e MSP, são 5 dias úteis em horas.) Se uma tarefa estiver selecionada e a exibição for a árvore simples, ela fica logo abaixo da tarefa selecionada mais abaixo (dica de ferramenta *Nova tarefa logo abaixo da seleção*). Sem seleção, ela vai para o final (dica de ferramenta *Nova tarefa no final da lista*). Com uma seleção, mas durante filtragem, agrupamento ou classificação, ela também vai para o final. Uma notificação vermelha então informa que o aplicativo não pode colocá-la abaixo da sua seleção, com o botão *Limpar*. A nova tarefa passa a ser a única seleção, o Gantt vai até ela e o nome fica pronto para ser sobrescrito no painel *Propriedades*.
 - **Marco ▾** — uma lista suspensa que coloca um marco (duração 0) no mesmo lugar de *Tarefa*. *Marco* cria um marco do tipo *Automático*, *Marco de início* e *Marco de término* definem o tipo de marco; o novo marco se chama *Novo marco* e recebe a categoria de trabalho *Outro*. *Ponto de inspeção (obrigatório)* cria um marco de término com categoria de trabalho *Inspeção* e o sinalizador *Obrigatório (contratual)*, chamado *Novo ponto de inspeção*.
 - **Vincular ▾** — uma lista suspensa com ações fixas; o botão principal nunca muda de sentido. Veja *Planejamento › Relações* para as ações.
-- **Dividir tarefa** — liga ou desliga o modo de divisão. Ligado: uma tira sob a faixa de opções explica que você clica em uma barra onde começa a interrupção e arrasta para a direita pela sua duração. Desativado quando o Gantt não está visível (nas abas *Tabela*, *IFC* e *Relatório* e sob o painel de recursos completo); a dica de ferramenta então diz *Disponível apenas quando o gráfico de Gantt está visível*. Veja [Dividir uma tarefa](docs://howto-taak-splitsen).
+- **Dividir tarefa** — liga ou desliga o modo de divisão. Ligado: uma tira sob a faixa de opções explica que você clica em uma barra onde começa a interrupção e arrasta para a direita pela sua duração. Desativado quando o Gantt não está visível (nas abas *Tabela* e *Relatório* e sob o painel de recursos completo); a dica de ferramenta então diz *Disponível apenas quando o gráfico de Gantt está visível*. Veja [Dividir uma tarefa](docs://howto-taak-splitsen).
 
 ### Página Inicial › Planejamento
 
@@ -232,10 +232,6 @@ A guia *Tabela* mostra as tarefas como uma tabela completa, em vez do Gantt. Os 
 
 - **Colunas…** — abre o seletor de colunas desta tabela. O mesmo seletor abre com o sinal de mais no cabeçalho da tabela. A dica diz *Escolher as colunas da exibição Tabela*. Veja [Ajustar colunas da tabela](docs://howto-tabelkolommen-aanpassen) e [Colunas da tabela](docs://ref-tabelkolommen).
 
-## IFC
-
-A guia mostra o painel IFC na área de trabalho. A faixa de opções não tem botões aqui, apenas a linha de texto *IFC - Industry Foundation Classes, no esquema do projeto (padrão: IFC 4.3 ADD2)*.
-
 ## Relatório
 
 A guia mostra a tela de relatório na área de trabalho, com as opções de relatório e *Exportar PDF*. A faixa de opções não tem conteúdo aqui: ela se recolhe aos nomes das guias, para que a página ganhe altura. O grupo *Progresso* fica em *Planejamento* e *Tabela*.
@@ -258,7 +254,7 @@ A guia *MCP* só existe quando [Permitir conexão MCP](settings://aiMode) estive
 
 - **Pausar** / **Retomar** — recusa temporariamente todas as alterações feitas pelo cliente MCP; a leitura continua permitida e a ponte permanece ativa. O botão fica vermelho enquanto estiver pausado.
 - **Somente leitura** — recusa todas as ferramentas que alteram dados enquanto estiver ativado.
-- **Cópia de segurança automática: ativada** / **Cópia de segurança automática: desativada** — grava automaticamente uma cópia de segurança IFC antes da primeira alteração MCP em cada documento. Padrão: ativada.
+- **Cópia de segurança automática: ativada** / **Cópia de segurança automática: desativada** — grava automaticamente uma cópia de segurança como arquivo de projeto (.opn) antes da primeira alteração MCP em cada documento. Padrão: ativada.
 - **Fazer cópia agora** — grava uma cópia de segurança imediatamente e informa o nome do arquivo. Somente no aplicativo para desktop.
 - **Abrir pasta das cópias** — abre a pasta com as cópias de segurança. Somente no aplicativo para desktop.
 

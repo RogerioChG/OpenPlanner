@@ -246,7 +246,7 @@ function externalToken(
 const extLink: ExternalLink = {
   id: 'ext-old', direction: 'predecessor', relType: 'FS', lagDays: 2,
   anchorDate: '2026-06-10', sourceMissing: false,
-  sourceRef: { projectId: 'bron', projectName: 'Bron', taskId: 'BT', taskName: 'Brontaak', filePath: '/bron.ifc' },
+  sourceRef: { projectId: 'bron', projectName: 'Bron', taskId: 'BT', taskName: 'Brontaak', filePath: '/bron.opn' },
 };
 
 {

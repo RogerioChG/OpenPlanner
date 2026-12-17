@@ -583,7 +583,6 @@ test('alle globale sneltoetsen staan dicht onder de vraag: Delete, Backspace, F5
   }
   await page.waitForTimeout(500);
   expect(downloads).toBe(0);
-  expect(await page.evaluate(() => window.__OPS__!.store.getState().ui.pendingIfcSchemaQuestion ?? null)).toBeNull();
   expect(await page.evaluate(() => (window as unknown as { __phaseKeys: Record<string, boolean> }).__phaseKeys))
     .toEqual({ F5: true, s: true, 'Shift+s': true });
 

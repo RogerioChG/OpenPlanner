@@ -14,7 +14,7 @@ If its own calculation ends up on other dates than the file states, you do not k
 
 ### Which calculation profile the app uses
 
-The app calculates with a **calculation profile**: a set of calculation rules (conventions) that decides, for example, how it treats the planned start of a task and constraints. See [Calculation profiles and conventions](docs://uitleg-rekenprofielen). There are three built-in profiles: *Primavera P6*, *Microsoft Project* and *OpenPlanner*. An `.xer` opens with *Primavera P6* and an `.mpp` with *Microsoft Project*. CSV, MS Project XML and Primavera P6 XML open with *OpenPlanner*. The profile of a project is under *File › Project settings*, at *Calculation profile and options*. An IFC file from the app keeps its profile.
+The app calculates with a **calculation profile**: a set of calculation rules (conventions) that decides, for example, how it treats the planned start of a task and constraints. See [Calculation profiles and conventions](docs://uitleg-rekenprofielen). There are three built-in profiles: *Primavera P6*, *Microsoft Project* and *OpenPlanner*. An `.xer` opens with *Primavera P6* and an `.mpp` with *Microsoft Project*. CSV, MS Project XML and Primavera P6 XML open with *OpenPlanner*. The profile of a project is under *File › Project settings*, at *Calculation profile and options*. A project file (.opn) keeps its profile.
 
 ### When the app compares
 
@@ -22,10 +22,9 @@ On opening, the app records what the file said and compares that with its own ou
 
 - a Primavera file (`.xer`) and Primavera P6 XML;
 - MS Project XML and MS Project files (`.mpp`);
-- an IFC file from another program, for the tasks whose early dates are in the file;
-- an IFC file from the app itself that has remembered its origin. Below you read when that is the case.
+- a project file (.opn) that has remembered its origin. Below you read when that is the case.
 
-The app never compares a CSV file: the start date in a CSV is input, not the outcome of a calculation. An IFC file from the app itself without a remembered origin is not compared either.
+The app never compares a CSV file: the start date in a CSV is input, not the outcome of a calculation. A project file (.opn) without a remembered origin is not compared either.
 
 If no task differs, you notice nothing. If at least one task differs in a file you are importing right now, the app switches the view on immediately.
 
@@ -60,7 +59,7 @@ You leave the view in two ways:
 
 A calendar change from the resource library keeps the view on and the dates from the file in place, but updates the number in the bar.
 
-After leaving there is no button to switch back to the view. Ctrl+Z does bring it back, right after recalculating or right after such an edit. Otherwise you can open the source file again. With an `.xer`, opening an IFC file that you saved after recalculating, but did not edit, also switches the view on again.
+After leaving there is no button to switch back to the view. Ctrl+Z does bring it back, right after recalculating or right after such an edit. Otherwise you can open the source file again. With an `.xer`, opening a project file (.opn) that you saved after recalculating, but did not edit, also switches the view on again.
 
 ### Crash recovery
 
@@ -68,7 +67,7 @@ If you recover a project after a crash that was in the view, the view stays on. 
 
 ### Saving and reopening
 
-If you save while you are using the view, the app writes the displayed dates into the IFC file, together with the source format. If you later open that IFC file again, the view is on again, without a new message. This also applies if you changed something in the view that does not affect the dates, such as a name. The app opens the file the way you left it.
+If you save while you are using the view, the app writes the displayed dates into the project file (.opn), together with the source format. If you later open that project file again, the view is on again, without a new message. This also applies if you changed something in the view that does not affect the dates, such as a name. The app opens the file the way you left it.
 
 If you save after you left the view, by recalculating or by an edit that can change the dates, the file holds the app's own calculation. When reopening you see that calculation, without a strip and without a block in the *Properties* panel. There is one exception: an `.xer` that you only recalculated and did not edit (see above). Your edited schedule is now the schedule; the old dates from the source package no longer belong to it. If you still want to see them, open the source file again.
 
@@ -84,8 +83,8 @@ What if it is different?
 
 - If Metselwerk is also planned on Monday 17 May in the file, the calculation profile *Primavera P6* keeps that start. The calculation ends on 17 through 28 May, there is no difference and the view does not switch on.
 - You add a task in the view: the same recalculation. Metselwerk moves to 10 through 21 May.
-- You save in the view and open the IFC file again, without editing: Metselwerk is back on 17 through 28 May.
-- You recalculate, save without editing further and open the IFC file again: the view is on again and Metselwerk is on 17 through 28 May.
+- You save in the view and open the project file again, without editing: Metselwerk is back on 17 through 28 May.
+- You recalculate, save without editing further and open the project file again: the view is on again and Metselwerk is on 17 through 28 May.
 - You only change the name of Metselwerk in the view, save and open again: the view is on again and Metselwerk is on 17 through 28 May.
 - You add a task in the view, save and open again: the app forgets the dates from the file. Metselwerk is on 10 to 21 May, without a strip and without a block.
 - Fundering is already complete in the file: it actually started on 3 May and actually finished on 7 May. The file records the status date as its early start. The bar of Fundering still sits on 3 to 7 May, in the view and after recalculating. Fundering does not count as a difference.
@@ -96,7 +95,7 @@ What if it is different?
 
 **The view is not a calculation result.** The app did not calculate the dates. Do not simply take them over as the outcome of your own schedule.
 
-**Saving in the view keeps the dates of the source package.** The IFC file then holds what the source package said, not what the app would calculate.
+**Saving in the view keeps the dates of the source package.** The project file (.opn) then holds what the source package said, not what the app would calculate.
 
 **After an edit that can change the dates, the dates from the file do not come back.** If you left the view by such an edit, you only see the app's own calculation after saving and reopening. Changing a name does not count: the view then stays on (see *Saving and reopening*). Open the source file again if you want to see the dates from the source package.
 

@@ -7,9 +7,6 @@ import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import type { ImportResult } from '@/services/importTypes';
 import type { Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
@@ -160,19 +157,6 @@ for (const fmt of FORMATS) {
   eq(`${L} gewijzigde kalender: C durationUnit`, c?.time.durationUnit, 'hours');
   eq(`${L} gewijzigde kalender: C durationMinutes (uit het bestand)`, c?.time.durationMinutes, 3 * 465);
   for (const lag of changed.sequences) ok(`${L} gewijzigde kalender: lag in urenmaat, kreeg ${JSON.stringify(lag)}`, typeof lag.lagMinutes === 'number');
-}
-
-{
-  const original = quiet(() => prepareLoadedPayload(payload(), { recompute: true }));
-  const ifc1 = quiet(() => writeIFC(buildWriteIFCInput(original, 'planOnly')));
-  const ifc2 = quiet(() => writeIFC(buildWriteIFCInput(payloadFromImport(quiet(() => readIFC(ifc1)), null), 'planOnly')));
-  const times = (ifc: string) => [...ifc.matchAll(/IFC(?:TASKTIME|LAGTIME)\(('[^']*'|\$)[^\n]*/g)]
-    .map(m => m[0].replace(/#\d+/g, '#')).sort();
-  const first = times(ifc1);
-  ok('[IFC] taaktijden en lags gevonden', first.length >= 5);
-  ok('[IFC] de taaktijd van C doet mee', first.some(line => line.startsWith("IFCTASKTIME('C Time'")));
-  ok('[IFC] eerste export draagt PT6H28M0S voor 5/6 d', ifc1.includes("PT6H28M0S"));
-  eq('[IFC] tweede export: dezelfde duren en lags', times(ifc2), first);
 }
 
 if (errors.length > 0) {

@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { sectionHash, splitSections, structureHash } from '../../scripts/lib/docs-structure';
 import {
-  articleState, avoidWords, blocksOf, buildDocsPackages, buildEnLabelIndex, classifyItalic, codesOf, decodeIfcString, docsReleaseGaps,
-  docsStatus, hasStem, ifcNames, pairChanged, hasWord, italicsOf, joinSections, labelsDigest, linkSections, literalCandidates, literalNames,
+  articleState, avoidWords, blocksOf, buildDocsPackages, buildEnLabelIndex, classifyItalic, codesOf, docsReleaseGaps,
+  docsStatus, hasStem, pairChanged, hasWord, italicsOf, joinSections, labelsDigest, linkSections, literalCandidates, literalNames,
   mergeArticle, normLabel, orderDocsSources, parseDocsIndex, quotedNames, renameDocLinks, renameInEntry, ribbonTabKey, sectionLabels,
   serializeDocsIndex, techTokens, titleOf, tutorialNames, RIBBON_TABS, SETTINGS_TAB_KEYS,
   type DocsLiteral, type DocsSources,
@@ -326,18 +326,16 @@ const run = (out: string) => checkDocs(PKG.pkg, PKG.src, out);
   const extracted = (file: string): string[] | undefined => {
     const text = readFileSync(resolve(root, file), 'utf8');
     if (file === 'scripts/tutorial-project.ts') return literalCandidates(tutorialNames(text), enUi);
-    if (/^public\/examples\/[^/]+\.ifc$/.test(file)) return literalCandidates(ifcNames(text), enUi);
     return undefined;
   };
-  const ifcFiles = readdirSync(resolve(root, 'tests/fixtures/planningen')).filter(f => f.endsWith('.ifc')).map(f => `tests/fixtures/planningen/${f}`);
-  for (const f of ['scripts/tutorial-project.ts', ...ifcFiles]) ok(`15a' ${f} staat onder sources (npm run translate -- docs-literal)`, f in lit.sources);
+  ok(`15a' scripts/tutorial-project.ts staat onder sources (npm run translate -- docs-literal)`, 'scripts/tutorial-project.ts' in lit.sources);
   for (const [file, names] of Object.entries(lit.sources)) {
     const want = extracted(file);
     if (want) { eq(`15a ${file}: voorbeeldnamen actueel (npm run translate -- docs-literal)`, names, want); continue; }
     const code = readFileSync(resolve(root, file), 'utf8');
     for (const n of names) ok(`15a ${file} bevat nog '${n}' (soort c)`, code.includes(`'${n}'`) || code.includes(`"${n}"`));
   }
-  ok('15a" tutorialproject: nl- en en-namen (taak, fase, project, kalender, resource)', ['Fundering storten', 'Pour foundation', 'Aanbouw woning', 'House extension', 'Bouwkalender NL', 'Mobiele kraan', 'Resource 005']
+  ok('15a" tutorialproject: nl- en en-namen (taak, fase, project, kalender, resource)', ['Fundering storten', 'Pour foundation', 'Aanbouw woning', 'House extension', 'Bouwkalender NL', 'Mobiele kraan', 'Mobile crane']
     .every(n => (lit.sources['scripts/tutorial-project.ts'] ?? []).includes(n)) && !(lit.sources['scripts/tutorial-project.ts'] ?? []).includes('Basisplanning'));
   for (const [lang, words] of Object.entries(lit.avoidSoft ?? {})) ok(`15g avoidSoft ${lang}: een taal met termbase`, words.length > 0 && readdirSync(resolve(root, 'i18n/termbase')).includes(`${lang}.json`));
   const load = (lang: string) => Object.fromEntries(readdirSync(resolve(root, `src/i18n/locales/${lang}`)).map(f => [f.replace('.json', ''),
@@ -410,23 +408,18 @@ const run = (out: string) => checkDocs(PKG.pkg, PKG.src, out);
   has('16f cs-geval fout: *Plánování › Závislosti* (zoals in de proef)', tRun(TAB_OK.replace('*Plán › Závislosti*', '*Plánování › Závislosti*')).errors,
     /label \*Planning\* staat 2× op een tabbladplek.*1× \*Plán\*/);
 
-  const lits = new Set(['House extension', 'Showcase small', 'Pour foundation']);
-  eq('16g geciteerd en examples-link', quotedNames('In "House extension" and [Refurbishment & Extension of a Family Home](examples://x.ifc); not "other" or `"Pour foundation"`.', lits),
-    ['Showcase small', 'House extension']);
-  const NAMES = '# N\n\nOpen “House extension”. See [Refurbishment & Extension of a Family Home](examples://showcase.ifc).\n';
+  const lits = new Set(['House extension', 'Refurbishment & Extension of a Family Home', 'Pour foundation']);
+  eq('16g geciteerd en examples-link', quotedNames('In "House extension" and [Refurbishment & Extension of a Family Home](examples://x.opn); not "other" or `"Pour foundation"`.', lits),
+    ['Refurbishment & Extension of a Family Home', 'House extension']);
+  const NAMES = '# N\n\nOpen “House extension”. See [Refurbishment & Extension of a Family Home](examples://showcase.opn).\n';
   const [np] = buildDocsPackages({ lang: 'cs', articles: [{ id: 'n', md: NAMES }], mode: 'missing', sources: {}, index, literal: { sources: { x: [...lits] }, manual: [] }, concepts });
   eq('16h soort c uit aanhalingstekens en linktekst', np.pkg.labels.map(l => `${l.kind}:${l.en}`), ['c:Refurbishment & Extension of a Family Home', 'c:House extension']);
-  const NAMES_CS = '# N\n\nOtevřete „House extension“. Viz [Refurbishment & Extension of a Family Home](examples://showcase.ifc).\n';
+  const NAMES_CS = '# N\n\nOtevřete „House extension“. Viz [Refurbishment & Extension of a Family Home](examples://showcase.opn).\n';
   eq('16i namen byte-gelijk: groen', checkDocs(np.pkg, np.src, NAMES_CS).errors, []);
   has('16j vertaalde projectnaam in de linktekst: rood', checkDocs(np.pkg, np.src, NAMES_CS.replace('[Refurbishment & Extension of a Family Home]', '[Rekonstrukce a přístavba rodinného domu]')).errors,
-    /moet letterlijk blijven: "Showcase small"/);
+    /moet letterlijk blijven: "Refurbishment & Extension of a Family Home"/);
   eq('16k tutorialnamen: nl en en, zonder basislijn', tutorialNames("const PROJECT_NAME = n('Aanbouw woning', 'House extension');\nconst BASELINE_NAME = n('Basisplanning', 'Baseline');\n  { key: 'a', name: n('Stucwerk', 'Task 0040'), days: 4 },\n  { name: n('Bob\\'s', 'Bob\\'s') },"),
     ['Aanbouw woning', 'House extension', 'Stucwerk', 'Task 0040', "Bob's"]);
-  eq('16l IFC-namen: project, taak, kalender, resource; STEP-codering terug', ifcNames([
-    "#1=IFCPROJECT('g',#2,'De Vaart',$);", "#3=IFCTASK('g',#2,'Walls \\X2\\2014\\X0\\ Tower A',$);", "#4=IFCWORKCALENDAR('g',#2,'Standard calendar NL','x');",
-    "#5=IFCCREWRESOURCE('g',#2,'Resource 053','d');", "#6=IFCPROPERTYSINGLEVALUE('Status',$,$,$);", "#7=IFCTASK('g',#2,'Bob''s task',$);",
-  ].join('\n')), ['De Vaart', 'Walls — Tower A', 'Standard calendar NL', 'Resource 053', "Bob's task"]);
-  eq('16l\' decodeIfcString', decodeIfcString("a''b \\X\\E9"), "a'b é");
   eq('16l" en-UI-tekst valt weg', literalCandidates(['Save', 'House extension', 'x'], new Set(['Save'])), ['House extension']);
 
   eq('16m "na" maakt van "nakonec" geen los "konec"', avoidWords('úkoly na sobě nakonec závisejí', ['na'], ['konec']), []);

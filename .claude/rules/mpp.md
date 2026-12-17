@@ -21,9 +21,9 @@ parser (`cfb.ts`) plus een MPP14-fieldmap-laag (`fieldMap14.ts`, `mppContainer.t
 (`github.com/joniles/mpxj`, LGPL-2.1) zonder de Java-afhankelijkheid. Entry point `readMPP()`
 (`mppReader.ts`) levert hetzelfde `ImportResult`-contract als de andere lezers en wordt via
 `src/services/formatRegistry.ts` (`READ_FORMATS`, één registry voor alle open-dispatches, ook voor
-CSV/MSPDI/P6-XML/IFC) achter een dynamic import geladen, zodat de CFB/fieldmap-code
+CSV/MSPDI/P6-XML/`.opn`) achter een dynamic import geladen, zodat de CFB/fieldmap-code
 buiten de hoofdbundel blijft. De import is **alleen-lezen**: er is geen `.mpp`-schrijfpad, opslaan
-gaat altijd via IFC (zie `.claude/rules/tauri-ifc.md`); oudere `.mpp`-versies (MPP8/9/12) en wachtwoord-versleutelde
+gaat altijd naar `.opn` (zie `.claude/rules/tauri-ifc.md`); oudere `.mpp`-versies (MPP8/9/12) en wachtwoord-versleutelde
 bestanden worden herkend maar geweigerd met een duidelijke foutmelding.
 
 Datumgetrouwheid tegen MS Project zelf wordt bewaakt door `tests/planning/check-mpp-fidelity.ts`

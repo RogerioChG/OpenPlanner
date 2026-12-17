@@ -49,10 +49,9 @@ de `verify:i18n`-poort. De overige scripts draaien via hun npm-script in de kete
 | `lib/docs-structure.ts` | `verify:docs`, de docs-straat | contract C1 van de vertaalstraat: secties (`splitSections`), `sectionHash`, `structureOf`/`structureHash` en de mini-Markdown-subset (`subsetErrors`); puur, alleen `node:crypto`, geen `@/` |
 | `lib/docs-translations.ts` | `verify:docs` (poort 12) | de optionele docstalen: `index.json` ↔ bestanden, indextitel = H1, subset en structuur tegen `i18n/docs-sources/<taal>.json` zijn fouten; ontbrekend, verouderd, wees en een onbekende link zijn een rapport |
 | `verify-docs.ts` | `verify:docs` | de in-app gidsen in `public/docs/`: manifest v2 (`kind`, `draft`, `aliases`), nl en en verplicht (de andere taalmappen via poort 12), manifest-dekking, weesbestanden, `docs://`/`examples://`-links (incl. `#anker`), afbeeldingen (alt-tekst, bestand bestaat), of de inhoud binnen de mini-Markdown-subset blijft, en (poort 10) of elk artikel-id uit `src/state/helpArticles.ts` en de release-hoogtepunten bestaat; bewaakt daarnaast dat elke skill onder `public/skills/<naam>/SKILL.md` byte-identiek in `.claude/skills/<naam>/` staat (poort 9) en dat de agentgids `public/agent/planning-guide.md` bestaat en alleen volledige URL's gebruikt (poort 11, `scripts/lib/agent-guide-links.ts`) |
-| `verify-examples.ts` | `verify:examples` | de gebundelde voorbeeldprojecten laden en rekenen door zoals verwacht |
 | `verify-conventions.mjs` | `verify:conventions` | AST-poort van de rekenprofielen (ook aangeroepen door `tests/planning/check-conventions-boundary.ts`): de motor (`src/engine/` plus de motorhelper `src/utils/p6SuspendResume.ts`) leest geen bronformaat (`p6Source`/`importFormat`/`readFormat`/`xerSourceProjectId`/`xerSourceArchive`/`xerImportMetadata`, ook via string-index, `in` of destructuring; geen lezer-, `formatRegistry`- of `xerSourceArchive`-imports en geen niet-letterlijke dynamische imports); opties-sleutels alleen uit het register (`convention('…')` in `CONVENTIONS` plus de projectopties uit `interface SchedulingOptions`): een onbekende of niet-letterlijke sleutel op een opties-object, `Reflect.get`/`Object.keys|values|entries` op een opties-object (ook via hernoemde imports, type-aliassen en `import('…')`-typen), een registerconventie die in geen vanuit `solveProject.ts` bereikbaar bestand gelezen wordt, en een ongepind herkomstveld (`p6…`/`xer…`/`mpp…`/`msp…`/`mpx…` dat geen eigen lid op `this` of op een in hetzelfde bestand gedeclareerd object is) zijn rood (Fable-critreview PR #169, bevinding 4 + critreview 2e ronde). Grens: syntactisch, dus een opties-object dat via een helper in een ander bestand onder een neutrale naam binnenkomt, of een waarde die al als `any` binnenkomt, ziet de poort niet; herkomst-datagates (ook via destructuring en `in`) gepind in `verify-conventions.datagates.json`, alleen omlaag (`--write-baseline` herpint, alleen als alles groen is). Een optionele `verify-conventions.allowlist.json` kan overgangscode tijdelijk vrijstellen (alleen namen, alleen bestaande bestanden, reden met de overgangsmarkering); in de eindstand bestaat hij niet |
 | `verify-comments.mjs` | `verify:comments` | keurt nieuw commentaar in code af: elke commentaarregel in een gewijzigd bestand moet al op de basiscommit staan (lokaal de merge-base met `origin/main`, in CI de eerste ouder van de merge-commit, die het script zelf ophaalt; `VERIFY_COMMENTS_BASE` kiest een andere, nodig in een ondiepe lokale checkout); op een push naar `main` meldt hij alleen. Ook: `--list <pad>` (de commentaarblokken als JSON), `--stats [pad]` (aantallen en regelwinst), `--strip <pad>` (haalt alle blokken van het pad weg, laat JSDoc met een tag die het gereedschap leest en elk blok dat een licentie of copyright noemt voor de hand en weigert als de code verandert) |
-| `verify-core-package.mjs` | `verify:core-package` | bouwt het kernpakket in een tijdelijke map, `npm pack`, installeert de tarball in een kopie van `headless/consumer-example/`, draait het voorbeeld (verwachte uitkomst voor `tests/fixtures/planningen/plan-01.ifc`, herberekend IFC, foutcode) en typecheckt een TypeScript-consument tegen de declaraties. Zie `docs/headless-kern.md` |
+| `verify-core-package.mjs` | `verify:core-package` | bouwt het kernpakket in een tijdelijke map, `npm pack`, installeert de tarball in een kopie van `headless/consumer-example/`, draait het voorbeeld (verwachte uitkomst voor `tests/fixtures/planningen/plan-01.opn`, herberekend `.opn` dat opnieuw opent, foutcodes, ook voor een IFC-bestand dat als invoer geweigerd wordt) en typecheckt een TypeScript-consument tegen de declaraties. Zie `docs/headless-kern.md` |
 
 ## Vertaalstraat (`npm run translate`)
 
@@ -119,17 +118,6 @@ niet aan het begin van een zin; bij overlap telt het langste). De check eist dan
 van dat label letterlijk in de vertaling staat (hard); is het label nog niet vertaald, dan alleen een
 waarschuwing. `apply-findings` gebruikt dezelfde poort.
 
-## Voorbeeldprojecten genereren
-
-`npm run gen:examples` → `generate-examples.ts`. De rest is de generator eronder en wordt niet los
-aangeroepen:
-
-- `gen-core.ts` — de generator zelf
-- `spec.ts` — de gedeelde vorm waar alle generatoren op leunen
-- `showcases.ts` / `showcase-groot.ts` — de projectdefinities
-- `example-resources.ts` — de resourcepool
-- `example-topologies.json` — de relatienetwerken (117 kB data, geen code)
-
 ## Tutorialproject genereren
 
 `npm run gen:tutorial-project` → `generate-tutorial-project.ts`, met de opbouw in
@@ -143,7 +131,7 @@ die de extensie niet zelf kan voordoen. De standen van tutorial 6 zijn vóór Be
 gerekend); de app rekent ze bij het openen wel door.
 Taak-, fase-, resource-, kalender- en baselinenamen zijn vertaald; de data is verder identiek.
 
-- Uitvoer: `build/tutorial-project/<lang>/<stand>.ifc` (gitignored). `-- --out <map>` kiest een andere
+- Uitvoer: `build/tutorial-project/<lang>/<stand>.opn` (gitignored). `-- --out <map>` kiest een andere
   map; een relatief pad geldt vanaf de repo-root. De bestanden zijn een build-artefact voor de
   tutorials-extensie in `open-planner-studio-extensions`: die build draait dit script tegen een
   app-checkout, omdat het de store en motor van de app nodig heeft. Ze staan bewust niet in
@@ -156,8 +144,8 @@ Taak-, fase-, resource-, kalender- en baselinenamen zijn vertaald; de data is ve
   oplevering, vóór het nivelleren is alleen de metselaar overbezet en erna niemand). Faalt er één,
   dan schrijft het script niets en eindigt het met exit 1.
 - `tests/planning/check-tutorial-project.ts` pint alle getallen per stand, eist dat `en` op de namen na
-  gelijk is aan `nl`, en opent elk bestand via dezelfde route als *Voorbeelden*
-  (`openExampleFromString`) om te zien dat herberekenen niets verschuift. Een motorwijziging die een
+  gelijk is aan `nl`, en leest elk bestand opnieuw als `.opn` (`readOpn`) om te zien dat herberekenen
+  niets verschuift. Een motorwijziging die een
   tutorialgetal verandert, wordt daar rood.
 
 ## Screenshots voor de tutorials genereren
@@ -559,33 +547,17 @@ eerdere, nog lopende tekening telt niet mee. Het wiel komt om beurten op acht fa
 de mediaan per kwart frame (`frameMedianPhaseQ1Ms`…`Q4Ms`) en per stap de fase en de tijden (`wheelSteps`). Het script stelt
 geen doelen of drempels. De nulmeting staat in `docs/superpowers/evidence/nulmeting-grote-planningen.md`.
 
-Met `--format ifc|ifcx`, `--model none|MB` en `--flags ifcForeignContent,ifcx` gebruikt de proef
-schrijfbare Chromium-bestanden. Een lege lijst laat beide schakelaars uit. De proef wijzigt een taaknaam
-vóór Ctrl+S, een tick van Automatisch opslaan, Opslaan als en crashherstel. Na elke bestandsschrijf opent
-dezelfde productbuild de opgeslagen bytes of download in een verse browsercontext. Buiten de timer toetst
-de proef het aantal taken en de nieuwe naam op dezelfde taak-ID. Bij een ingebed IFC-model telt hij de wanden en vloeren.
-Bij IFCX opent hij eerst het bijbehorende modelbestand en controleert hij of de planning die bron op
-naam en SHA-256 terugvindt. Crashherstel telt zodra de laatste bewerking in de herstelde planning staat.
-
-De handmatige workflow `perf-804-voor-na.yml` bouwt de historische en de huidige productrevisie met hun
-eigen lockfile. Op dezelfde runner wisselt hij de scenario’s per herhaling af. Het artefact bevat de
-ruwe waarnemingen in `meting.json` en de medianen, spreiding, verhoudingen en fouten in `tabel.md`.
-Scenario F meet eerst het losse IFCX-model en daarna de IFCX-planning, beide vanaf de bestandskeuze
-tot de eerste voltooide Gantt-tekening na het laden. De tabel toont beide deeltijden. Voor F/E20
-deelt hij de mediaan van de som per herhaling door de mediaan voor het IFC-bestand met ingebed model.
-
 ## Handmatige hulpmiddelen (geen aanroeper)
 
-Deze zes worden door geen npm-script, workflow, ander script of test aangeroepen; ze zijn alleen met
+Deze vijf worden door geen npm-script, workflow, ander script of test aangeroepen; ze zijn alleen met
 de hand te draaien (en worden genoemd in bewijsdocumenten onder `docs/superpowers/evidence/`, of in
 het geval van `ops-test-client.mjs` nergens). Daarmee wijken ze af van de regel bovenaan.
 
 | script | draaien | doet |
 |---|---|---|
 | `bench-task-grid.mjs` | `node scripts/bench-task-grid.mjs [--out PAD] [--compare VORIG.json]` | bundelt `tests/planning/taskGridPerformanceHarness.ts` met esbuild, draait de taakraster-benchmark op de synthetische fixture en schrijft een JSON-rapport (standaard `task-grid-benchmark.json` in de huidige map) met medianen, budgetoordelen en, met `--compare`, een vlag bij meer dan 25% regressie. De blokkerende variant is `tests/planning/check-task-grid-performance.ts` |
-| `bench-task-grid-product.mjs` | `node scripts/bench-task-grid-product.mjs --url URL --fixture PAD [--label NAAM] [--revision HASH] [--warmups 2] [--runs 9] [--tasks 10000] [--out PAD]` | productmeting van de klik op de linttab **Tabel** in een draaiende dev-build (hij heeft `window.__OPS__` nodig): serveert de IFC-fixture lokaal, start headless `/usr/bin/google-chrome` (hard pad) via CDP en rapporteert medianen als JSON. Zie `docs/superpowers/evidence/tabel-overhaul-performance.md` |
+| `bench-task-grid-product.mjs` | `node scripts/bench-task-grid-product.mjs --url URL --fixture PAD [--label NAAM] [--revision HASH] [--warmups 2] [--runs 9] [--tasks 10000] [--out PAD]` | productmeting van de klik op de linttab **Tabel** in een draaiende dev-build (hij heeft `window.__OPS__` nodig): serveert de `.opn`-fixture lokaal, start headless `/usr/bin/google-chrome` (hard pad) via CDP en rapporteert medianen als JSON. Zie `docs/superpowers/evidence/tabel-overhaul-performance.md` |
 | `verify-task-grid-spreadsheet.mjs` | `node scripts/verify-task-grid-spreadsheet.mjs <absoluut-soffice-pad>` | klembordcontract van het taakraster tegen een echte spreadsheet: bouwt TSV met de productie-serializer, laat LibreOffice Calc die naar XLSX en terug converteren en controleert met de productieparser dat alle cellen (incl. OPS-EXT/1-suffix) exact terugkomen. Vereist LibreOffice |
-| `ifc-schema-table.py` | `source <venv met ifcopenshell>/bin/activate; python -I scripts/ifc-schema-table.py > tests/planning/ifcSchemaTable.ts` | leidt de attribuut- en enumtabellen per IFC-schema (IFC4X3_ADD2, IFC4X3, IFC4) af voor de poort `tests/planning/check-ifc-schema.ts`. CI draait geen Python: draai het met de hand opnieuw na een nieuwe writer-entiteit (zie `docs/ifc-round-trip.md`) |
 | `measure-report-paper.mjs` | `node scripts/measure-report-paper.mjs --url URL [--out PAD]` | snelheid van het Rapport-tabblad (#817) in een draaiende dev-build (hij heeft `window.__OPS__` nodig): maakt zo nodig het plan van 5000 taken met `measure-large-plans-data.ts` in `qa/report-paper/`, loopt in headless Chromium één vaste route (sprongen, zoom, kolom erbij en weg, A2 ↔ A3, Speling) en meet per handeling van het klik-event tot het eerste frame met het nieuwe papier; JSON naar `qa/report-paper/snelheid-<commit>.json`. Methode en uitkomst: `docs/superpowers/specs/2026-11-07-rapport-tabblad-bevindingen.md` |
 | `ops-test-client.mjs` | `node scripts/ops-test-client.mjs <ops-test-map> '<json-opdracht met id>'` | stuurt één opdracht naar het dev-only Tauri-testkanaal van `src/utils/devBridge.ts` (`<appDataDir>/ops-test/cmd.json`, atomair geschreven) en wacht maximaal 15 s op een `res.json` met hetzelfde id; exit 0 bij `ok: true`. Werkt alleen tegen een draaiende `npm run tauri:dev` |
 
@@ -635,45 +607,6 @@ Let op in Git Bash op Windows: die zet een argument als `/pad/` om naar een Wind
 | `release-check.ps1` | `.github/workflows/release-verify.yml` (Windows-job, dot-source) | `Record` (zelfde TSV-log als `release-check.sh`) en `Test-Alive`: start een programma en registreert alleen OK als er na de wachttijd echt een proces draait; een mislukte start is FOUT. Test: `tests/dev-server/release-check.test.mjs` (als `pwsh` er is) |
 | `release-check.sh` | `.github/workflows/release-verify.yml` | boekhouding per job: `run`/`alive`/`record` leggen een controle vast zonder de job te stoppen; `finish` schrijft de tabel naar de job-samenvatting en faalt alleen bij een FOUT in strenge modus (`RELEASE_VERIFY_STRICT=1`); `valid-tag` keurt een tag als hele waarde. Exit 3 = kapotte infrastructuur (commando weg, exit 126/127, syntaxfout), ook in rapportmodus hard. Test: `tests/dev-server/release-check.test.mjs` |
 | `publish-stats-branch.sh` | `.github/workflows/download-stats.yml`, direct na het genereren | schrijft `download-stats.json` als `downloads.json` naar de `stats`-databranch met git-plumbing (`hash-object` → `mktree` → `commit-tree` → gewone push, dus geen checkout en geen force). Vaste leeslocatie: `https://raw.githubusercontent.com/OpenAEC-Foundation/open-planner-studio/stats/downloads.json` — hetzelfde raw-patroon als de extensiecatalogus, CORS-vrij, en een push naar `stats` triggert geen CI of deploy. Regressietest tegen een tijdelijke bare repo: `tests/dev-server/publish-stats-branch.test.mjs` |
-
-## IFCX-controle van buiten (`scripts/ifcx/`, niet in `verify`)
-
-De workflow `ifcx.yml` gebruikt deze scripts; de opzet staat in `docs/ifcx-profiel.md`, *Controle van buiten*.
-
-- `maak-uitvoer.ts <uitmap>` — schrijft elk voorbeeldproject in `tests/fixtures/planningen` als IFCX (`writeIfcx` na `readIFC`,
-  vaste klok). Uitgang 1 als de schrijver een voorbeeld weigert.
-- `kapot.mjs <goed.ifcx> <uitmap>` — maakt `kapot-schema.ifcx`, `kapot-pad.ifcx` en `kapot-waarde.ifcx`, elk met één
-  fout.
-- `ifc5-controle.mjs <validator|compositie> <map van IFC5-development> <bestand>...` — bundelt `LoadIfcxFile` uit die
-  map met esbuild en draait controle 1 of 2. Er hoeft niets in die map geïnstalleerd te zijn.
-- `ifcx-project-controle/` — een klein Rust-programma op `crates/ifcx-project` van ifcx-explorer, dat het verwacht in
-  `.ifcx-bron/ifcx-explorer` (controle 3). Het schrijft per bestand alleen de foutcodes en de paden uit het eigen
-  bestand, geen meldtekst van `ifcx-project`. De workflow kopieert de `Cargo.lock` van ifcx-explorer erin, zodat dezelfde
-  versies meedoen.
-- `bouw-ifcx-project-controle.mjs` — bouwt dat programma met `cargo build --message-format=json` en zet alleen het
-  niveau, de foutcode en de plaats in het eigen programma in de log; de tekst van cargo en de compiler niet.
-- `vreemd.ts <bestand of map>...` — eist dat `readIfcx` en `classifyIfcx` elk bestand als vreemd weigeren. Het schrijft
-  alleen de bestandsnaam, de uitslag en de foutcode, niets uit het bestand.
-- `eis-afgekeurd.sh <reden> <opdracht>...` — slaagt alleen als de opdracht met uitgang 1 eindigt en de reden noemt.
-
-Alle controles geven uitgang 0 als alles goed is, 1 als een bestand is afgekeurd en 2 bij een fout in de opzet.
-ifcx-explorer is privé: in de job van controle 3 komt niets uit die repository in de log, in een artefact of in een
-cache.
-
-## Proeven en metingen bij het gebouwmodel (`scripts/proef/`, niet in `verify`)
-
-Deze scripts maken de vaste verwachtingen in `tests/planning/fixtures/` voor de IFC-checks, of meten. Ze bundelen elk
-alleen de gerichte code met esbuild en draaien die in een eigen Node-proces.
-
-| script | draaien | doet |
-|---|---|---|
-| `maak-main-pariteit.mjs` | `node scripts/proef/maak-main-pariteit.mjs [--uitvoer <map>]` | draait `tests/planning/ifcPariteitKern.ts` met `src/` van de vaste `BASIS` (`git archive`) en schrijft `tests/planning/fixtures/main-pariteit.json`, waartegen `check-ifc-foreign-pariteit.ts` vergelijkt; `--uitvoer` schrijft ook de bestanden die main per invoer schrijft (de gewone writer en de proefacties *Opslaan* en *Opslaan als*). Opnieuw maken als een invoerbestand verandert of na een bewuste wijziging van lezer of writer op main, met een nieuwe `BASIS` |
-| `maak-main-toets-trias.mjs` | `node scripts/proef/maak-main-toets-trias.mjs` | draait `trias` uit `tests/planning/ifcAppRoute.ts` met `src/` van dezelfde `BASIS` en schrijft per bestand de sha256 naar `tests/planning/fixtures/main-toets-trias.json`, voor `check-ifc-foreign-oude-eigen.ts` |
-| `maak-main-historiematrix.mjs` | `node scripts/proef/maak-main-historiematrix.mjs` | draait elk geval van `tests/planning/ifcHistoryMatrix.ts` (Opslaan als en heropenen met de flag aan en uit, twee keer) met `src/` van een eigen vaste `BASIS` (`3065ba45b`, niet die van de twee scripts hierboven) en schrijft de lezingen, weigeringen en bewaarde histories naar `tests/planning/fixtures/historie-matrix/main.json`, voor `check-ifc-foreign-historie-matrix.ts` |
-| `maak-oude-kop-main.mjs` | `node scripts/proef/maak-oude-kop-main.mjs [basis=origin/main] [uitvoer=tests/planning/fixtures/oude-kop-main.json]` | meet `oldHeaderTable` (`tests/planning/ifcOudeKopVergelijking.ts`) met de code van die commit, voor `check-ifc-foreign-open.ts` |
-| `maak-oude-uitvoer.mjs` | `node scripts/proef/maak-oude-uitvoer.mjs [label …]` | schrijft per regel van `JOBS` een voorbeeld met lezer en writer van die tag of commit (`git archive` van `src/` en `tests/fixtures/planningen/`, vaste klok, eventueel eerst een kleine wijziging) naar `tests/planning/fixtures/oude-tags/<label>-<voorbeeld>.ifc`; zonder label alle regels. Waarom deze tags: `docs/superpowers/evidence/2026-11-ifc-fase0.md` |
-| `meet-merge-heropenen.mjs` | `node scripts/proef/meet-merge-heropenen.mjs [--groot]` | meet de merge en het opnieuw openen op gegenereerde modellen van 5 en 10 MiB (`--groot`: alleen 10 MiB, met een duurwijziging) rond het voorbeeld `showcase-groot.ifc` |
-| `meet-scanner.mjs` | `node scripts/proef/meet-scanner.mjs [--mb=50] [--browser=chromium,webkit] [--out=meting.json]` | meet scanner, indeling, de doelcontrole, de merge-writer en de sha256 op synthetische bestanden van de gevraagde groottes, in Node en met `--browser` ook in Playwright; de merge-writer meet het alleen in Node. Boven 50 MB alleen met `CI=true`, via de handmatige job in `ifc-foreign.yml`; exit 1 als een gevraagde meting mislukte of een verkeerde uitkomst gaf |
 
 ## Overig
 

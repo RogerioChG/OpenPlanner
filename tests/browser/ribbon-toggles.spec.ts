@@ -50,7 +50,7 @@ test('lint: muiswiel wisselt tabs, gepersisteerde schakelaar wisselt en bewaart,
   await expect(durationInput).toBeFocused();
   expect(await duration()).toBe(2);
   await wheelOver(page, '.ribbon-tabs', 100);
-  await expect.poll(() => activeTab(page)).toBe('ifc');
+  await expect.poll(() => activeTab(page)).toBe('report');
   await expect(durationInput).toHaveCount(0);
   expect(await duration()).toBe(3);
   await page.locator('[data-ops-ribbon-tab="start"]').click();

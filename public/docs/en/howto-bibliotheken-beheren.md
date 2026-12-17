@@ -47,14 +47,14 @@ After *Calendars* there is a version number, for example *v2*. It goes up with e
 
 1. Choose the library in the list.
 2. Click *Export*.
-3. In the desktop app and in Chrome and Edge you choose where the file goes. In other browsers it goes straight to your downloads folder and the app tells you so. The file is called `bibliotheek-` followed by the name of the library, with the extension `.ifc`.
+3. In the desktop app and in Chrome and Edge you choose where the file goes. In other browsers it goes straight to your downloads folder and the app tells you so. The file is called `bibliotheek-` followed by the name of the library, with the extension `.opnlib`.
 
 Below the buttons it says *Exporting is also your backup: keep the file somewhere safe.*
 
 ### Import a library
 
 1. Click *Import*. The window *Import library* opens for the library that you had selected in the list.
-2. Click *Choose file…* and pick the `.ifc` file of an export. If the file does not contain a library, it says *This IFC file does not contain a resource library.*
+2. Click *Choose file…* and pick the `.opnlib` file of an export. If the file does not contain a library, the app says so and imports nothing.
 3. The app shows what is in it, for example *2 calendars, 5 resources (version 3).*
 4. Choose what you want to do with it, see below.
 5. Click *Add* or *Replace*, or *Cancel* to stop.
@@ -75,13 +75,11 @@ The library is then gone, with all resources and calendars in it. The open proje
 
 ### Pass on a project together with its library
 
-A project file contains its own copies of the resources. If you also want to hand over the whole library, do the following. The export itself is also described in [Exporting](docs://howto-exporteren).
+A project file (.opn) contains its own copies of the resources. If you also want to hand over the whole library, send two files. Exporting to other formats is described in [Exporting](docs://howto-exporteren).
 
-1. Open a project that is linked to a library and choose *File › Export*.
-2. Tick *Save library file alongside*. The checkbox is only there for a linked project.
-3. Choose the card *IFC* and save the file. The app then also asks for a second file. It is named like the project with `-bibliotheek` after it, and contains the library.
-
-The checkbox only works for the IFC export, not for the other export formats. Your colleague imports the second file as described above.
+1. Save the project as a project file (.opn).
+2. Choose *File › Library*, choose the library the project is linked to and click *Export*, as described above.
+3. Send both files. Your colleague opens the project file and imports the `.opnlib` file as described above.
 
 ## Pitfalls and what the app does then
 
@@ -94,4 +92,4 @@ The checkbox only works for the IFC export, not for the other export formats. Yo
 ## See also
 
 - [Using the resource library](docs://howto-resourcebibliotheek-gebruiken): linking resources, assigning them and resolving deviations.
-- [Exporting](docs://howto-exporteren): the export formats, including IFC with a library file.
+- [Exporting](docs://howto-exporteren): the export formats.

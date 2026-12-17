@@ -1,6 +1,5 @@
 import { isMultiDocumentImport } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { opnRoundTrip } from './opnRoundTrip';
 import { payloadFromImport } from '@/state/documentContract';
 import { readXER } from '@/services/xer/xerReader';
 import { checkVoltooid } from './checkKit';
@@ -70,13 +69,13 @@ eq('5 TASKACTV-telling pin: iedere geldige koppeling materialiseert precies eenm
   [a, b].reduce((sum, result) => sum + result!.tasks.reduce(
     (taskSum, task) => taskSum + Object.keys(task.activityCodes ?? {}).length, 0), 0), 2);
 const payloadA = payloadFromImport(a!, null);
-const ifcA = readIFC(writeIFC(a!));
+const opnA = await opnRoundTrip(payloadA);
 eq('6 documentcontract houdt de tijdelijke X8-broncatalogus vast',
   payloadA.xerImportMetadata?.metadata?.catalog === a?.xer?.metadata?.catalog, true);
-eq('7 bestaande IFC-structuurroundtrip bewaart X8-definities, waarden en notities', {
-  types: ifcA.activityCodeTypes,
-  defs: ifcA.customFieldDefs,
-  task: (() => { const task = ifcA.tasks.find(item => item.wbsCode === 'A-1'); return task && { activityCodes: task.activityCodes, customFields: task.customFields, notes: task.notes }; })(),
+eq('7 .opn-roundtrip bewaart X8-definities, waarden en notities', {
+  types: opnA.activityCodeTypes,
+  defs: opnA.customFieldDefs,
+  task: (() => { const task = opnA.tasks.find(item => item.wbsCode === 'A-1'); return task && { activityCodes: task.activityCodes, customFields: task.customFields, notes: task.notes }; })(),
 }, {
   types: [{ id: 'TYPE', name: 'Fase', values: [{ id: 'V-A', code: 'A' }, { id: 'V-B', code: 'B' }] }],
   defs: [{ id: 'UF', name: 'Keuze', type: 'text' }],

@@ -4,7 +4,7 @@ The ribbon at the top of the screen has tabs, and each tab has groups of buttons
 
 ## How the ribbon behaves
 
-- **Tabs** — *File* is on the left, then *Home*, *Planning*, *Resources*, *View*, *Settings*, *Table*, *IFC*, *Report* and, only with the MCP connection on, *MCP*.
+- **Tabs** — *File* is on the left, then *Home*, *Planning*, *Resources*, *View*, *Settings*, *Table*, *Report* and, only with the MCP connection on, *MCP*.
 - **Switch with the mouse wheel** — turn the mouse wheel over the ribbon, over the tabs or over the buttons. Down goes to the next tab, up to the previous one. It stops at the first and the last tab. *File* is not included. To turn it off: *App settings*, group *Workspace*, [Switch tabs with the mouse wheel](settings://ribbonWheel).
 - **Narrow window** — when the ribbon does not fit, buttons shrink to an icon from right to left. The name is then the tooltip on the button. Every button without its own tooltip shows its name.
 - **Collapse the ribbon** — the small arrow at the bottom right of the ribbon turns it into a flat strip with icons only. The *Baselines & progress* group and the *Connection* group on the MCP tab then disappear behind a single button with a pop-up. Default: expanded. Your choice is remembered.
@@ -17,9 +17,9 @@ Clicking *File* makes a screen of its own (the Backstage) take over the workspac
 - **New** — opens the *New project* window and closes the Backstage. The fields are in [New project and Project settings](docs://ref-projectinfo).
 - **Open** — picks a file and opens it as a document. Closes the Backstage.
 - **Recent** — a list of recently opened projects; a click opens one, the cross on the right takes one out of the list and *Clear list* takes them all out. Only visible when the environment can reopen files: in the desktop app and in browsers that offer file access, such as Chrome and Edge. In other browsers the button is there, but the page stays empty.
-- **Save** — updates the project file when the app can write to it. After importing CSV, XML, MPP or XER, the app saves the schedule in a new IFC file. Saving locally in Firefox downloads a copy.
-- **Save As** — saves a copy of the schedule. With the experimental setting *Open and save IFCX* on, you can also choose the file type in the desktop app. See [Opening and saving a file](docs://howto-bestand-openen-en-opslaan).
-- **Export** — cards per export format, with a description. A click converts the project and saves it, and takes you back to *Home*. If the schedule has a cycle, the error appears in the Backstage and you stay there. If the project is linked to a resource library, the checkbox *Save library file alongside* appears below; it only works for the IFC card.
+- **Save** — updates the project file when the app can write to it. After importing CSV, XML, MPP or XER, the app saves the schedule in a new project file (.opn). Saving locally in Firefox downloads a copy.
+- **Save As** — saves a copy of the schedule as a project file (.opn). See [Opening and saving a file](docs://howto-bestand-openen-en-opslaan).
+- **Export** — cards per export format, with a description. A click converts the project and saves it, and takes you back to *Home*. If the schedule has a cycle, the error appears in the Backstage and you stay there.
 - **Import** — at the top the card *Update progress from a spreadsheet* (disabled without tasks), below it the importers that extensions add.
 - **Print** — the button *Open print preview* takes you to the *Report* tab.
 - **Project settings** — the metadata and calculation profile of this project. Changes only take effect after *Apply*. See [New project and Project settings](docs://ref-projectinfo) and [Calculation profiles and conventions](docs://uitleg-rekenprofielen).
@@ -49,7 +49,7 @@ Clicking *File* makes a screen of its own (the Backstage) take over the workspac
 - **Task** — adds a task named *New task*, with a duration of 5 working days, starting on the project start. (If you chose *Hour measure* under *Default measure for new tasks* in *Project settings*, the duration is 5 hours. In the P6 and MSP profiles it is 5 working days in hours.) If a task is selected and the view is the plain tree, it lands directly below the lowest selected task (tooltip *New task directly below the selection*). With no selection it goes at the bottom (tooltip *New task at the bottom of the list*). With a selection but while filtering, grouping or sorting, it also goes at the bottom. A red notification then says that the app cannot place it below your selection, with the *Clear* button. The new task becomes the only selection, the Gantt jumps to it and its name is ready to overwrite in the *Properties* panel.
 - **Milestone ▾** — a drop-down that puts a milestone (duration 0) in the same place as *Task*. *Milestone* makes a milestone with the kind *Automatic*, *Start milestone* and *Finish milestone* set the kind of milestone; the new milestone is named *New milestone* and gets work category *Other*. *Inspection point (mandatory)* makes a finish milestone with work category *Inspection* and the flag *Mandatory (contractual)*, named *New inspection point*.
 - **Link ▾** — a drop-down with fixed actions; the main button never changes meaning. See *Planning › Relations* for the actions.
-- **Split task** — turns split mode on or off. On: a strip under the ribbon explains that you click on a bar where the break starts and drag right for its length. Disabled when the Gantt is not in view (on the *Table*, *IFC* and *Report* tabs and under the full resource panel); the tooltip then says *Only available when the Gantt chart is visible*. See [Splitting a task](docs://howto-taak-splitsen).
+- **Split task** — turns split mode on or off. On: a strip under the ribbon explains that you click on a bar where the break starts and drag right for its length. Disabled when the Gantt is not in view (on the *Table* and *Report* tabs and under the full resource panel); the tooltip then says *Only available when the Gantt chart is visible*. See [Splitting a task](docs://howto-taak-splitsen).
 
 ### Home › Schedule
 
@@ -232,10 +232,6 @@ The *Table* tab shows the tasks as a full table instead of the Gantt. The groups
 
 - **Columns…** — opens the column picker of this table. The same picker opens with the plus in the table header. The tooltip says *Choose the columns of the Table view*. See [Adjusting table columns](docs://howto-tabelkolommen-aanpassen) and [Table columns](docs://ref-tabelkolommen).
 
-## IFC
-
-The tab shows the IFC panel in the workspace. The ribbon has no buttons here, only the line of text *IFC - Industry Foundation Classes, in the schema of the project (default IFC 4.3 ADD2)*.
-
 ## Report
 
 The tab shows the report screen in the workspace, with the report choices and *Export PDF*. The ribbon has no content here: it collapses to the tab names, so the paper gets the height. The *Progress* group is on *Planning* and *Table*.
@@ -258,7 +254,7 @@ The *MCP* tab only exists when [Allow MCP connection](settings://aiMode) is on (
 
 - **Pause** / **Resume** — temporarily refuses all changes by the MCP client; reading stays allowed and the bridge stays live. The button lights up red while paused.
 - **Read-only** — refuses all mutating tools while this is on.
-- **Auto-backup: on** / **Auto-backup: off** — automatically writes an IFC backup before the first MCP change per document. Default: on.
+- **Auto-backup: on** / **Auto-backup: off** — automatically writes a backup as a project file (.opn) before the first MCP change per document. Default: on.
 - **Back up now** — writes a backup straight away and reports the file name. Desktop app only.
 - **Open backup folder** — opens the folder with the backups. Desktop app only.
 

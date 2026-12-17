@@ -2,19 +2,17 @@ import { readFileSync } from 'node:fs';
 import { createAppStoreContext, useAppStore } from '@/state/appStore';
 import { autoSearchDependentProjects } from '@/state/dependentProjectsSearch';
 import { externalSourceFromImport } from '@/state/externalSource';
-import { readIFC } from '@/services/ifc/ifcReader';
 import {
   findDependentLinks, isAnchorTighter, summarizeDependentLinks, tightDependentAnchors,
   type DependentCandidate, type DependentLink,
 } from '@/engine/dependentProjects';
-import { candidateFromIfcText, candidatesFromOpenDocuments, withDependentResult } from '@/state/dependentCandidates';
+import { candidateFromFile, candidatesFromOpenDocuments, withDependentResult } from '@/state/dependentCandidates';
 import { resetDependentAnchorAsker, setDependentAnchorAsker } from '@/state/dependentAnchorQuestion';
 import { solveProject } from '@/engine/scheduler/solveProject';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { ExternalLink, Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 let checks = 0;
 const failures: string[] = [];
@@ -136,13 +134,12 @@ const buildDependent = () => {
 };
 await (async () => {
   const { S, a } = buildDependent();
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const c = await candidateFromIfcText('/map/Aannemer.ifc', ifc);
-  eq('5a een IFC-bestand geeft project-id, naam, bestandsnaam en de koppeling',
+  const c = await candidateFromFile({ name: '/map/Aannemer.opn', bytes: await opnBytes(S()) });
+  eq('5a een .opn-bestand geeft project-id, naam, bestandsnaam en de koppeling',
     c && [c.projectId === S().project.id, c.projectName, c.fileName, c.opened,
       findDependentLinks([c], OWN).map(l => [l.taskId === a, l.taskName, l.anchorDate])],
-    [true, 'Aannemer', 'Aannemer.ifc', false, [[true, 'Afbouw', '2027-03-05T16:00']]]);
-  eq('5b een bestand dat geen planning is ⇒ overgeslagen', await candidateFromIfcText('/map/kapot.ifc', 'ISO-10303-21; onzin'), null);
+    [true, 'Aannemer', 'Aannemer.opn', false, [[true, 'Afbouw', '2027-03-05T16:00']]]);
+  eq('5b een bestand dat geen planning is ⇒ overgeslagen', await candidateFromFile({ name: '/map/kapot.opn', bytes: new TextEncoder().encode('onzin') }), null);
   S().newDocument();
   const docs = S().getOpenDocumentPayloads();
   const opened = candidatesFromOpenDocuments(docs, S().activeDocumentId);
@@ -216,7 +213,7 @@ await (async () => {
   }] });
   S().updateTask(b1, { time: { ...task().time, scheduleDuration: 10 } });
   eq('7B-b de planning is verouderd, het scherm toont nog 5 maart', [S().scheduleStale, task().time.earlyFinish], [true, '2027-03-05T16:00']);
-  const read = externalSourceFromImport(await readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), '/p/Installateur.ifc');
+  const read = externalSourceFromImport(await opnRoundTrip(S()), '/p/Installateur.opn');
   eq('7B-c de bronleesroute rekent het bestand door: 12 maart 16:00',
     read.tasks.find(t => t.id === b1)?.time.earlyFinish, '2027-03-12T16:00');
   const asked: string[][] = [];
@@ -245,13 +242,13 @@ await (async () => {
   dep.getState().setProject({ startDate: '2027-03-01', name: 'Aannemer' });
   const a1 = dep.getState().addTask({ name: 'Afbouw', time: createDefaultTaskTime('2027-03-01', 3, 'days') });
   dep.getState().updateTask(a1, { externalLinks: [link('x', pid, b1, 'predecessor', '2027-03-05T16:00')] });
-  const text = writeIFC(buildWriteIFCInput(dep.getState(), 'planOnly'));
+  const bytes = await opnBytes(dep.getState());
   let reads = 0;
   let release: () => void = () => {};
   const gate = new Promise<void>(r => { release = r; });
   const slow = {
     resolveRef: async () => ({ kind: 'files' as const, files: [] }),
-    read: async () => { reads++; await gate; return [{ name: 'Aannemer.ifc', text }]; },
+    read: async () => { reads++; await gate; return [{ name: 'Aannemer.opn', bytes }]; },
   };
   const resultFor = (id: string) => S().ui.dependentProjects.find(r => r.documentId === id)?.links.length ?? 0;
   const running = autoSearchDependentProjects(undefined, slow);
@@ -262,7 +259,7 @@ await (async () => {
   await running;
   eq('9b na een tabwissel tijdens het lezen: geen resultaat bij A', resultFor(docA), 0);
   S().switchDocument(docA);
-  const fast = { resolveRef: slow.resolveRef, read: async () => { reads++; return [{ name: 'Aannemer.ifc', text }]; } };
+  const fast = { resolveRef: slow.resolveRef, read: async () => { reads++; return [{ name: 'Aannemer.opn', bytes }]; } };
   await autoSearchDependentProjects(undefined, fast);
   eq('9c terug bij A: de app zoekt opnieuw en plaatst het resultaat', [reads, resultFor(docA)], [2, 1]);
   await autoSearchDependentProjects(undefined, fast);
@@ -272,12 +269,12 @@ await (async () => {
 {
   const read = (p: string) => readFileSync(p, 'utf8');
   const slice = read('src/state/slices/fileSlice/saveFlow.ts');
-  const routes = ['const writeOpnDocument', 'const saveOpnAs', 'const writeActiveDocument', 'const saveActiveDocumentAs'];
+  const routes = ['const writeDocument', 'const saveDocumentAsOnTurn'];
   const starts = routes.map(r => slice.indexOf(r));
   const calls = [...slice.matchAll(/await settleDependentAnchors\(/g)].map(m => m.index ?? -1);
-  eq('8a fileSlice vraagt het op precies vier plekken: opslaan en opslaan als, voor .opn en voor IFC', calls.length, 4);
+  eq('8a fileSlice vraagt het op precies twee plekken: opslaan en opslaan als', calls.length, 2);
   const routeOf = (at: number) => routes[starts.reduce((best, start, i) => (start >= 0 && start < at && (best < 0 || start > starts[best]) ? i : best), -1)] ?? 'buiten een route';
-  eq('8b … in writeOpnDocument, saveOpnAs, writeActiveDocument en saveActiveDocumentAs',
+  eq('8b … in writeDocument en saveDocumentAsOnTurn',
     calls.map(routeOf).sort(), [...routes].sort());
   for (const p of ['src/hooks/useAutoSave.ts', 'src/services/actualAutosave/fileAutoSave.ts', 'src/services/recovery/recoveryStore.ts',
     'src/services/mcp/tools/fileTools.ts']) {

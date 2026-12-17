@@ -4,7 +4,7 @@
 
 # Open Planner Studio
 
-**Open-source construction scheduling. Critical path, MS Project and Primavera P6 files, IFC 4.3 as the native format, and an MCP server.**
+**Open-source construction scheduling. Critical path, MS Project and Primavera P6 files, its own `.opn` project format, and an MCP server.**
 
 [![Version](https://img.shields.io/github/package-json/v/OpenAEC-Foundation/open-planner-studio?label=version&color=blue)](https://github.com/OpenAEC-Foundation/open-planner-studio/releases)
 [![Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FOpenAEC-Foundation%2Fopen-planner-studio%2Fstats%2Fdownloads.json&query=%24.downloads&label=downloads&color=success)](https://github.com/OpenAEC-Foundation/open-planner-studio/releases)
@@ -18,7 +18,7 @@
 
 </div>
 
-Open Planner Studio (OPS) is a free scheduling application for the construction industry. It calculates a schedule with the Critical Path Method, opens and writes the file formats planners already use, and saves in IFC 4.3, the open building standard.
+Open Planner Studio (OPS) is a free scheduling application for the construction industry. It calculates a schedule with the Critical Path Method, opens and writes the file formats planners already use, and saves each project as one `.opn` file, a plain SQLite database.
 
 It runs in your browser with nothing to install, or as a small native desktop app on Windows, macOS and Linux.
 
@@ -43,7 +43,7 @@ Installed apps update themselves when a new version is out (Windows, macOS, `.de
 ## Why use it?
 
 - **Free and open.** LGPL-3.0. No licence fees, no account, no lock-in.
-- **Open formats.** IFC 4.3 is the native project format. There is no private binary format.
+- **Open format.** A project is one `.opn` file: an ordinary SQLite database that any SQLite tool can read.
 - **Works with your existing files.** Open Microsoft Project (`.mpp`, `.xml`) and Primavera P6 (`.xer`, `.xml`) files, and export to MS Project XML, P6 XML and CSV.
 - **Scheduling rules you can choose.** Calculate with Primavera P6, Microsoft Project or Open Planner Studio conventions, per project.
 - **Built for construction.** Public holidays, building-trade holidays, work calendars, inspection milestones, phasing, resource levelling.
@@ -75,18 +75,19 @@ Installed apps update themselves when a new version is out (Windows, macOS, `.de
 
 ## Interoperability
 
-IFC 4.3 ADD2 is the default native format, written as schema-valid IFC. Every other format is an adapter. What works per format (full detail in [Import and export formats](public/docs/en/ref-import-exportformaten.md)):
+`.opn` (one SQLite database per project) is the native format. Every other format is an adapter. What works per format (full detail in [Import and export formats](public/docs/en/ref-import-exportformaten.md)):
 
 | Format | Open | Save / export |
 |--------|------|---------------|
-| **IFC** (4 and 4.3) | Yes | Yes, the only format you save to. Carries the whole project |
+| **OpenPlanner project** (`.opn`) | Yes | Yes, the only format you save to. Carries the whole project |
 | **MS Project XML** (MSPDI) | Yes | Export |
 | **MS Project `.mpp`** (2010 to 2021) | Yes, read-only | No |
 | **Primavera P6 XML** | Yes, several projects per file | Export |
 | **Primavera P6 `.xer`** | Yes, read-only; one tab per project | No |
 | **CSV** | Yes | Export |
+| **IFC** | No, refused with a message: IFC files are no longer supported | No |
 
-The original `.xer` is kept inside the saved IFC. **Dates as recorded** shows the dates saved by P6 or MS Project before you recalculate.
+The original `.xer` is kept inside the saved `.opn`. **Dates as recorded** shows the dates saved by P6 or MS Project before you recalculate.
 
 Progress can also go through a spreadsheet: export a progress sheet (`.xlsx`), fill it in on site, and read it back into the open project.
 
@@ -115,7 +116,7 @@ See [Connecting an AI assistant](public/docs/en/howto-ai-assistent-koppelen.md) 
 - **Browser tests.** 135 Playwright spec files drive real Chromium with real mouse and keyboard events (`tests/browser/`).
 - **MS Project fidelity.** A pinned baseline of 216 `.mpp` files (3,413 tasks) records that after recalculation every start and finish equals the dates MS Project saved in the file. The files themselves are not in this repository, so this gate runs only on a machine that has them. The baseline is in [`tests/planning/mpp-fidelity-baseline.json`](tests/planning/mpp-fidelity-baseline.json).
 - **Primavera P6 comparison.** 93 public `.xer` files are classified by origin. Nine of them, calculated by P6 itself, serve as the reference ([`tests/planning/xer-corpus-manifest.json`](tests/planning/xer-corpus-manifest.json)).
-- **Other formats.** MS Project XML (MSPDI), P6 XML, CSV and IFC have import/export and round-trip contract checks in `tests/planning/`; there is no single external-corpus count stated for them.
+- **Other formats.** MS Project XML (MSPDI), P6 XML, CSV and `.opn` have import/export and round-trip contract checks in `tests/planning/`; there is no single external-corpus count stated for them.
 - **Five suites** run behind `npm test`: `planning`, `library`, `mcp`, `dev-server` and `browser`.
 - CI runs the whole gate (`npm run verify`) on every pull request. A red suite blocks the deploy and the release.
 
@@ -125,13 +126,13 @@ Count sources: [`public/docs/manifest.json`](public/docs/manifest.json) (publish
 
 OPS is young software. Know these before you rely on it:
 
-- **`.mpp` and `.xer` are read-only.** You cannot write either format. Save goes to IFC. Export to MS Project XML or P6 XML to hand a schedule back.
+- **`.mpp` and `.xer` are read-only.** You cannot write either format. Save goes to `.opn`. Export to MS Project XML or P6 XML to hand a schedule back.
 - **`.mpp` does not bring baselines, costs, rates, notes or custom fields.** Files from MS Project 2007 or older, and password-protected files, are refused.
 - **No cost management.** Resources can carry an hourly rate, but OPS has no cost reports or cost curves. It schedules time and resources.
 - **Cross-project relations use a fixed anchor date.** They are not recalculated live with the other project.
 - **P6 XML export drops** baselines, deadlines, activity codes, custom fields and notes.
 - **The MCP server needs the desktop app.** In the browser the AI tab is visible but the bridge does not start.
-- **4D BIM is on the roadmap, not built.** Linking tasks to elements of an IFC building model is not implemented yet. Because the schedule is a standard IFC 4.3 file, you can already merge it with a building model and link tasks to elements in other IFC tools, such as IfcOpenShell or Bonsai. See [Choosing the IFC schema](public/docs/en/howto-ifc-schema-kiezen.md). We give no guarantees about how those tools behave.
+- **No IFC.** OPS no longer opens or writes IFC files, and there is no link to a building model.
 - **Known issues.** [`knownbugs.md`](knownbugs.md) lists open problems, for example around some constraint edge cases and the hour-based scheduling of progress.
 - **Calculation parity is measured, not guaranteed.** OPS follows P6 and MS Project conventions closely, but an exotic schedule can still calculate differently. Compare critical results before you hand off.
 

@@ -304,7 +304,6 @@ blijft de projectdata staan die `ExtImportResult` niet kan dragen. Dat geldt all
   oude kalender bestaan;
 - de activiteitcodes en de eigen velden (de definities; de waarden op taken stuur je zelf mee);
 - de eigen taaktypes die je niet meestuurt (bij dezelfde id of naam wint jouw versie);
-- de IFC-GlobalIds, zodat objecten bij opslaan hun identiteit houden;
 - de P6-bronvelden op taken en relaties met hetzelfde id (`p6*`, alleen-lezen), zodat een P6-project
   na een ongewijzigde load precies hetzelfde rekent.
 
@@ -397,7 +396,7 @@ interface ExtGuideStep {
   anchor?: string;                             // data-tour-anchor, zie hieronder
   check?: (api) => boolean | Promise<boolean>; // is de stap gedaan?
   prepare?: (api) => void | Promise<void>;     // "Toon mij"
-  resetAsset?: string;                         // "Opnieuw": .ifc met de beginstand van de stap
+  resetAsset?: string;                         // "Opnieuw": .opn met de beginstand van de stap
 }
 ```
 
@@ -418,20 +417,20 @@ extensie-specifieke aanvullingen:
   `.gif`, `.svg` of `.avif`. Een afbeelding op een eigen regel wordt een blok (maximaal de breedte van
   de tekst: 760 px in Help, ±300 px in het paneel, kleiner wordt niet vergroot); geef altijd een
   alt-tekst mee.
-- `[Open het startproject](project://start.ifc)` — opent die meegeleverde `.ifc` als nieuw document
+- `[Open het startproject](project://start.opn)` — opent dat meegeleverde `.opn` als nieuw document
   (zelfde route als `openBundledProject`). Lukt dat niet, dan meldt de app "Het projectbestand … van
   de extensie … kon niet worden geopend"; een dubbelklik opent één document.
 
-**Meegeleverd project.** `openBundledProject('start.ifc')` opent een `.ifc` uit je assets als
+**Meegeleverd project.** `openBundledProject('start.opn')` opent een `.opn` uit je assets als
 **nieuw document**: zonder opslagdoel of
 bestandshandle (opslaan wordt Opslaan als), en het actieve document wordt nooit overschreven — alleen
 een leeg, ongewijzigd tabblad wordt hergebruikt. Vanuit Backstage springt de app daarna naar Start.
-De belofte wordt afgewezen als de asset ontbreekt, geen `.ifc` is of niet te lezen is (in dat laatste
+De belofte wordt afgewezen als de asset ontbreekt, geen `.opn` is of niet te lezen is (in dat laatste
 geval heeft de app zelf al "Bestand openen mislukt" gemeld).
 
 **Begeleiding.** `startGuide` valideert eerst de hele begeleiding (id's, teksten in `nl` en `en`, hooguit
 één `---` per tekst en een opdracht ervóór, geldige ankernaam, `check`/`prepare` zijn functies,
-`resetAsset` is een `.ifc` die in je assets zit) en start bij de eerste fout niets. Er loopt hooguit
+`resetAsset` is een `.opn` die in je assets zit) en start bij de eerste fout niets. Er loopt hooguit
 één begeleiding tegelijk. Een nieuwe `startGuide` van je eigen extensie vervangt je vorige; loopt er
 een begeleiding van een **andere** extensie, dan gooit `startGuide` en blijft die staan — alleen de
 gebruiker (Sluiten) of de eigenaar (`stopGuide`) maakt plaats. Het paneel wordt door de **app** getekend
@@ -459,7 +458,7 @@ zoals in een artikel. Knoppen: **Terug**, **Toon mij** (alleen met `prepare`), *
   niets meer neerzetten.
 
 Het paneel zweeft rechtsonder (in `ar`/`fa` linksonder) boven de statusbalk, en niet in de
-rechterrail: die bestaat niet in de volledige weergaven (Tabel, IFC, Rapport, Resources) en in
+rechterrail: die bestaat niet in de volledige weergaven (Tabel, Rapport, Resources) en in
 Backstage, terwijl een tutorial daar juist doorheen loopt. Het ligt boven dialogen en onder de
 meldingen, maar het bedekt het anker van de stap niet en geen open venster: ligt een van die twee eronder
 en is de andere kant vrij, dan wijkt het paneel daarheen uit, en zodra de weg weer vrij is keert het
@@ -497,21 +496,21 @@ geen markering en geen fout.
 
 ```js
 // manifest.json → "permissions": ["help", "ribbon"], "apiVersion": "1.4";
-// in de ZIP: start.ifc, img/nl/taak.webp, img/en/taak.webp
+// in de ZIP: start.opn, img/nl/taak.webp, img/en/taak.webp
 module.exports = {
   onLoad(api) {
     api.help.registerArticles([{
       id: 'tut-1-eerste-planning', kind: 'tutorial', order: 1,
       title: { nl: 'Je eerste planning', en: 'Your first schedule' },
       body: {
-        nl: '# Je eerste planning\n\n[Open het startproject](project://start.ifc)\n\n![Taak](img/{lang}/taak.webp)',
-        en: '# Your first schedule\n\n[Open the starting project](project://start.ifc)\n\n![Task](img/{lang}/taak.webp)',
+        nl: '# Je eerste planning\n\n[Open het startproject](project://start.opn)\n\n![Taak](img/{lang}/taak.webp)',
+        en: '# Your first schedule\n\n[Open the starting project](project://start.opn)\n\n![Task](img/{lang}/taak.webp)',
       },
     }]);
     api.ui.addRibbonButton({
       tab: 'start', group: 'Tutorials', label: 'Tutorial 1',
       onClick: async () => {
-        await api.help.openBundledProject('start.ifc');
+        await api.help.openBundledProject('start.opn');
         const start = api.data.getTasks().length;
         api.help.startGuide({
           id: 'tut-1', title: { nl: 'Je eerste planning', en: 'Your first schedule' },
@@ -524,7 +523,7 @@ module.exports = {
             anchor: 'ribbon:start:addTask',
             check: (a) => a.data.getTasks().length > start,
             prepare: (a) => { a.data.addTask({ name: 'Nieuwe taak' }); },
-            resetAsset: 'start.ifc',
+            resetAsset: 'start.opn',
           }],
         });
       },
@@ -586,7 +585,7 @@ if (info) {
   niet-XER-document, of een XER-document van vóór deze functie).
 - **`getImportSourceIssue()`** → `ExtImportSourceIssue | null`. `null`, tenzij het document een
   XER-bronarchief **had** dat bij het openen onbruikbaar bleek en is weggelaten (eigenaarsbesluit
-  2026-09-24, "openen met melding": een corrupt of door andere IFC-software herschreven archief
+  2026-09-24, "openen met melding": een corrupt of herschreven archief
   gijzelt het project niet meer). Dan `{ code }` met `code` ∈ `schema-version` | `hash-mismatch` |
   `truncated` | `bytes-missing` | `metadata-invalid` | `structure`. Zo onderscheid je "nooit een
   XER-bron" van "bron verloren bij openen"; `getImportSourceInfo()` is in beide gevallen `null`.

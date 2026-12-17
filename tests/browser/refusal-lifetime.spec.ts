@@ -123,7 +123,7 @@ test('5a: Taak onder Resourcediagram ⇒ taak achteraan, rode toast (nl) zonder 
 
 test('5b: duurweigering ⇒ geslaagde bewerking + Ctrl+Z ⇒ toast weg; nieuwe weigering + Ctrl+Y ⇒ toast weg', async ({ page, ops: _ops }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await openExample(page, 'showcase-middel.ifc', /Showcase medium/);
+  await openExample(page, 'showcase-middel.opn', /Showcase medium/);
   const { id, toast } = await refuseDuration(page);
   expect(await duration(page, id)).toBe(4);
 
@@ -145,11 +145,11 @@ test('5b: duurweigering ⇒ geslaagde bewerking + Ctrl+Z ⇒ toast weg; nieuwe w
 
 test('5b: weigering ⇒ ander document openen ⇒ toast weg, en terug naar het eerste tabblad brengt hem niet terug', async ({ page, ops: _ops }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await openExample(page, 'showcase-middel.ifc', /Showcase medium/);
+  await openExample(page, 'showcase-middel.opn', /Showcase medium/);
   const akkers = await page.evaluate(() => window.__OPS__!.store.getState().activeDocumentId);
   const { toast } = await refuseDuration(page);
 
-  await openExample(page, 'showcase-klein.ifc', /Showcase small/);
+  await openExample(page, 'showcase-klein.opn', /Showcase small/);
   const other = await page.evaluate(() => window.__OPS__!.store.getState().activeDocumentId);
   expect(other).not.toBe(akkers);
   await expect(toast).toHaveCount(0);

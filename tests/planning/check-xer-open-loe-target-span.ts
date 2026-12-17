@@ -2,14 +2,13 @@ import { solveProject } from '@/engine/scheduler/solveProject';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
 import { explainOpenXerLoeTargetSpanEligibilityResolved } from '@/engine/scheduler/p6OpenLoeTargetSpanTrace';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
-import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
 import { readXER } from '@/services/xer/xerReader';
 import type { Task } from '@/types/task';
 import { parseInstant } from '@/utils/dateUtils';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { setConvention, withoutP6Semantics } from './p6SemanticsOff';
+import { opnRoundTrip } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 const diffs: string[] = [];
@@ -269,21 +268,21 @@ const assigned = structuredClone(importedFixture());
 task(assigned).resourceIds.push('resource-1', 'resource-2');
 eq('open XER LOE: toegevoegde toewijzingen veranderen de span niet', axes(assigned), baseAxes);
 
-const reloaded = await readIFCWithXerReconstruction(writeIFC(importedFixture()));
-eq('open XER LOE: XER-IFC-reload bewaart de relevante XER-provenance en span', {
+const reloaded = await opnRoundTrip(documentDataFromImport(importedFixture()));
+eq('open XER LOE: opslaan en heropenen bewaart de relevante XER-provenance en span', {
   profile: reloaded.project.schedulingProfile?.id,
   decision: diagnose(reloaded),
   axes: axes(reloaded),
 }, { profile: 'p6', decision: { eligible: true, reason: 'eligible' }, axes: baseAxes });
 
-const genericIfcSource = structuredClone(importedFixture());
-withoutP6Semantics(genericIfcSource);
-genericIfcSource.xer = undefined;
-genericIfcSource.xerSourceArchive = undefined;
-genericIfcSource.xerSourceProjectId = undefined;
-const genericIfc = readIFC(writeIFC(genericIfcSource));
-eq('open XER LOE: generieke IFC zonder XER-provenance blijft fail-closed',
-  diagnose(genericIfc), { eligible: false, reason: 'conventionOff' });
+const genericSource = structuredClone(importedFixture());
+withoutP6Semantics(genericSource);
+genericSource.xer = undefined;
+genericSource.xerSourceArchive = undefined;
+genericSource.xerSourceProjectId = undefined;
+const generic = await opnRoundTrip(documentDataFromImport(genericSource));
+eq('open XER LOE: generiek plan zonder XER-provenance blijft fail-closed',
+  diagnose(generic), { eligible: false, reason: 'conventionOff' });
 
 if (diffs.length > 0) {
   console.error(`XER open LOE targetspan RED: ${diffs.length}/${checks} checks rood`);

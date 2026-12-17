@@ -292,8 +292,8 @@ async function verify(page: Page, check: Check, lang: Lang, where: string): Prom
 }
 
 export async function openStage(page: Page, stagesDir: string, lang: Lang, stage: string): Promise<void> {
-  const content = readFileSync(join(stagesDir, lang, `${stage}.ifc`), 'utf8');
-  const ok = await page.evaluate(([c, n]) => window.__OPS__!.store.getState().openExampleFromString(c, n), [content, `${stage}.ifc`] as const);
+  const content = Array.from(readFileSync(join(stagesDir, lang, `${stage}.opn`)));
+  const ok = await page.evaluate(([c, n]) => window.__OPS__!.store.getState().openExampleFromBytes(new Uint8Array(c), n), [content, `${stage}.opn`] as const);
   if (!ok) throw new Error(`stand ${lang}/${stage} kon niet geopend worden`);
 }
 

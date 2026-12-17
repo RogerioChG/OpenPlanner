@@ -2,9 +2,7 @@ import { createAppStoreContext } from '@/state/appStore';
 import { selectProfile } from '@/state/schedulingProfileDraft';
 import { readXER } from '@/services/xer/xerReader';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readXerArchiveIFC } from './xerArchiveTestReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import type { Task } from '@/types/task';
 import { shownStart } from '@/utils/taskDates';
 import { checkVoltooid } from './checkKit';
@@ -102,10 +100,9 @@ eq('08c …en dus is haar GETOONDE start in beide profielen gelijk', shownStart(
 eq('09 OPS → P6: 2 taken terug', switchTo(ctx, 'p6').shifted, 2);
 
 switchTo(ctx, 'ops');
-const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
 const reopened = createAppStoreContext();
-reopened.store.getState().applyOpenedImport(readXerArchiveIFC(ifc), { filePath: null, recompute: true });
-eq('10 heropend IFC draagt OPS (standaardprofiel, afwezig)', reopened.store.getState().project.schedulingProfile, undefined);
+reopened.store.getState().applyOpenedImport(await opnRoundTrip(S()), { filePath: null, recompute: true });
+eq('10 heropend .opn draagt OPS (standaardprofiel, afwezig)', reopened.store.getState().project.schedulingProfile, undefined);
 eq('11 heropend: M1-bronvenster is het geplande venster uit het bestand',
   [m1(reopened).scheduleStart, m1(reopened).scheduleFinish], ['2026-03-27T17:00', '2026-03-27T17:00']);
 switchTo(reopened, 'p6');

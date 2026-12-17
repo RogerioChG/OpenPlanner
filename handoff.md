@@ -506,7 +506,7 @@ gewoon opslaan als IFC." De grens (besluit van de technisch eigenaar in fixronde
 (hoogstens vier keer opslaan als IFC, op dezelfde machine in dezelfde run) is de harde grens; de absolute CPU-tijd
 wordt alleen gemeld. De absolute tijd hoort bij de meting op Windows en macOS vóór "IFCX standaard aan"." En: "Leg voor
 openen dezelfde verhouding vast (hoogstens vier keer openen als IFC), zodat ook dat niet ongemerkt groeit."
-`tests/planning/check-ifcx-meting.ts` toetst beide verhoudingen bij 10.000 taken; `docs/ifcx-profiel.md`, *Metingen*.
+`tests/planning/check-ifcx-meting.ts` toetste beide verhoudingen bij 10.000 taken (het IFCX-profiel, *Metingen*; check en profiel zijn met het IFC weg in fase F6).
 Sinds fixronde 6, letterlijk: "neem "het IFCX-deel sneller maken" op als voorwaarde vóór "IFCX standaard aan"." En: "Een
 gerichte run op aia telt niet als bewijs, alleen als melding." De CI is de poort (knownbug 2350).
 

@@ -6,7 +6,7 @@ browser — no installation required.
 ## Browser version
 
 Open **<https://open-planner-studio.open-aec.com>** in any modern browser. The web version is a full
-build: it opens and saves IFC files (via the File System Access API on Chromium-based browsers, with a
+build: it opens and saves `.opn` files (via the File System Access API on Chromium-based browsers, with a
 download fallback elsewhere) and keeps an auto-save recovery copy. The in-app updater and the optional
 AI-assistant bridge are desktop-only.
 

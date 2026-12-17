@@ -2,11 +2,8 @@ import { externalSourceFromImport, readExternalSource } from '@/state/externalSo
 import { createAppStoreContext } from '@/state/appStore';
 import { refreshExternalAnchors, sourceAnchorDate } from '@/engine/externalLinks';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { IFC_TASKTIME_SLOTS, TASKTIME_SLOT } from '@/services/ifc/ifcTaskSlots';
-import { taskArgs } from '../fixtures/recordedDatesIfc';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { computedFinish, computedStart } from '@/utils/taskDates';
 import type { FormatIO } from '@/services/formatRegistry';
@@ -99,11 +96,11 @@ const anchors = (task: Task, direction: ExternalLink['direction']) =>
   s().addSequence({ predecessorId: inst, successorId: handover, type: 'FINISH_START', lagDays: 0 });
   s().addSequence({ predecessorId: pipes, successorId: handover, type: 'FINISH_START', lagDays: 0 });
   s().runCPM();
-  const sourceText = writeIFC(buildWriteIFCInput(s(), 'planOnly'));
-  const sourcePath = '/projecten/installateur.ifc';
+  const sourceBytes = await opnBytes(s());
+  const sourcePath = '/projecten/installateur.opn';
   const io: FormatIO = {
-    readTextFile: async () => sourceText,
-    readFile: async () => new TextEncoder().encode(sourceText),
+    readTextFile: async () => '',
+    readFile: async () => sourceBytes,
   };
   const source = await readExternalSource(sourcePath, io);
   const installatie = source.tasks.find(task => task.name === 'Installatie')!;
@@ -143,11 +140,11 @@ const anchors = (task: Task, direction: ExternalLink['direction']) =>
     [shellTask().time.totalFloat, shellTask().time.lateFinish], [10, '2027-03-12T16:00']);
 }
 
-const memorySource = (path: string, text: string) => readExternalSource(path, {
-  readTextFile: async () => text,
-  readFile: async () => new TextEncoder().encode(text),
+const memorySource = (path: string, bytes: Uint8Array) => readExternalSource(path, {
+  readTextFile: async () => '',
+  readFile: async () => bytes,
 });
-async function refreshShell(path: string, text: string, links: ExternalLink[]) {
+async function refreshShell(path: string, text: Uint8Array, links: ExternalLink[]) {
   const own = createAppStoreContext().store;
   const o = () => own.getState();
   own.setState({ parseExternalSource: async () => memorySource(path, text) });
@@ -162,44 +159,40 @@ async function refreshShell(path: string, text: string, links: ExternalLink[]) {
   return { result, task, anchors: Object.fromEntries(task.externalLinks!.map(l => [l.id, l.anchorDate])) };
 }
 
-const tt = (o: { start: string; finish: string; days: number; lateStart?: string; lateFinish?: string }) => {
-  const a: string[] = new Array(IFC_TASKTIME_SLOTS.length).fill('$');
-  a[TASKTIME_SLOT.name] = "'T'";
-  a[TASKTIME_SLOT.dataOrigin] = '.PREDICTED.';
-  a[TASKTIME_SLOT.durationType] = '.WORKTIME.';
-  a[TASKTIME_SLOT.scheduleDuration] = `'P${o.days}D'`;
-  a[TASKTIME_SLOT.scheduleStart] = `'${o.start}'`;
-  a[TASKTIME_SLOT.scheduleFinish] = `'${o.finish}'`;
-  a[TASKTIME_SLOT.earlyStart] = `'${o.start}'`;
-  a[TASKTIME_SLOT.earlyFinish] = `'${o.finish}'`;
-  if (o.lateStart) a[TASKTIME_SLOT.lateStart] = `'${o.lateStart}'`;
-  if (o.lateFinish) a[TASKTIME_SLOT.lateFinish] = `'${o.lateFinish}'`;
-  return a.join(',');
+type TimeKey = keyof Task['time'];
+const sourcePlan = (withPhase: boolean) => {
+  const src = createAppStoreContext().store;
+  const s = () => src.getState();
+  s().newProject();
+  s().setProject({ startDate: '2027-03-01', name: 'Installateur' });
+  const phase = withPhase ? s().addTask({ name: 'Fase' }) : undefined;
+  const inst = s().addTask({ name: 'Installatie', ...(phase ? { parentId: phase } : {}), time: createDefaultTaskTime('2027-03-01', 5, 'days') });
+  const pipes = s().addTask({ name: 'Leidingwerk', time: createDefaultTaskTime('2027-03-01', 15, 'days') });
+  const handover = s().addTask({ name: 'Oplevering', time: createDefaultTaskTime('2027-03-01', 1, 'days') });
+  s().addSequence({ predecessorId: inst, successorId: handover, type: 'FINISH_START', lagDays: 0 });
+  s().addSequence({ predecessorId: pipes, successorId: handover, type: 'FINISH_START', lagDays: 0 });
+  s().runCPM();
+  return s();
 };
+const withoutFields = (state: ReturnType<typeof sourcePlan>, strip: Record<string, readonly TimeKey[]>) => opnBytes({
+  ...state,
+  tasks: state.tasks.map(task => {
+    const keys = strip[task.name];
+    if (!keys) return task;
+    const time = { ...task.time } as Record<string, unknown>;
+    for (const key of keys) delete time[key];
+    return { ...task, time: time as unknown as Task['time'] };
+  }),
+});
 
 {
-  const foreignIfc = (late: { start: boolean; finish: boolean }) => {
-    const rows = [
-      { n: 2, name: 'Installatie', start: '2027-03-01', finish: '2027-03-05', days: 5, ls: '2027-03-15', lf: '2027-03-19' },
-      { n: 3, name: 'Leidingwerk', start: '2027-03-01', finish: '2027-03-19', days: 15, ls: '2027-03-01', lf: '2027-03-19' },
-      { n: 4, name: 'Oplevering', start: '2027-03-22', finish: '2027-03-22', days: 1, ls: '2027-03-22', lf: '2027-03-22' },
-    ];
-    return [
-      'ISO-10303-21;', 'HEADER;', "FILE_NAME('X.ifc','2031-01-01T07:00:00',('A'),('B'),'x','y','');", 'ENDSEC;', 'DATA;',
-      "#1=IFCPROJECT('gInstProj',$,'Installateur',$,$,$,$,$,$);",
-      ...rows.flatMap(r => [
-        `#${r.n + 10}=IFCTASKTIME(${tt({ start: r.start, finish: r.finish, days: r.days,
-          ...(late.start ? { lateStart: r.ls } : {}), ...(late.finish ? { lateFinish: r.lf } : {}) })});`,
-        `#${r.n}=IFCTASK(${taskArgs({ guid: `gInst${r.n}`, name: r.name, wbs: `1.${r.n}`, taskTimeRef: `#${r.n + 10}` })});`,
-      ]),
-      "#20=IFCRELSEQUENCE('gSeqA',$,$,$,#2,#4,$,.FINISH_START.,$);",
-      "#21=IFCRELSEQUENCE('gSeqB',$,$,$,#3,#4,$,.FINISH_START.,$);",
-      'ENDSEC;', 'END-ISO-10303-21;',
-    ].join('\n');
+  const sourceFile = (late: { start: boolean; finish: boolean }) => {
+    const keys: TimeKey[] = [...(late.start ? [] : ['lateStart' as const]), ...(late.finish ? [] : ['lateFinish' as const])];
+    return withoutFields(sourcePlan(false), { Installatie: keys });
   };
-  const path = '/projecten/installateur-extern.ifc';
+  const path = '/projecten/installateur-extern.opn';
   const run = async (late: { start: boolean; finish: boolean }) => {
-    const text = foreignIfc(late);
+    const text = await sourceFile(late);
     const source = await memorySource(path, text);
     const inst = source.tasks.find(t => t.name === 'Installatie')!;
     const ref = { projectId: source.projectId, taskId: inst.id, filePath: path };
@@ -230,8 +223,9 @@ const tt = (o: { start: string; finish: string; days: number; lateStart?: string
     'successor-FF': '2027-03-05T16:00', 'successor-SF': '2027-03-05T16:00',
   });
 
+  const parsedNone = await readOpn(await sourceFile({ start: false, finish: false }));
   const viaTimes = (record: Record<string, string>) => {
-    const parsed = readIFC(foreignIfc({ start: false, finish: false }));
+    const parsed = parsedNone;
     const instId = parsed.tasks.find(t => t.name === 'Installatie')!.id;
     const source = externalSourceFromImport({ ...parsed, recordedTimes: { [instId]: { start: '2027-03-01', finish: '2027-03-05', ...record } } }, path);
     const inst = source.tasks.find(t => t.name === 'Installatie')!;
@@ -258,8 +252,8 @@ const tt = (o: { start: string; finish: string; days: number; lateStart?: string
   s().updateTask(inst, { time: { ...timeOf(inst), actualStart: '2027-03-01T07:00', actualFinish: '2027-03-05T16:00', completion: 1 } });
   s().updateTask(mount, { time: { ...timeOf(mount), actualStart: '2027-03-01T07:00', completion: 0.4 } });
   s().runCPM();
-  const text = writeIFC(buildWriteIFCInput(s(), 'planOnly'));
-  const path = '/projecten/installateur-fasen.ifc';
+  const text = await opnBytes(s());
+  const path = '/projecten/installateur-fasen.opn';
   const source = await memorySource(path, text);
   const byName = (name: string) => source.tasks.find(t => t.name === name)!;
   const [a, b, child] = [byName('Fase A'), byName('Fase B'), byName('Installatie')];
@@ -280,7 +274,7 @@ const tt = (o: { start: string; finish: string; days: number; lateStart?: string
   eq('6c gestarte fase B: FS op de rekendatum van de start, FF op de late finish',
     [anchors['faseB-FS'], anchors['faseB-FF']], [computedStart(b), b.time.lateFinish]);
 
-  const parsed = readIFC(text);
+  const parsed = await readOpn(text);
   const montageId = parsed.tasks.find(t => t.name === 'Montage')!.id;
   const phaseFF = (record: Record<string, string>) => {
     const viaTimes = externalSourceFromImport(
@@ -295,35 +289,15 @@ const tt = (o: { start: string; finish: string; days: number; lateStart?: string
 }
 
 {
-  const phaseIfc = (phase: 'own-none' | 'own-start' | 'own-both' | 'no-record') => {
-    const rows = [
-      { n: 2, name: 'Installatie', start: '2027-03-01', finish: '2027-03-05', days: 5, ls: '2027-03-15', lf: '2027-03-19' },
-      { n: 3, name: 'Leidingwerk', start: '2027-03-01', finish: '2027-03-19', days: 15, ls: '2027-03-01', lf: '2027-03-19' },
-      { n: 4, name: 'Oplevering', start: '2027-03-22', finish: '2027-03-22', days: 1, ls: '2027-03-22', lf: '2027-03-22' },
-    ];
-    const phaseTime = phase === 'no-record' ? [] : [`#15=IFCTASKTIME(${tt({
-      start: '2027-03-01', finish: '2027-03-05', days: 5,
-      ...(phase !== 'own-none' ? { lateStart: '2027-03-15' } : {}),
-      ...(phase === 'own-both' ? { lateFinish: '2027-03-19' } : {}),
-    })});`];
-    return [
-      'ISO-10303-21;', 'HEADER;', "FILE_NAME('X.ifc','2031-01-01T07:00:00',('A'),('B'),'x','y','');", 'ENDSEC;', 'DATA;',
-      "#1=IFCPROJECT('gPhaseProj',$,'Installateur',$,$,$,$,$,$);",
-      ...rows.flatMap(r => [
-        `#${r.n + 10}=IFCTASKTIME(${tt({ start: r.start, finish: r.finish, days: r.days, lateStart: r.ls, lateFinish: r.lf })});`,
-        `#${r.n}=IFCTASK(${taskArgs({ guid: `gPh${r.n}`, name: r.name, wbs: `1.${r.n}`, taskTimeRef: `#${r.n + 10}` })});`,
-      ]),
-      ...phaseTime,
-      `#5=IFCTASK(${taskArgs({ guid: 'gPh5', name: 'Fase', wbs: '1', taskTimeRef: phase === 'no-record' ? '$' : '#15' })});`,
-      "#20=IFCRELSEQUENCE('gPhSeqA',$,$,$,#2,#4,$,.FINISH_START.,$);",
-      "#21=IFCRELSEQUENCE('gPhSeqB',$,$,$,#3,#4,$,.FINISH_START.,$);",
-      "#22=IFCRELNESTS('gPhNest',$,$,$,#5,(#2));",
-      'ENDSEC;', 'END-ISO-10303-21;',
-    ].join('\n');
+  const phaseFile = (phase: 'own-none' | 'own-start' | 'own-both' | 'no-record') => {
+    const keys: TimeKey[] = phase === 'no-record'
+      ? ['earlyStart', 'earlyFinish', 'scheduleStart', 'scheduleFinish', 'lateStart', 'lateFinish']
+      : [...(phase === 'own-none' ? ['lateStart' as const] : []), ...(phase !== 'own-both' ? ['lateFinish' as const] : [])];
+    return withoutFields(sourcePlan(true), { Fase: keys });
   };
-  const path = '/projecten/installateur-fase.ifc';
-  const run = async (phase: Parameters<typeof phaseIfc>[0]) => {
-    const text = phaseIfc(phase);
+  const path = '/projecten/installateur-fase.opn';
+  const run = async (phase: Parameters<typeof phaseFile>[0]) => {
+    const text = await phaseFile(phase);
     const source = await memorySource(path, text);
     const fase = source.tasks.find(t => t.name === 'Fase')!;
     const ref = { projectId: source.projectId, taskId: fase.id, filePath: path };

@@ -14,11 +14,11 @@ import { FILTER_SORT_BUILTIN_KEYS, fieldKind, type FieldCatalogCtx } from '@/com
 import type { FieldRef, BuiltinFieldKey } from '@/types/view';
 import { validateConstraintPair } from '@/engine/scheduler/constraintValidation';
 import { refreshExternalAnchors, externalSourceSide, type ExternalSourceDoc } from '@/engine/externalLinks';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { freshPayload } from '@/state/documentContract';
 import { applyCpmResult } from '@/engine/scheduler/applyCpmResult';
 import { legacyCpmOptions, legacyEffective } from './legacySolveOptions';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 const diffs: string[] = [];
 let checks = 0;
@@ -494,13 +494,9 @@ const rtLinks: ExternalLink[] = [
     sourceRef: { projectId: 'SRC', taskId: 'Y' }, sourceMissing: true },
 ];
 const rtTask = mkTask('Local', 3, { externalLinks: rtLinks });
-const ifc = writeIFC({ project: rtProject, calendar: CAL, tasks: [rtTask], sequences: [], resources: [], assignments: [] });
-eq('161 IFC-write: OPS_ExternalLink-pset aanwezig', ifc.includes("'OPS_ExternalLink'"), true);
-const backTask = readIFC(ifc).tasks.find(t => t.name === 'Local');
-eq('162 IFC-round-trip: taak teruggevonden', !!backTask, true);
-eq('163 IFC-round-trip: externalLinks byte-gelijk', JSON.stringify(backTask?.externalLinks ?? null), JSON.stringify(rtLinks));
-const ifcNone = writeIFC({ project: rtProject, calendar: CAL, tasks: [mkTask('Plain', 2)], sequences: [], resources: [], assignments: [] });
-eq('164 IFC-write: geen links ⇒ geen OPS_ExternalLink-pset', ifcNone.includes('OPS_ExternalLink'), false);
+const backTask = (await opnRoundTrip({ ...freshPayload(), project: rtProject, calendar: CAL, tasks: [rtTask] })).tasks.find(t => t.name === 'Local');
+eq('162 .opn-round-trip: taak teruggevonden', !!backTask, true);
+eq('163 .opn-round-trip: externalLinks byte-gelijk', JSON.stringify(backTask?.externalLinks ?? null), JSON.stringify(rtLinks));
 
 function tfMap(r: CPMResult): Record<string, number> {
   const m: Record<string, number> = {};
@@ -581,18 +577,14 @@ const notesB: TaskNote[] = [
 const notesTaskA = mkTask('NotesA', 3, { notes: notesA });
 const notesTaskB = mkTask('NotesB', 2, { notes: notesB });
 const notesTaskC = mkTask('NotesC', 1);
-const ifcNotes = writeIFC({ project: rtProject, calendar: CAL, tasks: [notesTaskA, notesTaskB, notesTaskC], sequences: [], resources: [], assignments: [] });
-eq('176 IFC-write: OPS_TaskNotes-pset aanwezig', ifcNotes.includes("'OPS_TaskNotes'"), true);
-const notesBack = readIFC(ifcNotes).tasks;
+const notesBack = (await opnRoundTrip({ ...freshPayload(), project: rtProject, calendar: CAL, tasks: [notesTaskA, notesTaskB, notesTaskC] })).tasks;
 const backA = notesBack.find(t => t.name === 'NotesA');
 const backB = notesBack.find(t => t.name === 'NotesB');
 const backC = notesBack.find(t => t.name === 'NotesC');
-eq('177 IFC-round-trip: taak A teruggevonden', !!backA, true);
-eq('178 IFC-round-trip: notes A byte-gelijk (mix open/done)', JSON.stringify(backA?.notes ?? null), JSON.stringify(notesA));
-eq('179 IFC-round-trip: notes B byte-gelijk (enkele open)', JSON.stringify(backB?.notes ?? null), JSON.stringify(notesB));
-eq('180 IFC-round-trip: taak zonder notes ⇒ notes blijft undefined', backC?.notes, undefined);
-const ifcNoNotes = writeIFC({ project: rtProject, calendar: CAL, tasks: [mkTask('PlainNotes', 2)], sequences: [], resources: [], assignments: [] });
-eq('181 IFC-write: geen notes ⇒ geen OPS_TaskNotes-pset', ifcNoNotes.includes('OPS_TaskNotes'), false);
+eq('177 .opn-round-trip: taak A teruggevonden', !!backA, true);
+eq('178 .opn-round-trip: notes A byte-gelijk (mix open/done)', JSON.stringify(backA?.notes ?? null), JSON.stringify(notesA));
+eq('179 .opn-round-trip: notes B byte-gelijk (enkele open)', JSON.stringify(backB?.notes ?? null), JSON.stringify(notesB));
+eq('180 .opn-round-trip: taak zonder notes ⇒ notes blijft undefined', backC?.notes, undefined);
 
 function mkStartMs(id: string): Task {
   return mkTask(id, 0, { isMilestone: true, milestoneKind: 'START' } as Partial<Task>);

@@ -37,7 +37,7 @@ Exemplo: *Deliver window frames* segue *Shell construction* na segunda-feira, 8 
 
 **Restrições não contam.** Uma restrição em uma tarefa agendada manualmente é mantida, mas só volta a valer quando você define a tarefa como automática.
 
-**Exportação.** O arquivo de projeto IFC mantém a marcação. Um formato que não a conhece grava uma tarefa manual como uma tarefa comum, com as datas calculadas, e depois da exportação o aplicativo informa que os dados foram perdidos. Veja [Exportação](docs://howto-exporteren).
+**Exportação.** O arquivo de projeto (.opn) mantém a marcação. Um formato que não a conhece grava uma tarefa manual como uma tarefa comum, com as datas calculadas, e depois da exportação o aplicativo informa que os dados foram perdidos. Veja [Exportação](docs://howto-exporteren).
 
 ## Veja também
 

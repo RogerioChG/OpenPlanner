@@ -5,9 +5,9 @@ import type { ConventionKey, EffectiveSchedulingOptions, LegacySchedulingOptions
 import {
   BUILT_IN_PROFILE_IDS, CONVENTIONS, CONVENTION_KEYS, CONVENTION_THEMES, isOffInEveryBuiltIn, builtInConventions, builtInProfile, defaultOptionsFor, diffAgainstBase, effectiveSchedulingOptions, isConventionKey, isDefaultProfile, legacyConventions, resolveConventions, switchProfile,
 } from '@/engine/scheduler/conventions/registry';
-import { optionKeysOnly, legacyOptionsToProfile, legacyOptionsBlobFor, LEGACY_XER_ALWAYS_ON, LEGACY_XER_ALSO_ON_X12, legacyXerDefault } from '@/services/ifc/schedulingProfileMigration';
+import { optionKeysOnly, legacyOptionsToProfile, legacyOptionsBlobFor, LEGACY_XER_ALWAYS_ON, LEGACY_XER_ALSO_ON_X12, legacyXerDefault } from '@/services/scheduleIo/schedulingProfileMigration';
 import { XER_SCHEDULING_DEFAULTS } from '@/services/xer/xerScheduleOptions';
-import { sanitizeProjectOptions, sanitizeSchedulingOptions } from '@/services/ifc/schedulingOptionsRead';
+import { sanitizeProjectOptions, sanitizeSchedulingOptions } from '@/services/scheduleIo/schedulingOptionsRead';
 import { LOCALES as I18N_LOCALES } from '../../scripts/i18n-tools';
 import { checkVoltooid } from './checkKit';
 

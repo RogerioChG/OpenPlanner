@@ -3,18 +3,19 @@ import { installDOMParser } from './xmldom-shim';
 import { readP6XML, readP6XMLDocuments } from '@/services/p6/p6xmlReader';
 import { isLegacyOpsProjectId, p6ProjectIdentity, writeP6XML } from '@/services/p6/p6xmlWriter';
 import { generateId } from '@/utils/id';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { documentFileBase, documentTitle } from '@/utils/documents';
 import { documentProjectCode } from '@/utils/documentProjectCode';
 import { nameWithProjectCode } from '@/utils/projectCodeName';
 import { xerProjectCode } from '@/utils/xerDocumentName';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
 import { recoveryInputFromParsed } from '@/state/documentContract';
-import { serializeRecoverySnapshot } from '@/services/recovery/recoverySnapshot';
+import { opnRecoverySnapshot, opnRecoverySnapshotBytes } from '@/services/recovery/recoveryOpnSnapshot';
+import { readOpn } from '@/services/opn';
+import { documentDataFromImport } from '@/services/documentData';
 import { retainActiveDocument } from '@/extensions/retainActiveDocument';
 import { fromExtProject, toExtProject } from '@/extensions/extMappers';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 declare const process: { exitCode?: number };
 
@@ -37,7 +38,7 @@ installDOMParser();
 
 const { useAppStore, appStoreContext } = await import('@/state/appStore');
 const { createExtensionApi } = await import('@/extensions/extensionApi');
-const { parseOpenedFile, readIFCWithXerReconstruction } = await import('@/services/formatRegistry');
+const { parseOpenedFile } = await import('@/services/formatRegistry');
 const S = () => useAppStore.getState();
 
 const fails: string[] = [];
@@ -56,7 +57,7 @@ function projectIdAndName(xml: string): [string, string] {
 const titles = (ids: readonly string[]) => S().getOpenDocuments().filter(d => ids.includes(d.id)).map(d => d.title);
 const activeCode = () => documentProjectCode(S().project, S().xerImportMetadata);
 
-async function exportCaptured(format: 'p6' | 'ifc'): Promise<{ text: string; name: string }> {
+async function exportCaptured(format: 'p6'): Promise<{ text: string; name: string }> {
   captured = null;
   capturedName = null;
   const warn = console.warn;
@@ -136,20 +137,18 @@ const OZB = `<?xml version="1.0"?><APIBusinessObjects>
   const reopened = readP6XML(p6.text);
   eq('3k heropende export: zelfde naam en code', [reopened.project.name, reopened.project.p6ProjectCode], ['Nieuwe naam', 'B-BOUW']);
 
-  const ifc = await exportCaptured('ifc');
-  eq('4a voorgestelde bestandsnaam IFC', ifc.name, 'Nieuwe naam (B-BOUW).ifc');
-  eq('4b IFC draagt P6ProjectCode in OPS_ProjectSettings', /IFCPROPERTYSINGLEVALUE\('P6ProjectCode',\$,IFCTEXT\('B-BOUW'\),\$\)/.test(ifc.text), true);
-  const rt = readIFC(ifc.text);
-  eq('4c IFC heropend: naam en code', [rt.project.name, rt.project.p6ProjectCode], ['Nieuwe naam', 'B-BOUW']);
-  eq('4d IFC → P6 XML: <Id> = code', projectIdAndName(writeP6XML(rt.project, rt.calendar, rt.tasks, rt.sequences, rt.resources, rt.assignments, rt.resourceCalendars ?? [])),
+  const saved = await opnBytes(S());
+  const rt = await readOpn(saved);
+  eq('4c .opn heropend: naam en code', [rt.project.name, rt.project.p6ProjectCode], ['Nieuwe naam', 'B-BOUW']);
+  eq('4d .opn → P6 XML: <Id> = code', projectIdAndName(writeP6XML(rt.project, rt.calendar, rt.tasks, rt.sequences, rt.resources, rt.assignments, rt.resourceCalendars ?? [])),
     ['B-BOUW', 'Nieuwe naam']);
-  const ids2 = await openInStore('heropend.ifc', { text: ifc.text });
-  eq('4e IFC opnieuw geopend in de store: tabblad "Nieuwe naam (B-BOUW)"', [ids2.length, titles(ids2)], [1, ['Nieuwe naam (B-BOUW)']]);
-  const rt2 = readIFC(writeIFC(rt));
+  const ids2 = await openInStore('heropend.opn', { bytes: saved });
+  eq('4e .opn opnieuw geopend in de store: tabblad "Nieuwe naam (B-BOUW)"', [ids2.length, titles(ids2)], [1, ['Nieuwe naam (B-BOUW)']]);
+  const rtData = documentDataFromImport(rt);
+  const rt2 = await opnRoundTrip(rtData);
   eq('4f tweede round-trip idempotent', [rt2.project.name, rt2.project.p6ProjectCode], ['Nieuwe naam', 'B-BOUW']);
-  const plain = readIFC(writeIFC({ ...rt, project: { ...rt.project, p6ProjectCode: undefined } }));
-  eq('4g zonder code: geen P6ProjectCode in het bestand, niets terug',
-    [writeIFC({ ...rt, project: { ...rt.project, p6ProjectCode: undefined } }).includes('P6ProjectCode'), plain.project.p6ProjectCode], [false, undefined]);
+  const plain = await opnRoundTrip({ ...rtData, project: { ...rtData.project, p6ProjectCode: undefined } });
+  eq('4g zonder code: niets terug', plain.project.p6ProjectCode, undefined);
 }
 
 {
@@ -157,11 +156,11 @@ const OZB = `<?xml version="1.0"?><APIBusinessObjects>
   S().setProject({ name: 'Uitbreiding hal' });
   const docs = S().documents.map(d => {
     const source = d.id === S().activeDocumentId ? S() : d.payload!;
-    return { id: d.id, ifc: serializeRecoverySnapshot(source), filePath: null, isDirty: true };
+    return { id: d.id, snapshot: opnRecoverySnapshot(source), filePath: null, isDirty: true };
   });
   const restored = [];
   for (const d of docs) {
-    const parsed = await readIFCWithXerReconstruction(d.ifc);
+    const parsed = await readOpn(opnRecoverySnapshotBytes(await d.snapshot)!);
     restored.push(recoveryInputFromParsed(parsed, { id: d.id, filePath: d.filePath, isDirty: d.isDirty, datesAsRecorded: false }));
   }
   S().newProject();
@@ -216,12 +215,11 @@ const OZB = `<?xml version="1.0"?><APIBusinessObjects>
   const p6 = await exportCaptured('p6');
   eq('7c XER → P6 XML na hernoemen: <Id> = proj_short_name, <Name> = nieuwe naam', projectIdAndName(p6.text), ['MER-1-2026', 'Nieuwe naam']);
   eq('7d voorgestelde bestandsnaam', p6.name, 'Nieuwe naam (MER-1-2026).xml');
-  const ifc = await exportCaptured('ifc');
-  const rt = await readIFCWithXerReconstruction(ifc.text);
-  eq('7e XER → IFC → heropend: nieuwe naam, code uit het archief, titel',
+  const rt = await opnRoundTrip(S());
+  eq('7e XER → .opn → heropend: nieuwe naam, code uit het archief, titel',
     [rt.project.name, xerProjectCode(rt.xer), rt.project.p6ProjectCode, documentTitle(null, rt.project.name, documentProjectCode(rt.project, rt.xer))],
     ['Nieuwe naam', 'MER-1-2026', undefined, 'Nieuwe naam (MER-1-2026)']);
-  eq('7f heropend IFC → P6 XML: <Id> = proj_short_name',
+  eq('7f heropend .opn → P6 XML: <Id> = proj_short_name',
     projectIdAndName(writeP6XML(rt.project, rt.calendar, rt.tasks, rt.sequences, rt.resources, rt.assignments, rt.resourceCalendars ?? [], rt.customTaskTypes ?? [], documentProjectCode(rt.project, rt.xer))),
     ['MER-1-2026', 'Nieuwe naam']);
 
@@ -294,6 +292,6 @@ if (fails.length > 0) {
   console.log(`XX  p6xml-project-code: ${fails.length} van ${checks} controles rood`);
   process.exitCode = 1;
 } else {
-  console.log(`OK  p6xml-project-code: ${checks} controles groen (code los van de naam: import, weergave, hernoemen, undo, wissel, P6/IFC-export, crashherstel, XER, extensie-load, dupliceren, oude exports)`);
+  console.log(`OK  p6xml-project-code: ${checks} controles groen (code los van de naam: import, weergave, hernoemen, undo, wissel, P6-export, .opn, crashherstel, XER, extensie-load, dupliceren, oude exports)`);
 }
 checkVoltooid();

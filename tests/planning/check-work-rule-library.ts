@@ -4,9 +4,8 @@ import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Task } from '@/types/task';
 import type { ResourceAssignment } from '@/types/resource';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import { materializeBehindOnlyRefresh } from '@/state/documentActivation';
 import { capturePayload } from '@/state/documentContract';
 import { checkVoltooid } from './checkKit';
@@ -184,11 +183,11 @@ console.log('-- (e) resolveDeviation(company): "Bibliotheekwaarden gebruiken", n
 console.log('-- (f) activatiegrens: openen van een bestand dat achterloopt, en wisselen naar een achterlopend document --');
 {
   const f = fixture({ hourTask: false });
-  const ifc = writeIFC(buildWriteIFCInput(f.S(), 'planOnly'));
+  const saved = await opnBytes(f.S());
   f.S().newProject();
   f.S().updatePoolCalendar(f.cid, f.poolId, sixHours(poolCal(f)));
   quiet(f.store);
-  f.S().applyLoadedProject(readIFC(ifc), { linkedOpen: true, recompute: true, filePath: null });
+  f.S().applyLoadedProject(await readOpn(saved), { linkedOpen: true, recompute: true, filePath: null });
   eq('f1 openen: kalender ververst naar 6 u en Vaste inzet ⇒ 16/3 d, werk 32 u', [f.S().calendar.hoursPerDay, dur(f, f.t), asgOf(f, f.t).remainingWorkMinutes], [6, 16 / 3, 32 * 60]);
   eq('f2 …standaardregel blijft 4 d; melding "1 taak"; niet gewijzigd', [dur(f, f.q), msgs(f, DUR_KEY), f.S().isDirty], [4, [1], false]);
 }
@@ -212,7 +211,7 @@ console.log('-- (f) activatiegrens: openen van een bestand dat achterloopt, en w
 console.log('-- (g) idempotentie: heropenen zonder opslaan geeft hetzelfde resultaat --');
 {
   const f = fixture({ hourTask: false });
-  const ifc = writeIFC(buildWriteIFCInput(f.S(), 'planOnly'));
+  const saved = await opnBytes(f.S());
   f.S().updatePoolCalendar(f.cid, f.poolId, sixHours(poolCal(f)));
   const snap = () => ({
     hpd: f.S().calendar.hoursPerDay,
@@ -223,7 +222,7 @@ console.log('-- (g) idempotentie: heropenen zonder opslaan geeft hetzelfde resul
   eq('g1 voorwaarde: verversing gaf 16/3 d en liet het document ongewijzigd', [afterRefresh.t[0], f.S().isDirty], [16 / 3, false]);
   const again = materializeBehindOnlyRefresh({ payload: capturePayload(f.S()), companies: f.S().companies, pools: f.S().pools });
   eq('g2 dezelfde grens nogmaals: 0 kalenders ververst, taken ongemoeid', [again.calendarsChanged, again.payload.tasks === f.S().tasks], [0, true]);
-  f.S().applyLoadedProject(readIFC(ifc), { linkedOpen: true, recompute: true, filePath: null });
+  f.S().applyLoadedProject(await readOpn(saved), { linkedOpen: true, recompute: true, filePath: null });
   eq('g3 heropend zonder opslaan ⇒ hetzelfde resultaat als na de verversing', snap(), afterRefresh);
 }
 
@@ -249,7 +248,7 @@ console.log('-- (g2) idempotentie over alle vier de regels, een gestarte taak en
   S().setTaskProgress(started, 0.4);
   ids.push(started, f.t, f.q);
   S().runCPM();
-  const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+  const saved = await opnBytes(S());
   const snap = () => ids.map((id) => {
     const t = taskOf(f, id);
     const a = asgOf(f, id);
@@ -259,7 +258,7 @@ console.log('-- (g2) idempotentie over alle vier de regels, een gestarte taak en
   f.S().updatePoolCalendar(f.cid, f.poolId, seven(poolCal(f)));
   f.S().updatePoolCalendar(f.cid, f.poolId, sixHours(poolCal(f)));
   const stepwise = snap();
-  f.S().applyLoadedProject(readIFC(ifc), { linkedOpen: true, recompute: true, filePath: null });
+  f.S().applyLoadedProject(await readOpn(saved), { linkedOpen: true, recompute: true, filePath: null });
   eq('g4 twee verversingen in de sessie ⇔ één verversing bij heropenen: zelfde duur, rest, %, inzet en werk', snap(), stepwise);
 }
 

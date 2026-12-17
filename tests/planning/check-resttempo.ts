@@ -1,13 +1,12 @@
 import './domStub';
 import { installDOMParser } from './xmldom-shim';
-import { readXerArchiveIFC } from './xerArchiveTestReader';
+import { opnRoundTrip } from './opnRoundTrip';
 import { useAppStore } from '@/state/appStore';
 import { readXER } from '@/services/xer/xerReader';
 import { readP6XML } from '@/services/p6/p6xmlReader';
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
 import { isMultiDocumentImport, type ImportResult } from '@/services/importTypes';
 import { createExtensionApi } from '@/extensions/extensionApi';
 import { buildTaskColumnRegistry } from '@/engine/taskGrid/taskColumnRegistry';
@@ -266,20 +265,21 @@ console.log('-- (h) P6 XML geopend in de app: duur 9 → 10 h geeft 340 h --');
   eq('h1 Foreman: 34 × 10 h = 340 h', [foreman.unitsPerDay, foreman.remainingWorkMinutes], [34, 340 * 60]);
 }
 
-console.log('-- (i) IFC: beide tempo\'s en het bronarchief overleven opslaan en openen --');
+console.log('-- (i) .opn: beide tempo\'s en het bronarchief overleven opslaan en openen --');
 {
-  const reloaded = readXerArchiveIFC(writeIFC(opened));
+  S().applyOpenedImport(openXer(), OPEN_OPTIONS);
+  const reloaded = await opnRoundTrip(S());
   const task = reloaded.tasks.find((t) => t.wbsCode === 'A10530')!;
   const foremanId = reloaded.resources.find((r) => r.name === 'Foreman')!.id;
   const foreman = reloaded.assignments.find((a) => a.taskId === task.id && a.resourceId === foremanId)!;
-  eq('i1 inzet 34 en begroot 1,111 na IFC', [foreman.unitsPerDay, foreman.plannedUnitsPerDay], [34, T_FOREMAN]);
-  eq('i2 werkvelden na IFC', [foreman.plannedWorkMinutes, foreman.remainingWorkMinutes], [600, 306 * 60]);
+  eq('i1 inzet 34 en begroot 1,111 na .opn', [foreman.unitsPerDay, foreman.plannedUnitsPerDay], [34, T_FOREMAN]);
+  eq('i2 werkvelden na .opn', [foreman.plannedWorkMinutes, foreman.remainingWorkMinutes], [600, 306 * 60]);
   const source = reloaded.xer?.resources?.assignments.find((s) => s.sourceId === '72605');
-  eq('i3 bronarchief na IFC: remain_qty_per_hr en target_qty_per_hr intact',
+  eq('i3 bronarchief na .opn: remain_qty_per_hr en target_qty_per_hr intact',
     [source?.quantities.remainingPerHour, source?.quantities.targetPerHour], [34, T_FOREMAN]);
   const compactorId = reloaded.resources.find((r) => r.name === 'Compactor')!.id;
   const compactor = reloaded.assignments.find((a) => a.taskId === task.id && a.resourceId === compactorId)!;
-  eq('i4 zonder apart begroot tempo schrijft IFC geen veld', 'plannedUnitsPerDay' in compactor, false);
+  eq('i4 zonder apart begroot tempo geen veld na .opn', 'plannedUnitsPerDay' in compactor, false);
 }
 
 console.log('-- (j) MSPDI: één Units per toewijzing; lezen verandert niet --');

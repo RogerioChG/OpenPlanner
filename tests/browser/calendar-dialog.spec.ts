@@ -374,12 +374,12 @@ test('kalenderdialoog: gewijzigde blokken blijven na opslaan en heropenen', asyn
 
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const ifc = readFileSync(await (await download).path());
+  const saved = readFileSync(await (await download).path());
   const openButton = page.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ });
   const chooser = page.waitForEvent('filechooser');
   await openButton.click();
-  await (await chooser).setFiles({ name: 'blokken-heropend.ifc', mimeType: 'application/x-step', buffer: ifc });
-  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().filePath)).toBe('blokken-heropend.ifc');
+  await (await chooser).setFiles({ name: 'blokken-heropend.opn', mimeType: 'application/octet-stream', buffer: saved });
+  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().filePath)).toBe('blokken-heropend.opn');
   await page.evaluate(() => window.__OPS__!.store.getState().runCPM());
   await expect.poll(() => blocksState(page)).toEqual(changed);
 
@@ -607,15 +607,13 @@ test('generatiehint noemt het doeljaar inclusief buffer, niet een verzonnen proj
     generatedFromYear: 2025, generatedToYear: 2026,
   };
   await page.evaluate(async ({ holidays, generation }) => {
-    const readerPath = '/src/services/ifc/ifcReader.ts';
-    const writerPath = '/src/services/ifc/ifcWriter.ts';
-    const saveInputPath = '/src/state/ifcSaveInput.ts';
-    const { readIFC } = await import(/* @vite-ignore */ readerPath) as typeof import('@/services/ifc/ifcReader');
-    const { writeIFC } = await import(/* @vite-ignore */ writerPath) as typeof import('@/services/ifc/ifcWriter');
-    const { buildWriteIFCInput } = await import(/* @vite-ignore */ saveInputPath) as typeof import('@/state/ifcSaveInput');
+    const opnPath = '/src/services/opn/index.ts';
+    const documentPath = '/src/state/opnDocumentOf.ts';
+    const { readOpn, writeOpn } = await import(/* @vite-ignore */ opnPath) as typeof import('@/services/opn');
+    const { opnDocumentOf } = await import(/* @vite-ignore */ documentPath) as typeof import('@/state/opnDocumentOf');
     const s = window.__OPS__!.store.getState();
     const calendar = { ...s.calendar, holidays, generation };
-    const imported = readIFC(writeIFC({ ...buildWriteIFCInput(s, 'planOnly'), calendar }));
+    const imported = await readOpn(await writeOpn(opnDocumentOf({ ...s, calendar }), { appVersion: 'test' }));
     s.setCalendar(imported.calendar);
     s.setUI({ showCalendarDialog: true });
   }, { holidays: importedHolidays, generation: importedGeneration });

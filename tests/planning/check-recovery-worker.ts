@@ -1,16 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { createAppStoreContext } from '@/state/appStoreFactory';
 import { capturePayload } from '@/state/documentContract';
-import { buildWriteIFCInput, type IFCSaveSource } from '@/state/ifcSaveInput';
-import { IfcCalendarTimePrecisionError } from '@/services/ifc/ifcErrors';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readXER } from '@/services/xer/xerReader';
-import { isMultiDocumentImport } from '@/services/importTypes';
-import { recoverySnapshotInput, serializeRecoveryInput, serializeRecoverySnapshot } from '@/services/recovery/recoverySnapshotInput';
-import { createRecoverySnapshotSerializer, type RecoveryWorker } from '@/services/recovery/recoverySnapshotSerializer';
-import type { RecoveryWorkerRequest, RecoveryWorkerResponse } from '@/services/recovery/recoverySnapshot.worker';
+import type { SaveSource } from '@/state/saveSource';
+import { opnRecoverySnapshot, opnRecoverySnapshotBytes } from '@/services/recovery/recoveryOpnSnapshot';
+import { readOpn } from '@/services/opn';
 import { RecoveryDeltaTracker, type RecoverySourceDocument } from '@/services/recovery/recoveryDelta';
 import { runRecoveryTick } from '@/services/recovery/recoverySnapshot';
 import { clearRecovery, loadRecovery } from '@/services/recovery/recoveryStore';
@@ -19,8 +12,12 @@ import { createTickQueue } from '@/services/asyncUtil';
 import { registerRecoveryFlush, flushRecoveryNow } from '@/services/recovery/recoveryFlush';
 import { checkRecoveryUpdateFlush, checkUpdaterFinalPhase } from './recoveryUpdateChecks';
 import { checkVoltooid } from './checkKit';
+import { provideNodeSqlite } from './opnRoundTrip';
 
 async function main(): Promise<void> {
+  provideNodeSqlite();
+  const serializeRecoverySnapshot = opnRecoverySnapshot;
+  const taskNames = async (snapshot: string) => (await readOpn(opnRecoverySnapshotBytes(snapshot)!)).tasks.map(task => task.name);
   const writes: string[] = [];
   let writeError: Error | undefined;
   installFakeRecoveryIndexedDb({ onTransaction: mode => {
@@ -36,158 +33,17 @@ async function main(): Promise<void> {
   const old = capturePayload(s());
   s().updateTask(taskId, { name: 'Versie nieuw' });
   const newer = capturePayload(s());
-  const doc = (source: IFCSaveSource): RecoverySourceDocument => ({
+  const doc = (source: SaveSource): RecoverySourceDocument => ({
     id: 'a', source, filePath: null, isDirty: true, datesAsRecorded: false,
     siteFileId: 'site-a', siteFileVersion: '7',
   });
-  const normalize = (ifc: string) => {
-    const stamp = /^FILE_NAME\('[^']*','([^']*)'/m.exec(ifc)?.[1];
-    return (stamp ? ifc.split(`'${stamp}'`).join("'<tijd>'") : ifc)
-      .replace(/^(#\d+=IFCOWNERHISTORY\((?:[^,]*,){7})\d+\)/m, '$1<tijd>)');
-  };
-  const parity = (source: IFCSaveSource, actual: string | { ifc: string }) => assert.equal(normalize(typeof actual === 'string' ? actual : actual.ifc), normalize(
-    writeIFC({ ...buildWriteIFCInput(source, 'planOnly'), xerSourceArchiveStorage: 'recovery-reference' }),
-  ));
-
-  for (const latest of [old, newer]) {
-    const tracker = new RecoveryDeltaTracker(), inputs: IFCSaveSource[] = [];
-    const serialize = async (source: IFCSaveSource) => {
-      inputs.push(source);
-      return serializeRecoverySnapshot(source);
-    };
-    tracker.prefetchOrdinary('vervanging', [doc(old)], serialize);
-    const recovery = await tracker.prepareAsync('a', [doc(latest)], serialize);
-    assert.ok(recovery?.upserts[0]);
-    parity(latest, recovery.upserts[0].ifc);
-    assert.equal(inputs.length, latest === old ? 1 : 2, 'Hergebruik alleen een ongewijzigde momentopname.');
-  }
-
-  class Transport implements RecoveryWorker {
-    onmessage: Worker['onmessage'] = null;
-    onerror: Worker['onerror'] = null;
-    onmessageerror: Worker['onmessageerror'] = null;
-    requests: RecoveryWorkerRequest[] = [];
-    terminated = false;
-    postMessage(message: RecoveryWorkerRequest) { this.requests.push(structuredClone(message)); }
-    terminate() { this.terminated = true; }
-    reply(index: number) {
-      const request = this.requests[index]!;
-      this.emit({ id: request.id, ifc: serializeRecoveryInput(request.snapshot) });
-    }
-    emit(data: RecoveryWorkerResponse) {
-      this.onmessage?.call(this as unknown as Worker, { data } as MessageEvent<RecoveryWorkerResponse>);
-    }
-  }
   const turn = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-
-  const withHandle = { ...old, fileHandle: { cannotClone: () => undefined }, siteFileId: 'site-a' };
-  const transport = new Transport();
-  let starts = 0;
-  const client = createRecoverySnapshotSerializer(() => { starts++; return transport; });
-  const first = client.serialize(withHandle);
-  const second = client.serialize(newer);
-  await turn();
-  assert.equal(starts, 1);
-  assert.equal(transport.requests.length, 1, 'maximaal één actieve serialisatie');
-  assert.equal('fileHandle' in transport.requests[0]!.snapshot.input, false);
-  assert.equal('siteFileId' in transport.requests[0]!.snapshot.input, false);
-  assert.equal('ifcSource' in transport.requests[0]!.snapshot.input, false, 'de bron reist niet mee nu zij in IFCSaveSource staat');
-  let completed = false;
-  const observer = first.then(() => { completed = true; });
-  transport.emit({ id: 999, ifc: 'achterhaald antwoord' });
-  await turn();
-  assert.equal(completed, false, 'verkeerd verzoek-id wordt genegeerd');
-  transport.reply(0);
-  parity(old, await first);
-  await observer;
-  await turn();
-  assert.equal(transport.requests.length, 2);
-  transport.reply(1);
-  parity(newer, await second);
-  assert.equal(starts, 1, 'dezelfde worker wordt hergebruikt');
-  client.dispose();
-  assert.equal(transport.terminated, true);
-
-  const restarted: Transport[] = [];
-  const cancellable = createRecoverySnapshotSerializer(() => {
-    const transport = new Transport();
-    restarted.push(transport);
-    return transport;
-  });
-  const stop = new AbortController();
-  const cancelled = cancellable.serialize(old, false, stop.signal);
-  await turn();
-  assert.equal(restarted[0].requests.length, 1);
-  const reason = new Error('Bewijs van de geplaatste kandidaat beschikbaar');
-  const rejection = assert.rejects(cancelled, error => error === reason);
-  stop.abort(reason);
-  await rejection;
-  assert.equal(restarted[0].terminated, true);
-  const restartedWrite = cancellable.serialize(newer);
-  await turn();
-  assert.equal(restarted.length, 2);
-  restarted[1].reply(0);
-  parity(newer, await restartedWrite);
-  cancellable.dispose();
-
-  for (const factory of [() => null, () => { throw new Error('CSP'); }, () => ({
-    ...new Transport(), postMessage: () => { throw new Error('DataCloneError'); }, terminate: () => undefined,
-  })]) {
-    const fallback = createRecoverySnapshotSerializer(factory);
-    parity(old, await fallback.serialize(old));
-    fallback.dispose();
-  }
-  const badTransport = new Transport();
-  const badClient = createRecoverySnapshotSerializer(() => badTransport);
-  const badResult = badClient.serialize(old);
-  await turn();
-  badTransport.onerror?.call(badTransport as unknown as Worker, {
-    message: 'workerstartfout', preventDefault: () => undefined,
-  } as ErrorEvent);
-  parity(old, await badResult);
-  assert.equal(badTransport.terminated, true);
-  badClient.dispose();
-  const writerFailure = new Transport();
-  const reusable = createRecoverySnapshotSerializer(() => writerFailure);
-  const failedSerialization = reusable.serialize(old);
-  await turn();
-  writerFailure.emit({ id: writerFailure.requests[0]!.id, error: 'ongeldige bron' });
-  await assert.rejects(failedSerialization, /ongeldige bron/);
-  assert.equal(writerFailure.terminated, false, 'inhoudsfout schakelt de worker niet uit');
-  const nextSerialization = reusable.serialize(newer);
-  await turn();
-  writerFailure.reply(1);
-  parity(newer, await nextSerialization);
-  reusable.dispose();
-
-  const xer = readXER(new TextEncoder().encode([
-    'ERMHDR\t23.12\t2026-01-01', '%T\tPROJECT', '%F\tproj_id\tproj_short_name', '%R\tP1\tProject',
-    '%T\tTASK', '%F\ttask_id\tproj_id\ttask_code\ttask_name', '%R\tT1\tP1\tA1\tTaak', '%E',
-  ].join('\n')));
-  const imported = isMultiDocumentImport(xer) ? xer.results[0]! : xer;
-  ctx.store.getState().applyOpenedImport(imported, {
-    filePath: null, fileHandle: null, recompute: false, fit: false, linkedOpen: false,
-  });
-  const xerSource = capturePayload(s());
-  assert.ok(xerSource.xerSourceArchive);
-  const originalArchive = xerSource.xerSourceArchive;
-  const guarded = { ...xerSource, xerSourceArchive: new Proxy(originalArchive, { get(target, key, receiver) {
-    if (key === 'byteChunks' || key === 'readModel') throw new Error(`Verboden archiefkopie: ${String(key)}`);
-    return Reflect.get(target, key, receiver) as unknown;
-  } }) };
-  const projected = recoverySnapshotInput(guarded);
-  assert.deepEqual(Object.keys(projected.archive!).sort(), ['byteLength', 'format', 'selectorValid', 'sha256']);
-  assert.equal('xer' in projected.input, false);
-  parity(xerSource, serializeRecoveryInput(structuredClone(projected)));
-  for (const selector of [undefined, 'bestaat-niet']) {
-    const invalid = { ...xerSource, xerImportMetadata: null, xerSourceProjectId: selector };
-    assert.throws(() => serializeRecoverySnapshot(invalid), /selector/);
-  }
+  const oldSnapshot = await serializeRecoverySnapshot(old);
 
   let release!: (ifc: string) => void;
   let serializations = 0;
   const tracker = new RecoveryDeltaTracker();
-  const serialize = async (source: IFCSaveSource) => {
+  const serialize = async (source: SaveSource) => {
     serializations++;
     if (serializations === 1) return new Promise<string>(resolve => { release = resolve; });
     return serializeRecoverySnapshot(source);
@@ -196,14 +52,14 @@ async function main(): Promise<void> {
   const b = runRecoveryTick(tracker, 'a', [doc(newer)], serialize);
   await turn();
   assert.equal(serializations, 1);
-  release(serializeRecoverySnapshot(old));
+  release(oldSnapshot);
   assert.equal(await a, true);
   assert.equal(await b, true);
   assert.equal(writes.length, 2);
-  assert.ok(writes[0]!.includes('Versie oud'));
-  assert.ok(writes[1]!.includes('Versie nieuw'));
+  assert.deepEqual(await taskNames(writes[0]!), ['Versie oud']);
+  assert.deepEqual(await taskNames(writes[1]!), ['Versie nieuw']);
   const loaded = await loadRecovery();
-  assert.ok(loaded.docs[0]!.ifc.includes('Versie nieuw'));
+  assert.deepEqual(await taskNames(loaded.docs[0]!.ifc), ['Versie nieuw']);
   assert.equal(loaded.docs[0]!.siteFileId, 'site-a');
   assert.equal(await runRecoveryTick(tracker, 'a', [doc(newer)], serialize), false);
   assert.equal(serializations, 2, 'ongewijzigde versie doet geen extra workerwerk');
@@ -215,7 +71,7 @@ async function main(): Promise<void> {
   await turn();
   enabled = false;
   await clearRecovery();
-  release(serializeRecoverySnapshot(old));
+  release(oldSnapshot);
   assert.equal(await stopped, false);
   assert.equal((await loadRecovery()).docs.length, 0);
   assert.equal(stoppedTracker.hasPersistedSnapshot, false);
@@ -226,7 +82,7 @@ async function main(): Promise<void> {
   assert.equal(await runRecoveryTick(retryTracker, 'a', [doc(newer)]), true);
   const cached = new RecoveryDeltaTracker();
   let count = 0;
-  const cachedSerialize = async (source: IFCSaveSource) => { count++; return serializeRecoverySnapshot(source); };
+  const cachedSerialize = async (source: SaveSource) => { count++; return serializeRecoverySnapshot(source); };
   await cached.prepareAsync('a', [doc(old)], cachedSerialize);
   assert.equal((await cached.prepareAsync('a', [doc(old)], cachedSerialize))!.upserts.length, 1);
   assert.equal(count, 1);
@@ -292,7 +148,7 @@ async function main(): Promise<void> {
     const firstFlush = request();
     await turn();
     hold = false;
-    releaseFirst(serializeRecoverySnapshot(old));
+    releaseFirst(oldSnapshot);
     let secondFlush: Promise<void> | undefined;
     await new Promise<void>(resolve => {
       const editAndFlush = (remaining: number) => {
@@ -305,74 +161,14 @@ async function main(): Promise<void> {
     });
     await firstFlush;
     await secondFlush;
-    assert.ok((await loadRecovery()).docs[0]!.ifc.includes('Versie nieuw'),
+    assert.deepEqual(await taskNames((await loadRecovery()).docs[0]!.ifc), ['Versie nieuw'],
       `microtask-flush op diepte ${depth} resolveert vóór persistentie van de nieuwe versie`);
   }
 
-  const disposedTransport = new Transport();
-  const disposable = createRecoverySnapshotSerializer(() => disposedTransport);
-  const active = disposable.serialize(old);
-  const queued = disposable.serialize(newer);
-  await turn();
-  const rejected = Promise.all([assert.rejects(active, /gestopt/), assert.rejects(queued, /gestopt/)]);
-  disposable.dispose();
-  await rejected;
-  assert.equal(disposedTransport.requests.length, 1);
   await checkRecoveryUpdateFlush(error => { writeError = error; });
 
-  {
-    await clearRecovery();
-    const partial = new RecoveryDeltaTracker();
-    const secondDoc = (source: IFCSaveSource): RecoverySourceDocument => ({ ...doc(source), id: 'b' });
-    await runRecoveryTick(partial, 'a', [doc(old), secondDoc(old)]);
-    const before = await loadRecovery();
-    const fixture = readFileSync(new URL('./fixtures/periode-oude-minuutfractie.ifc', import.meta.url), 'utf8')
-      .replace("IFCTIMEPERIOD('07:30.5:00','16:00:00')", "IFCTIMEPERIOD('07:30:01Z','16:00:00Z')");
-    const calendar = readIFC(fixture).calendar;
-    calendar.workTime!.byWeekday[1][0].start += 1;
-    const unwriteable = { ...newer, calendar };
-    assert.throws(() => serializeRecoverySnapshot(unwriteable), IfcCalendarTimePrecisionError);
-    let refused = 0;
-    const serializePartial = async (source: IFCSaveSource) => {
-      if (source === unwriteable) refused++;
-      return serializeRecoverySnapshot(source);
-    };
-    const other = { ...newer, project: { ...newer.project, name: 'Andere planning gewijzigd' } };
-    const warn = console.warn;
-    console.warn = () => {};
-    try {
-      await runRecoveryTick(partial, 'b', [doc(unwriteable), secondDoc(other)], serializePartial);
-      const after = await loadRecovery();
-      assert.equal(after.docs.find(d => d.id === 'a')?.ifc, before.docs.find(d => d.id === 'a')?.ifc, 'vorige snapshot blijft staan');
-      assert.match(after.docs.find(d => d.id === 'b')!.ifc, /Andere planning gewijzigd/);
-      await runRecoveryTick(partial, 'b', [doc(unwriteable), secondDoc(other)], serializePartial);
-      assert.equal(refused, 2, 'geweigerde wijziging wordt opnieuw geprobeerd');
-    } finally { console.warn = warn; }
-    const initial = new RecoveryDeltaTracker();
-    console.warn = () => {};
-    try { await runRecoveryTick(initial, 'a', [doc(unwriteable), secondDoc(other)], serializePartial); }
-    finally { console.warn = warn; }
-    assert.deepEqual((await loadRecovery()).docs.map(d => d.id), ['b']);
-  }
-
-  {
-    const transport = new Transport();
-    const client = createRecoverySnapshotSerializer(() => transport);
-    const result = client.serialize(newer);
-    const rejected = assert.rejects(result, IfcCalendarTimePrecisionError);
-    await turn();
-    const response = { id: transport.requests[0]!.id, error: 'precisie', calendarTimeMinutes: 451 };
-    transport.emit(response);
-    await rejected;
-    assert.equal(transport.terminated, false);
-    const next = client.serialize(old);
-    await turn();
-    transport.reply(1);
-    parity(old, await next);
-    client.dispose();
-  }
   await checkUpdaterFinalPhase();
-  console.log('OK  recovery-worker: pariteit, archiefgrens, volgorde, cache, fallback, afzonderlijke kalenderweigering en stopraces groen');
+  console.log('OK  recovery-worker: volgorde, cache, flush en stopraces groen');
   checkVoltooid();
 }
 

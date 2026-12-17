@@ -29,8 +29,8 @@ import { MAX_VAR_TEXT_BYTES, MAX_MANUAL_DURATION_TENTHS } from '@/services/mpp/l
 import { formatInstant } from '@/utils/dateUtils';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
 import { writeMSPDI } from '@/services/msproject/mspdiWriter';
-import { writeIFC, type WriteIFCInput } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { payloadFromImport } from '@/state/documentContract';
+import { opnRoundTrip } from './opnRoundTrip';
 import { installDOMParser } from './xmldom-shim';
 import type { Task, TaskSplitGap } from '@/types/task';
 import type { Resource } from '@/types/resource';
@@ -1276,8 +1276,8 @@ const PROPSKEY_ASSIGNMENT_FIELD_MAP = 131095;
     const result = readMPP(bytes);
     const want = '2025-01-24T17:00';
     truthy(`H4 readMPP: statusdatum mét tijd (kreeg ${result.project.statusDate})`, result.project.statusDate === want);
-    const ifcBack = readIFC(writeIFC(result as WriteIFCInput)).project.statusDate;
-    truthy(`H4 readMPP → opslaan (IFC) → openen: tijd blijft (kreeg ${ifcBack})`, ifcBack === want);
+    const savedBack = (await opnRoundTrip(payloadFromImport(result, null))).project.statusDate;
+    truthy(`H4 readMPP → opslaan → openen: tijd blijft (kreeg ${savedBack})`, savedBack === want);
     installDOMParser();
     const mspdiBack = readMSPDI(writeMSPDI(
       result.project, result.calendar, result.tasks, result.sequences, result.resources, result.assignments,
@@ -1329,8 +1329,8 @@ const PROPSKEY_ASSIGNMENT_FIELD_MAP = 131095;
     }
     const result = readMPP(new Uint8Array(readFileSync(path)));
     truthy(`[H4 corpus] ${file}: statusdatum ${want} (kreeg ${result.project.statusDate})`, result.project.statusDate === want);
-    const ifcBack = readIFC(writeIFC(result as WriteIFCInput)).project.statusDate;
-    truthy(`[H4 corpus] ${file}: opslaan (IFC) + openen houdt ${want} (kreeg ${ifcBack})`, ifcBack === want);
+    const savedBack = (await opnRoundTrip(payloadFromImport(result, null))).project.statusDate;
+    truthy(`[H4 corpus] ${file}: opslaan + openen houdt ${want} (kreeg ${savedBack})`, savedBack === want);
   }
 }
 

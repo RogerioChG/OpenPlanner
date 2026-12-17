@@ -1,6 +1,6 @@
 # Plano: remover o IFC e salvar em `.opn` (SQLite por projeto)
 
-Status: **em andamento**, 2026-12-17: F1, F2, F3, F4 e F5 (F5a e F5b) prontas (ainda sem commit). Decisão do usuário: o OpenPlanner não trabalha com construção civil nem com BIM.
+Status: **em andamento**, 2026-12-17: F1 a F6 prontas; falta a F7 (limpeza). Decisão do usuário: o OpenPlanner não trabalha com construção civil nem com BIM.
 O IFC sai por completo. Cada projeto passa a ser **um arquivo `.opn`**, que é um banco **SQLite** interno do projeto.
 
 ## 1. O que muda para quem usa
@@ -58,20 +58,15 @@ Por que não usar o SQLite nativo do Rust (`rusqlite`/`tauri-plugin-sql`) no des
 
 - `PRAGMA application_id = 0x4F504E31` (`OPN1`): identifica o arquivo como OpenPlanner.
 - `PRAGMA user_version = <versão do esquema>`: as migrações de versões antigas rodam ao abrir.
-- A tabela `meta` guarda a versão do app que gravou, as datas de criação e de modificação e o formato do esquema.
-- **Tabelas normalizadas** para o núcleo:
-  - `project`
-  - `calendars`, `calendar_blocks`, `calendar_exceptions`
-  - `tasks` (com os campos de tempo: datas como texto ISO em instantes do modelo de minutos, durações em minutos inteiros)
-  - `relations` (tipo e lag)
-  - `resources`, `resource_availability`, `assignments` (a curva/contorno vai em JSON numa coluna)
-  - `baselines`, `baseline_tasks`
-  - `code_types`, `code_values`, `task_codes`, `custom_fields`, `field_values`
-  - `task_types`
-- **Tabela `document_extra(key, json)`**: guarda em JSON os demais campos do contrato do documento (`DOCUMENT_FIELDS`)
-  que ainda não têm tabela própria: layouts, filtros, opções de cálculo, perfil de cálculo e afins.
-- **Garantia do compilador:** o mapeamento é um `Record<keyof DocumentPayload, …>`. Um campo novo no documento sem
-  mapeamento no `.opn` é erro de compilação, a mesma proteção que o contrato do documento dá hoje para o IFC.
+- A tabela `meta` guarda o formato (`openplanner`), a versão do esquema, a versão do app que gravou e a data de gravação.
+- Como ficou na F1 (`src/services/opn/opnSchema.ts`): uma linha por objeto, com o objeto inteiro em JSON numa coluna
+  `data` (validada por `json_valid`) e algumas colunas virtuais para consulta (`name`, `wbs_code`, datas, `task_id`…):
+  - `project` (uma linha), `document` (chave → JSON: linha de base ativa, modelo de minutos, metadados de XER e afins);
+  - `calendars` (papel `project` ou `resource`), `tasks`, `relations`, `resources`, `assignments`;
+  - `activity_code_types`, `custom_fields`, `task_types`, `baselines`.
+- **Garantia do compilador:** cada campo de `DocumentPayload` está em `OPN_FILE_KEYS` (vai para o arquivo) ou em
+  `OPN_SESSION_KEYS` (só sessão) em `src/services/opn/opnDocument.ts`; um campo novo sem essa decisão é erro de
+  compilação. `opnDocumentOf` (`src/state/opnDocumentOf.ts`) monta o documento a gravar.
 - O código novo fica em módulos próprios do fork: `src/services/opn/` (esquema, leitor, gravador, migrações, carregador do WASM).
 
 ## 4. O que sai junto com o IFC
@@ -80,16 +75,16 @@ Por que não usar o SQLite nativo do Rust (`rusqlite`/`tauri-plugin-sql`) no des
 |---|---|---|
 | `src/services/ifc/` | ~34 mil linhas: leitor/gravador STEP, conteúdo de terceiros (#804), IFCX, Worker de merge, codificação de texto, GlobalIds | removido |
 | Testes | ~134 arquivos `check-*ifc*`, cerca de 59 mil linhas, mais os pins de paridade com o original (`main-pariteit.json`, `headless/server/main-reference.json`, `oude-tags/`, `tests/fixtures/ifc*`) | removidos; entram testes de ida e volta do `.opn` |
-| Flags | `ifcForeignContent`, `ifcx` | removidas |
+| Flags | `ifcForeignContent`, `ifcx` (e a flag provisória `opn`) | removidas |
 | Interface | aba IFC da faixa e editor IFC, pergunta do esquema IFC, pergunta "só o planejamento", aviso de modelo de construção | removidas |
 | Rust | comando `place_file_exclusive`, só usado pelo merge IFC | removido (ficam quatro comandos) |
 | Salvar | merge byte a byte, substituição do próprio arquivo com registro de recuperação, Worker de merge | só o gravador atômico comum |
 | Recuperação | snapshots em texto IFC, cópias da fonte IFC | snapshots em bytes `.opn` |
 | Biblioteca de recursos | arquivo de pool em IFC (`libraryIfc.ts`) | `.opnlib` (também SQLite) |
 | Relações entre projetos | leem outros `.ifc` | leem outros `.opn` |
-| MCP / headless | `planner_export_ifc`, `openIfc`/`toIfc`, API HTTP com IFC | `planner_save_opn`/exportação `.opn`, `openOpn`/`toOpn`, API HTTP com `.opn` |
+| MCP / headless | `planner_export_ifc`, `openIfc`/`toIfc`, API HTTP com IFC | `planner_export_opn`, `openOpn`/`toOpn`, API HTTP com `.opn` |
 | Tutoriais e benchmark | etapas em `.ifc` | etapas em `.opn` |
-| Documentação | AGENTS.md (grande parte), regra `tauri-ifc`, `docs/ifc-round-trip.md`, `docs/ifcx-profiel.md`, guias de ajuda | reescritos para o `.opn` |
+| Documentação | AGENTS.md (grande parte), regra `tauri-ifc`, `docs/ifc-round-trip.md`, `docs/ifcx-profiel.md`, guias de ajuda | reescritos para o `.opn` (os dois docs IFC apagados) |
 
 Os adaptadores MS Project, P6 e CSV não dependem do IFC e ficam.
 
@@ -181,19 +176,34 @@ Os adaptadores MS Project, P6 e CSV não dependem do IFC e ficam.
      - API HTTP (`headless/server/`): aceita `.opn` no corpo (detectado pelo cabeçalho SQLite; tipos
        `application/vnd.openplanner.opn`, `application/vnd.sqlite3`, `application/x-sqlite3`, `application/octet-stream`)
        e devolve `.opn` com `?output=opn`; `openapi.yaml`, smoke, `server-test.mjs` e `docs/headless-api.md` atualizados;
-     - `main-reference.json` refixado a partir do servidor do fork (ver D2);
-     - exemplo consumidor e `verify:core-package` leem e gravam `.opn`; `check-headless-core.ts` testa ida e volta
-       `.opn` ↔ IFC e os erros.
-6. **F6, remoção do IFC (sem importador, ver D1):**
-   - apagar `src/services/ifc/`, as flags, a aba IFC, as perguntas, o comando Rust e as capabilities, os testes e as fixtures IFC;
-   - etapas dos tutoriais em `.opn` (gerador, `tests/browser/tutorials/runner.ts` e a API de extensão
-     `openExampleFromString`, que hoje recebe texto IFC);
-   - apagar as chaves i18n e os guias IFC.
+     - exemplo consumidor e `verify:core-package` leem e gravam `.opn`; `check-headless-core.ts` testa a ida e volta
+       do `.opn` e os erros;
+     - na F6 saíram `openIfc`/`toIfc` do núcleo, a API HTTP passou a aceitar só `.opn` e o pino
+       `headless/server/main-reference.json` (com `main-reference.mjs` e o corpus do smoke) foi apagado: o smoke confere
+       o `.opn` direto, e um corpo IFC dá `400 INVALID_INPUT`.
+6. **F6, remoção do IFC (sem importador, ver D1).**
+   - **Pronta em 2026-12-17.** Como ficou:
+     - `src/services/ifc/**` saiu inteiro: leitor e gravador IFC, IFCX, a gramática STEP, o merge de conteúdo
+       estrangeiro e o Worker de salvamento do IFC;
+     - as flags `ifcForeignContent`, `ifcx` e `opn` saíram; o `.opn` é sempre o formato (sobra só a flag de demonstração);
+     - os campos do documento `ifcSource`, `foreignSourceMark`, `knownTargetFingerprint`, `fileFormat`,
+       `ifcxReferences`, `ifcGlobalIds`, `ifcLiteralCalendarIds` e `ifcUnreadableJson` saíram, e também `Project.ifcSchema`;
+     - interface: a aba `ifc` da faixa, a pergunta do esquema, a pergunta "só o planejamento", a pergunta de mudanças
+       estrangeiras, o aviso "mudou no disco", `sourceScan` e a regra de uma aba por arquivo saíram;
+     - Rust: o comando `place_file_exclusive` saiu; ficam quatro (`install_kind`, `mcp_bridge_start`,
+       `mcp_bridge_stop`, `open_backup_folder`);
+     - MCP: `planner_export_ifc` saiu (42 ferramentas); `planner_export_opn` grava `.opn` e o backup do MCP é `.opn`;
+     - núcleo headless: `openOpn`/`toOpn`/`schedule`; a API HTTP aceita só `.opn`;
+     - recuperação: a cópia é sempre `.opn`; o manifesto lê as versões 1 a 6 e grava a 5; os nomes dos arquivos de
+       recuperação ainda terminam em `.ifc` e o campo do manifesto ainda se chama `ifc`;
+     - biblioteca de recursos só em `.opnlib`; os tutoriais abrem um asset `.opn` por `openBundledProject`
+       (`openExampleFromBytes`, antes `openExampleFromString` com texto IFC);
+     - documentação: `docs/ifc-round-trip.md` e `docs/ifcx-profiel.md` apagados.
 7. **F7, limpeza:**
-   - AGENTS.md e `.claude/rules/`;
+   - AGENTS.md e `.claude/rules/`: reescritos para o `.opn` junto com a F6 (a regra `tauri-ifc` manteve o nome);
    - as portas de verificação (`verify:docs`, `verify:store-boundaries`, `verify:conventions`, `verify:core-package`);
-   - as entradas IFC do `knownbugs.md`;
-   - tirar a flag `opn` e deixar o `.opn` como padrão.
+   - as entradas IFC do `knownbugs.md`.
+   - (A flag `opn` já saiu na F6.)
 
 Estimativa honesta: é a maior mudança do fork até agora, com várias sessões de trabalho. F1 e F2 já entregam o `.opn`
 funcionando no app; F6 é a parte de apagar.

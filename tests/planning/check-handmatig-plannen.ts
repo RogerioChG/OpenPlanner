@@ -2,9 +2,7 @@ import './domStub';
 import { useAppStore } from '@/state/appStore';
 import { runGridMutation } from '@/state/gridTransaction';
 import { computedFinish, computedStart } from '@/utils/taskDates';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { buildTaskColumnRegistry } from '@/engine/taskGrid/taskColumnRegistry';
 import { buildTaskRelationIndex } from '@/engine/taskGrid/relationIndex';
 import { taskColumnId } from '@/engine/taskGrid/fieldIds';
@@ -209,9 +207,9 @@ const guidanceOf = (task: Task) => ({
   eq('sturing: aanzetten legt de berekende datums vast', [taskOf(b).time.scheduleStart, taskOf(b).time.scheduleFinish], [pinned.start, pinned.finish]);
   eq('sturing: aanzetten bewaart het startanker, de eindvloer en de duurwandelingen', guidanceOf(taskOf(b)), guidance);
 
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks.find(t => t.name === 'Heien')!;
-  eq('sturing: IFC-heen-en-terug houdt de vlag', reopened.manuallyScheduled, true);
-  eq('sturing: IFC-heen-en-terug houdt het venster', [reopened.timephasedStartAnchor, reopened.timephasedFinishFloor], [guidance.anchor, guidance.floor]);
+  const reopened = (await opnRoundTrip(S())).tasks.find(t => t.name === 'Heien')!;
+  eq('sturing: opslaan en heropenen houdt de vlag', reopened.manuallyScheduled, true);
+  eq('sturing: opslaan en heropenen houdt het venster', [reopened.timephasedStartAnchor, reopened.timephasedFinishFloor], [guidance.anchor, guidance.floor]);
 
   S().setTasksManuallyScheduled([b], false);
   eq('sturing: uitzetten vindt de sturing terug', guidanceOf(taskOf(b)), guidance);
@@ -294,7 +292,7 @@ const guidanceOf = (task: Task) => ({
   eq('plakken automatisch met gepland einde: het einde is na de wissel alleen-lezen en blijft staan', taskOf(site).time.scheduleFinish, pinnedFinish);
   eq('plakken automatisch met gepland einde: de ingelezen eindvloer blijft', taskOf(site).timephasedFinishFloor, floor);
   eq('plakken automatisch met gepland einde: overgeslagen cel gemeld', noticeKeys().includes('notifications.pasteSkippedReadOnly'), true);
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks.find(t => t.name === 'Bouwplaats inrichten')!;
+  const reopened = (await opnRoundTrip(S())).tasks.find(t => t.name === 'Bouwplaats inrichten')!;
   eq('plakken automatisch met gepland einde: eindvloer overleeft opslaan en heropenen', reopened.timephasedFinishFloor, floor);
 
   S().setTasksManuallyScheduled([site], true);

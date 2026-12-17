@@ -17,7 +17,7 @@ const XER = [
   '%E',
 ].join('\n');
 
-async function openFile(page: Page, name: string, content: string): Promise<void> {
+async function openFile(page: Page, name: string, content: string | Buffer): Promise<void> {
   const openButton = page.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ });
   await expect(openButton).toHaveCount(1);
   const chooser = page.waitForEvent('filechooser');
@@ -194,7 +194,7 @@ test('profielblok: P6 ingeklapt en alleen-lezen, Nieuw profiel bewerkt en rekent
   await expect.poll(() => earlyStart(page)).toBe('2026-03-02');
 });
 
-async function openOldIfc(page: Page): Promise<void> {
+async function openOldProfileFile(page: Page): Promise<void> {
   await openFile(page, 'oud.xer', XER);
   await expect.poll(() => profileOf(page).then(p => p?.id)).toBe('p6');
   await page.evaluate(() => {
@@ -205,15 +205,14 @@ async function openOldIfc(page: Page): Promise<void> {
   });
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
-  const ifc = await readFile((await (await download).path())!, 'utf8');
-  expect(ifc).toContain('OPS_SchedulingProfile');
+  const saved = await readFile((await (await download).path())!);
   await page.evaluate(() => { window.__OPS__!.store.getState().newDocument(); });
-  await openFile(page, 'oud-profiel.ifc', ifc);
+  await openFile(page, 'oud-profiel.opn', saved);
   await expect.poll(() => profileOf(page)).toMatchObject({ id: 'p6', overrides: { p6UseRemainingStartForProgress: false } });
 }
 
 test('profielblok: een afwijking uit een oud bestand staat alleen-lezen en gaat mee naar Nieuw profiel', async ({ page, ops: _ops }) => {
-  await openOldIfc(page);
+  await openOldProfileFile(page);
 
   await toProjectInfo(page);
   await expect(select(page)).toHaveText(/^(Primavera P6 \(aangepast\)|Primavera P6 \(modified\))$/);
@@ -407,7 +406,7 @@ test.describe('touch', () => {
 });
 
 test('wizard: geen "(aangepast)" en geen afwijkingen uit het actieve document', async ({ page, ops: _ops }) => {
-  await openOldIfc(page);
+  await openOldProfileFile(page);
   await page.locator('[data-ops-tabstrip] .ops-tabstrip-add').click();
   await page.locator('[data-ops-new-project-choice]').click();
   const dialog = page.locator('[data-ops-project-dialog="new"]');

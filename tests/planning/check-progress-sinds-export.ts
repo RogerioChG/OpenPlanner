@@ -8,7 +8,7 @@ import { buildProgressXlsxParts, writeProgressSheetXLSX } from '@/services/xlsx/
 import { computedFinish, shownFinish } from '@/utils/taskDates';
 import { flattenOrder } from '@/utils/wbs';
 import type { Task } from '@/types/task';
-import { buildRichSchemaProject } from './ifcSchemaFixture';
+import { buildRichSchemaProject } from './richSchemaFixture';
 import { sheetFromText } from './progressSheetFixture';
 import { checkVoltooid } from './checkKit';
 
@@ -30,7 +30,7 @@ const EXPORTED_AT = '2026-10-30T12:00:00.000Z';
 const live = (id: string): Task => S().tasks.find(t => t.id === id)!;
 
 function freshProject(): [Task, Task, Task, Task] {
-  const rich = buildRichSchemaProject(process.cwd());
+  const rich = buildRichSchemaProject();
   useAppStore.setState((s) => { hydratePayload(s, payloadFromImport(rich, null)); });
   S().runCPM();
   S().setStatusDate(S().tasks.map(t => shownFinish(t).slice(0, 10)).sort().at(-1)!);

@@ -1,6 +1,5 @@
 import { readMSPDI } from '@/services/msproject/mspdiReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { payloadFromImport } from '@/state/documentContract';
 import { buildBaselineOverlay, type Baseline } from '@/types/baseline';
 import { computeVariance } from '@/engine/variance';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';
@@ -10,6 +9,7 @@ import { solveInputFor } from '@/engine/scheduler/solveInput';
 import { localTodayIso } from '@/utils/dateUtils';
 import { installDOMParser } from './xmldom-shim';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 declare const process: { exitCode?: number };
 installDOMParser();
@@ -49,14 +49,14 @@ eq('1c baselineduur zoals de taakduur', imported?.tasks.map(t => t.duration), [t
 eq('2a in-app vastgelegde baseline van taak 2 heeft dezelfde vorm', [shownStart(t2!), shownFinish(t2!)],
   imported?.tasks[0] ? [imported.tasks[0].start, imported.tasks[0].finish] : undefined);
 
-const rt = readIFC(writeIFC(r));
+const rt = await opnRoundTrip(payloadFromImport(r, null));
 const rtBaseline = rt.baselines?.find(b => b.id === rt.activeBaselineId);
-eq('3a IFC: baselinedatums met tijd terug', rtBaseline?.tasks.map(t => [t.start, t.finish, t.duration]),
+eq('3a opslaan: baselinedatums met tijd terug', rtBaseline?.tasks.map(t => [t.start, t.finish, t.duration]),
   imported?.tasks.map(t => [t.start, t.finish, t.duration]));
-eq('3c IFC: projecteinde van de baseline met tijd terug', [imported?.projectEnd, rtBaseline?.projectEnd], ['2026-03-03T15:00', '2026-03-03T15:00']);
+eq('3c opslaan: projecteinde van de baseline met tijd terug', [imported?.projectEnd, rtBaseline?.projectEnd], ['2026-03-03T15:00', '2026-03-03T15:00']);
 const solved = solveProject(solveInputFor(r.project, r.tasks.map(t => structuredClone(t)), r.sequences, r.calendar, r.resourceCalendars ?? []));
 eq('3d in-app projecteinde (CPM) heeft dezelfde vorm', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(solved.projectEnd)), true);
-eq('3b IFC: koppeling naar dezelfde taken', rtBaseline?.tasks.map(t => rt.tasks.find(x => x.id === t.taskId)?.name), ['Kraan', 'Stort']);
+eq('3b opslaan: koppeling naar dezelfde taken', rtBaseline?.tasks.map(t => rt.tasks.find(x => x.id === t.taskId)?.name), ['Kraan', 'Stort']);
 
 const inApp: Baseline = {
   id: 'in-app', name: 'In de app', createdAt: '2026-03-01T00:00:00Z', projectEnd: '', projectDuration: 0,

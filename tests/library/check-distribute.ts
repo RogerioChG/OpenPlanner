@@ -2,8 +2,8 @@ import { computeDistribution, type DistributionDocInput, type DistributionLevelR
 import { computeLibraryOccupancy } from '@/services/library/occupancy';
 import type { LevelingPoolLedger } from '@/engine/scheduler/ResourceLeveler';
 import { maxUnitsOn } from '@/engine/scheduler/ResourceLoad';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { payloadFromImport } from '@/state/documentContract';
+import { opnRoundTrip } from '../planning/opnRoundTrip';
 import { createDefaultProject } from '@/state/slices/projectSlice';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import type { ImportResult } from '@/services/importTypes';
@@ -455,10 +455,10 @@ console.log('-- distribute: onderbreek-modus schrijft geldige splitGaps (case 15
     tasks: [task('rt', '2026-08-03', '2026-08-04', 2, { splitGaps: gaps })],
     sequences: [], resources: [], assignments: [],
   };
-  const back = readIFC(writeIFC(fixture));
+  const back = await opnRoundTrip(payloadFromImport(fixture, null));
   assert(
     JSON.stringify(back.tasks[0]?.splitGaps) === JSON.stringify(gaps),
-    `case 15: het leveling-gat (incl. herkomstveld) overleeft de IFC-round-trip (kreeg ${JSON.stringify(back.tasks[0]?.splitGaps)}, verwacht ${JSON.stringify(gaps)})`,
+    `case 15: het leveling-gat (incl. herkomstveld) overleeft de .opn-round-trip (kreeg ${JSON.stringify(back.tasks[0]?.splitGaps)}, verwacht ${JSON.stringify(gaps)})`,
   );
 }
 

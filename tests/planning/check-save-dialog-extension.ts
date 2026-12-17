@@ -4,13 +4,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { installNodeFileIpc, realPath, writeFileCall } from './nodeFileIpc';
-import {
-  saveNewBytesDialogTauri, saveDataDialogTauri,
-} from '@/services/fileAccess/tauriBackend';
+import { saveDataDialogTauri } from '@/services/fileAccess/tauriBackend';
 import type { FileRef, SaveOutcome } from '@/services/fileAccess';
 import { checkVoltooid } from './checkKit';
 
-const FILTERS = [{ name: 'IFC', extensions: ['ifc'] }];
+const FILTERS = [{ name: 'OpenPlanner', extensions: ['opn'] }];
 const NEW_TEXT = 'NIEUWE INHOUD\r\n';
 const OLD_TEXT = 'OUDE INHOUD\n';
 
@@ -35,7 +33,7 @@ async function check(name: string, run: () => Promise<void>) {
 type Round = { pick: string; overwrite?: boolean } | 'annuleren';
 interface SeenRound { defaultPath: string | undefined; askedOverwrite: boolean }
 
-type Variant = 'tekst' | 'bytes' | 'nieuwe-bytes';
+type Variant = 'tekst' | 'bytes';
 const VARIANTS: Variant[] = ['tekst', 'bytes'];
 
 async function main() {
@@ -92,9 +90,8 @@ async function main() {
       rounds = script;
       const opts = { refuseTarget: refuseTarget ?? null };
       let outcome: SaveOutcome | null;
-      if (variant === 'tekst') outcome = await saveDataDialogTauri('standaard.ifc', NEW_TEXT, FILTERS, opts);
-      else if (variant === 'bytes') outcome = await saveDataDialogTauri('standaard.ifc', Buffer.from(NEW_TEXT), FILTERS, opts);
-      else outcome = await saveNewBytesDialogTauri('standaard.ifc', Buffer.from(NEW_TEXT), FILTERS, opts);
+      if (variant === 'tekst') outcome = await saveDataDialogTauri('standaard.opn', NEW_TEXT, FILTERS, opts);
+      else outcome = await saveDataDialogTauri('standaard.opn', Buffer.from(NEW_TEXT), FILTERS, opts);
       assert.equal(rounds.length, 0, 'elk verwacht venster is getoond');
       return outcome;
     };
@@ -106,32 +103,32 @@ async function main() {
     const tag = `${rule.plugin}`;
 
     try {
-      for (const variant of ['tekst', 'bytes', 'nieuwe-bytes'] as Variant[]) {
+      for (const variant of VARIANTS) {
         await check(`${tag} (a) ${variant}: buiten de thuismap zonder extensie → tweede venster met de volle naam`, async () => {
           reset();
-          const typed = path.join(outside, 'kopie'), full = `${typed}.ifc`;
+          const typed = path.join(outside, 'kopie'), full = `${typed}.opn`;
           const outcome = await save(variant, [{ pick: typed }, { pick: full }]);
-          assert.deepEqual(seen.map(r => r.defaultPath), ['standaard.ifc', full]);
+          assert.deepEqual(seen.map(r => r.defaultPath), ['standaard.opn', full]);
           savedTo(outcome, full);
-          assert.deepEqual(fs.readdirSync(outside), ['kopie.ifc']);
+          assert.deepEqual(fs.readdirSync(outside), ['kopie.opn']);
         });
       }
 
       for (const variant of VARIANTS) {
         await check(`${tag} (b) ${variant}: eindnaam bestaat al → tweede venster stelt de overschrijfvraag, bevestigen vervangt`, async () => {
           reset();
-          const typed = path.join(home, 'kopie'), full = `${typed}.ifc`;
+          const typed = path.join(home, 'kopie'), full = `${typed}.opn`;
           fs.writeFileSync(full, OLD_TEXT);
           const outcome = await save(variant, [{ pick: typed }, { pick: full, overwrite: true }]);
           assert.deepEqual(seen, [
-            { defaultPath: 'standaard.ifc', askedOverwrite: false },
+            { defaultPath: 'standaard.opn', askedOverwrite: false },
             { defaultPath: full, askedOverwrite: true },
           ]);
           savedTo(outcome, full);
         });
         await check(`${tag} (b) ${variant}: eindnaam bestaat al, overschrijven geweigerd → oud bestand bytegelijk, geen fout`, async () => {
           reset();
-          const typed = path.join(home, 'kopie'), full = `${typed}.ifc`;
+          const typed = path.join(home, 'kopie'), full = `${typed}.opn`;
           fs.writeFileSync(full, OLD_TEXT);
           const before = ipc.calls.length;
           const outcome = await save(variant, [{ pick: typed }, { pick: full, overwrite: false }]);
@@ -139,12 +136,12 @@ async function main() {
           assert.equal(seen.length, 2);
           assert.equal(seen[1].askedOverwrite, true);
           assert.equal(fs.readFileSync(full, 'utf8'), OLD_TEXT);
-          assert.deepEqual(fs.readdirSync(home), ['kopie.ifc']);
+          assert.deepEqual(fs.readdirSync(home), ['kopie.opn']);
           assert.equal(ipc.calls.slice(before).filter(writeFileCall).length, 0, 'geen schrijfactie');
         });
         await check(`${tag} (b) ${variant}: tweede venster geannuleerd → niets geschreven, geen fout`, async () => {
           reset();
-          const typed = path.join(home, 'kopie'), full = `${typed}.ifc`;
+          const typed = path.join(home, 'kopie'), full = `${typed}.opn`;
           fs.writeFileSync(full, OLD_TEXT);
           assert.equal(await save(variant, [{ pick: typed }, 'annuleren']), null);
           assert.equal(fs.readFileSync(full, 'utf8'), OLD_TEXT);
@@ -155,29 +152,29 @@ async function main() {
           const typed = path.join(home, 'kopie');
           const outcome = await save(variant, [{ pick: typed }]);
           assert.equal(seen.length, 1);
-          savedTo(outcome, `${typed}.ifc`);
-          assert.deepEqual(fs.readdirSync(home), ['kopie.ifc']);
+          savedTo(outcome, `${typed}.opn`);
+          assert.deepEqual(fs.readdirSync(home), ['kopie.opn']);
         });
 
         await check(`${tag} (d) ${variant}: naam met extensie getypt → één venster, ook buiten de thuismap en over een bestaand bestand`, async () => {
           for (const dir of [home, outside]) {
             reset();
-            const fresh = path.join(dir, 'kopie.IFC');
+            const fresh = path.join(dir, 'kopie.OPN');
             savedTo(await save(variant, [{ pick: fresh }]), fresh);
-            assert.deepEqual(seen, [{ defaultPath: 'standaard.ifc', askedOverwrite: false }]);
-            const existing = path.join(dir, 'bestaand.ifc');
+            assert.deepEqual(seen, [{ defaultPath: 'standaard.opn', askedOverwrite: false }]);
+            const existing = path.join(dir, 'bestaand.opn');
             fs.writeFileSync(existing, OLD_TEXT);
             seen = [];
             savedTo(await save(variant, [{ pick: existing, overwrite: true }]), existing);
-            assert.deepEqual(seen, [{ defaultPath: 'standaard.ifc', askedOverwrite: true }]);
+            assert.deepEqual(seen, [{ defaultPath: 'standaard.opn', askedOverwrite: true }]);
           }
         });
 
         await check(`${tag} (e) ${variant}: tweede venster geeft weer een naam zonder extensie → de stap herhaalt`, async () => {
           reset();
-          const typed = path.join(outside, 'kopie'), full = `${typed}.ifc`;
+          const typed = path.join(outside, 'kopie'), full = `${typed}.opn`;
           const outcome = await save(variant, [{ pick: typed }, { pick: typed }, { pick: full }]);
-          assert.deepEqual(seen.map(r => r.defaultPath), ['standaard.ifc', full, full]);
+          assert.deepEqual(seen.map(r => r.defaultPath), ['standaard.opn', full, full]);
           savedTo(outcome, full);
           reset();
           assert.equal(await save(variant, [{ pick: typed }, { pick: typed }, 'annuleren']), null);
@@ -185,9 +182,9 @@ async function main() {
           assert.deepEqual(fs.readdirSync(outside), []);
         });
 
-        await check(`${tag} (f) ${variant}: refuseTarget (gebouwmodel) toetst de bevestigde eindnaam vóór het schrijven`, async () => {
+        await check(`${tag} (f) ${variant}: refuseTarget toetst de bevestigde eindnaam vóór het schrijven`, async () => {
           reset();
-          const typed = path.join(home, 'model'), full = `${typed}.ifc`;
+          const typed = path.join(home, 'model'), full = `${typed}.opn`;
           fs.writeFileSync(full, OLD_TEXT);
           const asked: FileRef[] = [];
           const refuse = async (ref: FileRef) => { asked.push(ref); return true; };
@@ -209,41 +206,41 @@ async function main() {
         };
 
         await check(`${tag} (g) ${variant}: gelinkte map, nieuwe naam zonder extensie`, async () => {
-          const typed = linked(), full = `${typed}.ifc`;
+          const typed = linked(), full = `${typed}.opn`;
           const script: Round[] = rule.linkDialogs === 1 ? [{ pick: typed }] : [{ pick: typed }, { pick: full }];
           const outcome = await save(variant, script);
-          assert.deepEqual(seen.map(r => r.defaultPath), ['standaard.ifc', full].slice(0, rule.linkDialogs));
+          assert.deepEqual(seen.map(r => r.defaultPath), ['standaard.opn', full].slice(0, rule.linkDialogs));
           savedTo(outcome, full);
-          realDirHolds('kopie.ifc');
+          realDirHolds('kopie.opn');
         });
 
         await check(`${tag} (g) ${variant}: gelinkte map, naam met extensie → één venster`, async () => {
-          const full = `${linked()}.ifc`;
+          const full = `${linked()}.opn`;
           savedTo(await save(variant, [{ pick: full }]), full);
-          assert.deepEqual(seen, [{ defaultPath: 'standaard.ifc', askedOverwrite: false }]);
-          realDirHolds('kopie.ifc');
+          assert.deepEqual(seen, [{ defaultPath: 'standaard.opn', askedOverwrite: false }]);
+          realDirHolds('kopie.opn');
         });
 
         await check(`${tag} (g) ${variant}: gelinkte map, eindnaam bestaat → tweede venster, bevestigen vervangt`, async () => {
-          const typed = linked(), full = `${typed}.ifc`;
+          const typed = linked(), full = `${typed}.opn`;
           fs.writeFileSync(full, OLD_TEXT);
           const outcome = await save(variant, [{ pick: typed }, { pick: full, overwrite: true }]);
           assert.deepEqual(seen, [
-            { defaultPath: 'standaard.ifc', askedOverwrite: false },
+            { defaultPath: 'standaard.opn', askedOverwrite: false },
             { defaultPath: full, askedOverwrite: true },
           ]);
           savedTo(outcome, full);
-          realDirHolds('kopie.ifc');
+          realDirHolds('kopie.opn');
         });
 
         await check(`${tag} (g) ${variant}: gelinkte map, eindnaam bestaat, tweede venster geannuleerd → oud bestand bytegelijk`, async () => {
-          const typed = linked(), full = `${typed}.ifc`;
+          const typed = linked(), full = `${typed}.opn`;
           fs.writeFileSync(full, OLD_TEXT);
           const before = ipc.calls.length;
           assert.equal(await save(variant, [{ pick: typed }, 'annuleren']), null);
           assert.equal(seen.length, 2);
           assert.deepEqual([...fs.readFileSync(full)], [...Buffer.from(OLD_TEXT)]);
-          assert.deepEqual(fs.readdirSync(outside), ['kopie.ifc']);
+          assert.deepEqual(fs.readdirSync(outside), ['kopie.opn']);
           assert.equal(ipc.calls.slice(before).filter(writeFileCall).length, 0, 'geen schrijfactie');
         });
       }

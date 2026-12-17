@@ -168,7 +168,7 @@ plan_write () {
 # Aanroepen als:  if bundle_check "$DIR/check-x.ts" "$XCHECK"; then node "$XCHECK" || STATUS=1; fi
 # De `if`-vorm is nodig: een functie die 1 teruggeeft binnen een `if`-conditie triggert `set -e` niet.
 bundle_check () {
-  local src="$1" out="$2" ifc_comparison=false
+  local src="$1" out="$2"
   if [ "$PLAN_ACTIVE" -eq 1 ]; then
     if [ -n "$PENDING_OUT" ]; then
       echo "XX  run.sh: geen node-regel na de bundle_check van $(basename "$PENDING_SRC")"
@@ -180,8 +180,7 @@ bundle_check () {
   fi
   # --log-level=error: esbuild schrijft zijn groottemelding naar STDERR (niet stdout), dus die
   # lekte mee zodra we stderr doorlieten. Dit dempt de samenvatting maar laat fouten staan.
-  if grep -Fxq -- "${src##*/}" "$DIR/ifc-comparison-checks.txt"; then ifc_comparison=true; fi
-  if ! "$ROOT/node_modules/.bin/esbuild" "$src" "${ESBUILD_ARGS[@]}" "--define:__OPS_IFC_MERGE_COMPARISON__=$ifc_comparison" --outfile="$out" >/dev/null; then
+  if ! "$ROOT/node_modules/.bin/esbuild" "$src" "${ESBUILD_ARGS[@]}" --outfile="$out" >/dev/null; then
     echo "XX  bundelen mislukt: $(basename "$src") — zie de esbuild-fout hierboven"
     STATUS=1
     return 1
@@ -548,81 +547,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
     unset 'BUNDLES[-1]'
   fi
 
-  # #804 fase 1a: met de flag ifcForeignContent uit byte-gelijk aan main. De verwachting komt uit de code van main
-  # (scripts/proef/maak-main-pariteit.mjs, met TZ=Europe/Amsterdam): daarom een vaste tijdzone, buiten de matrix.
-  IFCFOREIGNPARITEIT="$DIR/.ifc-foreign-pariteit.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-pariteit.ts" "$IFCFOREIGNPARITEIT"; then
-    TZ=Europe/Amsterdam node "$IFCFOREIGNPARITEIT" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # #804 fase 1b: hoe vaak de merge-writer weigert (bijsturing 1, punt 2): ruim 1200 merges met herlezen, ongeveer een
-  # minuut. Een meting, geen tijdzonetest: één keer, buiten de matrix, met dezelfde vaste tijdzone als de pariteitscheck.
-  IFCFOREIGNTELLING="$DIR/.ifc-foreign-merge-telling.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-merge-telling.ts" "$IFCFOREIGNTELLING"; then
-    TZ=Europe/Amsterdam node "$IFCFOREIGNTELLING" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # Knownbug 2244: het werk van opslaan met gebouwmodel groeit lineair (geteld, geen tijd). Ruim een minuut: één keer,
-  # buiten de matrix, met dezelfde vaste tijdzone als de andere checks van #804 hierboven.
-  IFCFOREIGNWERK="$DIR/.ifc-foreign-werk.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-werk.ts" "$IFCFOREIGNWERK"; then
-    TZ=Europe/Amsterdam node "$IFCFOREIGNWERK" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  IFCFOREIGNHISTORIEMATRIX="$DIR/.ifc-foreign-historie-matrix.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-historie-matrix.ts" "$IFCFOREIGNHISTORIEMATRIX"; then
-    TZ=Europe/Amsterdam node "$IFCFOREIGNHISTORIEMATRIX" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # Knownbug 2212: een eigen bestand met een BOM tegen de opname van main (scripts/proef/maak-main-bom-eigen-bestand.mjs,
-  # met TZ=Europe/Amsterdam). De opname bevat volledige hashes van de geschreven bytes: daarom een vaste tijdzone.
-  IFCBOMEIGEN="$DIR/.ifc-bom-eigen-bestand.mjs"
-  if bundle_check "$DIR/check-ifc-bom-eigen-bestand.ts" "$IFCBOMEIGEN"; then
-    TZ=Europe/Amsterdam node "$IFCBOMEIGEN" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # 1107: één groot model, niet vijf keer in de tijdzonematrix (tijd/geheugen meten).
-  IFCFOREIGNGROOT="$DIR/.ifc-foreign-groot.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-groot.ts" "$IFCFOREIGNGROOT"; then
-    TZ=Europe/Amsterdam node "$IFCFOREIGNGROOT" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  RESOURCEVOLGORDEBREED="$DIR/.resource-volgorde-breed.mjs"
-  if bundle_check "$DIR/check-resource-volgorde-breed.ts" "$RESOURCEVOLGORDEBREED"; then
-    TZ=Europe/Amsterdam node "$RESOURCEVOLGORDEBREED" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # #804 F3-1: opslaan en openen als IFCX tegen IFC op dezelfde 10.000 taken, in CPU-tijd en in één proces (besluit van
-  # de technisch eigenaar, 24 november 2026). Een prestatiepoort: één keer, buiten de matrix, alleen in de pool.
-  IFCXMETING="$DIR/.ifcx-meting.mjs"
-  if bundle_check "$DIR/check-ifcx-meting.ts" "$IFCXMETING"; then
-    TZ=Europe/Amsterdam OPS_RELAX_PERF=0 node "$IFCXMETING" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # #804, knownbug 1936: de telling op het verschil tegen de volledige telling, op ruim 3000 gemuteerde uitvoeren. Rekent
-  # niet met datums: één keer, buiten de matrix, met dezelfde vaste tijdzone als de andere checks van #804 hierboven.
-  IFCFOREIGNTELLINGVERSCHIL="$DIR/.ifc-foreign-telling-verschil.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-telling-verschil.ts" "$IFCFOREIGNTELLINGVERSCHIL"; then
-    TZ=Europe/Amsterdam node "$IFCFOREIGNTELLINGVERSCHIL" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # #804 fase 2, PR 11: reeksen van stappen op één crashherstel-tracker (eigenschapsproef). Rekent niet met datums:
-  # één keer, buiten de matrix, met dezelfde vaste tijdzone als de andere checks van #804 hierboven.
-  RECOVERYREEKSEN="$DIR/.recovery-identiteit-reeksen.mjs"
-  if bundle_check "$DIR/check-recovery-identiteit-reeksen.ts" "$RECOVERYREEKSEN"; then
-    TZ=Europe/Amsterdam node "$RECOVERYREEKSEN" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
   # Onafhankelijke XER-fidelitymeetlat (X1): eigen TASK-%T/%F/%R-scan, per-projectmeting,
   # zes poortassen + driving-path-rapportage en byte-/schema-dedup. Zonder publiek corpus draait
   # de synthetische kerncheck en slaat alleen de corpuspin expliciet over.
@@ -815,26 +739,10 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   IFCXERARCHIVECHECK="$DIR/.ifc-xer-archive-container.mjs"
   if bundle_check "$DIR/check-ifc-xer-archive-container.ts" "$IFCXERARCHIVECHECK"; then node "$IFCXERARCHIVECHECK" || STATUS=1; fi
 
-  # Eigenaarsbesluit 2026-09-24 ("openen met melding"): een onbruikbaar XER-bronarchief gijzelt het
-  # project niet meer. Echt beschadigde fixture door productie-ingang, store, melding, documentwissel,
-  # opslaan en crashherstel.
-  XERARCHIVEFALLBACKCHECK="$DIR/.xer-archive-fallback.mjs"
-  if bundle_check "$DIR/check-xer-archive-fallback.ts" "$XERARCHIVEFALLBACKCHECK"; then node "$XERARCHIVEFALLBACKCHECK" || STATUS=1; fi
-
   # P0: corpusloze, onafhankelijke bronretentiepoort over import, edit/CPM, undo/redo,
   # documentwissel/-kopie, recovery en IFC. De STEP-envelope wordt zonder product-reader gecheckt.
   XERSOURCERETENTIONCHECK="$DIR/.xer-source-retention.mjs"
   if bundle_check "$DIR/check-xer-source-retention.ts" "$XERSOURCERETENTIONCHECK"; then node "$XERSOURCERETENTIONCHECK" || STATUS=1; fi
-
-  # X9-compactopslag: schema-2 bewaart alleen de gehashte bronbytes; diagnostics/readmodel
-  # worden bij lezen opnieuw uit die zelfstandige bron afgeleid. Schema-1 blijft invoerbaar.
-  XERARCHIVECOMPACTCHECK="$DIR/.xer-archive-compact.mjs"
-  if bundle_check "$DIR/check-xer-archive-compact.ts" "$XERARCHIVECOMPACTCHECK"; then node "$XERARCHIVECOMPACTCHECK" || STATUS=1; fi
-
-  # X9 reviewfix 1: schema-2 XER-bronarchieven moeten in een nieuw Node-proces via de ENIGE
-  # officiële asynchrone IFC-ingang zelfstandig herleven; de lage sync-lezer moet veilig verwijzen.
-  XERARCHIVECOLDREADCHECK="$DIR/.xer-archive-cold-read.mjs"
-  if bundle_check "$DIR/check-xer-archive-cold-read.ts" "$XERARCHIVECOLDREADCHECK"; then node "$XERARCHIVECOLDREADCHECK" || STATUS=1; fi
 
   # X9: drie verse corpusprocessen. maxRSS is de OS-gemeten piek van de hele IFC- of
   # recoveryketen, niet een misleidende netto heapdelta.
@@ -849,23 +757,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   SITESTARTORDERCHECK="$DIR/.site-start-order.mjs"
   if bundle_check "$DIR/check-site-start-order.ts" "$SITESTARTORDERCHECK"; then
     node "$SITESTARTORDERCHECK" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # #804, knownbug 1936: de productgrens van 150 MiB voor het openen van een model door de echte routes (openen per
-  # route, de echte herstelvraag, een onderbroken opslag). Bouwt zelf een esbuild-bundel en hangt niet van de tijdzone
-  # af: één keer, buiten de tijdzonematrix.
-  IFCFOREIGNGRENSCHECK="$DIR/.ifc-foreign-grens.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-grens.ts" "$IFCFOREIGNGRENSCHECK"; then
-    node "$IFCFOREIGNGRENSCHECK" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # #1560: het resource-bewijs vergelijkt de resources zelf, niet alleen via de writer. Bouwt zelf een esbuild-bundel met
-  # een fout in de gedeelde resource-emitter en hangt niet van de tijdzone af: één keer, buiten de tijdzonematrix.
-  IFCFOREIGNRESOURCESEMITTERCHECK="$DIR/.ifc-foreign-resources-emitter.mjs"
-  if bundle_check "$DIR/check-ifc-foreign-resources-emitter.ts" "$IFCFOREIGNRESOURCESEMITTERCHECK"; then
-    node "$IFCFOREIGNRESOURCESEMITTERCHECK" || STATUS=1
     unset 'BUNDLES[-1]'
   fi
 
@@ -924,14 +815,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   IFCURENPERDAGCORPUSCHECK="$DIR/.ifc-urenperdag-corpus.mjs"
   if bundle_check "$DIR/check-ifc-urenperdag-corpus.ts" "$IFCURENPERDAGCORPUSCHECK"; then
     node "$IFCURENPERDAGCORPUSCHECK" || STATUS=1
-    unset 'BUNDLES[-1]'
-  fi
-
-  # Projectstart en -einde met tijd door IFC opslaan en heropenen, op vier echte XER's (met
-  # OPS_XER_CORPUS; zonder corpus een groene skip). Eén keer, niet in de tijdzonematrix.
-  IFCPROJECTDATUMCORPUSCHECK="$DIR/.ifc-projectdatum-corpus.mjs"
-  if bundle_check "$DIR/check-ifc-projectdatum-corpus.ts" "$IFCPROJECTDATUMCORPUSCHECK"; then
-    node "$IFCPROJECTDATUMCORPUSCHECK" || STATUS=1
     unset 'BUNDLES[-1]'
   fi
 
@@ -1075,10 +958,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   # (`normalizeImportedProgress`), via de echte CSV-/IFC-/MSPDI-lezer en de store-open-actie.
   IPDCHECK="$DIR/.import-progress-default.mjs"
   if bundle_check "$DIR/check-import-progress-default.ts" "$IPDCHECK"; then node "$IPDCHECK" || STATUS=1; fi
-  # Idem, vervolg: lege IFC-datumslots (`$`) worden geen "vandaag" (rekenslots ⇒ eigen geplande
-  # datum, WORKPLAN-einde ⇒ leeg, feestdag zonder datum ⇒ geen feestdag).
-  IEDSCHECK="$DIR/.ifc-empty-date-slots.mjs"
-  if bundle_check "$DIR/check-ifc-empty-date-slots.ts" "$IEDSCHECK"; then node "$IEDSCHECK" || STATUS=1; fi
   # Idem: een ontbrekende geplande start (alle lezers) ⇒ projectstart, ontbrekende finish ⇒ start +
   # duur waar eenduidig — één gedeelde regel (`resolveMissingScheduleDates`), per lezer getoetst.
   IMSDCHECK="$DIR/.import-missing-schedule-dates.mjs"
@@ -1096,16 +975,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
 
   EXTEDITCHECK="$DIR/.external-link-edit.mjs"
   if bundle_check "$DIR/check-external-link-edit.ts" "$EXTEDITCHECK"; then node "$EXTEDITCHECK" || STATUS=1; fi
-
-  # Tauri-verversing van externe relaties (tabel-overhaul, eindreview-bewijs): gehashte before/
-  # after/source-IFC's uit de ECHTE desktop-app (docs/superpowers/evidence/tabel-overhaul-*.md)
-  # tonen dat de lintactie "Alle externe relaties vernieuwen" het verouderde anker/sourceMissing/
-  # identiteit herstelt via OPS_TaskIdentity/InternalProjectId/GlobalId-terugvallen. Was tot 2026-09
-  # een wees (bestond, typechecte mee via tsconfig.check.json, maar door geen `bundle_check`-regel
-  # aangeroepen — zie de check-scriptinventaris bovenin dit script); groen in isolatie bevonden,
-  # dus hier alsnog aangesloten in plaats van op de allowlist gezet.
-  TAURIREFRESHCHECK="$DIR/.tauri-refresh-evidence.mjs"
-  if bundle_check "$DIR/check-tauri-refresh-evidence.ts" "$TAURIREFRESHCHECK"; then node "$TAURIREFRESHCHECK" || STATUS=1; fi
 
   # Documentcontract-checks (audit P10, F1/F3 — key-gedreven capture/hydrate/reset, Snapshot-subset,
   # B3-regressie, recovery-round-trip; headless tegen de echte store, los van de CPM-cases).
@@ -1872,14 +1741,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   EXPCHECK="$DIR/.export-guard.mjs"
   if bundle_check "$DIR/check-export-guard.ts" "$EXPCHECK"; then node "$EXPCHECK" || STATUS=1; fi
 
-  # STEP-string-veiligheid (bevinding K2). De parser was string-onveilig in drie lagen (sectie-split,
-  # commentaar-strip, entity-regex) en de writer interpoleerde naam/auteur/bedrijf RAUW in de header.
-  # `);`, `(…)` en `ENDSEC;` zijn normale plantekst; het ergste geval was een STILLE duurwijziging
-  # bij opslaan+heropenen. Draait de echte keten store→writeIFC→readIFC per faalvector, plus een
-  # onafhankelijke syntaxcontrole op de FILE_NAME-header.
-  SSCHECK="$DIR/.step-strings.mjs"
-  if bundle_check "$DIR/check-step-strings.ts" "$SSCHECK"; then node "$SSCHECK" || STATUS=1; fi
-
   # Recovery-integriteit (bevinding K4). `readIFC` had NUL throws: een afgekapte snapshot leverde
   # stil een gedeeltelijk hersteld document op (bij 80% afkappen: alle taken, NUL relaties — een
   # planning die compleet oogt en geen logicanetwerk heeft), waarna clearRecovery() hem opruimde.
@@ -1957,10 +1818,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   BREAKCHECK="$DIR/.calendar-breaks.mjs"
   if bundle_check "$DIR/check-calendar-breaks.ts" "$BREAKCHECK"; then node "$BREAKCHECK" || STATUS=1; fi
 
-  # H7: kalenderidentiteit door de IFC-round-trip — scalar werktijd bij meer banden, en een scalaire
-  # kalender met urentaak blijft scalair (bibliotheekkopie direct na heropenen niet meer "wijkt af").
-  CALIDCHECK="$DIR/.ifc-calendar-identity.mjs"
-  if bundle_check "$DIR/check-ifc-calendar-identity.ts" "$CALIDCHECK"; then node "$CALIDCHECK" || STATUS=1; fi
   # Kalenderdialogen (audit resources-kalenders 4/5/7): Toepassen/Enter zonder wijziging is een
   # no-op (ook in de modus "datums zoals opgeslagen"), feestdagvalidatie gedeeld met MCP, en één
   # fabriek voor een nieuwe kalender.
@@ -2002,9 +1859,6 @@ if [ "$RUN_HOLIDAYS" -eq 1 ]; then
   if bundle_check "$DIR/check-document-activation.ts" "$ACTIVATIONCHECK"; then node "$ACTIVATIONCHECK" || STATUS=1; fi
   GRIDTXCHECK="$DIR/.grid-transaction.mjs"
   if bundle_check "$DIR/check-grid-transaction.ts" "$GRIDTXCHECK"; then node "$GRIDTXCHECK" || STATUS=1; fi
-
-  RTCHECK="$DIR/.ifc-roundtrip-check.mjs"
-  if bundle_check "$DIR/check-ifc-roundtrip.ts" "$RTCHECK"; then node "$RTCHECK" || STATUS=1; fi
 
   # Rekenprofielen: het conventieregister (resolve/diff, legacy-migratie, XER-defaults-pin,
   # profielwissel) en de IFC-round-trip van OPS_SchedulingProfile.

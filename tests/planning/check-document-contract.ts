@@ -17,8 +17,6 @@
 //
 // Draait via run.sh. Exit 0 = alles groen.
 import { useAppStore } from '@/state/appStore';
-import { createAppStoreContext } from '@/state/appStoreFactory';
-import { saveTargetRef } from '@/services/fileAccess';
 import {
   DOCUMENT_FIELDS,
   capturePayload,
@@ -31,14 +29,14 @@ import { createSnapshot, type Snapshot } from '@/state/snapshot';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { parseFlexibleDate } from '@/components/common/DateTextInput';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
+import { readOpn } from '@/services/opn';
 import { builtInProfile } from '@/engine/scheduler/conventions/registry';
 import type { Task } from '@/types/task';
 import { historyDepthsForActiveScope, latestAppliedDocumentDataDelta } from '@/state/sessionHistory';
 import type { Baseline } from '@/types/baseline';
 import { checkVoltooid } from './checkKit';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 
 const S = () => useAppStore.getState();
 const diffs: string[] = [];
@@ -76,7 +74,7 @@ useAppStore.setState((s) => {
 for (const [label, artifact] of [
   ['DocumentPayload', capturePayload(S())],
   ['undo-snapshot', createSnapshot(S())],
-  ['IFC-schrijfinvoer', buildWriteIFCInput(S(), 'planOnly')],
+  ['.opn-schrijfinvoer', opnDocumentOf(S())],
 ] as const) {
   truthy(`gebruikersvoorkeur ontbreekt volledig in ${label}`,
     !JSON.stringify(artifact).includes(taskGridSentinel));
@@ -102,7 +100,7 @@ S().saveBaseline('Nulmeting');          // baselines (+ evt. activeBaselineId)
 S().selectTask(t1);                     // selectedTaskIds
 S().toggleCollapse(t1);                 // collapsedTaskIds (woont in ui — de contract-uitzondering)
 S().setZoom(42);                        // view
-S().setFilePath('/tmp/doc1.ifc');       // filePath (+ isDirty al true door de mutaties)
+S().setFilePath('/tmp/doc1.opn');       // filePath (+ isDirty al true door de mutaties)
 // recordedDates + datesAsRecorded (issue #63) — direct gezet; de detectie loopt via een echte
 // bestandsload en hoort niet in deze contracttest thuis.
 useAppStore.setState((s) => {
@@ -160,13 +158,6 @@ const taskB = {
   id: 'tb', name: 'B', parentId: null, childIds: [], resourceIds: ['ra'], isMilestone: false,
   time: createDefaultTaskTime('2030-01-02', 1),
 } as unknown as Task;
-const carriedStructure = {
-  owners: ['2OPSPROJECT000000000001'], pset: 'OPS_StructureMeta', name: 'structure',
-  args: ["'structure'", '$', "IFCTEXT('{\"activityCodeTypes\":[{\"name\":\"C:\\\\Site\\\\\"}],\"customFieldDefs\":[]}')", '$'],
-  followedBy: [], regenerated: [null],
-};
-const unreadableA = [{ label: 'OPS_StructureMeta.structure', ids: ['#40'], values: [carriedStructure] }];
-const unreadableB = [{ label: 'OPS_StructureMeta.structure', ids: ['#40'], values: [{ ...carriedStructure, superseded: true }] }];
 const valuesA: Record<string, unknown> = {
   project: projA,
   calendar: calX,
@@ -178,8 +169,6 @@ const valuesA: Record<string, unknown> = {
   activityCodeTypes: [],
   customFieldDefs: [{ id: 'cfa', name: 'CFA', type: 'text', values: {} }],
   customTaskTypes: [{ id: 'tta', name: 'Engineering' }],
-  ifcGlobalIds: null,
-  ifcxReferences: null,
   cpmResult: { marker: 'A' },
   resourceLoadResult: null,
   scheduleStale: false,
@@ -189,7 +178,6 @@ const valuesA: Record<string, unknown> = {
   recordedDates: { times: { a: { start: '2026-01-01', finish: '2026-01-05' } }, shifted: 1, total: 1 },
   datesAsRecorded: true,
   minuteModelPending: true,
-  ifcUnreadableJson: unreadableA,
 };
 const valuesB: Record<string, unknown> = {
   project: projB,
@@ -202,8 +190,6 @@ const valuesB: Record<string, unknown> = {
   activityCodeTypes: [{ id: 'acb', name: 'ACB', values: [] }],
   customFieldDefs: [],
   customTaskTypes: [{ id: 'ttb', name: 'Werkvoorbereiding' }],
-  ifcGlobalIds: { 'task:ta': '1BBBBBBBBBBBBBBBBBBBBB' },
-  ifcxReferences: { modelSource: { fileName: 'gevel.ifcx', sha256: 'a'.repeat(64) } },
   cpmResult: { marker: 'B' },
   resourceLoadResult: { marker: 'B' },
   scheduleStale: true,
@@ -213,7 +199,6 @@ const valuesB: Record<string, unknown> = {
   recordedDates: null,
   datesAsRecorded: false,
   minuteModelPending: false,
-  ifcUnreadableJson: unreadableB,
 };
 const setSnapshotFields = (vals: Record<string, unknown>) => {
   useAppStore.setState((s) => {
@@ -281,7 +266,7 @@ const mkInput = (id: string, name: string): RecoveryDocInput => ({
   customTaskTypes: [{ id: `type-${id}`, name: `Type ${name}`, color: '#0D9488' }],
   baselines: [{ id: `bl-${id}`, name: 'Herstel-BL', createdAt: '2031-01-01', tasks: [] } as never],
   activeBaselineId: `bl-${id}`,
-  filePath: `/tmp/${id}.ifc`,
+  filePath: `/tmp/${id}.opn`,
   isDirty: true,
   datesAsRecorded: false,
 });
@@ -297,7 +282,7 @@ eq('d recovery: resourceCalendars → calendars (alias)', S().calendars.map(c =>
 eq('d recovery: activityCodeTypes overgenomen', S().activityCodeTypes.map(a => a.id), ['act-rec-b']);
 eq('d recovery: customTaskTypes overgenomen', S().customTaskTypes, [{ id: 'type-rec-b', name: 'Type DocB', color: '#0D9488' }]);
 eq('d recovery: activeBaselineId overgenomen', S().activeBaselineId, 'bl-rec-b');
-eq('d recovery: filePath overgenomen', S().filePath, '/tmp/rec-b.ifc');
+eq('d recovery: filePath overgenomen', S().filePath, '/tmp/rec-b.opn');
 truthy('d recovery: isDirty', S().isDirty === true);
 // Vers opgebouwde velden.
 // cpmResult is sinds pakket K juist NIET meer null: `restoreDocuments` rekent het herstelde
@@ -317,7 +302,7 @@ eq('d recovery: switch naar rec-a laadt zijn project', S().project.name, 'DocA')
 eq('d recovery: rec-a tasks correct', S().tasks.map(t => t.id), ['task-rec-a']);
 eq('d recovery: rec-a calendars (alias)', S().calendars.map(c => c.id), ['cal-rec']);
 eq('d recovery: rec-a customTaskTypes uit registry', S().customTaskTypes, [{ id: 'type-rec-a', name: 'Type DocA', color: '#0D9488' }]);
-eq('d recovery: rec-a filePath', S().filePath, '/tmp/rec-a.ifc');
+eq('d recovery: rec-a filePath', S().filePath, '/tmp/rec-a.opn');
 
 // Direct payloadFromInput-eenheidscheck: alias + verse defaults.
 const p = payloadFromInput(inA);
@@ -394,11 +379,11 @@ const kBlBefore = JSON.parse(JSON.stringify(S().baselines[0])) as Baseline;
 truthy('d K3 setup: baseline heeft taken', kBlBefore.tasks.length === 2);
 const kActiveBefore = S().activeBaselineId;
 
-const kIfc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-truthy('d recovery-IFC bevat geen persoonlijke taakgridvoorkeur', !kIfc.includes(taskGridSentinel));
-const kParsed = readIFC(kIfc);
+const kBytes = await opnBytes(S());
+truthy('d recovery-.opn bevat geen persoonlijke taakgridvoorkeur', !Buffer.from(kBytes).toString('latin1').includes(taskGridSentinel));
+const kParsed = await readOpn(kBytes);
 // Exact het productiepad: de hook bouwt de recovery-invoer met deze functie, geen replica hier.
-const kInput: RecoveryDocInput = recoveryInputFromParsed(kParsed, { id: 'k3-doc', filePath: '/tmp/k3.ifc', isDirty: true, datesAsRecorded: false });
+const kInput: RecoveryDocInput = recoveryInputFromParsed(kParsed, { id: 'k3-doc', filePath: '/tmp/k3.opn', isDirty: true, datesAsRecorded: false });
 truthy('d recovery-invoer bevat geen persoonlijke taakgridvoorkeur',
   !JSON.stringify(kInput).includes(taskGridSentinel));
 S().restoreDocuments([kInput], 'k3-doc');
@@ -440,7 +425,7 @@ eq('d K3 keten: mspTaskType overleeft', kT1After?.mspTaskType, 'FIXED_DURATION')
 eq('d K3 keten: effortDriven overleeft', kT1After?.effortDriven, true);
 eq('d K3 keten: timephasedContours overleeft', kT1After?.timephasedContours,
   [{ resourceUid: 12, periods: [{ afterMinutes: 0, minutes: 60, workMinutes: 60, kind: 'actual' }] }]);
-eq('d K3 X7 recovery/IFC: bronvelden en firewall overleven write→read→restore', k3X7(kT1After), k3X7Expected);
+eq('d K3 X7 recovery/.opn: bronvelden en firewall overleven write→read→restore', k3X7(kT1After), k3X7Expected);
 
 // Contract-eenheidscheck op de tweede helft van de mapping: baselines uit de recovery-invoer
 // moeten ook in de document-payload landen (vangt een regressie IN `payloadFromInput`).
@@ -477,14 +462,13 @@ eq('d eigenaarsprincipe: venster IN DE STORE gewist ná de bewerking', eT1AfterE
 eq('d eigenaarsprincipe: contouren IN DE STORE blijven staan ná de bewerking',
   eT1AfterEdit?.timephasedContours?.length, 1);
 
-const eIfc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-const eParsed = readIFC(eIfc);
+const eParsed = await opnRoundTrip(S());
 const eT1Read = eParsed.tasks.find(t => t.name === 'Eigenaarsprincipe A');
-eq('d eigenaarsprincipe-poort: het GESCHREVEN IFC draagt GEEN timephasedFinishFloor (echt gewist, niet alleen in-memory)',
+eq('d eigenaarsprincipe-poort: het GESCHREVEN .opn draagt GEEN timephasedFinishFloor (echt gewist, niet alleen in-memory)',
   eT1Read?.timephasedFinishFloor, undefined);
-eq('d eigenaarsprincipe-poort: het GESCHREVEN IFC draagt GEEN timephasedStartAnchor',
+eq('d eigenaarsprincipe-poort: het GESCHREVEN .opn draagt GEEN timephasedStartAnchor',
   eT1Read?.timephasedStartAnchor, undefined);
-eq('d eigenaarsprincipe-poort: het GESCHREVEN IFC draagt de RAUWE contouren nog steeds — dit is de kern van het principe',
+eq('d eigenaarsprincipe-poort: het GESCHREVEN .opn draagt de RAUWE contouren nog steeds — dit is de kern van het principe',
   eT1Read?.timephasedContours, [{ resourceUid: 99, periods: [{ afterMinutes: 0, minutes: 480, workMinutes: 480, kind: 'actual' }] }]);
 
 // Mutatiebewijs (daadwerkelijk uitgevoerd — zie de rapportage): `clearTimephasedWindow` tijdelijk
@@ -507,9 +491,8 @@ truthy('d snapshot draagt geen afleidbare resourceLoadResult', !('resourceLoadRe
 // Mutatiebewijs: writeSchedulingProfileMeta in writeIFC uitgezet ⇒ deze assertie rood.
 S().newProject();
 S().setProject({ name: 'Profielproject', schedulingProfile: builtInProfile('p6') });
-const profIfc = writeIFC(buildWriteIFCInput(capturePayload(S()), 'planOnly'));
-S().restoreDocuments([recoveryInputFromParsed(readIFC(profIfc),
-  { id: 'prof-doc', filePath: '/tmp/prof.ifc', isDirty: true, datesAsRecorded: false })], 'prof-doc');
+S().restoreDocuments([recoveryInputFromParsed(await opnRoundTrip(capturePayload(S())),
+  { id: 'prof-doc', filePath: '/tmp/prof.opn', isDirty: true, datesAsRecorded: false })], 'prof-doc');
 eq('d rekenprofiel overleeft de recovery-keten', S().project.schedulingProfile, builtInProfile('p6'));
 
 // ══ (e) IN-PLACE LOAD via loadState → applyLoadedProject (key-gedreven reset-pad) ════════════════
@@ -518,7 +501,7 @@ eq('d rekenprofiel overleeft de recovery-keten', S().project.schedulingProfile, 
 // projectdata overneemt zonder view/pad te resetten.
 S().newProject();
 S().setZoom(77);
-S().setFilePath('/tmp/behouden.ifc');
+S().setFilePath('/tmp/behouden.opn');
 S().loadState({
   project: { id: 'proj-load', name: 'Ingeladen', description: '', startDate: '2032-01-01', endDate: '', calendarId: 'cal-default', createdAt: '', modifiedAt: '', author: '', company: '', wbsAutoNumber: true },
   calendar: createDefaultCalendar(),
@@ -532,111 +515,9 @@ eq('e loadState: project overgenomen', S().project.name, 'Ingeladen');
 eq('e loadState: tasks overgenomen', S().tasks.map(t => t.id), ['task-load']);
 eq('e loadState: activityCodeTypes overgenomen', S().activityCodeTypes.map(a => a.id), ['act-load']);
 eq('e loadState: view (zoom) BEHOUDEN', S().view.zoom, 77);
-eq('e loadState: filePath ONGEMOEID', S().filePath, '/tmp/behouden.ifc');
+eq('e loadState: filePath ONGEMOEID', S().filePath, '/tmp/behouden.opn');
 eq('e loadState: undo-stack vers leeg', S().historyEvents.filter(event => event.state === 'applied').length, 0);
 truthy('e loadState: isDirty false na in-place load', S().isDirty === false);
-
-// Knownbug 127: IFC-editorinhoud is een documentbewerking, geen vervangende load. De UI-route
-// (echte klik op Toepassen) staat in document-switch.spec.ts; hier de opslag-/undocontracten.
-for (const target of ['path', 'handle', 'site', 'untitled'] as const) {
-  for (const wasDirty of [false, true]) {
-    const { store } = createAppStoreContext({ emitHostEvents: false });
-    const editor = () => store.getState();
-    const label = `e IFC-editor ${target}, vooraf ${wasDirty ? 'gewijzigd' : 'opgeslagen'}`;
-    editor().setProject({ name: 'Editorproject', startDate: '2030-06-03',
-      ifcSchema: 'IFC4X3_ADD2', companyId: 'editor-library', companyName: 'Editorbibliotheek' });
-    const editorTask = editor().addTask({ name: 'Voor IFC-bewerking' });
-    const editorResource = editor().addResource({ name: 'Ploeg', type: 'LABOR', description: '', maxUnits: 1 });
-    const origin = { companyId: 'editor-library', libraryItemId: 'pool-item', poolVersion: 3 };
-    const handle = { kind: 'file', name: 'editor.ifc' } as FileSystemFileHandle;
-    store.setState(s => {
-      s.resources.find(resource => resource.id === editorResource)!.libraryOrigin = origin;
-      s.calendar = { ...s.calendar, libraryOrigin: origin };
-      s.calendars = [s.calendar];
-      s.filePath = target === 'untitled' ? null : 'editor.ifc';
-      s.fileHandle = target === 'handle' ? handle : null;
-      s.siteFileId = target === 'site' ? 'site-editor' : null;
-      s.siteFileVersion = target === 'site' ? 'version-17' : null;
-      s.autoSaveToFile = target !== 'untitled';
-      s.isDirty = wasDirty;
-      s.importPristine = true;
-    });
-    editor().setZoom(77);
-    editor().runCPM();
-    if (target === 'site' && !wasDirty) {
-      // Een bewerking verlaat "datums zoals opgeslagen"; undo moet die modus mee terugzetten.
-      const time = editor().tasks[0].time;
-      store.setState(s => {
-        s.recordedDates = { times: { [editorTask]: { start: time.scheduleStart, finish: time.scheduleFinish } },
-          total: 1, origin: 'mpp', sourceFormat: 'mpp' };
-        s.datesAsRecorded = true;
-      });
-    }
-    const docId = editor().activeDocumentId;
-    const documentCount = editor().documents.length;
-    const targetBefore = saveTargetRef(editor(), true);
-    const beforeEdit = createSnapshot(editor());
-    const historyBefore = historyDepthsForActiveScope(editor()).undoDepth;
-    // Echte writer → reader, met behoud van libraryOrigin op resource én projectkalender.
-    const sourceText = writeIFC(buildWriteIFCInput(editor(), 'planOnly'));
-    const editedText = sourceText
-      .replace(/(=IFCTASK\('[^']*',#\d+,)'Voor IFC-bewerking'/, "$1'Na IFC-bewerking'")
-      // Ook geplakte tekst van een ander project mag de identiteit/binding van deze sessie niet overnemen.
-      .replace(`IFCPROPERTYSINGLEVALUE('InternalProjectId',$,IFCTEXT('${editor().project.id}')`,
-        "IFCPROPERTYSINGLEVALUE('InternalProjectId',$,IFCTEXT('ander-project')")
-      .replace("IFCPROPERTYSINGLEVALUE('CompanyId',$,IFCTEXT('editor-library')",
-        "IFCPROPERTYSINGLEVALUE('CompanyId',$,IFCTEXT('andere-bibliotheek')")
-      .replace("IFCPROPERTYSINGLEVALUE('CompanyName',$,IFCTEXT('Editorbibliotheek')",
-        "IFCPROPERTYSINGLEVALUE('CompanyName',$,IFCTEXT('Anders')");
-    eq(`${label}: IFCTASK.Name gewijzigd in de tekst`,
-      /=IFCTASK\('[^']*',#\d+,'([^']*)'/.exec(editedText)?.[1], 'Na IFC-bewerking');
-    eq(`${label}: IFCTASKTIME-naam ongemoeid`,
-      /=IFCTASKTIME\('([^']*)'/.exec(editedText)?.[1], 'Voor IFC-bewerking Time');
-    const parsedEdit = readIFC(editedText);
-    eq(`${label}: gewijzigd project-id werkelijk geparsed`, parsedEdit.project.id, 'ander-project');
-    eq(`${label}: gewijzigde bibliotheek werkelijk geparsed`,
-      [parsedEdit.project.companyId, parsedEdit.project.companyName], ['andere-bibliotheek', 'Anders']);
-    let editPublications = 0;
-    const stopObserving = store.subscribe(() => { editPublications++; });
-    editor().applyProjectEdit(parsedEdit, { viewStartDate: '2030-06-03' });
-    stopObserving();
-    eq(`${label}: één atomaire publicatie`, editPublications, 1);
-    eq(`${label}: taaktekst toegepast`, editor().tasks.find(t => t.id === editorTask)?.name, 'Na IFC-bewerking');
-    eq(`${label}: actief document behouden`, editor().activeDocumentId, docId);
-    eq(`${label}: aantal documenten behouden`, editor().documents.length, documentCount);
-    eq(`${label}: projectidentiteit behouden`, editor().project.id, beforeEdit.project.id);
-    eq(`${label}: bibliotheek behouden`, [editor().project.companyId, editor().project.companyName], ['editor-library', 'Editorbibliotheek']);
-    eq(`${label}: resourceherkomst behouden`, editor().resources[0].libraryOrigin, origin);
-    eq(`${label}: kalenderherkomst behouden`, editor().calendar.libraryOrigin, origin);
-    eq(`${label}: gewijzigd, niet importpristine`, [editor().isDirty, editor().importPristine], [true, false]);
-    eq(`${label}: nieuwe berekening, geen opgeslagen-datummodus`, [editor().datesAsRecorded, editor().recordedDates], [false, null]);
-    eq(`${label}: opslagdoel behouden`, saveTargetRef(editor(), true), targetBefore);
-    truthy(`${label}: handle-identiteit behouden`, editor().fileHandle === (target === 'handle' ? handle : null));
-    eq(`${label}: siteversie behouden`, editor().siteFileVersion, target === 'site' ? 'version-17' : null);
-    eq(`${label}: AutoSave-keuze behouden`, editor().autoSaveToFile, target !== 'untitled');
-    eq(`${label}: zoom behouden`, editor().view.zoom, 77);
-    eq(`${label}: viewstart tegelijk toegepast`, editor().view.viewStartDate, '2030-06-03');
-    eq(`${label}: één undo-stap toegevoegd`, historyDepthsForActiveScope(editor()).undoDepth, historyBefore + 1);
-    const afterEdit = createSnapshot(editor());
-    editor().undo();
-    for (const field of DOCUMENT_FIELDS) {
-      if (field.snapshot === 'none') continue;
-      eq(`${label}: undo ${field.key}`, flat(capturePayload(editor()))[field.key],
-        (beforeEdit as unknown as Record<string, unknown>)[field.key]);
-    }
-    eq(`${label}: undo behoudt opslagdoel`, saveTargetRef(editor(), true), targetBefore);
-    eq(`${label}: undo blijft onopgeslagen`, editor().isDirty, true);
-    editor().redo();
-    for (const field of DOCUMENT_FIELDS) {
-      if (field.snapshot === 'none') continue;
-      eq(`${label}: redo ${field.key}`, flat(capturePayload(editor()))[field.key],
-        (afterEdit as unknown as Record<string, unknown>)[field.key]);
-    }
-    editor().undo();
-    editor().undo();
-    eq(`${label}: eerdere bewerking blijft bereikbaar`, editor().resources.length, 0);
-  }
-}
 
 // ══ (f) FROZEN-ARRAY-REGRESSIE (switchDocument na recovery, 2026-07-16) ══════════════════════════
 // Een IFC-round-trip stript de projectkalender uit resourceCalendars, dus een via recovery
@@ -1042,8 +923,7 @@ eq('i mutatie na undo wist de redo-stack', S().historyEvents.filter(event => eve
     timephasedDurationWalks: [{ anchor: '2026-08-03T08:00', resourceCalendarId: fCalB }],
   });
 
-  const fIfc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const fParsed = readIFC(fIfc);
+  const fParsed = await opnRoundTrip(S());
   const fT1Read = fParsed.tasks.find(t => t.name === 'F1-taak-A');
   const fT2Read = fParsed.tasks.find(t => t.name === 'F1-taak-B');
   const fCalById = new Map(fParsed.resourceCalendars?.map(c => [c.id, c] as const) ?? []);
@@ -1060,44 +940,6 @@ eq('i mutatie na undo wist de redo-stack', S().historyEvents.filter(event => eve
   // (calendarNameById/calendarIdByName) en deze suite herdraaid ⇒ f1 taak-B's kalender resolvede
   // naar workStartHour 7 (kalender A, fout) i.p.v. 9 — exact de voorspelde stille corruptie.
   // Teruggezet naar de GUID-fix: weer correct/groen.
-}
-
-// ══ (i) ifcSource (#804 fase 1a) ═════════════════════════════════════════════════════════════════
-// De bron van een geopend IFC-bestand (bytes en indeling, §4.8): per document en per referentie, maar buiten undo, de
-// IFC-schrijfinvoer en de herstelketen. Een bewerking, undo, een kopie en een documentwissel houden hem; een nieuw
-// document en een herstelde kopie hebben er geen.
-{
-  const field = DOCUMENT_FIELDS.find(f => f.key === 'ifcSource');
-  eq('i ifcSource: in het contract, buiten de undo-snapshot', field?.snapshot, 'none');
-  S().newProject();
-  const iDoc = S().activeDocumentId;
-  S().addTask({ name: 'Taak met bron' });
-  const source = {
-    bytes: new Uint8Array([73, 83, 79]), sha256: 'sha', schemaName: 'IFC4', chunkStarts: new Uint32Array([0, 3]),
-    chunkIds: new Int32Array([-1]), classes: new Uint8Array([0]), stepIds: {}, foreignMembers: [], elementLinks: new Map(), foreign: true,
-    foreignObjectCount: 1, buildingModel: true, lineEnding: '\n' as const,
-  };
-  useAppStore.setState((s) => { s.ifcSource = source; });
-  const held = S().ifcSource;
-  truthy('i ifcSource: de store houdt de bytes zelf (geen kopie)', held?.bytes === source.bytes);
-  truthy('i ifcSource: niet in de undo-snapshot', !('ifcSource' in createSnapshot(S())));
-  truthy('i ifcSource: niet in de IFC-schrijfinvoer', !('ifcSource' in buildWriteIFCInput(S(), 'planOnly')));
-  truthy('i ifcSource: wel in de documentpayload, per referentie', capturePayload(S()).ifcSource === held);
-  S().addTask({ name: 'Bewerking' });
-  S().undo();
-  truthy('i ifcSource: bewerking plus undo laat de bron staan', S().ifcSource === held);
-  S().redo();
-  truthy('i ifcSource: redo laat de bron staan', S().ifcSource === held);
-  S().newDocument();
-  eq('i ifcSource: een nieuw document heeft geen bron', S().ifcSource, null);
-  S().switchDocument(iDoc);
-  truthy('i ifcSource: de bron komt terug met zijn document', S().ifcSource === held);
-  S().duplicateDocument();
-  truthy('i ifcSource: een kopie deelt de bron (het vreemde deel hoort ook bij de kopie)', S().ifcSource === held);
-  S().switchDocument(iDoc);
-  const iInput = recoveryInputFromParsed(readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))), { id: 'i-doc', filePath: null, isDirty: true, datesAsRecorded: false });
-  truthy('i ifcSource: niet in de herstelinvoer', !('ifcSource' in iInput));
-  eq('i ifcSource: een herstelde payload heeft geen bron', payloadFromInput(iInput).ifcSource, null);
 }
 
 // ── Uitslag ──────────────────────────────────────────────────────────────────

@@ -5,9 +5,8 @@ import { planTaskCellEdit } from '@/engine/taskGrid/taskEditPlan';
 import { buildTaskEditPlanEnvironment } from '@/state/gridTransaction';
 import { computeWbsSummary, type ReportContext } from '@/engine/reports';
 import { contextMenuBulk } from '@/components/canvas/contextMenuScope';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import type { CellEditIntent, TaskColumnContext } from '@/types/taskGrid';
 import type { Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
@@ -179,18 +178,18 @@ async function main(): Promise<void> {
     S().updateTask(ids.P, { status: 'STARTED' });
     setTime(ids.P, { completion: 0.62, actualFinish: undefined, earlyFinish: '2026-03-20' });
     setTime(ids.K3, { earlyStart: '2026-03-16', earlyFinish: '2026-03-20' });
-    const oldFile = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-    const rawOld = readIFC(oldFile).tasks.find(t => t.name === 'Fase')!;
+    const oldFile = await opnBytes(S());
+    const rawOld = (await readOpn(oldFile)).tasks.find(t => t.name === 'Fase')!;
     eq('Fixture: het bestand draagt de bevroren fasewaarde', [rawOld.time.completion, rawOld.status], [0.62, 'STARTED']);
 
-    S().applyLoadedProject(readIFC(oldFile), { filePath: null, recompute: true });
+    S().applyLoadedProject((await readOpn(oldFile)), { filePath: null, recompute: true });
     eq('Openen: de fase krijgt de afgeleide voortgang, niet de bevroren bestandswaarde',
       { completion: byName('Fase').time.completion, status: byName('Fase').status }, { completion: 1, status: 'COMPLETED' });
-    const resaved = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly'))).tasks.find(t => t.name === 'Fase')!;
+    const resaved = (await readOpn(await opnBytes(S()))).tasks.find(t => t.name === 'Fase')!;
     eq('Openen + opslaan: het bestand draagt nu de afgeleide waarde', [resaved.time.completion, resaved.status], [1, 'COMPLETED']);
 
     ok('Fixture (buiten de modus opgeslagen): openen vergeet de opgeslagen datums', S().recordedDates === null && !S().datesAsRecorded);
-    S().applyLoadedProject({ ...readIFC(oldFile), recordedSourceFormat: 'mspdi', importPristine: true }, { filePath: null, recompute: true });
+    S().applyLoadedProject({ ...(await readOpn(oldFile)), recordedSourceFormat: 'mspdi', importPristine: true }, { filePath: null, recompute: true });
     ok('Fixture (onbewerkt): opent in "datums zoals opgeslagen"', S().datesAsRecorded);
     eq('"Datums zoals opgeslagen": de fase toont haar opgeslagen voortgang',
       { completion: byName('Fase').time.completion, status: byName('Fase').status }, { completion: 0.62, status: 'STARTED' });

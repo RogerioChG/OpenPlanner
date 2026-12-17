@@ -40,7 +40,7 @@ Staat split view aan, dan krijgt elk venster zijn eigen strook, onder zijn eigen
 
 **De mini-map verzet niets als het hele project al in beeld is.** Zoom je zo ver uit dat de hele planning past, dan is er niets om naartoe te schuiven en heeft klikken geen effect. Zoom eerst in.
 
-**De mini-map staat alleen bij de Gantt.** Op de tabbladen *Tabel*, *IFC* en *Rapport* en in het volledige resourcepaneel (*Resources*, niet *Resourcedock*) is er geen tijdlijn, dus ook geen mini-map en geen split view. Ze zijn er weer zodra je terugkeert naar een weergave met de Gantt.
+**De mini-map staat alleen bij de Gantt.** Op de tabbladen *Tabel* en *Rapport* en in het volledige resourcepaneel (*Resources*, niet *Resourcedock*) is er geen tijdlijn, dus ook geen mini-map en geen split view. Ze zijn er weer zodra je terugkeert naar een weergave met de Gantt.
 
 **Split view hoort bij het project, de mini-map niet.** Split view geldt voor het geopende project: wissel je van tabblad naar een ander project en terug, dan staat hij er nog. De mini-map is één keuze voor alle projecten en blijft aan of uit na een herstart. Beide zijn schermkeuzes: ze komen niet in het projectbestand, maken het project niet "gewijzigd" en staan niet in *Ongedaan*.
 

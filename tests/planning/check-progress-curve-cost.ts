@@ -4,10 +4,7 @@ import {
   computeProgressCurve, computeTaskCosts, costByWork, costCurveAt, curvePercentTicks, fromBaselineCostCurve,
 } from '@/engine/reports';
 import { baselineHasCosts, isBaselineCostCurve, type Baseline } from '@/types/baseline';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { IfcxReadError, readIfcx, writeIfcx } from '@/services/ifc/ifcx';
+import { opnRoundTrip } from './opnRoundTrip';
 import { shiftBaseline } from '@/engine/moveProject';
 import { MS_PER_DAY, parseDate } from '@/utils/dateUtils';
 import { layoutCurveChart } from '@/services/pdf/pdfCurveChart';
@@ -757,29 +754,9 @@ const ticksOrNone = (curves: Parameters<typeof curvePercentTicks>[0]): number[] 
   eq('met bewaarde verdeling: geen schatting', computeProgressCurve(ctx, costOptions(ctx)).plannedEstimate, false);
   eq('baseline zonder verdeling telt als niet bewaard', baselineHasCosts(stripped), false);
 
-  const ifc = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-  eq('IFC: kostenverdeling terug na lezen', JSON.stringify(ifc.baselines?.[0].tasks.map(row => row.costCurve)),
+  const reopened = await opnRoundTrip(S());
+  eq('.opn: kostenverdeling terug na lezen', JSON.stringify(reopened.baselines?.[0].tasks.map(row => row.costCurve)),
     JSON.stringify(S().baselines[0].tasks.map(row => row.costCurve)));
-  const ifcx = readIfcx(new TextEncoder().encode(writeIfcx(buildWriteIFCInput(S(), 'planOnly'))));
-  eq('IFCX: kostenverdeling terug na lezen', JSON.stringify(ifcx.baselines?.[0].tasks.map(row => row.costCurve)),
-    JSON.stringify(S().baselines[0].tasks.map(row => row.costCurve)));
-  const profileOf = (text: string) => (JSON.parse(text) as { data: { attributes: Record<string, { formatVersion?: string }> }[] })
-    .data.flatMap(entry => entry.attributes['openaec::ops::document']?.formatVersion ?? [])[0];
-  const baselineSchemaOf = (text: string) => JSON.stringify((JSON.parse(text) as { schemas: Record<string, unknown> }).schemas['openaec::ops::baseline']);
-  const refusal = (text: string) => { try { readIfcx(new TextEncoder().encode(text)); return 'gelezen'; } catch (e) { return e instanceof IfcxReadError ? e.code : String(e); } };
-  const withCurve = writeIfcx(buildWriteIFCInput(S(), 'planOnly'));
-  const withoutCurve = writeIfcx({ ...buildWriteIFCInput(S(), 'planOnly'), baselines: S().baselines.map(b => ({ ...b, tasks: b.tasks.map(({ costCurve: _drop, ...row }) => row) })) });
-  eq('IFCX: een bewaarde verdeling schrijft profiel 1.3.0', profileOf(withCurve), '1.3.0');
-  ok('IFCX: het baselineschema van 1.3.0 kent costCurve', baselineSchemaOf(withCurve).includes('costCurve'));
-  eq('IFCX: zonder verdeling blijft profiel 1.0.0', profileOf(withoutCurve), '1.0.0');
-  ok('IFCX: zonder verdeling blijft het oude baselineschema', !baselineSchemaOf(withoutCurve).includes('costCurve'));
-  eq('IFCX: zonder verdeling leest het bestand', refusal(withoutCurve), 'gelezen');
-  eq('IFCX: een verdeling onder profiel 1.0.0 weigert', refusal(withCurve.replace('"formatVersion":"1.3.0"', '"formatVersion":"1.0.0"')), 'invalid');
-  eq('IFCX: profiel 1.3.0 zonder verdeling weigert', refusal(withoutCurve.replace('"formatVersion":"1.0.0"', '"formatVersion":"1.3.0"')), 'invalid');
-  const json = JSON.stringify(S().baselines);
-  const broken = writeIFC(buildWriteIFCInput(S(), 'planOnly')).replace(/"from":"[^"]*"/, '"from":"geen moment"');
-  eq('IFC: een onleesbare verdeling leest zonder', readIFC(broken).baselines?.[0].tasks[0].costCurve, undefined);
-  eq('IFC: de baseline zelf blijft ongewijzigd', JSON.stringify(S().baselines), json);
 
   const curve = S().baselines[0].tasks[0].costCurve!;
   const moved = shiftBaseline(S().baselines[0], 7).tasks[0].costCurve!;
@@ -843,10 +820,8 @@ const ticksOrNone = (curves: Parameters<typeof curvePercentTicks>[0]): number[] 
   ok('ronde 9: de verdeling van nul is bewaard', saved !== undefined && saved.points.length > 0);
   ok('ronde 9: de validator neemt een verdeling van nul aan', isBaselineCostCurve(saved));
   eq('ronde 9: baseline telt als bewaard', baselineHasCosts(S().baselines[0]), true);
-  const ifc = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-  eq('ronde 9: IFC houdt de verdeling van nul', JSON.stringify(ifc.baselines?.[0].tasks[0].costCurve), JSON.stringify(saved));
-  const ifcx = readIfcx(new TextEncoder().encode(writeIfcx(buildWriteIFCInput(S(), 'planOnly'))));
-  eq('ronde 9: IFCX houdt de verdeling van nul', JSON.stringify(ifcx.baselines?.[0].tasks[0].costCurve), JSON.stringify(saved));
+  const reopened = await opnRoundTrip(S());
+  eq('ronde 9: .opn houdt de verdeling van nul', JSON.stringify(reopened.baselines?.[0].tasks[0].costCurve), JSON.stringify(saved));
   S().unassignResource(S().assignments.find(a => a.resourceId === Q)!.id);
   S().runCPM();
   const r = computeProgressCurve(ctxOf(), costOptions(ctxOf()));

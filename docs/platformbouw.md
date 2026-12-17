@@ -72,7 +72,7 @@ toegestaan) en de bestanden `Access-Control-Allow-Origin: *`. Vóór de start st
 in het geheugen en een nep-`window.openaecHost` in de platte vorm. Het scenario toetst met echte toetsen en
 klikken: het startbestand opent, taal en thema van de host, Ctrl+S (`{ id, expectedVersion }` met een getal),
 Opslaan als (`{ name }`), een instelling bij `settings.set`, nivelleren, en `window.__OPDS_APP__`
-(`definitions()` gelijk aan `mcp-tools.json`, een leestool, `niet_in_browser` voor `planner_export_ifc`).
+(`definitions()` gelijk aan `mcp-tools.json`, een leestool, `niet_in_browser` voor `planner_export_opn`).
 Over de hele route: geen consolefout, geen CSP-schending, geen verzoek buiten de bundel. De echte CSP en
 sandbox van de SuperCloud kunnen strenger zijn; zie knownbugs 866, 867 en 869.
 
@@ -248,14 +248,14 @@ Afspraken (de `storage`-vorm; de SuperCloud-vorm volgt ze via de adapter):
   Een fout bij het neerzetten of teruglezen in `localStorage`, of geen `localStorage`, zet het bewaren uit voor de
   rest van de sessie, met één melding die blijft staan: zo wordt een fout nooit een wisactie, en overschrijft de
   tool niets wat hij niet begreep. Een mislukte `set` of `delete` probeert hij bij de volgende wijziging opnieuw.
-- `list` krijgt de extensies zonder punt (`ifc`, `csv`, `xml`, `mpp`, `xer`). De site mag erop filteren; de
+- `list` krijgt de extensies zonder punt (`opn`, `csv`, `xml`, `mpp`, `xer`). De site mag erop filteren; de
   tool filtert daarna zelf ook.
 - `open` zonder `version` geeft de nieuwste versie, met `file.version` erbij; zonder versie weigert de tool het
   bestand. Bestaat het bestand niet (meer), weiger dan met `code === 'not-found'`: alleen dan haalt de tool het
   uit de recente bestanden. Tekstformaten leest de tool als UTF-8.
 - `save` zonder `id` maakt een nieuw bestand. Met `id` schrijft het een nieuwe versie en geeft hetzelfde `id`
   terug. Het antwoord heeft altijd een `id` en een `version`; ontbreekt er een, of is het `id` anders, dan telt de
-  opslag als mislukt. De tool slaat altijd IFC op (`.ifc`).
+  opslag als mislukt. De tool slaat altijd `.opn` op.
 - `baseVersion` is de versie waarop het document in de tool rust: per document, gezet na een geslaagde open of
   opslag van dat document. Is het bestand intussen verder, weiger dan
   met een fout waarvan `code === 'conflict'`. De tool meldt dat apart, en het document blijft gewijzigd. Elke
@@ -289,7 +289,7 @@ Alleen als er een site is; zonder site verandert er niets.
 - `FileRef` heeft drie soorten: `path` (Tauri), `handle` (Chromium-web) en `site`. Elke functie in
   `src/services/fileAccess/index.ts` stuurt `site` naar `siteBackend.ts`, vóór de keuze tussen Tauri en web.
 - Een document draagt `siteFileId` en `siteFileVersion` naast `filePath` en `fileHandle` (`DOCUMENT_FIELDS`,
-  snapshotrol `none`, niet in het IFC). Het opslagdoel komt uit één helper (`saveTargetRef`).
+  snapshotrol `none`, niet in het `.opn`). Het opslagdoel komt uit één helper (`saveTargetRef`).
 - De twee dialogen (`SiteOpenDialog`, `SiteSaveDialog`) worden via `src/state/siteDialogBridge.ts` gevraagd,
   zodat de store geen componenten importeert. Ze liggen op `z-[90]`, boven de sluitvraag van een tabblad.
 - Toetsen: `tests/planning/check-site-storage.ts` (contract, dispatch, opslagdoel, herstelmanifest, de
@@ -326,7 +326,7 @@ Achter `run` zit dezelfde verzoekafhandeling als achter de bridge (`createReques
 - **Fouten.** Elke fout heeft de vorm `CODE: melding`, en dezelfde code staat los in `error.code`. De codes zijn die van
   de tools (`VALIDATION`, `NOT_FOUND`, `DOC_DRIFT`, …), `JSONRPC_<code>` voor een fout van de dispatcher (een onbekende
   tool geeft `JSONRPC_-32602: Unknown tool: …`), en twee codes van het sitecontract:
-  - `niet_in_browser: <tool>`: `planner_export_ifc` en `planner_import_schedule` werken op een bestandssysteem. Ze staan
+  - `niet_in_browser: <tool>`: `planner_export_opn` en `planner_import_schedule` werken op een bestandssysteem. Ze staan
     niet in `definitions()` en worden geweigerd, ook als stap van `planner_batch` (dan draait de hele batch niet).
     Openen en opslaan lopen via het hostcontract, door de gebruiker.
   - `te_groot: …`: een leestool die meer dan 30.000 tekens zou geven. De melding noemt een uitweg die werkt:
@@ -382,7 +382,7 @@ een paar voorbeeldbestanden; het eerste heeft twee versies. Alleen in de dev-bui
 - `?fakeSite=1&fakeSiteInitial=1`: de host vraagt het eerste bestand bij de start te openen.
 - `?fakeSite=1&fakeSiteShape=supercloud`: de nep-site heeft de SuperCloud-vorm (versies als getal). Daarbij
   geeft `fakeSiteReadOnly=1` elk bestand alleen-lezen, en maakt `fakeSiteConflict=1` van elke nieuwe versie
-  een conflictkopie. Opslaan als met een andere extensie dan `.ifc` geeft `soort_niet_toegestaan`.
+  een conflictkopie. Opslaan als met een andere extensie dan `.opn` geeft `soort_niet_toegestaan`.
 
 De platformbouw zelf bekijk je met `npm run build:platform -- --base /tools/planner/` en een statische
 server die `dist-platform/` onder `/tools/planner/` serveert.

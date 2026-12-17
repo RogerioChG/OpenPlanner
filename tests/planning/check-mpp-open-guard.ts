@@ -49,8 +49,7 @@ g.document = {
 
 const { useAppStore } = await import('@/state/appStore');
 const { readFormatForFile, allReadFormats } = await import('@/services/formatRegistry');
-const { writeIFC } = await import('@/services/ifc/ifcWriter');
-const { buildWriteIFCInput } = await import('@/state/ifcSaveInput');
+const { opnBytes } = await import('./opnRoundTrip');
 const { writeCSV } = await import('@/services/csv/csvWriter');
 const { writeMSPDI } = await import('@/services/msproject/mspdiWriter');
 
@@ -68,28 +67,28 @@ const eq = (label: string, got: unknown, want: unknown) => {
 };
 
 eq('00 readFormatForFile: .mpp heeft id "mpp" (binair)', readFormatForFile('plan.mpp').id, 'mpp');
-eq('00b readFormatForFile: .ifc heeft id "ifc"', readFormatForFile('plan.ifc').id, 'ifc');
-eq('00c readFormatForFile: .csv heeft id "csv" (niet "ifc")', readFormatForFile('plan.csv').id, 'csv');
-eq('00d readFormatForFile: .xml heeft id "xml" (niet "ifc")', readFormatForFile('plan.xml').id, 'xml');
+eq('00b readFormatForFile: .opn heeft id "opn"', readFormatForFile('plan.opn').id, 'opn');
+eq('00c readFormatForFile: .csv heeft id "csv"', readFormatForFile('plan.csv').id, 'csv');
+eq('00d readFormatForFile: .xml heeft id "xml"', readFormatForFile('plan.xml').id, 'xml');
 
 {
   const saveTargets = allReadFormats().filter((f) => f.canBeSaveTarget === true);
   eq('00e exact één formaat draagt canBeSaveTarget', saveTargets.length, 1);
-  eq('00f canBeSaveTarget staat op de IFC-entry', saveTargets[0]?.id, 'ifc');
+  eq('00f canBeSaveTarget staat op de OPN-entry', saveTargets[0]?.id, 'opn');
 }
 
 {
   S().newProject();
-  S().setProject({ name: 'Guard-IFC-bron', startDate: '2026-08-03' });
+  S().setProject({ name: 'Guard-OPN-bron', startDate: '2026-08-03' });
   S().addTask({ name: 'Los werkje' });
-  const ifcText = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+  const bytes = await opnBytes(S());
 
   S().newProject();
-  nextFile = makeFakeFile('bron.ifc', { text: ifcText });
+  nextFile = makeFakeFile('bron.opn', { bytes });
   await S().openFile();
 
-  eq('01 IFC-open: document telt de geïmporteerde taak', S().tasks.length, 1);
-  eq('02 IFC-open: filePath WORDT gezet (IFC-bron ⇒ enige formaat dat de guard doorlaat)', S().filePath, 'bron.ifc');
+  eq('01 OPN-open: document telt de geïmporteerde taak', S().tasks.length, 1);
+  eq('02 OPN-open: filePath WORDT gezet (OPN-bron ⇒ enige formaat dat de guard doorlaat)', S().filePath, 'bron.opn');
 }
 
 {
@@ -104,7 +103,7 @@ eq('00d readFormatForFile: .xml heeft id "xml" (niet "ifc")', readFormatForFile(
   await S().openFile();
 
   eq('03 CSV-open: document telt de geïmporteerde taak', S().tasks.length, 1);
-  eq('04 CSV-open: GEEN filePath (F4: niet-IFC-bron krijgt geen opslagdoel)', S().filePath, null);
+  eq('04 CSV-open: GEEN filePath (F4: niet-OPN-bron krijgt geen opslagdoel)', S().filePath, null);
   eq('05 CSV-open: GEEN fileHandle', S().fileHandle, null);
 }
 
@@ -124,7 +123,7 @@ installDOMParser();
   await S().openFile();
 
   eq('06 XML-open: document telt de geïmporteerde taak', S().tasks.length, 1);
-  eq('07 XML-open: GEEN filePath (F4: niet-IFC-bron krijgt geen opslagdoel)', S().filePath, null);
+  eq('07 XML-open: GEEN filePath (F4: niet-OPN-bron krijgt geen opslagdoel)', S().filePath, null);
   eq('08 XML-open: GEEN fileHandle', S().fileHandle, null);
 }
 
@@ -188,18 +187,18 @@ function makeFakeHandle(file: unknown): FileSystemFileHandle {
 
 {
   S().newProject();
-  S().setProject({ name: 'Guard-Recents-IFC-bron', startDate: '2026-08-03' });
+  S().setProject({ name: 'Guard-Recents-OPN-bron', startDate: '2026-08-03' });
   S().addTask({ name: 'Recents-werkje' });
-  const ifcText = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-  const handle = makeFakeHandle(makeFakeFile('recents-bron.ifc', { text: ifcText }));
+  const bytes = await opnBytes(S());
+  const handle = makeFakeHandle(makeFakeFile('recents-bron.opn', { bytes }));
 
   S().newProject();
-  useAppStore.setState({ recentFiles: [{ id: 'recent-test-ifc', name: 'recents-bron.ifc', ref: { kind: 'handle', handle }, addedAt: Date.now() }] });
-  await S().openRecentFile('recent-test-ifc');
+  useAppStore.setState({ recentFiles: [{ id: 'recent-test-opn', name: 'recents-bron.opn', ref: { kind: 'handle', handle }, addedAt: Date.now() }] });
+  await S().openRecentFile('recent-test-opn');
 
-  eq('19 openRecentFile(.ifc): document telt de geïmporteerde taak', S().tasks.length, 1);
-  eq('20 openRecentFile(.ifc): filePath WÉL gezet (contrast, canBeSaveTarget=true)', S().filePath, 'recents-bron.ifc');
-  truthy('21 openRecentFile(.ifc): fileHandle gezet (handle-ref)', S().fileHandle === handle);
+  eq('19 openRecentFile(.opn): document telt de geïmporteerde taak', S().tasks.length, 1);
+  eq('20 openRecentFile(.opn): filePath WÉL gezet (contrast, canBeSaveTarget=true)', S().filePath, 'recents-bron.opn');
+  truthy('21 openRecentFile(.opn): fileHandle gezet (handle-ref)', S().fileHandle === handle);
 }
 
 if (diffs.length === 0) {

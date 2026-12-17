@@ -5,9 +5,7 @@ import {
   type TaskDialogSaveInput,
 } from '@/state/taskDialogSave';
 import { historyDepthsForActiveScope } from '@/state/sessionHistory';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { opnRoundTrip } from './opnRoundTrip';
 import { addPersonalTaskType } from '@/services/taskTypes/personalTaskTypes';
 import { taskMilestoneTransition } from '@/engine/taskMilestoneTransition';
 import type { Task } from '@/types/task';
@@ -89,9 +87,9 @@ for (const durationFirst of [true, false]) {
   });
   eq(`#998 inkorten en afmelden (duur eerst: ${durationFirst}): het gewiste nivelleergat telt niet mee`,
     [f.task(id).time.actualFinish, f.task(id).splitGaps], ['2026-10-30T16:00', undefined]);
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(f.S(), 'planOnly')));
-  eq(`#998 inkorten en afmelden (duur eerst: ${durationFirst}): IFC bewaart de einddag van de dagtaak`,
-    reopened.tasks[0]?.time.actualFinish, '2026-10-30');
+  const reopened = await opnRoundTrip(f.S());
+  eq(`#998 inkorten en afmelden (duur eerst: ${durationFirst}): het bestand bewaart de einddag van de dagtaak`,
+    reopened.tasks[0]?.time.actualFinish, '2026-10-30T16:00');
 }
 
 for (const durationFirst of [true, false]) {
@@ -116,9 +114,9 @@ for (const durationFirst of [true, false]) {
   };
   const expected = ['2026-10-28', '2026-10-30', 1, 3];
   eq(`#998 lopende taak inkorten en afmelden (duur eerst: ${durationFirst}): einde volgt de nieuwe duur`, facts(), expected);
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(f.S(), 'planOnly')));
+  const reopened = await opnRoundTrip(f.S());
   f.S().applyLoadedProject(reopened, { linkedOpen: true, recompute: true, filePath: null });
-  eq(`#998 lopende taak inkorten en afmelden (duur eerst: ${durationFirst}): dezelfde feiten na IFC-heropening`, facts(), expected);
+  eq(`#998 lopende taak inkorten en afmelden (duur eerst: ${durationFirst}): dezelfde feiten na heropenen`, facts(), expected);
 }
 
 for (const completionFirst of [true, false]) {
@@ -140,8 +138,8 @@ for (const completionFirst of [true, false]) {
   f.save({ ...input, draft, today });
   eq(`#998 de opgegeven start begrenst het afgeleide einde (100% eerst: ${completionFirst})`,
     [f.task(id).time.actualStart, f.task(id).time.actualFinish], ['2026-11-04T07:00', '2026-11-04T07:00']);
-  const reopened = readIFC(writeIFC(buildWriteIFCInput(f.S(), 'planOnly'))).tasks[0];
-  eq(`#998 IFC bewaart start en afgeleid einde (100% eerst: ${completionFirst})`,
+  const reopened = (await opnRoundTrip(f.S())).tasks[0];
+  eq(`#998 het bestand bewaart start en afgeleid einde (100% eerst: ${completionFirst})`,
     [reopened.time.actualStart, reopened.time.actualFinish], ['2026-11-04T07:00', '2026-11-04T07:00']);
 }
 

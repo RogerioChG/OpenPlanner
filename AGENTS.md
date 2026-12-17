@@ -126,8 +126,8 @@ Workflows outside `verify` (depth: `ci-release` and `mcp` rules): `headless-api.
 `windows-sign-check.yml` / `macos-sign-check.yml` (prove signing on a PR, without a tag), `appimage-im-check.yml`
 (builds only the AppImage and checks it ships the IBus/Fcitx input-method modules, issue #764; `release.yml` runs the
 same `scripts/check-appimage-im-modules.sh` before publishing), `mcp-real-app.yml` (MCP
-bridge tests against the real Rust bridge), `rust-tests.yml` (`cargo test place_file` on Ubuntu 22.04, macOS and
-Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand). Docs: `docs/release-verificatie.md`, `docs/mcp-verificatie.md`.
+bridge tests against the real Rust bridge), `rust-tests.yml` (`cargo test launch_files` and `open_backup_folder` on
+Ubuntu 22.04, macOS and Windows; runs when `src-tauri/` changes, or by hand). Docs: `docs/release-verificatie.md`, `docs/mcp-verificatie.md`.
 
 ## Testing pitfalls
 
@@ -189,7 +189,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 | planning/scheduler code | `bash tests/planning/run.sh` in full before the PR (every `cases-*.json`, every `check-*.ts`, the timezone matrix) |
 | one CPM/calendar case battery | `bash tests/planning/run.sh cases-<x>.json` — skips all `check-*.ts` batteries and the matrix |
 | one targeted check | `bash tests/planning/run.sh check-<x>.ts` — skips all `cases-*.json` batteries and the matrix |
-| document field / IFC round-trip | `npm run typecheck` + `check-document-contract.ts` / `check-ifc-roundtrip.ts`; full planning suite before the PR |
+| document field / `.opn` round-trip | `npm run typecheck` + `check-document-contract.ts` / `check-opn-formato.ts`; full planning suite before the PR |
 | headless core (`src/core/`, `scripts/build-core.mjs`) | `bash tests/planning/run.sh check-headless-core.ts` + `npm run verify:core-package` |
 | i18n key | `npm run verify:i18n` |
 | UI change | `node scripts/run-browser-tests.mjs tests/browser/smoke.spec.ts` (or a targeted spec), plus `window.__OPS__` |
@@ -221,66 +221,28 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   otherwise ⇒ the unchanged headless MCP server (`server/headless.mjs`, from `build:mcp-server`) as a child
   process on the working folder from the install dialog. A switch during a session blocks changes until an
   explicit document choice, and never leaves the headless planner while it has work not written with
-  `planner_export_opn` or `planner_export_ifc`. The switch contains no app code except `discoveryContract.ts`; `build:mcpb` fails
+  `planner_export_opn`. The switch contains no app code except `discoveryContract.ts`; `build:mcpb` fails
   otherwise. Keep `proxy.ts` free of manifest, transport, file and process code (that lives in `main.ts`,
   `config.ts`, `discovery.ts`, `headlessChild.ts`). Its manifest version is in the bump register;
   `release.yml` (job `build-mcpb`) attaches it to every release. Detail: `docs/mcp-verificatie.md`.
 - **macOS shell.** `src-tauri/tauri.macos.conf.json` restores native window decorations; custom window buttons stay Windows/Linux-only. `useMacOSMenu` installs translated native menus and `nativeMenuActions` reuses shortcut actions/guards and pending-text commits. Native Quit goes through window close so the unsaved-document guard remains active. The ribbon stays available on every platform.
-- **Rust is thin.** Exactly five commands (`install_kind`, `mcp_bridge_start`, `mcp_bridge_stop`,
-  `place_file_exclusive`, `open_backup_folder` — #1245, ADR 0508: opens `<appDataDir>/ai-backups` in the OS
-  file manager via `tauri-plugin-opener`, because plugin-shell `open` only allows web links); every new command is public surface. File I/O: extend `src/services/fileAccess/`, not a
-  Rust command. The one exception, `place_file_exclusive` (#804, knownbug 1131), moves one file to a new name in the
-  same real folder and fails if that name exists (`renameat2`/`RENAME_NOREPLACE`, `renameatx_np`/`RENAME_EXCL` on
-  the open folder; Windows `SetFileInformationByHandle` on the open source without replace); it refuses unless
-  exactly one name is an own helper file, the opened source is a regular file with exactly one name (more is `hard-linked`,
-  zero is `source-changed`, read once from the open handle; technical decision 2026-11-18), and plugin-fs `rename` allows both the caller's path texts (`SafeFilePath`,
-  then the scope, as plugin-fs does) and the real open folder (its real scope via `Webview::resolve_command_scope`
-  plus the runtime scope, the rule of plugin-fs 2.7.1: a deny on the path text or on the real path wins, the allow
-  applies to the real path, and the real path resolves symlinks in the ancestors of a path that does not exist yet). A step error stays an error; after the step it checks that
-  the opened source is at the target and otherwise returns `source-changed` without touching anything again (no
-  restore). Its boundary, including the Unix window it leaves open (knownbug 1799) and mounts that hide hard links (knownbug 1823), is in the header of
-  `place_file.rs` and design §4.10. No fallback inside the command. TS entry `fileAccess/placeFileExclusive.ts`; its
-  one caller is the new-name route `writeNewUserBytes` in `atomicWrite.ts` (knownbug 1131 step 4). The command-less
+- **Rust is thin.** Exactly four commands (`install_kind`, `mcp_bridge_start`, `mcp_bridge_stop`,
+  `open_backup_folder` — #1245, ADR 0508: opens `<appDataDir>/ai-backups` in the OS file manager via
+  `tauri-plugin-opener`, because plugin-shell `open` only allows web links); every new command is public surface.
+  File I/O: extend `src/services/fileAccess/`, not a Rust command. The command-less
   plugin, `ops-process-info`, injects the process id for the MCP discovery files (`docs/mcp-ontdekking.md`). Files passed on the command line, at the first start and by a second start (single-instance callback, its own cwd), go to the webview as the event `ops:open-files` once it emits `ops:open-files-ready` (`src-tauri/src/launch_files.rs`, `src/state/launchFiles.ts`, #1091); they open through the drop route, so like File → Open. No command, and the fs scope is unchanged: a path outside `$HOME` fails (knownbug 2030). The installer associates no file type. The command-less `persisted-scope` plugin, registered after `fs`, preserves picker-granted file access across restarts for Recent. Started from an AppImage, `src-tauri/src/desktop_integration.rs` writes a menu entry and the logo to the user's data folder at startup (no command; opt out with `OPS_NO_DESKTOP_INTEGRATION`). The fork has its own app id (`io.github.rogeriochg.openplanner`, so it lives next to the original Open Planner Studio with its own menu entry, icon and data folder); at the first start `src-tauri/src/legacy_app_data.rs` copies the data folders of the old id `org.openaec.planner` (settings, Recent, recovery; not `mcp/` or the WebKit caches) once to the new id, before the window opens.
-  The webview's data is denied to every plugin-fs command and to `place_file_exclusive` from two sides: `fs:default`
+  The webview's data is denied to every plugin-fs command from two sides: `fs:default`
   of plugin-fs 2.7.1 denies `folder/**` for the WebKitGTK folders in `$APPLOCALDATA` (on Linux the same folder as
   `$APPDATA`, plus the files `cookies` and `hsts-storage.sqlite`) and `$APPLOCALDATA/EBWebView/**` on Windows; the
   capabilities `webviewgegevens-linux.json` and `webviewgegevens-windows.json` (via `platforms`; macOS needs none) add
   what upstream does not cover: each protected folder itself in `fs:scope` (`folder/**` does not match the folder, and
   plugin-fs `rename`/`remove` only check the given paths), and `fs:allow-rename`/`fs:allow-remove` deny
-  `$APPLOCALDATA` itself. Never repeat a rule `fs:default` already supplies (it would appear twice and
-  `place_file_scope_volgt_plugin_fs` fails). `mkdir`, `read_dir`, reading and writing in `$APPLOCALDATA` stay allowed
+  `$APPLOCALDATA` itself. `backupmap.json` denies `rename`/`remove` of `$APPDATA` and `$APPDATA/ai-backups` themselves
+  (#1245). Never repeat a rule `fs:default` already supplies. `mkdir`, `read_dir`, reading and writing in `$APPLOCALDATA` stay allowed
   (crash recovery and the MCP files live there, so never deny all of `$APPLOCALDATA`). Out of bounds: renaming or removing a folder above it on Windows
   (knownbug 1775), and a dot-named file inside a protected folder that the user picks in a file dialog (the
   matcher's leading-dot rule keeps a deny from matching it; knownbug 1776). `tauri-plugin-fs` is 2.7.1 (lower bound in
   `Cargo.toml`, npm `@tauri-apps/plugin-fs` the same) and `tauri-plugin-persisted-scope` 2.4.3.
-- **Voorbereid IFC-schrijfresultaat (#804, 1c).** `prepareIfcWrite` in `foreign/mergeWriter.ts`
-  levert de uitvoer als één buffer (`bytes`, dezelfde als `source.bytes`), sha256, de nieuwe `IfcSource` met
-  sessiekaart en bevroren schrijfinvoer, en `literalCalendarIds`; `writeIfcMerge` is de adapter voor alleen de bytes. Alleen een ongewijzigde
-  vreemde planning geeft de oorspronkelijke bytes en bron terug, met dezelfde onafhankelijke
-  uitvoercontrole. Zonder vreemd deel blijven de bytes van de gewone writer. De indexplek in
-  `PreparedIfcWrite` is voor PR 6; deze stap bewaart/hergebruikt de index nog niet.
-  `commitSavedDocument(ref, savedSource, destination?, prepared?)` legt na geslaagde I/O doel,
-  bron, bronkenmerk en kalenderkeuzes in één publicatie vast, ook voor een slapend document en bij doorwerken.
-  `markAutoSaveVersionSaved` gebruikt dezelfde commit. `IFC_DIRTY_KEYS` sluit `ifcSource` uit;
-  verouderde AutoSave-kandidaten toetsen haar identiteit apart. Bronherstel hoort bij PR 9;
-  PR 11a sluit de documentroutes aan; PR 11b deelt hun voorbereiding via `state/prepareIfcOutput.ts`
-  met IFC-export en app-MCP. Exports schrijven volledige bytes naar een nieuw doel zonder documentcommit.
-  Pool, planOnly, paneel en dev-bridge blijven bij vreemde inhoud geblokkeerd; bestands-AutoSave schrijft sinds #804
-  stap 8 met de flag aan via de vervanging van Ctrl+S (zie *Auto-save with a building model*).
-- **IFC-bytes naar een nieuw doel (#804, T1; 1131 stap 4).** De aparte ingang `saveNewBytesDialog`/`saveNewBytesToRef`
-  accepteert één `Uint8Array`. Tauri (`writeNewUserBytes`, ook voor `planner_export_ifc`) schrijft die met `createNew`
-  in één aanroep naar een eigen `save-<id>.ops-save.tmp` in dezelfde map en zet dat met `place_file_exclusive` op de
-  naam; nooit `rename` van plugin-fs. Een bestaande naam weigert (`notifications.ifcForeignNewTargetOnly`);
-  `source-changed` stopt zonder terugzetten of opruimen (`notifications.ifcForeignPlaceUnknown`). Alleen
-  `unsupported`, een scopeweigering of een tijdelijk bestand buiten de scope (`forbidden path`) vallen terug op één
-  directe `createNew` op de naam; die is niet crashvast. Web downloadt een Blob; een browserhandle
-  weigert getypeerd omdat exclusieve aanmaak ontbreekt (1130); alleen Ctrl+S op het eigen bestand achter een
-  handle vervangt, via `replaceHandleWithBytes` (1131 stap 2). `saveNewSiteFileBytes` en
-  `saveSiteFileVersionBytes` schrijven een Blob; de laatste eist een basisversie en bewaart de
-  eventuele conflictkopie in het antwoord. Tekst en bestaande binaire exports houden hun gedrag.
-  `ifcSaveBlocked` houdt de overige routes dicht; exclusieve vervanging/bronhash en crashvaste publicatie
-  zijn fase 2 (1131). Bewijs: `check-file-ifc-bytes.ts`.
 - **Storage via the site.** `FileRef` has three kinds: `path` (Tauri), `handle` (Chromium web) and `site`. When the
   page that hosts the tool sets `window.openaecHost` (contract in `src/services/fileAccess/siteHost.ts`), Open, Save,
   Save As, Recent and crash recovery also work against the site (AutoSave deliberately not: every round would be a
@@ -290,141 +252,52 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   target only via `saveTargetRef`. With any host (or in the platform build) the tool runs embedded: no welcome dialog,
   so no language question or tour, and the language comes from the host (`taal`). Dev: `?fakeSite=1` installs a fake
   site. Detail: `docs/platformbouw.md`.
-- **IFC building-model guard.** Opening files with `IfcProduct`/`IfcTypeProduct` objects is temporarily
-  blocked before import (knownbug 110): the planning writer does not preserve them. The checked-in
-  type inventory comes from official IFC2X3 TC1, IFC4 ADD2 TC1 and IFC4X3 ADD2 schemas; regenerate
-  with `scripts/ifc-product-types.py`. Edit the separate planning file, then merge externally.
-  `readIFC` and the save-target check read the whole file with the ISO 10303-21 grammar
-  (`src/services/ifc/stepFileGrammar.ts`); without the flag below, a model type it sees refuses, also before the point
-  where a file breaks (with the flag the bytes route runs it on the text the reader gets, without the
-  model part V).
-  Otherwise `readIFC` reads only the first data section: the first `DATA;` up to the first `ENDSEC;`. It takes those
-  entities from the same grammar pass, in one pass over the file; an instance with a comment, control character or
-  print directive is read on its own as before. A failed grammar, a reached recording limit,
-  a URI in the data or a `DATA;` that is not a grammar section head sends reading to the old loop. The recording
-  limit accounts for the decoded source before collecting records. Guard: `check-ifc-grammar-entities.ts`
-  (entities equal to the old loop over the corpus and a fuzz). The save-target
-  check runs only with the flag `ifcForeignContent`: model content refuses early, then the full C/A/V scan must
-  prove that no foreign part remains. Unreadable existing targets refuse. Historical own headers share the exact
-  recognition below; their DATA sections are still scanned strictly.
-  Behind the feature flag `ifcForeignContent` (#804 phase 1a; off by default) every IFC open
-  route reads bytes through `src/services/ifc/foreign/ifcBytesRoute.ts` (scanner and classification in a Worker, the
-  reader follows `selectPlanning`; a scanner refusal stops document activation) and keeps a source with a foreign part in
-  `ifcSource` (document contract, `snapshot: 'none'`: outside undo, recovery and MCP backup); an ordinary IFC keeps no
-  source, only the `plainStep` proof on its known-target fingerprint. A document with a foreign
-  part can use a prepared merge in document Save As to a new desktop name, browser download and site versions
-  with a mandatory base version (1c PR 11a). IFC export and app-MCP export use the same preparation
-  for complete files to new targets (PR 11b), without changing the document source, target or literal calendars.
-  `ifcFullWriteBlocked` guards these routes; `ifcSaveBlocked` keeps pool, pane and dev-bridge blocked, and file AutoSave with the flag off or the source missing. Local existing targets remain refused (1131), except Ctrl+S and Auto-save (#804 step 8) on the document's own browser handle (1131 step 2: content check before the merge and just before `close()`, inside `replaceWithRecoveryPending`) and on the document's own desktop path (1131 step 5b: `replaceOwnPathWithRecovery` inside the save's one `runProjectFileWrite`, never a fallback to the ordinary write; the close question closes only on the boolean of `commitSavedDocument`).
-  A successful document write commits source, target mark and literal calendars together; a download keeps the
-  opening source and target. Missing source bytes block IFC output (`src/state/ifcForeignGuard.ts`); only explicit Save As with the flag on may
-  write planning alone after a cancel-by-default question. The original target stays protected by the same mark
-  with `sourceMissing: false`, persisted in the existing recovery metadata (1c PR 9e). Before classification, only after a
-  strict scan failure, `foreign/oldOwnHeader.ts` masks only the three free fields on an equally long independent
-  copy. The exact LF/IFC4X3 header of the 17 raw tags v2026.2.0 through v2026.7.12 is recognized once in
-  `src/services/ifc/oldOwnHeader.ts`, shared with the target stream and the reader's data-section start. DATA; or
-  ENDSEC; inside those free fields is header text; semicolons are allowed, field syntax and controls are refused.
-  The shared limit equals main: 64 KiB of UTF-8 from the file start through the LF after FILE_NAME. Entity starts,
-  comment markers or quote/field separators (also spaced) retain the main route; they are never masked or skipped.
-  Other inputs retain main's data-section rule (knownbug 1061); broken headers
-  outside that exact template are unreadable as targets. Original bytes/positions and strict DATA scanning remain.
-  Other foreign-content write routes stay blocked.
-- **IFC 4.3 is the native format**; there is no JSON project format, except IFCX behind the feature flag `ifcx` (#804
-  phase 3, below). New domain data must round-trip through
-  `ifcWriter`/`ifcReader`, or it is gone after saving. CSV/MSPDI/P6/`.mpp`/`.xer` are adapters. The file schema is
-  per project (`Project.ifcSchema`, default `IFC4X3_ADD2`); never write silently in another one. Text is read with
-  one rule per file (owner decision 5, 2026-12-05; `stepTextCoding`): a file only OPS 0.1 wrote reads literally,
-  as main did (with the flag on, a foreign part found by the scan makes it mixed); OPS 0.2 and other programs read as standard STEP; a mixed file reads as standard STEP and reports
-  every text whose two readings differ (`ifcTextReadings`, core warning `OPS_01_TEXT_AMBIGUOUS`). A file that is not
-  read literally takes its string boundaries from the literal lexing only when that alone is well-formed (a recognized
-  old OPS header counts as well-formed); when no reading gives complete record boundaries, opening refuses
-  (`onduidelijke-tekstgrenzen`) instead of showing part of the schedule. Route:
-  `docs/ifc-round-trip.md`; depth in the `tauri-ifc` rule.
-- **IFCX behind the flag `ifcx` (#804 phase 3, F3-4).** The core `src/services/ifc/ifcx/` (`writeIfcx`, `readIfcx`,
-  `classifyIfcx`, profile in `docs/ifcx-profiel.md`) imports nothing from `src/state/` and reaches no store, slice,
-  component or hook (`verify:store-boundaries`); the load boundary it shares with the app (`documentDataFromImport`,
-  `buildWriteIFCInput`) lives in `src/services/documentData.ts`. Only with the flag the registry knows the format `ifcx`
-  (`FormatReadOptions.ifcx`). The app's open routes (dialog, Recent, site, drop, launch files, MCP import and
-  external links, dev link) take their options from `readOptionsFor(flags)`; the launch route passes only its `ifcx`
-  part on, and the dev bridge (`window.__OPS__`) builds `{ ifcx: true }` itself, both only with the flag on. One name
-  rule, `isIfcxName` (a name without a dot is never IFCX), serves the registry and the write routes. **Rule F: the
-  format is a property of the document.** The reader that opened the file records it (`fileFormat` in
-  `DOCUMENT_FIELDS`, default `ifc`), and for IFCX also the read version (length and SHA-256 of the read bytes) as
-  `knownTargetFingerprint`; both survive a tab switch, duplicating and crash recovery (manifest field `ifcx`,
-  `recoveryIfcx.ts`). The #1174 version guard always applies to an IFCX document, also with `ifcForeignContent` off;
-  for a document read as STEP it stays as on main (`versionGuarded` in `src/state/versionGuard.ts`, the one place).
-  The name of a target never decides the format of an existing document: a document read as STEP writes STEP, also
-  when it is called `.ifcx`. A write attempt fixes the document format and the flags at its start (`outputFormat` in
-  `src/state/ifcxGuard.ts`, from the state it captures); a flag switch counts from the next attempt. An IFCX document
-  writes IFCX to its own target with the flag on and refuses with it off (`ifcxWriteBlocked`, one notice); Save As
-  then writes STEP to a name on `.ifc`. A new target gets a name in the written format (`nameWithFormat`); in the
-  browser an IFCX document writes a new target only as a download, like a merge (the save picker has already emptied
-  an existing file). A STEP write (export, `planner_export_ifc` with `overwrite: true`, dev bridge) to the file of an
-  open IFCX document refuses (`isOpenIfcxFile`), and `planner_export_ifc` refuses a `.ifcx` path while names follow the
-  format. An IFCX writer job runs only in the save worker (no main-thread fallback; without a worker the existing save
-  error); an existing target that is not the own known version is classified by the worker (`classifyIfcx`), and only
-  an own IFCX, an empty file or a new name may be replaced. A refusal of the core (`IfcxWriteRefusedError`, also across
-  the worker) is one notice; Auto-save does not compute the same refused content again. Proof: `check-ifcx-app.ts`.
+- **`.opn` is the native format** (fork, `docs/plano-formato-opn.md`): one SQLite file per project, written and read
+  with sql.js (WASM) by `writeOpn`/`readOpn` in `src/services/opn/`. There is no JSON project format, and IFC/IFCX are
+  gone (F6). The resource library is a separate `.opnlib` (`src/services/library/libraryOpn.ts`). CSV/MSPDI/P6/`.mpp`/`.xer`
+  are adapters (`src/services/formatRegistry.ts`). The app writes through one Worker (`opnBytesOf` in
+  `src/state/opnSave.ts`, `opnWorkerClient.ts`; it falls back to `writeOpn` on the main thread when no worker runs).
+  New project data must round-trip through `.opn`: `opnDocumentOf` (`src/state/opnDocumentOf.ts`) takes exactly
+  `OPN_FILE_KEYS`, and every `DocumentPayload` field must be in `OPN_FILE_KEYS` or `OPN_SESSION_KEYS`
+  (`src/services/opn/opnDocument.ts`, a compile error otherwise). Proof: `check-opn-formato.ts`.
 - **Document contract.** New project data belongs in `DOCUMENT_FIELDS` (`src/state/documentContract.ts`),
   otherwise it does not survive a document switch, undo, crash recovery or save. A `DocumentPayload` field
   missing from that list is a compile error.
-- **IFC source after open.** With `ifcForeignContent`, Open (file, site) shows an IFC that the reader could read
-  before the foreign scan as soon as the reader is done; the scan finishes in the background. Until then the document
-  entry carries `sourceScan` (`src/state/documentSource.ts`: not in `DOCUMENT_FIELDS`, not in undo, never in recovery)
-  and `ifcSource` is still null. Every write route (Save, Save As, export, file AutoSave, the recovery round, MCP
-  export and backup) waits through `untilSourceSettled`/`settledOpenDocuments` (the store action `ifcSourceOf`) before
-  it reads the document; never treat a null `ifcSource` as "no foreign content" while `sourceScanPending`. A scan that
-  fails after open gives the refused-open notice and marks the source missing (`foreignSourceMark.sourceMissing`).
 - **One Zustand+Immer store built from slices** (`src/state/appStore.ts`; the factory `createAppStoreContext`
   lives in `src/state/appStoreFactory.ts`, `appStore.ts` adds the one mounted singleton); slices are typed against the full
   `AppState`. Core runtime factories and store-bound MCP tools never import `useAppStore`/`appStoreContext`.
   UI/dialog flags: type in `UIState` (`slices/types.ts`), action in `uiSlice.ts`; persistent settings in
   `src/utils/settingsRegistry.ts`. Undo/redo is snapshot-based (`beginUndoable` → mutation → `finishUndoable`).
 - **Headless core.** `src/core/` (`index.ts` + `api.ts`) is the public API of the package
-  `@openaec/open-planner-core` (`npm run build:core`, not published): open IFC text, `schedule()` like F5,
-  JSON summary, `toIfc()`, one error type with a fixed `code`. `openIfcBytes` takes the bytes route of the app with
-  the flag `ifcForeignContent` on (set in the document's own context) only when it keeps foreign content, which main
-  refused (a building model when opening, other programs' data when writing): then `toIfcBytes()` returns that content
-  byte for byte and `foreignContent` is set (without foreign content the summary has no such field, as on main). Every
-  other input runs exactly the text route of main (`openIfc(text)`/`toIfc()`, unchanged; `docs/headless-kern.md`,
-  *Twee routes*). Fork: `openOpn(bytes)` and `toOpn()` read and write `.opn` (SQLite via sql.js; `build:core` embeds
-  the WASM as base64, define `__OPS_CORE_SQLITE_WASM__`; errors `OPN_READ_FAILED`/`OPN_WRITE_FAILED`). The HTTP API
-  uses only the text route for IFC, also takes an `.opn` body (detected by the SQLite header) and `?output=opn`, and
-  answers every IFC request byte for byte as `headless/server/main-reference.json` (checked by the smoke test), which the
-  fork pins from its own server, not from the original's main. The core builds its own context per document from
+  `@openaec/open-planner-core` (`npm run build:core`, not published): `openOpn(bytes)`, `schedule()` like F5, a JSON
+  summary, `toOpn()`, one error type with a fixed `code` (`OPN_READ_FAILED`/`OPN_WRITE_FAILED` among them). `build:core`
+  embeds the sql.js WASM as base64 (define `__OPS_CORE_SQLITE_WASM__`). `api.ts` imports nothing and is the contract:
+  a change there is a contract change (`docs/headless-kern.md`). The core builds its own context per document from
   `appStoreFactory.ts` and imports no value from `appStore.ts` (`verify:store-boundaries`); the build fails if
-  React, Tauri, the singleton or the i18n UI config end up in the bundle. `api.ts` imports nothing and is the
-  contract: a change there is a contract change (`docs/headless-kern.md`). Guards: `check-headless-core.ts`
+  React, Tauri, the singleton or the i18n UI config end up in the bundle. Guards: `check-headless-core.ts`
   (core = app for every example) and `verify:core-package`.
   The HTTP API on top of it (`headless/server/`, contract `openapi.yaml`, container `Dockerfile`, AWS ECS
-  Fargate template `deploy/aws/ecs-fargate.yaml`) is tested by `.github/workflows/headless-api.yml`
+  Fargate template `deploy/aws/ecs-fargate.yaml`) takes only an `.opn` body and answers a JSON summary or, with
+  `?output=opn`, the recalculated `.opn`. It is tested by `.github/workflows/headless-api.yml`
   (local server + container + smoke test, `cfn-lint`), not by `verify`. Detail: `docs/headless-api.md`.
 - **Headless MCP server.** `headless/mcp-server/` runs the same `planner_*` tools as the app bridge on Node
   (stdio default, streamable HTTP on loopback with the bridge's HTTP contract), on its own store context, with file
   tools confined to `--root` (lexical + exact `realpath` check, operations run synchronously relative to the checked folder
-  object via `chdir` + native `realpath('.')`, `O_NOFOLLOW`;
-  atomic save with no direct-write fallback), content checks of existing write targets independent of the app flag
-  (`scanForeign` C/A/V; unreadable targets refused, historical own headers use the shared recognition), no replacing of an existing file while the desktop app runs (`appLock.ts`
-  reads `open-files*.json` from the app's data folders or `--discovery-dir` on every write), its own XML parser as `DOMParser` (`xmlDom.ts`, for MSPDI/P6 XML) and
-  MCP backups in its own data folder. IFC follows the core's `openIfcBytes` rule (#804, knownbug 1136): the host sets
-  `ifcForeignContent` in its own store plus `fileToolDeps.mainRouteUnlessForeign`, and `planner_import_schedule` gives every
-  IFC one of three states: proven own (the core's write gate `textWriteCheck` finds no model, C, A or V, and the plain writer gives back every
-  slot of every piece with a slot table, #1219) opens on main's text route with main's answers and bytes; kept foreign content (the bytes route preserves it) exports by merge, only to a new
-  name (`McpFileFs.writeNewUserBytes`: own temp file, `fsync`, then `link`; knownbug 2240); anything else opens like main but
-  gets the existing "source missing" mark, so every IFC output refuses with `VALIDATION` before any I/O and the MCP backup is
-  skipped (`withheld` on the backup binding; the envelope says `backupWithheld`)
-  (`tests/mcp/cases-headless-server.ts`; `cases-headless-pariteit.ts` against a main worktree via `OPS_MAIN_WORKTREE`). It reuses the
-  dispatcher, registry, `runtime.ts`, the tools and `requestHandler.ts`; what differs from the app goes through seams that
-  the app leaves empty (`fileToolDeps` with `mainRouteUnlessForeign`, the backup binding's `withheld`, `McpFileFs.confine`,
-  `guideToolDeps`, `createAppBackupService` overrides). Code it bundles imports
+  object via `chdir` + native `realpath('.')`, `O_NOFOLLOW`; atomic save with no direct-write fallback).
+  `planner_export_opn` with `overwrite: true` replaces only an existing `.opn`. It never replaces an existing file while
+  the desktop app runs (`appLock.ts` reads `open-files*.json` from the app's data folders or `--discovery-dir` on every
+  write). Its own XML parser serves as `DOMParser` (`xmlDom.ts`, for MSPDI/P6 XML); MCP backups are `.opn` in its own
+  data folder. It reuses the dispatcher, registry, `runtime.ts`, the tools and `requestHandler.ts`; what differs from
+  the app goes through seams that the app leaves empty (`fileToolDeps`, `McpFileFs.confine`, `guideToolDeps`,
+  `createAppBackupService` overrides). Code it bundles imports
   no value from `appStore.ts` (`verify:store-boundaries`); `npm run build:mcp-server` fails on React, Tauri, the
   singleton, `src/components/`, `src/hooks/` or the i18n UI config in the bundle. `tests/mcp/bridgeMirror.ts` uses its
   `http.ts`, so a change to `mcp_bridge.rs`'s HTTP layer means changing `headless/mcp-server/src/http.ts`.
   Fork: an opt-in OAuth 2.1 login for cloud clients such as ChatGPT (`oauth.ts`, on only with `--public-url` plus a
   password; without them `http.ts` behaves exactly as above): discovery metadata, dynamic client registration, a
   password consent page, PKCE S256 and rotating refresh tokens; `/mcp` then takes the fixed token or an OAuth access
-  token. Test `tests/mcp/cases-headless-oauth.ts`; Docker wiring in `deploy/web/`.
-  Detail: `docs/headless-mcp.md`.
+  token. Tests `tests/mcp/cases-headless-server.ts` and `tests/mcp/cases-headless-oauth.ts`; Docker wiring in
+  `deploy/web/`. Detail: `docs/headless-mcp.md`.
 - **Scheduling is manual, not reactive.** `runCPM` → `solveProject()`; call it after mutating tasks,
   relations or the calendar (store actions do not do it themselves; only the setting Automatisch berekenen,
   `ui.autoCalcCPM`, runs it via `useAutoCalcCPM`). The store default stays off (headless core, MCP server, tests);
@@ -434,11 +307,8 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   Write-back: `applyCpmResult.ts`; relations/lag: `relationMath.ts`.
 - **Minute model.** Scheduling engines use effective work blocks for scalar and explicit calendars.
   Task dates normalize to instants at load and input; project dates keep their entered form (D1/D5/D2
-  at calculation). `minuteModelPending` carries the undoable conversion of old documents; persistent
-  calculations inside an editing event call `runCPM({ withinEvent: true })`. IFC writes `TimeModel`
-  after conversion and chooses anchor dates or `LiteralTimes` per calendar and per document; a calendar
-  that is literal in the file (when opened, or saved so in this session) stays literal (`ifcLiteralCalendarIds`,
-  `src/state/savedLiteralCalendars.ts`, knownbug 1026).
+  at calculation). `minuteModelPending` (an `.opn` field) carries the undoable conversion of old documents; persistent
+  calculations inside an editing event call `runCPM({ withinEvent: true })`.
 - **Scheduling profiles, not a format flag.** P6/MSP/OPS behaviour runs through named conventions in
   `src/engine/scheduler/conventions/registry.ts`; the solver only gets `EffectiveSchedulingOptions` via
   `solveOptionsFor`/`solveInputFor`. Never an `if` on the source format in the engine (`verify:conventions`);
@@ -451,7 +321,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   `workdayAxis.ts`); interaction in `src/components/canvas/hooks/`. Change visual Gantt behaviour in the
   renderer, not in components.
 - **Notifications go through one channel** from the store — no `alert()` or ad-hoc toasts.
-- **Pending modal questions.** While the actual-start, phase-assignment or missing-model Save As question waits, or
+- **Pending modal questions.** While the actual-start or phase-assignment question waits, or
   "Wordt nog opgeslagen…" shows (`ui.savingBeforeClose`), `isGlobalShortcutFrozen` blocks global app shortcuts and the
   surrounding shell controls are inert,
   including during the actual-start question's Help pause. Help navigation and the question's own controls stay active.
@@ -460,15 +330,14 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   the app opens goes through it, every export format included: a launch file (#1091) reads again when a turn started
   since it was read (`projectFileWriteTurns`); what still writes outside it is listed in knownbug 2033. Quitting the app, closing
   a document (`requestCloseDocument`, `closeDocumentAfterSaves`) and the updater wait for it, with "Wordt nog
-  opgeslagen…" (#804, owner decision 2026-11-17). An empty queue is not enough: their final phase starts with
+  opgeslagen…" (owner decision 2026-11-17). An empty queue is not enough: their final phase starts with
   `closeProjectFileWrites`, after which `runProjectFileWrite` admits nothing new and returns the route's own `closed`
   outcome (nothing written, not marked saved, no notice) until `destroy`/`relaunch` is done or fails. Quitting and the
   updater have one owner of that phase (`claimShutdown`, `src/services/appQuit/shutdownPhase.ts`): during an install a
   window close is swallowed without a question, and the updater waits for a running quit. In quitting's final phase the
   whole app is inert (`ui.appClosing` on `document.body`, including portals, dialogs and their keys), and it never destroys the
-  window with a dirty document: it reopens and asks the close question. A save belongs to the document it was asked for: its re-checks
-  (`refuseChangedDocumentWrite`) and its commit use that document id, never the active document; at most one waiting
-  Ctrl+S per document.
+  window with a dirty document: it reopens and asks the close question. A save belongs to the document it was asked
+  for: its re-checks and its commit use that document, never the active document; at most one waiting Ctrl+S per document.
 - **Tailwind sources.** `src/styles/globals.css` disables automatic detection with `source(none)` and
   registers only `src/` and `index.html` via `@source` (paths relative to that stylesheet). This includes
   extension UI and HTML strings in `src/`; imported component CSS and fonts still build normally.
@@ -483,146 +352,29 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   `src/utils/settingIds.ts`); it then appears in all three places (⚙, Settings tab, Backstage), in search, with
   the changed dot and reset, and `openSettingsAt(id)` / a Help `settings://<id>` link opens it.
   A remembered view choice via a ribbon button or dragging does not belong there.
-- **Save worker (#804 steps 4 to 6).** `src/services/ifc/saveWorker/` computes what `prepareIfcOutput` computes (the
-  plain writer, or the merge with a foreign part) in a Web Worker. The plain writer reuses its worker. A checked merge uses
-  a separate worker that retires after its reply to release transient source data (knownbug 1936, about 2 GB on the desktop at 157 MB).
-  The client owns a verified rename index for the exact committed source of each document. Ctrl+S, Save As and AutoSave
-  promote the candidate whose bytes the document commits. A cancelled write releases its candidate, and a copy stages none.
-  The worker keeps one mirror of the writer input
-  per document (`writerInputMirror.ts`). When a document without a building model is opened, replaced or
-  becomes active for the first time, the mounted app gives the worker that document's base at the next idle moment
-  (`src/state/saveWorkerBase.ts`, idle timeout 1 s; this also starts the worker); if the scan after opening is still
-  running then, the base follows as soon as the scan is done, without waiting for another idle moment. A base holds only for the worker
-  instance that received it (`generation`): switching back to a tab whose base that worker still holds posts nothing.
-  Every document id that leaves the registry or gets new content (closing or
-  replacing a tab) is forgotten on both sides, whatever posted its mirror. **One transfer path** carries the writer
-  input for the base and for every plain writer request: a cursor (`ValueCursor`) walks the input once and emits each
-  bounded part exactly once, at most 20,000 nodes and 1,048,576 bytes per message (`IFC_INPUT_SLICE`), counted as the
-  worst case of the V8 serializer per kind of value: a string or record key 2 bytes per UTF-16 unit plus its header, a
-  byte array the bytes the copy carries, a number 9 bytes, a record 7, a list 17 plus 6 per slot, a Map or Set 7; room
-  for the message envelope and the document id is reserved.
-  A subtree that fits goes whole; a larger one is opened, so long strings, record keys, byte arrays, lists, records,
-  Maps and Sets go in bounded pieces. The worker appends the parts to its partial input (`ValueBuilder`) and installs the mirror only
-  when the last part arrives; a part out of order drops the document's mirror. The base posts one part per idle moment.
-  A writer request continues the same cursor where the base stopped (it does not wait for an answer, the worker handles
-  messages in order), posts the rest with a yield between parts (`scheduler.yield`, otherwise a `MessageChannel` turn),
-  and then sends the job against the finished transfer; a request on a complete mirror sends the difference in the job,
-  and streams it the same way when it does not fit one message. Export → IFC (also with the resource library) passes the
-  active document, so it uses that document's mirror and its export-only project fields travel as a difference; file
-  and commit rules stay those of the export. A request without a document uses a one-off scope that is forgotten
-  afterwards. If the worker dies before `started` while parts go out, the request falls back like a start
-  failure. On `mirrorMissing` the transfer starts again from nothing, once. The difference goes by reference
-  (Immer keeps unchanged data), also inside a changed element (a renamed baseline does not resend its rows); lists go as
-  runs of reused indexes plus the changed elements, paired with the old element at the same place (one inserted or
-  removed plain value does not shift the rest), records as key/value pairs (own keys such as `__proto__` stay own keys).
-  The worker rebuilds the full input, deep-frozen, and runs the writer unchanged. The mounted app owns one client
-  (`appStore.ts`) and hands its compute function to the save routes unconditionally, through
-  `StoreRuntimeOptions.ifcSaveCompute`: the plain writer and the merge run in the worker for Ctrl+S (also *Save* in the
-  close question), Save As, Export → IFC, the export with the resource library and Auto-save to the file
-  (`fileAutoSave.ts`, `compute` from `useAutoSave`; it checks its target after the computation, in the same write turn,
-  like Ctrl+S). Headless, scratch and test contexts, crash recovery and
-  `planner_export_ifc` stay on the main thread. A plain writer answer carries the worker's bytes; they go straight to
-  the write layer (`FileData`, `saveDataDialog`, `saveToRef`), never through text; the text only exists when the main
-  thread computed (the worker did not start). The plain writer keeps its right to overwrite (`saveFileDialog` /
-  `saveBytesDialog`, the atomic replace); `saveNewBytesDialog` stays the merge's exclusive route. `prepareIfcOutput`
-  keeps the decision (mode, flag, guard, plan-only question). The source goes over as a copy (the main thread keeps the bytes),
-  output buffers come back transferred, content errors arrive as the same error class, transport failures as
-  `IfcSaveWorkerError` (`ifcSaveWorkerError.ts`). A worker that sends no `started` within the fixed start limit (10 s,
-  the same for every worker) did not start. A plain request then computes on the main thread, as on main, and plain
-  requests stay there for the rest of the session. A checked merge uses its own client, so an answer or refusal
-  from the merge worker leaves the plain writer's worker and input mirror available. A merge falls
-  back only while its client has never started a worker; after that its start failure is an error (`not-started`),
-  never the main thread. A crash, timeout or unreadable answer after the start is an error, never a retry on the main
-  thread; so is an answer that does not fit the request (`resultFits`). The save routes treat that error as a failed save
-  before any I/O (one notice, `ifcSaveWorkerFailed`). The worker loads `appStoreFactory.ts`, never `appStore.ts`; worker
-  bundles get the headless-core boundary (`vite.config.ts`: `zustand` without React, `STUBBED` modules as throwing
-  stubs). Only a document open can retain one authenticated scan in the merge worker. The open attempt releases its receipt
-  on exit unless the activation subscription claims it for the exact document source. During a replacement, recovery can reuse
-  a proven rename candidate for the same document, source version and snapshot input. If that candidate supplies the snapshot
-  during serialization, recovery aborts the competing serializer and resets its worker for the next job.
-  Tests: `check-save-worker.ts` (bytes, errors, lifetime), `check-ifc-document-save.ts` (the routes with an
-  injected worker), `save-worker-production.spec.ts` (the production config, its modules incl. dynamic chunks) and
-  `settings-tabs.spec.ts` (the app gives the worker a base before the first save and computes in it on a real Ctrl+S,
-  for a model and a plain file), plus `check-save-worker-spiegel.ts` (the difference protocol: byte-identical to a full
-  write after every edit, size of a small edit, own keys, restart and error, slices bounded in nodes and in measured
-  serialized bytes with long strings, CJK strings and keys, a record key larger than a slice, byte arrays, Maps and
-  Sets, no node sent twice, a large replacement, a save before the first slice and after one slice, a save without a
-  document, a retained XER archive with no message over 1 MiB, an IFCX file with 12,000 element links (ASCII and CJK
-  link targets, cold and after the base) with no message over 1 MiB, an own field with an id over 1 MiB, the work on a
-  10,000-task plan, two tabs saved in turn, a worker replaced by a model save (also while the planning tab is already
-  active again), Export → IFC via the mirror, closing a tab, an export queued while its tab closes, and a tab saved
-  before its seed and then closed, a base that follows the scan after opening); `settings-tabs.spec.ts` records each outgoing slice and job with its base.
-- **Save status in the status bar** (#804 step 5, every document): "Saving…" from the request (Ctrl+S, Save As, *Save*
+- **Save status in the status bar** (every document): "Saving…" from the request (Ctrl+S, Save As, *Save*
   in the close question) through the end of the whole save, then "Saved 14:32", and "Unsaved" once the document changes
   again. It lives on the document registry (`DocumentEntry.saveState`, `src/state/documentSaveState.ts`), not in
   `DOCUMENT_FIELDS`; `commitSavedDocument` stamps the time. A failure is a normal notice, never a status.
-- **Document content identity** (#1020 fix round 1): a save belongs to the content it was requested for
+- **Document content identity** (#1020): a save belongs to the content it was requested for
   (`DocumentContentRef`: document id plus `DocumentEntry.content`), not to the tab. Only `replaceDocumentContent`
   changes it: another project in the same tab (`applyLoadedProject` without edit and with another project id, which
   includes `api.data.loadProject`, opening into the empty tab), `newProject` and `createNewProject`; a
-  read-modify-load of the same project keeps it. `refuseChangedDocumentWrite` checks it right before every write (also
-  for the plain writer and in `stopBeforeWrite`) and again at the last safe point of the write layer
-  (`RefuseBeforePlace`: before `close()` of an existing browser handle, directly next to `close()` for the merge
-  handle, before setting an existing name aside, before the exclusive placement, before the atomic rename and the site
-  write, also for both IFC exports; a refusal leaves the target unchanged and returns "not written"). A handle fresh
-  from the browser's save picker gets no late check: Chromium already emptied an existing target when it was picked
-  (knownbug 1899), so the save finishes the requested file and only the commit, Recent and an export's success and
-  calendar choice are withheld, `commitSavedDocument` takes the ref and commits nothing to replaced content, and the waiting Ctrl+S,
-  the save status and `markAutoSaveVersionSaved` follow the same ref. Session data,
-  not in `DOCUMENT_FIELDS`.
-- **Auto-save** (crash recovery) is throttled to 10 s — deliberately a throttle, not a debounce. Changed IFC snapshots
-  serialize on one reusable Web Worker (same writer fallback without Worker); only writer input and XER archive
-  references cross that boundary, never file handles or archive bytes. Stop is checked again before committing. Runs in both
-  Tauri (`appDataDir`) and browser (IndexedDB), keyed by worktree instance slug. Recovery reads versions
-  1–5 plus the historical unversioned web `docIds` form. A desktop replacement of the own file (knownbug 1131 step 5)
-  keeps its own record `recovery[.<slug>].replace.<id>.json` outside the manifest (`replaceRecords.ts`). With `ifcForeignContent`, an optional per-document
-  `ifcSource` reference (sha256, byteLength, foreign, optional browser handle and, while a replacement runs,
-  `pendingSha256`) restores a foreign source through the ordinary bytes-open route after hash verification against
-  either hash; the snapshot supplies the edited planning. Foreign documents
-  keep no save target in the manifest, so older readers restore planning with `sourceMissing` and no target.
-  Desktop paths and browser handles read the source again. Browser files without a handle and site files use
-  best-effort source copies in a separate `ops-ifc-sources.<recoveryBase>` IndexedDB database (created only when needed
-  with the flag on): one byte blob per sha256 plus small per-session/document references and site base versions.
-  Copies commit before the manifest; cleanup follows it and keeps referenced bytes, other sessions and unknown sets.
-  A save that replaces a file another open document uses only as its source (a duplicate) first gets that document a
-  source copy (desktop: a content-addressed blob next to the XER archives, `archived` on its manifest `ifcSource`) and
-  writes only once the manifest names it; otherwise it refuses with `ifcForeignSourceNotSecured` (`securesSources` in
-  `ifcForeignGuard.ts`).
-  Copy failures keep planning recovery working without a dangling source reference, with one notice and no retries for that document in the session.
-  The existing recovery database stays v3 and its stores/records remain unchanged. Unknown/invalid manifests also block later writes,
-  clearing and session rotation for that recovery set; unknown foreign web generations and shared archive blobs
-  are preserved during cleanup. A manifest has unique document IDs (also historical web `docIds`). Web recovery DB v3
-  adds a non-unique `records.kind` index without rewriting record/blob content: every `kind: manifest` record
-  plus every canonical manifest key is a candidate, regardless of key or candidate order. See `recoveryManifest.ts`
-  and `recoveryStore.ts`; upgrade/blocking/error limits are in `docs/xer-recovery-guardrails.md`.
-  A blocked web upgrade completes startup with a persistent storage warning; recovery refuses further DB
-  access until reload, even after unblocking. There is no fallback to writing an older DB version.
-- **Auto-save with a building model (#804 step 8).** With `ifcForeignContent` on and the source present, a document with
-  a foreign part takes part in Auto-save through the same replacement as Ctrl+S on its own target
-  (`replaceOwnHandleWithRecovery` / `replaceOwnPathWithRecovery` in `src/state/ownFileReplace.ts`, never
-  `saveToRefWithoutPrompt`, never the site or a download), inside one `runYieldingProjectFileWrite`
-  (`writeCoordinator.ts`): content check, target and source check, merge in the save worker, the check again, the
-  replacement with its recovery record, and the commit. Its own rhythm per document (`modelAutoSaveRhythm.ts`, clock
-  injectable): 30 s of rest, at most 5 min after the first unsaved change, and never sooner than ten times the measured
-  duration of the previous round after its start; typing in open field input (`state/textEntryActivity.ts`) restarts the
-  rest. The timers live in `fileAutoSaveTimers.ts`; only the model timer puts a model up for its turn (`flushModels`),
-  the ordinary 10 s round knows no model, and the rhythm is checked again at the turn in the queue. Every
-  other request for the write queue (`runProjectFileWrite`: Ctrl+S, Save As, exports, MCP), every wait on it
-  (`whenProjectFileWritesIdle`: closing a tab, the last phase of quit or the updater) and an IFC export over its whole
-  sequence (`withIfcExportPriority`: `claimProjectFileWrite` from the source choice on, also while the plan-only question
-  is open) makes a round yield up to the boundary in the shared replacement (`stopBeforeWrite` with
-  `YieldingTurn.pass()`, once recovery is recorded); an export pins its document at the call and waits for a round past
-  that boundary (`whenProjectFilePlacementSettled`). An ordinary Auto-save tick (`runAutoSaveTickWrite`) never makes a
-  round yield: it waits its turn and writes right after the model round, so a model round always gets its turn. The
-  write coordinator is the one place that assigns these turns. On yielding, the worker stops that one job (`IfcOutputCompute`'s `stop` signal),
-  nothing is written or left behind, no notice, the document stays dirty, and the round returns after the next rest.
-  Past that boundary the round runs to its end. It never asks a question (no write permission, or a too-tight anchor of
-  a dependent project by the same assessment as Ctrl+S, `tightAnchorsIfSaved`: it skips the document). A
-  changed or missing own file, a target outside the scope (knownbug 1762), an unrecordable or leftover recovery record
-  stop it for that document with one notice per session (`state/modelAutoSaveNotices.ts`) until the planner saves or
-  picks another target. With the flag off a plain document keeps its 10 s throttle and its write route (for the save
-  worker after a model merge see knownbug 2025).
-  Tests: `check-actual-autosave.ts` (rhythm, yielding), `check-ifc-document-save.ts`, `check-ifc-own-file-replace.ts`.
+  read-modify-load of the same project keeps it. The save route checks it (`sameDocumentContent`) right before every
+  write and again at the last safe point of the write layer (`RefuseBeforePlace`); a refusal leaves the target
+  unchanged and returns "not written". A handle fresh from the browser's save picker gets no late check: Chromium
+  already emptied an existing target when it was picked (knownbug 1899). `commitSavedDocument` commits nothing to
+  replaced content, and the waiting Ctrl+S, the save status and `markAutoSaveVersionSaved` follow the same ref.
+  Session data, not in `DOCUMENT_FIELDS`.
+- **Auto-save** (crash recovery) is throttled to 10 s — deliberately a throttle, not a debounce. Each changed document
+  is serialized as `.opn` bytes (`recoveryOpnSnapshot.ts`, base64 behind an `OPN-SNAPSHOT;` prefix) through the same
+  writer as Save. It runs in both Tauri (`appDataDir`) and browser (IndexedDB, database v3), keyed by worktree instance
+  slug. The manifest reads versions 1–6 and writes 5 (`recoveryManifest.ts`); recovery file names still end in `.ifc`
+  and the manifest document field is still called `ifc` (`recoveryPaths.ts`), so do not rename them without a
+  migration. XER source archives travel next to the snapshots. Unknown or invalid manifests block later writes,
+  clearing and session rotation for that recovery set. See `recoveryStore.ts` and `docs/xer-recovery-guardrails.md`.
+  Auto-save to the file itself (`autoSaveToFile` per document, `src/services/actualAutosave/`) is a separate 10 s
+  round through `runAutoSaveTickWrite`; it skips site targets, and a round while a manual write is queued.
 - **`immer` is pinned exactly to `11.1.4` (no `^`) — do not put the caret back.** Immer sits directly under
   undo/redo, snapshot sharing and auto-freeze; from 11.1.8 the build breaks too (typing of `current`/`original`,
   see `src/state/immerDraft.ts`). Bumping is a deliberate, separately reviewed change.
@@ -631,13 +383,13 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 ## Facts that `verify:docs` guards here
 
 - Ribbon tabs (`RibbonTab`): `file`, `start`, `planning`, `resources`, `beeld`, `instellingen`, `table`,
-  `ifc`, `report`, `ai` (only with `ui.aiMode`). Source: `slices/types.ts`.
+  `report`, `ai` (only with `ui.aiMode`). Source: `slices/types.ts`.
 - Backstage sections (`BackstageSection`): `recent`, `export`, `import`, `print`, `project-info`,
   `settings`, `extensions`, `library`, `help`.
 - 3 locales (`nl, en, pt-BR`), each with four namespaces. The fork offers only `en` and `pt-BR` to the user
   (`USER_LOCALES` in `src/i18n/locales.ts`); `nl` stays as the hidden source language of the translation pipeline.
   `pt`/`pt-PT` in the browser pick `pt-BR`. A missing plural form falls back to English, not to `_other`.
-- MCP: The 43 `planner_*` tools live in `src/services/mcp/tools/`. New tool: `docs/recepten/mcp-tool.md`.
+- MCP: The 42 `planner_*` tools live in `src/services/mcp/tools/`. New tool: `docs/recepten/mcp-tool.md`.
 
 ## Worktrees and self-testing
 
@@ -649,7 +401,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 - `.mcp.json` wires up a Playwright MCP server (headless Chromium) to drive the browser dev build.
   `window.__OPS__` (`src/utils/devBridge.ts`) exposes store, log bus, `extensions.*` and observer-only geometry;
   prefer asserting on store state over canvas pixels.
-- For a manual check, hand the owner a dev-server link that opens a file: `?open=tests/fixtures/planningen/plan-03.ifc&theme=dark`
+- For a manual check, hand the owner a dev-server link that opens a file: `?open=tests/fixtures/planningen/plan-03.opn&theme=dark`
   opens that repo file through the normal open route (browser dev server only, never in a build). Detail: `docs/dev-link.md`. The app's own MCP bridge (`planner_*`) is the AI-assistant
   surface, not a test hook. Detail: `docs/self-test-harness.md`.
 
@@ -711,7 +463,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   (owner, 2026-11-16): the release thread starts it, puts every `RELEASE-STOP <code>` in its final report for Ethan and
   never tags itself; release texts come from one `claude -p` text agent inside the script.
   Release text in `docs/release-notes/v<version>.md`; `docs/CHANGELOG.md` only at release.
-- The user term is "resourcebibliotheek"; code/IFC still say `companyId`/`companyName`.
+- The user term is "resourcebibliotheek"; the code still says `companyId`/`companyName`.
 - Screen evidence in a PR: `artifacts/<topic>/`, PNG ≤ ~150 KB, a handful; local QA screenshots in `qa/`.
 - Changing the architecture, a command or a fact above? Update this file in the same PR.
 
@@ -741,7 +493,7 @@ Single-context: one `GLOSSARY.md` (created lazily) and `docs/adr/` at the root. 
 | rule | area |
 |---|---|
 | `state` | store, slices, document contract, `solveProject` |
-| `tauri-ifc` | `src-tauri/`, `src/services/` (file access, IFC) |
+| `tauri-ifc` | `src-tauri/`, `src/services/` (file access, `.opn`) |
 | `mpp` / `xer` | MS Project `.mpp` and P6 `.xer` adapters |
 | `rekenprofielen` | scheduling profiles / conventions, `CPMSolver.ts` |
 | `contour` | resource contours, load, levelling |
@@ -768,7 +520,7 @@ last two: `public/skills/<name>/SKILL.md`, copied byte-identically; they are the
 `planner_get_planning_guide` hands out, next to the English agent guide `public/agent/planning-guide.md`).
 
 Recipes: `docs/recepten/` (MCP tool, setting, translation key, ribbon tab, text size, in-app guide,
-scheduling convention) and `docs/ifc-round-trip.md`. Self-test: `docs/self-test-harness.md`.
+scheduling convention); the `.opn` format and its phases: `docs/plano-formato-opn.md`. Self-test: `docs/self-test-harness.md`.
 Open work: `docs/TODO.md`. `PLAN.md` is the design-phase plan, not the current state.
 Design docs: start at `docs/superpowers/README.md` — read them as *why*, not as *what exists*.
 
@@ -784,9 +536,10 @@ Design docs: start at `docs/superpowers/README.md` — read them as *why*, not a
 | Slices | `src/state/slices/` |
 | CPM solver / calendar engine | `src/engine/scheduler/`, `src/engine/calendar/` |
 | Canvas renderer | `src/engine/renderer/` |
-| IFC read/write | `src/services/ifc/ifcReader`, `ifcWriter` |
-| IFCX (flag `ifcx`) | core `src/services/ifc/ifcx/`, load boundary `src/services/documentData.ts`, reader `src/services/ifc/ifcxOpen.ts`, document format `fileFormat` + `src/state/ifcxGuard.ts`, version guard `src/state/versionGuard.ts` |
+| `.opn` read/write | `src/services/opn/` (`writeOpn`, `readOpn`, worker `opnWorkerClient.ts`), mapping `src/state/opnDocumentOf.ts`, app write `src/state/opnSave.ts` |
+| Resource library file (`.opnlib`) | `src/services/library/libraryOpn.ts` |
+| Formats and adapters | `src/services/formatRegistry.ts`, load boundary `src/services/documentData.ts` |
 | File I/O (Tauri↔web↔site) | `src/services/fileAccess/` (+ `recentFiles.ts`; site contract `siteHost.ts`) |
-| Auto-save / recovery | `src/hooks/useAutoSave.ts`, `src/services/recovery/recoveryStore.ts` |
-| Rust commands (thin) | `src-tauri/src/commands/mod.rs` (`install_kind`), `src-tauri/src/commands/place_file.rs` (`place_file_exclusive`), `src-tauri/src/mcp_bridge.rs` (`mcp_bridge_start`/`mcp_bridge_stop`) |
+| Auto-save / recovery | `src/hooks/useAutoSave.ts`, `src/services/recovery/recoveryStore.ts`, file auto-save `src/services/actualAutosave/` |
+| Rust commands (thin) | `src-tauri/src/commands/mod.rs` (`install_kind`), `src-tauri/src/commands/open_backup_folder.rs` (`open_backup_folder`), `src-tauri/src/mcp_bridge.rs` (`mcp_bridge_start`/`mcp_bridge_stop`) |
 | Tauri config | `src-tauri/tauri.conf.json` (app id `io.github.rogeriochg.openplanner`) |

@@ -1,12 +1,11 @@
 # Open Planner Studio
 
-**Open-source construction planning with a native IFC file format.**
+**Open-source project planning with its own open file format (`.opn`, SQLite).**
 
 Open Planner Studio is a free, open-source scheduling application for the construction industry:
 interactive Gantt charts, Critical Path Method (CPM) scheduling, a Work Breakdown Structure, resource
-management and reporting — with IFC 4.3 (buildingSMART) as its native planning format. Combine the
-planning file with a building model in another IFC tool; the app currently refuses building-model
-IFC files because it cannot preserve their objects. It
+management and reporting — with `.opn` as its native file format: one SQLite database per project,
+readable by any SQLite tool. It
 runs as a desktop app on Windows, macOS and Linux, and directly in your browser.
 
 ![Open Planner Studio](screenshot.png)

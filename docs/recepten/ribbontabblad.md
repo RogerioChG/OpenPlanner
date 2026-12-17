@@ -25,7 +25,7 @@ tegenhouden staat erbij; loopt dit document ooit achter, dan heeft de code gelij
 1. **Voeg het lid toe aan de `RibbonTab`-union** in `src/state/slices/types.ts`:
    ```ts
    export type RibbonTab = 'file' | 'start' | 'planning' | 'resources' | 'beeld' | 'instellingen'
-     | 'table' | 'ifc' | 'report' | 'ai' | 'mijnTab';
+     | 'table' | 'report' | 'ai' | 'mijnTab';
    ```
 2. **Bouw de tab-inhoud** in `ribbonConfig.tsx`: een `RibbonTabConfig` (= `RibbonGroupSpec[]`) — elke
    groep heeft een `id`, een `labelKey` (`'ns:pad'`-vorm, zie stap 4) en `items`
@@ -39,12 +39,12 @@ tegenhouden staat erbij; loopt dit document ooit achter, dan heeft de code gelij
    Dit is de enige stap die de compiler zelf afdwingt: vergeet je de entry, dan compileert
    `ribbonConfig.tsx` niet. `RibbonTabContent.tsx` rendert vervolgens elke tab generiek uit deze
    config — daar hoeft niets bij, tenzij je een geheel nieuw `kind` introduceert.
-3. **Voeg de knop toe** in `Ribbon.tsx`: het nieuwe lid moet in de `tabs`-array staan (rond regel 245)
+3. **Voeg de knop toe** in `Ribbon.tsx`: het nieuwe lid moet in de `tabs`-array staan (rond regel 357)
    om als knop te verschijnen, in de gewenste volgorde. Is de tab altijd zichtbaar, dan is een kale
    toevoeging genoeg; is hij **conditioneel** (zoals `ai`, alleen bij `ui.aiMode`), volg dat patroon:
    ```ts
    const tabs: RibbonTab[] = [
-     'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'ifc', 'report',
+     'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'report',
      ...(aiMode ? (['ai'] as RibbonTab[]) : []),
    ];
    ```

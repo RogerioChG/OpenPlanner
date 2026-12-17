@@ -1,7 +1,7 @@
 import { solveProject } from '@/engine/scheduler/solveProject';
 import { isMultiDocumentImport } from '@/services/importTypes';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { readXER } from '@/services/xer/xerReader';
 import type { ImportResult } from '@/services/importTypes';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
@@ -69,9 +69,9 @@ eq('reader bewaart uitsluitend X7-kloktijden minuut-exact', {
   hourMode: true,
 });
 
-const reloaded = readIFC(writeIFC(opened));
+const reloaded = await opnRoundTrip(documentDataFromImport(opened));
 const roundTripped = reloaded.tasks.find(candidate => candidate.wbsCode === 'H');
-eq('IFC round-trip bewaart de drie X7-kloktijden minuut-exact', {
+eq('.opn-round-trip bewaart de drie X7-kloktijden minuut-exact', {
   stop: roundTripped?.time.stop,
   resume: roundTripped?.time.resume,
   expected: roundTripped?.p6ExpectedFinish,
@@ -102,16 +102,16 @@ eq('dezelfde drie date-only X7-velden promoveren een dagmodusbestand niet', {
   flag: true,
   hourMode: false,
 });
-const dayReloaded = readIFC(writeIFC(dayOnly));
+const dayReloaded = await opnRoundTrip(documentDataFromImport(dayOnly));
 const dayReloadedTask = dayReloaded.tasks.find(candidate => candidate.wbsCode === 'D');
-eq('all-date-only-contrast blijft door IFC exact date-only', {
+eq('all-date-only-contrast: minutenmodel geeft dagranden, Expected Finish blijft door .opn date-only', {
   stop: dayReloadedTask?.time.stop,
   resume: dayReloadedTask?.time.resume,
   expected: dayReloadedTask?.p6ExpectedFinish,
   flag: dayReloadedTask?.p6SuspendResume,
 }, {
-  stop: '2026-08-04',
-  resume: '2026-08-06',
+  stop: '2026-08-04T16:00',
+  resume: '2026-08-06T08:00',
   expected: '2026-08-12',
   flag: true,
 });
@@ -139,9 +139,9 @@ eq('gemengde reader bewaart per X7-veld exact zijn eigen bronvorm', {
   expectedTimestamp: '2026-08-12T13:15',
 });
 
-const mixedReloaded = readIFC(writeIFC(mixed));
+const mixedReloaded = await opnRoundTrip(documentDataFromImport(mixed));
 const mixedReloadedByCode = new Map(mixedReloaded.tasks.map(candidate => [candidate.wbsCode, candidate]));
-eq('gemengde IFC-round-trip bewaart per X7-veld exact zijn eigen bronvorm', {
+eq('gemengde .opn-round-trip bewaart per X7-veld de vorm van het document', {
   expectedDateOnly: mixedReloadedByCode.get('E')?.p6ExpectedFinish,
   stopTimestamp: mixedReloadedByCode.get('E')?.time.stop,
   resumeTimestamp: mixedReloadedByCode.get('E')?.time.resume,
@@ -152,8 +152,8 @@ eq('gemengde IFC-round-trip bewaart per X7-veld exact zijn eigen bronvorm', {
   expectedDateOnly: '2026-08-12',
   stopTimestamp: '2026-08-04T15:30',
   resumeTimestamp: '2026-08-06T09:45',
-  stopDateOnly: '2026-08-04',
-  resumeDateOnly: '2026-08-06',
+  stopDateOnly: '2026-08-04T16:00',
+  resumeDateOnly: '2026-08-06T08:00',
   expectedTimestamp: '2026-08-12T13:15',
 });
 eq('gemengde solver gebruikt date-only Expected Finish als einde van die werkdag, nooit T00:00',
@@ -199,7 +199,7 @@ const finishDayXer = [
 ];
 const finishDaysOpened = readXER(new TextEncoder().encode(finishDayXer.join('\n')));
 if (isMultiDocumentImport(finishDaysOpened)) throw new Error('finishdagfixture gaf meerdere documenten');
-const finishDaysReloaded = readIFC(writeIFC(finishDaysOpened));
+const finishDaysReloaded = await opnRoundTrip(documentDataFromImport(finishDaysOpened));
 const openedFinishByCode = new Map(finishDaysOpened.tasks.map(candidate => [candidate.wbsCode, candidate]));
 const reloadedFinishByCode = new Map(finishDaysReloaded.tasks.map(candidate => [candidate.wbsCode, candidate]));
 const solvedFinishDays = solve(finishDaysReloaded);

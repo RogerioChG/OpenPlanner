@@ -1,4 +1,3 @@
-import { IfcAssignmentWindowsError } from '@/services/ifc/ifcErrors';
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
 import { checkVoltooid } from './checkKit';
 const g = globalThis as unknown as Record<string, unknown>;
@@ -12,8 +11,7 @@ g.localStorage = storage;
 g.sessionStorage = storage;
 installFakeRecoveryIndexedDb();
 const { useAppStore } = await import('@/state/appStore');
-const { writeIFC } = await import('@/services/ifc/ifcWriter');
-const { buildWriteIFCInput } = await import('@/state/ifcSaveInput');
+const { opnBytes } = await import('./opnRoundTrip');
 const S = () => useAppStore.getState();
 const diffs: string[] = [];
 let checks = 0;
@@ -23,7 +21,7 @@ const eq = (label: string, got: unknown, want: unknown) => {
 };
 S().newProject();
 S().addTask({ name: 'Bestaand werk' });
-const ifc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+const opn = await opnBytes(S());
 const originalOpen = S().openAsDocument;
 const originalApply = S().applyLoadedProject;
 let failure: unknown = 'Permission denied (os error 13)';
@@ -32,11 +30,11 @@ win.__TAURI_INTERNALS__ = {
   invoke: async (cmd: string) => {
     if (cmd === 'plugin:dialog|open') {
       if (failAt === 'dialog') throw failure;
-      return failAt === 'cancel' ? null : '/fixture.ifc';
+      return failAt === 'cancel' ? null : '/fixture.opn';
     }
-    if (cmd === 'plugin:fs|read_text_file') {
+    if (cmd === 'plugin:fs|read_file') {
       if (failAt === 'read') throw failure;
-      return new TextEncoder().encode(ifc);
+      return opn;
     }
     throw new Error(`Onverwachte plugin-aanroep: ${cmd}`);
   },
@@ -63,18 +61,13 @@ for (const reason of ['Permission denied (os error 13)', new Error('Onleesbaar b
   }
   failAt = 'apply';
   useAppStore.setState({ openAsDocument: () => { throw failure; },
-    recentFiles: [{ id: 'fixture', name: 'fixture.ifc', ref: { kind: 'path', path: '/fixture.ifc' }, addedAt: 1 }] });
+    recentFiles: [{ id: 'fixture', name: 'fixture.opn', ref: { kind: 'path', path: '/fixture.opn' }, addedAt: 1 }] });
   await checkFailure(`Recent ${typeof reason}`, () => S().openRecentFile('fixture'), 'notifications.openFailed', detail);
   S().newProject();
   useAppStore.setState({ openAsDocument: originalOpen, applyLoadedProject: () => { throw failure; } });
-  await checkFailure(`Voorbeeld ${typeof reason}`, () => S().openExampleFromString(ifc, 'fixture.ifc'), 'notifications.openFailed', detail);
+  await checkFailure(`Voorbeeld ${typeof reason}`, () => S().openExampleFromBytes(opn, 'fixture.opn'), 'notifications.openFailed', detail);
   useAppStore.setState({ applyLoadedProject: originalApply });
 }
-failAt = 'read';
-const ifcResourceGlobalId = '20DFJx7N90a8GYKqZjnTQ5';
-failure = new IfcAssignmentWindowsError(ifcResourceGlobalId);
-await checkFailure('Weigering IFC-toewijzingen', () => S().openFile(),
-  'notifications.ifcAssignmentWindowsConflict', undefined, { resourceGlobalId: ifcResourceGlobalId });
 failAt = 'cancel';
 clear();
 await S().openFile();

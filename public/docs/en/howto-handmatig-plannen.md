@@ -37,7 +37,7 @@ Example: *Deliver window frames* follows *Shell construction* on Monday 8 June. 
 
 **Constraints do not count.** A constraint on a manually scheduled task is kept, but only counts again when you set the task to automatic.
 
-**Exporting.** The IFC project file keeps the flag. A format that does not know it writes a manual task as an ordinary task with the calculated dates, and after the export the app reports that data is lost. See [Exporting](docs://howto-exporteren).
+**Exporting.** The project file (.opn) keeps the flag. A format that does not know it writes a manual task as an ordinary task with the calculated dates, and after the export the app reports that data is lost. See [Exporting](docs://howto-exporteren).
 
 ## See also
 

@@ -18,6 +18,7 @@ import {
 import { getRegisteredHelpArticles, resetRegisteredHelpArticles } from '@/utils/helpArticleRegistry';
 import type { ExtGuide, ExtHelpArticle, ExtensionApi, ExtensionPermission } from '@/extensions/types';
 import { checkVoltooid } from './checkKit';
+import './opnRoundTrip';
 
 async function main(): Promise<void> {
   const diffs: string[] = [];
@@ -52,11 +53,11 @@ async function main(): Promise<void> {
   const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
   const bytes = (s: string) => new TextEncoder().encode(s);
-  const IFC = readFileSync(join(process.cwd(), 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
+  const OPN = new Uint8Array(readFileSync(join(process.cwd(), 'tests/fixtures/planningen/showcase-klein.opn')));
   const ASSETS: Record<string, Uint8Array> = {
     'img/nl/stap.webp': bytes('RIFF-nl'),
     'img/en/stap.webp': bytes('RIFF-en'),
-    'start.ifc': bytes(IFC),
+    'start.opn': OPN,
     'notities.txt': bytes('geen project'),
   };
 
@@ -110,7 +111,7 @@ async function main(): Promise<void> {
       await i18next.changeLanguage(lng);
       throwsWith(`6a ${lng} registerArticles zonder help gooit`, () => api.help.registerArticles([article('tut-a', 1)]), pattern);
       throwsWith(`6b ${lng} unregisterArticles zonder help gooit`, () => api.help.unregisterArticles(), pattern);
-      throwsWith(`6c ${lng} openBundledProject zonder help gooit (synchroon)`, () => api.help.openBundledProject('start.ifc'), pattern);
+      throwsWith(`6c ${lng} openBundledProject zonder help gooit (synchroon)`, () => api.help.openBundledProject('start.opn'), pattern);
       throwsWith(`6d ${lng} startGuide zonder help gooit`, () => api.help.startGuide(guide([step('a')])), pattern);
       throwsWith(`6e ${lng} stopGuide zonder help gooit`, () => api.help.stopGuide(), pattern);
     }
@@ -171,10 +172,10 @@ async function main(): Promise<void> {
     S().addTask({ name: 'Mijn eigen werk' });
     const originalId = S().activeDocumentId;
     const docsBefore = S().documents.length;
-    await rejectsWith('14a onbekende asset wordt afgewezen', () => api.help.openBundledProject('weg.ifc'), /bestaat niet/);
-    await rejectsWith('14b geen .ifc wordt afgewezen', () => api.help.openBundledProject('notities.txt'), /verwacht de naam van een \.ifc-asset/);
+    await rejectsWith('14a onbekende asset wordt afgewezen', () => api.help.openBundledProject('weg.opn'), /bestaat niet/);
+    await rejectsWith('14b geen .opn wordt afgewezen', () => api.help.openBundledProject('notities.txt'), /verwacht de naam van een \.opn-asset/);
     eq('14c na weigeringen geen nieuw document', S().documents.length, docsBefore);
-    await api.help.openBundledProject('start.ifc');
+    await api.help.openBundledProject('start.opn');
     eq('15a een nieuw document erbij', S().documents.length, docsBefore + 1);
     eq('15b het nieuwe document is actief', S().activeDocumentId !== originalId, true);
     eq('15c het project is geladen', S().tasks.length > 0, true);
@@ -184,8 +185,8 @@ async function main(): Promise<void> {
   }
 
   {
-    const has = (name: string) => name === 'start.ifc';
-    eq('16 een geldige begeleiding', validateGuide(guide([step('a', { anchor: 'ribbon:start:addTask', resetAsset: 'start.ifc', check: () => true, prepare: () => {} })]), has), []);
+    const has = (name: string) => name === 'start.opn';
+    eq('16 een geldige begeleiding', validateGuide(guide([step('a', { anchor: 'ribbon:start:addTask', resetAsset: 'start.opn', check: () => true, prepare: () => {} })]), has), []);
     const errs = (g: unknown) => validateGuide(g, has).join(' | ');
     const bad: Array<[string, unknown, RegExp]> = [
       ['17a geen object', null, /moet een object zijn/],
@@ -199,8 +200,8 @@ async function main(): Promise<void> {
       ['17i anker met aanhalingsteken', guide([step('a', { anchor: 'x"]' })]), /anchor moet een ankernaam/],
       ['17j check is geen functie', guide([step('a', { check: true as unknown as () => boolean })]), /check moet een functie/],
       ['17k prepare is geen functie', guide([step('a', { prepare: 'x' as unknown as () => void })]), /prepare moet een functie/],
-      ['17l resetAsset geen .ifc', guide([step('a', { resetAsset: 'notities.txt' })]), /\.ifc-asset/],
-      ['17m resetAsset bestaat niet', guide([step('a', { resetAsset: 'weg.ifc' })]), /zit niet in de assets/],
+      ['17l resetAsset geen .opn', guide([step('a', { resetAsset: 'notities.txt' })]), /\.opn-asset/],
+      ['17m resetAsset bestaat niet', guide([step('a', { resetAsset: 'weg.opn' })]), /zit niet in de assets/],
     ];
     for (const [label, g, pattern] of bad) {
       checks++;
@@ -215,7 +216,7 @@ async function main(): Promise<void> {
   {
     const { ctx, api } = setup('tutorials-guide', ['help']);
     const S = ctx.store.getState;
-    throwsWith('19a ongeldige begeleiding gooit met alle redenen', () => api.help.startGuide(guide([step('a', { resetAsset: 'weg.ifc' })])), /ongeldige begeleiding — .*zit niet in de assets/);
+    throwsWith('19a ongeldige begeleiding gooit met alle redenen', () => api.help.startGuide(guide([step('a', { resetAsset: 'weg.opn' })])), /ongeldige begeleiding — .*zit niet in de assets/);
     eq('19b en start niets', getGuideView(), null);
 
     let checkCalls = 0;
@@ -225,7 +226,7 @@ async function main(): Promise<void> {
         anchor: 'ribbon:start:addTask',
         check: (a) => { checkCalls++; return a.data.getTasks().length > 0; },
         prepare: (a) => { prepared++; a.data.addTask({ name: 'Door Toon mij' }); },
-        resetAsset: 'start.ifc',
+        resetAsset: 'start.opn',
       }),
       step('lezen'),
       step('kapot', { check: () => { throw new Error('boem'); } }),
@@ -339,7 +340,7 @@ async function main(): Promise<void> {
       step('eerste'),
       step('traag', {
         check: () => new Promise<boolean>(resolve => { releases.push(resolve); }),
-        resetAsset: 'start.ifc',
+        resetAsset: 'start.opn',
       }),
     ]));
     guideNext();
@@ -387,16 +388,16 @@ async function main(): Promise<void> {
     const S = ctx.store.getState;
 
     const before = S().ui.notifications.length;
-    reg.openProject!('weg.ifc');
+    reg.openProject!('weg.opn');
     await flush();
     const note = S().ui.notifications.at(-1);
     eq('34a mislukte project://-link ⇒ eigen melding', [S().ui.notifications.length, note?.messageKey, note?.params], [
-      before + 1, 'notifications.extHelpProjectOpenFailed', { name: 'tutorials-dispose', file: 'weg.ifc' },
+      before + 1, 'notifications.extHelpProjectOpenFailed', { name: 'tutorials-dispose', file: 'weg.opn' },
     ]);
     const docs = S().documents.length;
     S().addTask({ name: 'eigen werk' });
-    reg.openProject!('start.ifc');
-    reg.openProject!('start.ifc');
+    reg.openProject!('start.opn');
+    reg.openProject!('start.opn');
     await sleep(50);
     await flush();
     eq('34b dubbelklik op een project://-link opent één document', S().documents.length, docs + 1);
@@ -404,8 +405,8 @@ async function main(): Promise<void> {
     api.help.startGuide(guide([step('a')]));
     S().addTask({ name: 'nog meer eigen werk' });
     const docs2 = S().documents.length;
-    const first = guideOpenProject('start.ifc');
-    void guideOpenProject('start.ifc');
+    const first = guideOpenProject('start.opn');
+    void guideOpenProject('start.opn');
     await first;
     eq('34c dubbelklik in het paneel opent één document', S().documents.length, docs2 + 1);
 
@@ -416,7 +417,7 @@ async function main(): Promise<void> {
     throwsWith('35c startGuide na uitschakelen gooit', () => api.help.startGuide(guide([step('a')])), /na uitschakelen/);
     throwsWith('35d stopGuide na uitschakelen gooit', () => api.help.stopGuide(), /na uitschakelen/);
     throwsWith('35e unregisterArticles na uitschakelen gooit', () => api.help.unregisterArticles(), /na uitschakelen/);
-    await rejectsWith('35f openBundledProject na uitschakelen wordt afgewezen', () => api.help.openBundledProject('start.ifc'), /na uitschakelen/);
+    await rejectsWith('35f openBundledProject na uitschakelen wordt afgewezen', () => api.help.openBundledProject('start.opn'), /na uitschakelen/);
     eq('35g niets achtergebleven in Help of het paneel', [getRegisteredHelpArticles().length, getGuideView()], [0, null]);
     eq('35h de afbeeldingsresolver geeft niets meer', reg.resolveImage!('img/nl/stap.webp'), '');
     eq('35i de eerder uitgegeven blob-URL is ingetrokken', resolveObjectURL(img), undefined);

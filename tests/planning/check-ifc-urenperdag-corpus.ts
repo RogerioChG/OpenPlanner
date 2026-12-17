@@ -2,8 +2,6 @@ import './domStub';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
 import { parseOpenedFile } from '@/services/formatRegistry';
 import { createAppStoreContext } from '@/state/appStore';
 import { deriveHoursPerDay } from '@/services/subdayIo';
@@ -13,6 +11,7 @@ import { writeMSPDI } from '@/services/msproject/mspdiWriter';
 import type { DocumentPayload } from '@/state/documentContract';
 import type { OpenedImport } from '@/services/importTypes';
 import type { WorkCalendar } from '@/types/calendar';
+import { opnBytes } from './opnRoundTrip';
 import { checkVoltooid } from './checkKit';
 
 declare const process: { env: Record<string, string | undefined>; exit(code: number): never };
@@ -92,7 +91,7 @@ function exportHours(p: DocumentPayload): { p6: string[]; mspdi: string[] } {
 
 const root = process.env.OPS_XER_CORPUS;
 if (!root) {
-  console.log('OK  ifc-urenperdag-corpus: corpus niet aanwezig (OPS_XER_CORPUS); de corpusloze toets is check-ifc-urenperdag-blokken');
+  console.log('OK  ifc-urenperdag-corpus: corpus niet aanwezig (OPS_XER_CORPUS)');
   checkVoltooid();
   process.exit(0);
 }
@@ -124,7 +123,7 @@ for (const target of TARGETS) {
   same(`${target.name}: uurkalenders met afwijkende uren per dag`, [...deviating].sort(), [...target.deviating].sort());
   for (const [i, doc] of before.entries()) {
     const label = `${target.name} document ${i + 1}`;
-    const [after] = openInStore(await parseOpenedFile({ name: 'rondgang.ifc', text: writeIFC(buildWriteIFCInput(doc, 'planOnly')) }));
+    const [after] = openInStore(await parseOpenedFile({ name: 'rondgang.opn', bytes: await opnBytes(doc) }));
     same(`${label}: kalenders gelijk na opslaan en heropenen`, calendarList(after), calendarList(doc));
     const tb = taskView(doc);
     const ta = taskView(after);

@@ -1,7 +1,8 @@
 import { normalizeTaskDates } from '@/state/migrations/minuteModel';
 import { useAppStore } from '@/state/appStore';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { writeOpn } from '@/services/opn';
+import type { OpnDocument } from '@/services/opn';
+import { opnDocumentOf } from '@/state/opnDocumentOf';
 import { createDefaultTaskTime } from '@/utils/taskDefaults';
 import { buildGeneratedCalendar } from '@/utils/projectTemplates';
 import { computeGenerateSpan, materializeHolidays } from '@/engine/calendar/generateCalendarHolidays';
@@ -184,8 +185,12 @@ export interface StageFacts {
 
 export interface TutorialStage {
   id: StageId;
-  ifc: string;
+  document: OpnDocument;
   facts: StageFacts;
+}
+
+export function stageBytes(stage: TutorialStage, appVersion: string): Promise<Uint8Array> {
+  return writeOpn(stage.document, { appVersion });
 }
 
 export interface TutorialBuild {
@@ -230,7 +235,7 @@ class Builder {
   }
 
   snapshot(id: StageId): TutorialStage {
-    return { id, ifc: writeIFC(buildWriteIFCInput(S(), 'planOnly')), facts: this.facts() };
+    return { id, document: opnDocumentOf(S()), facts: this.facts() };
   }
 }
 
@@ -470,7 +475,7 @@ export function buildTutorialProject(lang: TutorialLang): TutorialBuild {
   if (f6.counts.baselines !== 1) fail(lang, 'tut-6: geen basisplanning');
   const s6 = b.snapshot('na-tut-6');
   stages.push(s6);
-  stages.push({ id: 'na-tut-7', ifc: s6.ifc, facts: s6.facts });
+  stages.push({ id: 'na-tut-7', document: s6.document, facts: s6.facts });
 
   return {
     lang,

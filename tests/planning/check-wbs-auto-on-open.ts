@@ -3,9 +3,8 @@ import { parseOpenedFile } from '@/services/formatRegistry';
 import { useAppStore } from '@/state/appStore';
 import { activeImportResult, type ImportResult, type OpenedImport } from '@/services/importTypes';
 import { selectUndoHistoryEvent } from '@/state/sessionHistory';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildExportIFCInput } from '@/state/ifcSaveInput';
+import { readOpn } from '@/services/opn';
+import { opnBytes } from './opnRoundTrip';
 import { flattenOrder, deriveWbsCodes } from '@/utils/wbs';
 import type { Task } from '@/types/task';
 import { installDOMParser } from './xmldom-shim';
@@ -58,9 +57,12 @@ async function openText(name: string, text: string): Promise<OpenedImport> {
   await openParsed(parsed, name);
   return parsed;
 }
+async function openBytes(name: string, bytes: Uint8Array): Promise<void> {
+  await openParsed(await parseOpenedFile({ name, bytes }), name);
+}
 const codesInTreeOrder = () => flattenOrder(S().tasks).map(t => t.wbsCode);
 
-const ifcExportCodes = () => flattenOrder(readIFC(writeIFC(buildExportIFCInput(S(), 'planOnly'))).tasks).map(t => t.wbsCode);
+const savedCodes = async () => flattenOrder((await readOpn(await opnBytes(S()))).tasks).map(t => t.wbsCode);
 
 async function main(): Promise<void> {
   const parsedA = await openText('gelijk.xml', mspdi(TREE_CODES));
@@ -70,10 +72,10 @@ async function main(): Promise<void> {
   eq('a3 geen undo-stap', [undoEventCount(), selectUndoHistoryEvent(S().historyEvents, S().activeDocumentId)?.id ?? null], [0, null]);
   eq('a4 document niet gewijzigd', S().isDirty, false);
 
-  const withFlag = ifcExportCodes();
+  const withFlag = await savedCodes();
   useAppStore.setState(st => { st.project.wbsAutoNumber = undefined; });
-  eq('a8 IFC-export: zelfde codes', withFlag, ifcExportCodes());
-  eq('a9 IFC-export: codes = bron', withFlag, TREE_CODES);
+  eq('a8 opslaan: zelfde codes', withFlag, await savedCodes());
+  eq('a9 opslaan: codes = bron', withFlag, TREE_CODES);
 
   await openText('gelijk.xml', mspdi(TREE_CODES));
   const besluit = S().tasks.find(t => t.name === 'Besluit')!;
@@ -97,16 +99,12 @@ async function main(): Promise<void> {
 
   await openText('gelijk.xml', mspdi(TREE_CODES));
   useAppStore.setState(st => { st.project.wbsAutoNumber = false; });
-  const ifcFalse = writeIFC(buildExportIFCInput(S(), 'planOnly'));
-  eq('c0 IFC draagt de vlag false', readIFC(ifcFalse).project.wbsAutoNumber, false);
-  await openText('eigen-false.ifc', ifcFalse);
-  eq('c1 IFC met vlag false ⇒ blijft false', S().project.wbsAutoNumber, false);
+  const opnFalse = await opnBytes(S());
+  eq('c0 bestand draagt de vlag false', (await readOpn(opnFalse)).project.wbsAutoNumber, false);
+  await openBytes('eigen-false.opn', opnFalse);
+  eq('c1 bestand met vlag false ⇒ blijft false', S().project.wbsAutoNumber, false);
   useAppStore.setState(st => { st.project.wbsAutoNumber = undefined; });
-  const ifcNone = writeIFC(buildExportIFCInput(S(), 'planOnly'));
-  eq('c2 vlag leeg in het domein ⇒ export schrijft false', readIFC(ifcNone).project.wbsAutoNumber, false);
-  await openText('derden.ifc', ifcNone);
-  eq('c3 heropenen van die export ⇒ vlag blijft false', S().project.wbsAutoNumber, false);
-  await openText('ouderwets.ifc', ifcNone.replace("'wbsAutoNumber'", "'OudeZonderVlag'"));
+  await openBytes('zonder-vlag.opn', await opnBytes(S()));
   eq('c4 bestand zonder vlag + boomcodes ⇒ nog steeds true', S().project.wbsAutoNumber, true);
 
   const parsedD = await parseOpenedFile({ name: 'leeg.xml', text: mspdi(TREE_CODES) });

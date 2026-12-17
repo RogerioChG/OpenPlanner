@@ -1,19 +1,19 @@
 import { installFakeRecoveryIndexedDb } from './fakeRecoveryIndexedDb';
-import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
 import { RecoveryDeltaTracker, type RecoverySourceDocument } from '@/services/recovery/recoveryDelta';
 import { runRecoveryTick } from '@/services/recovery/recoverySnapshot';
 import { loadRecovery } from '@/services/recovery/recoveryStore';
 import { useAppStore } from '@/state/appStore';
-import {
-  DOCUMENT_FIELDS, capturePayload, recoveryInputFromParsed, type DocumentPayload, type RecoveryDocInput,
-} from '@/state/documentContract';
+import { DOCUMENT_FIELDS, capturePayload, type DocumentPayload, type RecoveryDocInput } from '@/state/documentContract';
+import { readRecoveryEntry } from '@/state/readRecoveryDocument';
 import type { WorkCalendar } from '@/types/calendar';
 import type { TaskTime } from '@/types/task';
 import { checkVoltooid } from './checkKit';
+import { provideNodeSqlite } from './opnRoundTrip';
 
 declare const process: { exit(code: number): never };
 
 installFakeRecoveryIndexedDb();
+provideNodeSqlite();
 
 const S = () => useAppStore.getState();
 const diffs: string[] = [];
@@ -70,15 +70,10 @@ function zelfdeDatum(a: unknown, b: unknown): boolean {
   return ma[2] === undefined || mb[2] === undefined || ma[2] === mb[2];
 }
 const TAAK_INVOERDATUMS = new Set(['scheduleStart', 'scheduleFinish', 'actualStart', 'actualFinish']);
-const STANDAARD_SCHEMA = 'IFC4X3_ADD2';
 
 function metToleranties(voorP: DocumentPayload, naP: DocumentPayload): { voor: DocumentPayload; tolerant: string[] } {
   const v = kopie(voorP);
   const tolerant: string[] = [];
-  if (v.project.ifcSchema === undefined && naP.project.ifcSchema === STANDAARD_SCHEMA) {
-    v.project.ifcSchema = STANDAARD_SCHEMA;
-    tolerant.push('T2 project.ifcSchema');
-  }
   for (const t of v.tasks) {
     const n = naP.tasks.find((x) => x.id === t.id);
     if (!n) continue;
@@ -215,17 +210,8 @@ const loaded = await loadRecovery();
 eq('2b er is precies één herstelkopie', loaded.docs.length, 1);
 const restored: RecoveryDocInput[] = [];
 for (const d of loaded.docs) {
-  const parsed = await readIFCWithXerReconstruction(d.ifc, {}, {
-    resolveXerArchiveReference: (sha256) => loaded.archives.get(sha256),
-  });
-  restored.push(recoveryInputFromParsed(parsed, {
-    id: d.id,
-    filePath: d.filePath,
-    siteFileId: d.siteFileId ?? null,
-    siteFileVersion: d.siteFileVersion ?? null,
-    isDirty: d.isDirty,
-    datesAsRecorded: d.datesAsRecorded,
-  }));
+  const input = await readRecoveryEntry(d);
+  if (input) restored.push(input);
 }
 const result = S().restoreDocuments(restored, loaded.activeDocumentId);
 eq('2c niets overgeslagen', result.skippedIds, []);
@@ -259,8 +245,6 @@ const NIET_HERSTELD: Partial<Record<keyof DocumentPayload, string>> = {
   collapsedTaskIds: 'documentContract.ts payloadFromImport: "view/collapsedTaskIds vult de aanroeper"; geen IFC-data',
   autoSaveToFile: 'documentContract.ts: "Runtime-only: nooit door IFC of recoverymetadata"',
   taskTypesVisible: 'documentContract.ts: "Niet gepersisteerd (bij laden opnieuw afgeleid)"',
-  ifcGlobalIds: 'documentContract.ts: "Alleen readIFC vult hem" — een in de app gemaakt document heeft er vóór het eerste inlezen geen',
-  ifcLiteralCalendarIds: 'documentContract.ts: alleen readIFC vult hem, uit de LiteralTimes die de writer in de herstelkopie schreef (T17); een in de app gemaakt document heeft er vóór het eerste inlezen geen, net als na Opslaan en heropenen',
   resourceLoadResult: 'documentContract.ts: "Afleidbare cache"; het herstelde actieve document rekent hem opnieuw uit (apart vergeleken in 4b)',
 };
 

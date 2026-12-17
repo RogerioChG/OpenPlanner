@@ -6,6 +6,9 @@ import { useAppStore } from '@/state/appStore';
 import { refusalNotice } from '@/state/refusalNotice';
 import { addTaskNearSelection } from '@/state/taskInsertActions';
 import { checkVoltooid } from './checkKit';
+import { provideNodeSqlite } from './opnRoundTrip';
+
+provideNodeSqlite();
 
 const S = () => useAppStore.getState();
 const N = () => S().ui.notifications;
@@ -99,9 +102,9 @@ function opzet(): string {
   clearAll();
   weiger();
   const HERE = fileURLToPath(new URL('.', import.meta.url));
-  const ifc = readFileSync(join(HERE, '..', '..', 'tests', 'fixtures', 'planningen', 'showcase-klein.ifc'), 'utf8');
+  const opn = new Uint8Array(readFileSync(join(HERE, '..', '..', 'tests', 'fixtures', 'planningen', 'showcase-klein.opn')));
   const docVoor = S().activeDocumentId;
-  await S().openExampleFromString(ifc, 'voorbeeld.ifc');
+  await S().openExampleFromBytes(opn, 'voorbeeld.opn');
   eq('6a opzet: het voorbeeld hergebruikt het lege tabblad', S().activeDocumentId, docVoor);
   eq('6b openen in hetzelfde tabblad wist de weigering', N().filter(n => n.refusal).length, 0);
 }

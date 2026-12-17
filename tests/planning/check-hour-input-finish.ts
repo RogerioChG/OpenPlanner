@@ -3,9 +3,7 @@ import { createAppStoreContext } from '@/state/appStore';
 import { createMcpTransactions } from '@/state/runtime/createMcpTransactions';
 import { buildTaskEditPlanEnvironment } from '@/state/gridTransaction';
 import { planTaskCellEdit, planTaskCellEdits } from '@/engine/taskGrid/taskEditPlan';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
+import { opnRoundTrip } from './opnRoundTrip';
 import { recoveryInputFromParsed } from '@/state/documentContract';
 import { createDefaultTaskTime, hourTaskInputFinish } from '@/utils/taskDefaults';
 import { createExtensionApi } from '@/extensions/extensionApi';
@@ -145,15 +143,10 @@ const cell = (taskId: string, columnId: string, value: unknown): CellEditIntent 
 
 {
   const c = freshContext();
-  const id = c.store.getState().addTask({ name: 'IFC' });
+  const id = c.store.getState().addTask({ name: 'Heropend' });
   c.store.getState().updateTask(id, { time: part({ durationMinutes: 720, scheduleDuration: 1.5 }) });
   c.store.getState().runCPM();
-  const ifc = writeIFC(buildWriteIFCInput(c.store.getState(), 'planOnly'));
-  const taskTime = ifc.match(/IFCTASKTIME\('IFC Time'[^\n]*/)?.[0] ?? '';
-  eq('20 IfcTaskTime.ScheduleFinish is het coherente einde', taskTime.split(',')[6], "'2026-09-08T12:00:00'");
-  const workplan = ifc.match(/IFCWORKPLAN\([^\n]*/)?.[0] ?? '';
-  eq('21 IFC-werkplan-einde is het coherente einde', workplan.includes("'2026-09-08T12:00:00'"), true);
-  const reopened = readIFC(ifc).tasks.find(t => t.name === 'IFC')!;
+  const reopened = (await opnRoundTrip(c.store.getState())).tasks.find(t => t.name === 'Heropend')!;
   eq('22 heropend: ingevoerd einde onveranderd', reopened.time.scheduleFinish, '2026-09-08T12:00');
 }
 
@@ -355,8 +348,7 @@ const cell = (taskId: string, columnId: string, value: unknown): CellEditIntent 
   Sx().assignResource(id, r, 1);
   Sx().setTaskWorkRule(id, 'FIXED_WORK');
   c.store.setState((s) => { s.tasks.find(k => k.id === id)!.time.scheduleFinish = '2026-09-09T10:00'; });
-  const ifc = writeIFC(buildWriteIFCInput(Sx(), 'planOnly'));
-  const imported = readIFC(ifc);
+  const imported = await opnRoundTrip(Sx());
   const c2 = freshContext();
   c2.store.getState().applyOpenedImport(imported, { filePath: null, recompute: true });
   const opened = c2.store.getState().tasks.find(k => k.name === 'Bron')!;
@@ -364,7 +356,7 @@ const cell = (taskId: string, columnId: string, value: unknown): CellEditIntent 
     [opened.workRule, opened.time.scheduleFinish], ['FIXED_WORK', '2026-09-09T10:00']);
 
   c.store.setState((s) => { s.tasks.find(k => k.id === id)!.splitGaps = [{ afterMinutes: 120, gapMinutes: 960, source: 'leveling' }]; });
-  const snap = readIFC(writeIFC(buildWriteIFCInput(Sx(), 'planOnly')));
+  const snap = await opnRoundTrip(Sx());
   const c3 = freshContext();
   const rr = c3.store.getState().restoreDocuments(
     [recoveryInputFromParsed(snap, { id: 'rec-b2', filePath: null, isDirty: true, datesAsRecorded: false })], 'rec-b2');

@@ -1,14 +1,13 @@
 import './domStub';
 import { createAppStoreContext, type AppState } from '@/state/appStore';
 import { makeBands } from '@/utils/effectiveWorkTime';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
 import { parseTaskDurationInput } from '@/utils/taskDurationInput';
 import type { CellEditIntent } from '@/types/taskGrid';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Task, TaskTime, TimephasedContourPeriod } from '@/types/task';
 import type { Resource, ResourceAssignment } from '@/types/resource';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 let checks = 0;
 const diffs: string[] = [];
@@ -131,11 +130,7 @@ console.log('-- contour-unit-switch: opslaan en heropenen --');
   S().runCPM();
   edit(S, 'store', { unit: 'hours', hours: 48 });
   S().runCPM();
-  const s = S();
-  const back = readIFC(writeIFC({
-    project: s.project, tasks: s.tasks, sequences: s.sequences, calendar: s.calendar,
-    resources: s.resources, assignments: s.assignments,
-  }));
+  const back = await opnRoundTrip(S());
   const task = back.tasks.find(t => t.name === 'Uitharden');
   ok('heropenen: de taak komt terug', task !== undefined);
   const periods = task?.timephasedContours?.[0]?.periods ?? [];

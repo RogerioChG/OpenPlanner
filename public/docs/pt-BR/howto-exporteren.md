@@ -1,10 +1,10 @@
 # Exportar
 
-Objetivo: entregar o seu planejamento como arquivo em outro formato, para alguém que não lê IFC ou para outro pacote de software.
+Objetivo: entregar o seu planejamento como arquivo em outro formato, para alguém que trabalha em outro pacote de software.
 
 ## Quando você precisa disso
 
-O consultor trabalha no MS Project, o cliente no Primavera, o subempreiteiro quer as tarefas no Excel, ou você envia um planejamento para um pacote que não consegue lidar com IFC. Use *Exportar* para criar uma cópia no formato escolhido. Use *Salvar* para guardar o planejamento em que você está trabalhando. O que cada formato carrega e o que não carrega está em [Arquivos e formatos](docs://uitleg-bestanden).
+O consultor trabalha no MS Project, o cliente no Primavera, o subempreiteiro quer as tarefas no Excel. Use *Exportar* para criar uma cópia no formato escolhido. Use *Salvar* para guardar o planejamento em que você está trabalhando. O que cada formato carrega e o que não carrega está em [Arquivos e formatos](docs://uitleg-bestanden).
 
 ## Passos
 
@@ -23,11 +23,6 @@ A lista da aba *Página Inicial* e os cartões em *Arquivo › Exportar* oferece
 - *MS Project XML*: pode ser aberto no Microsoft Project.
 - *Primavera P6 XML*: para o Oracle Primavera P6. Esta opção também tem o rótulo *Experimental*: a exportação ainda não foi testada abrindo o arquivo no próprio Primavera P6. Depois de salvar, o aplicativo informa o que não foi incluído, ou não exatamente.
 - *Primavera P6 XER*: para o Oracle Primavera P6, como arquivo `.xer`. Esta opção tem o rótulo *Experimental*: a exportação ainda não foi testada abrindo o arquivo no próprio Primavera P6, e muita coisa não é incluída, ou não exatamente. Depois de salvar, o aplicativo informa o que não foi incluído, ou não exatamente. Verifique o planejamento depois de abri-lo no P6. Se o seu projeto usa um perfil de cálculo diferente de *Primavera P6*, uma breve dica abaixo da opção indica o perfil recomendado. O mesmo vale para *Primavera P6 XML* e para *MS Project XML* com o perfil *Microsoft Project*. Depois de salvar, o aplicativo dá o mesmo conselho em uma notificação. A exportação continua mesmo assim.
-- *IFC*: um arquivo de troca com os dados do planejamento, no esquema IFC do projeto (padrão IFC 4.3 ADD2).
-
-### Uma exportação IFC com arquivo de biblioteca
-
-Se o seu projeto está vinculado a uma biblioteca de recursos, a caixa de seleção *Salvar também o arquivo de biblioteca* fica abaixo dos cartões em *Arquivo › Exportar*. Se você marcá-la e escolher *IFC*, o aplicativo pede um local duas vezes: primeiro para o projeto, depois para *nomedoprojeto-biblioteca.ifc*. Essa caixa de seleção só fica em *Arquivo › Exportar*, não na lista da aba *Página Inicial*.
 
 ### Restaurar uma planilha de progresso
 
@@ -41,7 +36,7 @@ Você lê uma planilha de progresso preenchida de volta por *Arquivo › Importa
 
 **Uma exportação também aparece em Recentes.** Isso não vale para as planilhas de progresso. Se você abrir uma exportação ali, ela abre como importação desse formato.
 
-**Uma exportação não carrega tudo.** Um arquivo CSV não tem recursos nem restrições; o XML do P6 não tem linhas de base nem prazos. Um arquivo CSV ou XML do MS Project reaberto é calculado como *OpenPlanner*, e um `.xer` ou XML do P6 reaberto como *Primavera P6*. Uma exportação IFC mantém tarefas, relações, calendários, recursos, atribuições, linhas de base e o perfil de cálculo, entre outros dados do planejamento. Se você escolher *Sem modelo da edificação* ou *Salvar também o arquivo de biblioteca*, o arquivo de projeto IFC contém apenas o planejamento. Se o aplicativo reconhecer, ao exportar para `.xer`, dados que não são incluídos, ou não exatamente, ele informa *A exportação XER foi salva. Isto não foi incluído, ou não exatamente:*, com uma linha por tipo, por exemplo *2 prazos*. A mensagem lista somente as perdas que o aplicativo reconhece. Veja [Formatos de importação e exportação](docs://ref-import-exportformaten). Um exemplo com números está em [Arquivos e formatos](docs://uitleg-bestanden).
+**Uma exportação não carrega tudo.** Um arquivo CSV não tem recursos nem restrições; o XML do P6 não tem linhas de base nem prazos. Um arquivo CSV ou XML do MS Project reaberto é calculado como *OpenPlanner*, e um `.xer` ou XML do P6 reaberto como *Primavera P6*. Só o arquivo de projeto (.opn) mantém todos os dados do projeto. Se o aplicativo reconhecer, ao exportar para `.xer`, dados que não são incluídos, ou não exatamente, ele informa *A exportação XER foi salva. Isto não foi incluído, ou não exatamente:*, com uma linha por tipo, por exemplo *2 prazos*. A mensagem lista somente as perdas que o aplicativo reconhece. Veja [Formatos de importação e exportação](docs://ref-import-exportformaten). Um exemplo com números está em [Arquivos e formatos](docs://uitleg-bestanden).
 
 **Dois formatos com a mesma extensão.** MS Project XML e Primavera P6 XML recebem o nome *nomedoprojeto.xml*. Dê nomes diferentes a eles, senão você não saberá depois qual arquivo é qual formato.
 
@@ -49,7 +44,7 @@ Você lê uma planilha de progresso preenchida de volta por *Arquivo › Importa
 
 **Um projeto do Primavera perde informações de origem.** Se você exportar esse projeto para CSV ou XML do MS Project, o aplicativo informa: *A exportação para CSV perde informações de origem XER.* Para o XML do MS Project ele diz *MSPDI*. O XML do P6 o menciona na sua própria lista. Veja [Abrir um arquivo do Primavera P6 (.xer)](docs://howto-xer-openen).
 
-**Um projeto que você mesmo criou também perde dados.** Se o formato não puder conter algo do seu projeto, como notas, uma restrição secundária ou agendamento manual, o aplicativo informa após a exportação: *Ao exportar para CSV, são perdidos dados que CSV não suporta, como notas ou uma restrição secundária. O arquivo de projeto IFC mantém tudo.* Para o XML do MS Project ele diz *MSPDI*. O XML do P6 e o XER dão uma lista por tipo. O link *Saiba mais* leva a esta página.
+**Um projeto que você mesmo criou também perde dados.** Se o formato não puder conter algo do seu projeto, como notas, uma restrição secundária ou agendamento manual, o aplicativo informa após a exportação: *Ao exportar para CSV, são perdidos dados que CSV não suporta, como notas ou uma restrição secundária.* Para o XML do MS Project ele diz *MSPDI*. O XML do P6 e o XER dão uma lista por tipo. O link *Saiba mais* leva a esta página.
 
 **Caracteres que o XML não permite são substituídos.** Um caractere de controle em um nome ou texto, por exemplo vindo de um arquivo CSV importado, não pode estar em um arquivo XML. Para o XML do MS Project e o XML do P6, o aplicativo substitui esse caractere por �. Depois, ele informa: *2 caracteres que o XML não permite foram substituídos por � na exportação.* Para um caractere, diz *1 caractere que o XML não permite foi substituído por � na exportação.* Procure � no arquivo exportado para encontrar o lugar.
 
@@ -60,6 +55,6 @@ Você lê uma planilha de progresso preenchida de volta por *Arquivo › Importa
 ## Veja também
 
 - [Arquivos e formatos](docs://uitleg-bestanden): o que cada formato carrega e o que não carrega.
-- [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan): para manter o seu próprio projeto como IFC.
+- [Abrir e salvar um arquivo](docs://howto-bestand-openen-en-opslaan): para manter o seu próprio projeto como arquivo de projeto (.opn).
 - [Importar progresso de uma planilha](docs://howto-voortgang-importeren): para ler de volta uma planilha de progresso preenchida.
 - [Formatos de importação e exportação](docs://ref-import-exportformaten): por formato, o que é transferido e o que não é.

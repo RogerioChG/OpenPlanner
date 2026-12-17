@@ -21,12 +21,11 @@ import { recordedTaskMark, recordedTaskWillShift, unrecordedExportGate } from '@
 import { writeCSV } from '@/services/csv/csvWriter';
 import { CsvDateImportError, readCSV } from '@/services/csv/csvReader';
 import { CSV_FIXTURE_UNREADABLE_DATES } from '../fixtures/recordedTimesFormats';
-import { readIFC } from '@/services/ifc/ifcReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { parseStep } from './ifcSchemaCheck';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { IFC_TASKTIME_SLOTS, TASKTIME_SLOT } from '@/services/ifc/ifcTaskSlots';
-import { externIfc, taskArgs } from '../fixtures/recordedDatesIfc';
+import { readOpn } from '@/services/opn';
+import { documentDataFromImport } from '@/services/documentData';
+import type { RecordedDatesState } from '@/engine/scheduler/recordedDates';
+import { externSchedule } from '../mcp/recordedDatesExtern';
+import { opnBytes, opnRoundTrip } from './opnRoundTrip';
 import {
   leftRecordedDatesMode,
   needsExitRecompute,
@@ -45,6 +44,17 @@ import { checkVoltooid } from './checkKit';
 
 async function main(): Promise<void> {
   const S = () => useAppStore.getState();
+  const externOwn = async (tag: string): Promise<ImportResult> => {
+    const extern = documentDataFromImport(externSchedule(tag));
+    const { importPristine: _pristine, ...own } = await opnRoundTrip({
+      ...extern,
+      tasks: extern.tasks.map(task => {
+        const { lateStart: _ls, lateFinish: _lf, totalFloat: _tf, freeFloat: _ff, isCritical: _c, ...time } = task.time;
+        return { ...task, time: time as Task['time'] };
+      }),
+    });
+    return own;
+  };
 
   const diffs: string[] = [];
   let checks = 0;
@@ -339,7 +349,7 @@ async function main(): Promise<void> {
     eq('4b na berekenen: A en B eindigen ma 16:00 op de deadline-dag ⇒ niet gemist',
       naam(S().cpmResult?.missedDeadlineTaskIds), []);
 
-    const parsed = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+    const parsed = await opnRoundTrip(S());
     const times = captureRecordedDates(parsed.tasks, parsed.recordedFields).times;
     const idB = parsed.tasks.find((t) => t.name === 'B')!.id;
     times[idB] = { ...times[idB], start: '2026-07-07T08:00', finish: '2026-07-07T16:00' };
@@ -394,7 +404,7 @@ async function main(): Promise<void> {
     eq(`${label}: na berekenen eindigt A za 11 juli op de zaterdagkalender, niets gemist`,
       [eindeA(), naam(S().cpmResult?.missedDeadlineTaskIds)], ['2026-07-11T16:00', []]);
 
-    const parsed = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
+    const parsed = await opnRoundTrip(S());
     const times = captureRecordedDates(parsed.tasks, parsed.recordedFields).times;
     const idB = parsed.tasks.find((t) => t.name === 'B')!.id;
     times[idB] = uur
@@ -438,8 +448,9 @@ async function main(): Promise<void> {
   const idOfWbs = (wbs: string) => S().tasks.find((t) => t.wbsCode === wbs)!.id;
   const earlyStartOf = (id: string) => S().tasks.find((t) => t.id === id)!.time.earlyStart;
 
+  const inRecordedMode = { datesAsRecorded: true, recordedDates: { sourceFormat: 'mspdi' } as RecordedDatesState };
   {
-    const input = buildWriteIFCInput(createAppStoreContext().store.getState(), 'planOnly');
+    const input = createAppStoreContext().store.getState();
     for (const durationUnit of ['days', 'hours'] as const) {
       const hammock = mk('hammock', {
         scheduleDuration: 5, durationUnit, ...(durationUnit === 'hours' ? { durationMinutes: 2400 } : {}),
@@ -458,17 +469,17 @@ async function main(): Promise<void> {
         eq(`356 ${durationUnit}/${route}: onafhankelijke duurkopie`, duration(task), want);
         eq(`356 ${durationUnit}/${route}: bronorakel ongewijzigd`, JSON.stringify(oracle), oracleBefore);
       }
-      let text = writeIFC({ ...input, project: { ...input.project, startDate: '2026-03-02' }, tasks: [hammock], recordedSourceFormat: 'ifc' });
+      let saved = await opnBytes({ ...input, project: { ...input.project, startDate: '2026-03-02' }, tasks: [hammock], ...inRecordedMode });
       for (let round = 1; round <= 2; round++) {
         const app = createAppStoreContext().store;
-        const parsed = readIFC(text);
+        const parsed = await readOpn(saved);
         eq(`356 ${durationUnit}/${round}: lezer houdt bronduur`, duration(parsed.tasks[0]), want);
         app.getState().applyLoadedProject(parsed, { recompute: true });
         eq(`356 ${durationUnit}/${round}: opgeslagen modus`, app.getState().datesAsRecorded, true);
         eq(`356 ${durationUnit}/${round}: bronduur na verworpen solve`, duration(app.getState().tasks[0]), want);
         eq(`356 ${durationUnit}/${round}: brondatums`, [app.getState().tasks[0].time.earlyStart,
           app.getState().tasks[0].time.earlyFinish], ['2026-03-16T07:00', '2026-03-20T16:00']);
-        text = writeIFC(buildWriteIFCInput(app.getState(), 'planOnly'));
+        saved = await opnBytes(app.getState());
         app.getState().runCPM();
         eq(`356 ${durationUnit}/${round}: expliciet Bereken mag duur afleiden`, app.getState().tasks[0].time.scheduleDuration, 0);
         app.getState().undo();
@@ -478,82 +489,29 @@ async function main(): Promise<void> {
   }
 
   {
-    const EXTERN = externIfc('');
-
-    const rtExtern = readIFC(EXTERN);
-    eq('7a fixture geeft twee taken', rtExtern.tasks.length, 2);
-    eq('7b fixture geeft één FS-relatie', rtExtern.sequences.length, 1);
-    const aId = rtExtern.tasks.find(t => t.wbsCode === '1.1')!.id;
-    const bId = rtExtern.tasks.find(t => t.wbsCode === '1.2')!.id;
-    truthy('7c a heeft écht een taaktijd (scheduleStart uit het bestand)', rtExtern.tasks.find(t => t.id === aId)!.time.scheduleStart === '2026-03-02');
-    truthy('7d b heeft écht een taaktijd (scheduleStart uit het bestand)', rtExtern.tasks.find(t => t.id === bId)!.time.scheduleStart === '2026-03-16');
-    truthy('7e de relatie loopt van a naar b', rtExtern.sequences[0].predecessorId === aId && rtExtern.sequences[0].successorId === bId);
-    eq('7f a meldt precies het early- en schedule-paar als aanwezig',
-      rtExtern.recordedFields?.[aId], ['earlyStart', 'earlyFinish', 'scheduleStart', 'scheduleFinish', 'scheduleDuration']);
-    eq('7g b meldt hetzelfde', rtExtern.recordedFields?.[bId], ['earlyStart', 'earlyFinish', 'scheduleStart', 'scheduleFinish', 'scheduleDuration']);
-
     S().newProject();
-    S().applyLoadedProject(readIFC(EXTERN), { filePath: null, recompute: true });
+    S().applyLoadedProject(externSchedule('7'), { filePath: null, recompute: true });
 
     truthy('7h afwijking gedetecteerd: recordedDates is gezet', S().recordedDates !== null);
     eq('7i shifted telt de verschoven taak (b)', S().recordedDates?.shifted, 1);
     eq('7j total telt alle vastgelegde taken (a + b)', S().recordedDates?.total, 2);
-    eq('7k detectie zet de modus AAN voor een IFC uit een ander pakket (herkomst "ifc")', S().datesAsRecorded, true);
-    eq('7k2 …met die herkomst op de vastlegging', S().recordedDates?.origin, 'ifc');
+    eq('7k detectie zet de modus AAN voor een bestand uit een ander pakket', S().datesAsRecorded, true);
+    eq('7k2 …met die herkomst op de vastlegging', S().recordedDates?.origin, 'mspdi');
 
     S().newProject();
     const ownA = S().addTask({ name: 'Eigen A' });
     const ownB = S().addTask({ name: 'Eigen B' });
     S().addSequence({ predecessorId: ownA, successorId: ownB, type: 'FINISH_START', lagDays: 0 });
     S().runCPM();
-    const ownIfc = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
+    const own = await opnRoundTrip(S());
 
     S().newProject();
-    S().applyLoadedProject(readIFC(ownIfc), { filePath: null, recompute: true });
+    S().applyLoadedProject(own, { filePath: null, recompute: true });
     eq('7l eigen bestand geeft geen aanbod: recordedDates blijft null', S().recordedDates, null);
-
-    const ttArgsScheduleOnly = (o: { scheduleStart: string; scheduleFinish: string; duration: string }) => {
-      const a: string[] = new Array(IFC_TASKTIME_SLOTS.length).fill('$');
-      a[TASKTIME_SLOT.name] = "'T'";
-      a[TASKTIME_SLOT.dataOrigin] = '.PREDICTED.';
-      a[TASKTIME_SLOT.durationType] = '.WORKTIME.';
-      a[TASKTIME_SLOT.scheduleDuration] = `'${o.duration}'`;
-      a[TASKTIME_SLOT.scheduleStart] = `'${o.scheduleStart}'`;
-      a[TASKTIME_SLOT.scheduleFinish] = `'${o.scheduleFinish}'`;
-      return a.join(',');
-    };
-    const EXTERN_SCHEDULE_ONLY = [
-      'ISO-10303-21;', 'HEADER;',
-      "FILE_NAME('X.ifc','2031-01-01T07:00:00',('A'),('B'),'x','y','');",
-      'ENDSEC;', 'DATA;',
-      "#1=IFCPROJECT('g1',$,'ExternSchedule',$,$,$,$,$,$);",
-      `#9=IFCTASKTIME(${ttArgsScheduleOnly({ scheduleStart: '2026-03-02', scheduleFinish: '2026-03-06', duration: 'P5D' })});`,
-      `#2=IFCTASK(${taskArgs({ guid: 'gTaskAS', name: 'A', wbs: '1.1', taskTimeRef: '#9' })});`,
-      `#10=IFCTASKTIME(${ttArgsScheduleOnly({ scheduleStart: '2026-03-16', scheduleFinish: '2026-03-20', duration: 'P5D' })});`,
-      `#3=IFCTASK(${taskArgs({ guid: 'gTaskBS', name: 'B', wbs: '1.2', taskTimeRef: '#10' })});`,
-      "#4=IFCRELSEQUENCE('gSeqS',$,$,$,#2,#3,$,.FINISH_START.,$);",
-      'ENDSEC;', 'END-ISO-10303-21;',
-    ].join('\n');
-
-    const rtScheduleOnly = readIFC(EXTERN_SCHEDULE_ONLY);
-    eq('7m fixture geeft twee taken', rtScheduleOnly.tasks.length, 2);
-    const aIdS = rtScheduleOnly.tasks.find(t => t.wbsCode === '1.1')!.id;
-    const bIdS = rtScheduleOnly.tasks.find(t => t.wbsCode === '1.2')!.id;
-    eq('7n a meldt uitsluitend het schedule-paar (geen early-slots)', rtScheduleOnly.recordedFields?.[aIdS], ['scheduleStart', 'scheduleFinish', 'scheduleDuration']);
-    eq('7o b meldt uitsluitend het schedule-paar', rtScheduleOnly.recordedFields?.[bIdS], ['scheduleStart', 'scheduleFinish', 'scheduleDuration']);
-
-    const pureS = captureRecordedDates(rtScheduleOnly.tasks, rtScheduleOnly.recordedFields);
-    eq('7p pure laag: de schedule-laag levert nog steeds een vastlegging (tegenproef voor 7q)', [pureS.total, pureS.times[bIdS]?.start], [2, '2026-03-16']);
-    S().newProject();
-    S().applyLoadedProject(readIFC(EXTERN_SCHEDULE_ONLY), { filePath: null, recompute: true });
-    eq('7q vreemd IFC met alleen ScheduleStart/-Finish: geen vastlegging en geen modus', [S().recordedDates, S().datesAsRecorded], [null, false]);
-    S().newProject();
-    S().applyLoadedProject(readIFC(externIfc('7r')), { filePath: null, recompute: true });
-    eq('7r vreemd IFC mét early-slots: vastlegging en modus (de #63-route blijft)', [S().recordedDates?.total, S().datesAsRecorded], [2, true]);
   }
 
   {
-    const rtOracleSource = readIFC(externIfc('7B'));
+    const rtOracleSource = await externOwn('7B');
     const oracleTimes = captureRecordedDates(rtOracleSource.tasks, rtOracleSource.recordedFields).times;
     const asXer: ImportResult = {
       ...rtOracleSource,
@@ -604,7 +562,7 @@ async function main(): Promise<void> {
     eq('7aj2 "xer-archive" + ongewijzigd sinds import ⇒ automatisch AAN (optie B)', S().datesAsRecorded, true);
     eq('7aj3 …en de payload draagt de vlag', S().importPristine, true);
 
-    for (const origin of ['p6xml', 'mspdi', 'mpp', 'ifc'] as const) {
+    for (const origin of ['p6xml', 'mspdi', 'mpp'] as const) {
       S().newProject();
       S().applyLoadedProject({ ...asUnknownOrigin, recordedTimesOrigin: origin }, { filePath: null, recompute: true });
       eq(`7aj4 verse import met herkomst "${origin}" ⇒ automatisch AAN`, S().datesAsRecorded, true);
@@ -616,21 +574,21 @@ async function main(): Promise<void> {
     eq('7aj4c CSV: geen vastlegging, geen modus, geen aanbod', [S().recordedDates, S().datesAsRecorded], [null, false]);
     S().newProject();
     S().applyLoadedProject({ ...asUnknownOrigin, recordedTimesOrigin: 'ifc-own' }, { filePath: null, recompute: true });
-    eq('7aj6 heropend eigen IFC zonder bron: niets', [S().datesAsRecorded, S().recordedDates], [false, null]);
+    eq('7aj6 heropend eigen .opn zonder bron: niets', [S().datesAsRecorded, S().recordedDates], [false, null]);
     S().newProject();
     S().applyLoadedProject({ ...asUnknownOrigin, recordedTimesOrigin: 'ifc-own', importPristine: true }, { filePath: null, recompute: true });
     eq('7aj6b …ook niet met de vlag "ongewijzigd sinds import"', [S().datesAsRecorded, S().recordedDates], [false, null]);
     S().newProject();
     S().applyLoadedProject({ ...asUnknownOrigin, recordedTimesOrigin: 'ifc-own', recordedSourceFormat: 'mspdi' }, { filePath: null, recompute: true });
-    eq('7aj6c heropend eigen IFC mét bron (in de modus opgeslagen), zonder vlag: modus aan, vastlegging terug',
+    eq('7aj6c heropend eigen .opn mét bron (in de modus opgeslagen), zonder vlag: modus aan, vastlegging terug',
       [S().datesAsRecorded, S().recordedDates !== null, S().importPristine], [true, true, false]);
     S().newProject();
     S().applyLoadedProject({ ...asUnknownOrigin, recordedTimesOrigin: 'ifc-own', recordedSourceFormat: 'mspdi', importPristine: true }, { filePath: null, recompute: true });
-    eq('7aj7 heropend eigen IFC mét bron en vlag ⇒ automatisch AAN', S().datesAsRecorded, true);
+    eq('7aj7 heropend eigen .opn mét bron en vlag ⇒ automatisch AAN', S().datesAsRecorded, true);
   }
 
   {
-    const parsed = readIFC(externIfc('7C'));
+    const parsed = externSchedule('7C');
     const input = recoveryInputFromParsed(parsed, { id: 'rec-63', filePath: null, isDirty: true, datesAsRecorded: false });
     S().newProject();
     S().restoreDocuments([input], 'rec-63');
@@ -639,7 +597,7 @@ async function main(): Promise<void> {
   }
 
   {
-    const input = buildWriteIFCInput(createAppStoreContext().store.getState(), 'planOnly');
+    const input = createAppStoreContext().store.getState();
     const variants: { label: string; children: Task[] }[] = [
       { label: 'lopend op 100 %', children: [mk('L', { completion: 1, actualStart: '2026-03-02' }, { status: 'STARTED' })] },
       { label: 'voltooid + niet-gestarte mijlpaal', children: [
@@ -665,15 +623,10 @@ async function main(): Promise<void> {
         earlyStart: '2026-03-16', earlyFinish: '2026-03-27',
         lateStart: '2026-03-23', lateFinish: '2026-04-03', totalFloat: 5, freeFloat: 2,
       }, { status: 'STARTED', childIds: children.map(t => t.id) });
-      let text = writeIFC({ ...input, project: { ...input.project, startDate: '2026-02-23', statusDate: '2026-03-10' },
-        tasks: [source, ...children], recordedSourceFormat: 'ifc' });
+      let bestand = await opnBytes({ ...input, project: { ...input.project, startDate: '2026-02-23', statusDate: '2026-03-10' },
+        tasks: [source, ...children], ...inRecordedMode });
       for (let n = 1; n <= 2; n++) {
-        const planHeaders = parseStep(text).filter(e => e.type === 'IFCWORKPLAN' || e.type === 'IFCWORKSCHEDULE');
-        eq(`7D ${variant.label}, ronde ${n}: workplan en schema volgen de getoonde fase`,
-          planHeaders.map(e => [e.type, ...[11, 12].map(i => { const v = e.args[i]; return v.k === 'str' ? v.raw : '$'; })]),
-          [['IFCWORKPLAN', "'2026-02-26T07:00:00'", "'2026-03-27T07:00:00'"],
-            ['IFCWORKSCHEDULE', "'2026-02-26T07:00:00'", "'2026-03-27T07:00:00'"]]);
-        const parsed = readIFC(text);
+        const parsed = await readOpn(bestand);
         const app = createAppStoreContext().store;
         app.getState().restoreDocuments([
           recoveryInputFromParsed(parsed, { id: '7d-slapend', filePath: null, isDirty: false, datesAsRecorded: true }),
@@ -681,7 +634,7 @@ async function main(): Promise<void> {
         ], '7d-actief');
         const payload = app.getState().documents.find(d => d.id === '7d-slapend')!.payload!;
         eq(`7D ${variant.label}, ronde ${n}: opgeslagen-datummodus actief`,
-          [payload.datesAsRecorded, payload.scheduleStale, payload.recordedDates?.sourceFormat], [true, false, 'ifc']);
+          [payload.datesAsRecorded, payload.scheduleStale, payload.recordedDates?.sourceFormat], [true, false, 'mspdi']);
         const phase = payload.tasks.find(t => t.id === source.id)!;
         eq(`7D ${variant.label}, ronde ${n}: fase houdt al haar eigen datums en voortgang`, saved(phase), saved(normalizeTaskDates(source, payload)));
         eq(`7D ${variant.label}, ronde ${n}: vastlegging heeft geen verzonnen werkelijk einde`,
@@ -689,29 +642,29 @@ async function main(): Promise<void> {
           { completion: 1, status: 'STARTED', actualStart: '2026-02-26T07:00' });
         eq(`7D ${variant.label}, ronde ${n}: reconstructie toont het opgeslagen fase-einde`,
           payload.cpmResult?.tasks.get(source.id)?.earlyFinish, '2026-03-27T16:00');
-        text = writeIFC(buildWriteIFCInput(payload, 'planOnly'));
+        bestand = await opnBytes(payload);
       }
     }
   }
 
-  const offerOnly = (ifcText: string): ImportResult => ({
-    ...readIFC(ifcText), timeModel: 'MINUTES-1', recordedTimesOrigin: 'ifc-own', recordedSourceFormat: undefined, importPristine: false,
+  const offerOnly = (own: ImportResult): ImportResult => ({
+    ...own, timeModel: 'MINUTES-1', recordedTimesOrigin: 'ifc-own', recordedSourceFormat: undefined, importPristine: false,
   });
-  const inMode = (ifcText: string): ImportResult => ({ ...offerOnly(ifcText), recordedSourceFormat: 'ifc', importPristine: true });
+  const inMode = (own: ImportResult): ImportResult => ({ ...offerOnly(own), recordedSourceFormat: 'mspdi', importPristine: true });
 
   {
     S().newProject();
-    S().applyLoadedProject(offerOnly(externIfc('2')), { filePath: null, recompute: true });
+    S().applyLoadedProject(offerOnly(await externOwn('2')), { filePath: null, recompute: true });
     const bId = idOfWbs('1.2');
-    eq('8a buiten de modus opgeslagen eigen IFC: geen vastlegging (geen aanbod)', S().recordedDates, null);
-    eq('8b buiten de modus opgeslagen eigen IFC: modus uit', S().datesAsRecorded, false);
-    eq('8c buiten de modus opgeslagen eigen IFC: b staat op de herberekende datum', S().tasks.find((t) => t.id === bId)!.time.earlyStart, "2026-03-09T07:00");
+    eq('8a buiten de modus opgeslagen eigen .opn: geen vastlegging (geen aanbod)', S().recordedDates, null);
+    eq('8b buiten de modus opgeslagen eigen .opn: modus uit', S().datesAsRecorded, false);
+    eq('8c buiten de modus opgeslagen eigen .opn: b staat op de herberekende datum', S().tasks.find((t) => t.id === bId)!.time.earlyStart, "2026-03-09T07:00");
 
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('2')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('2')), { filePath: null, recompute: true });
     const aId = idOfWbs('1.1');
     const bId2 = idOfWbs('1.2');
-    eq('8f onbewerkt eigen IFC: modus staat aan', S().datesAsRecorded, true);
+    eq('8f onbewerkt eigen .opn: modus staat aan', S().datesAsRecorded, true);
     eq('8g verschoven taak toont de opgeslagen earlyStart', S().tasks.find((t) => t.id === bId2)!.time.earlyStart, "2026-03-16T07:00");
     eq('8h verschoven taak toont de opgeslagen earlyFinish', S().tasks.find((t) => t.id === bId2)!.time.earlyFinish, "2026-03-20T16:00");
     eq('8i scheduleStale is false', S().scheduleStale, false);
@@ -729,7 +682,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('9a')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('9a')), { filePath: null, recompute: true });
     const aId = idOfWbs('1.1');
     const bId = idOfWbs('1.2');
 
@@ -768,7 +721,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('9b')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('9b')), { filePath: null, recompute: true });
     const bId = idOfWbs('1.2');
 
     eq('9B-1 voorwaarde: modus staat aan', S().datesAsRecorded, true);
@@ -796,8 +749,8 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(offerOnly(externIfc('9c')), { filePath: null, recompute: true });
-    eq('9C-1 voorwaarde: de modus staat UIT (buiten de modus opgeslagen eigen IFC)', S().datesAsRecorded, false);
+    S().applyLoadedProject(offerOnly(await externOwn('9c')), { filePath: null, recompute: true });
+    eq('9C-1 voorwaarde: de modus staat UIT (buiten de modus opgeslagen eigen .opn)', S().datesAsRecorded, false);
     useAppStore.setState((s) => { s.scheduleStale = true; });
 
     const undoVoorC = S().historyEvents.filter(event => event.state === 'applied').length;
@@ -809,7 +762,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('9d')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('9d')), { filePath: null, recompute: true });
     const bId = idOfWbs('1.2');
     eq('9D-1 voorwaarde: modus staat aan', S().datesAsRecorded, true);
 
@@ -844,7 +797,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('10a')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('10a')), { filePath: null, recompute: true });
     const slapendId = S().activeDocumentId;
     const bId = idOfWbs('1.2');
     eq('10A-1 voorwaarde: modus staat aan in het straks-slapende document', S().datesAsRecorded, true);
@@ -882,7 +835,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('10c')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('10c')), { filePath: null, recompute: true });
     eq('10C-1 voorwaarde: modus staat aan', S().datesAsRecorded, true);
     eq('10C-2 in de modus geldt de planning als vers', S().scheduleStale, false);
     truthy('10C-3 in de modus is cpmResult gevuld (de reconstructie)', S().cpmResult !== null);
@@ -898,7 +851,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('10d')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('10d')), { filePath: null, recompute: true });
     const bId = idOfWbs('1.2');
     const startVoor = S().project.startDate;
     eq('10D-1 voorwaarde: modus staat aan', S().datesAsRecorded, true);
@@ -1005,7 +958,7 @@ async function main(): Promise<void> {
     };
 
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('11')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('11')), { filePath: null, recompute: true });
     geenModusEnStale('11d na laden (in de modus)');
     const aId = idOfWbs('1.1');
     const aTime = S().tasks.find((t) => t.id === aId)!.time;
@@ -1014,7 +967,7 @@ async function main(): Promise<void> {
     S().undo();
     geenModusEnStale('11g na undo (modus terug aan, niet verouderd)');
 
-    const rt11h = offerOnly(externIfc('11h'));
+    const rt11h = offerOnly(await externOwn('11h'));
     const oracleTimesFor11h = captureRecordedDates(rt11h.tasks, rt11h.recordedFields).times;
     const asXerFor11h: ImportResult = {
       ...rt11h, recordedFields: undefined,
@@ -1104,7 +1057,7 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(inMode(externIfc('csv')), { filePath: null, recompute: true });
+    S().applyLoadedProject(inMode(await externOwn('csv')), { filePath: null, recompute: true });
     truthy('13Ba voorwaarde: de modus staat aan', S().datesAsRecorded);
 
     const kolommen = (csv: string) => {
@@ -1287,41 +1240,39 @@ async function main(): Promise<void> {
 
   {
     S().newProject();
-    S().applyLoadedProject(readIFC(externIfc('16')), { filePath: null, recompute: true });
+    S().applyLoadedProject(externSchedule('16'), { filePath: null, recompute: true });
     eq('16a verse import uit een ander pakket: vlag aan én modus aan', [S().importPristine, S().datesAsRecorded], [true, true]);
 
-    const savedInMode = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-    truthy('16b opslaan ín de modus schrijft OPS_ImportProvenance', savedInMode.includes("'OPS_ImportProvenance'"));
-    const reopened = readIFC(savedInMode);
-    eq('16c het heropende eigen IFC is een heropening mét vlag', [reopened.recordedTimesOrigin, reopened.importPristine], ['ifc-own', true]);
+    const reopened = await opnRoundTrip(S());
+    eq('16c het heropende eigen .opn is een heropening mét vlag', [reopened.recordedTimesOrigin, reopened.importPristine], ['ifc-own', true]);
     S().newProject();
     S().applyLoadedProject(reopened, { filePath: null, recompute: true });
-    eq('16d heropenen van het ongewijzigde eigen IFC gaat automatisch de modus in (optie B)', [S().datesAsRecorded, S().recordedDates?.origin], [true, 'ifc-own']);
+    eq('16d heropenen van het ongewijzigde eigen .opn gaat automatisch de modus in (optie B)', [S().datesAsRecorded, S().recordedDates?.origin], [true, 'ifc-own']);
     eq('16e …met dezelfde verschuivingsteller als de verse import', S().recordedDates?.shifted, 1);
 
     S().runCPM();
     eq('16f F5 verlaat de modus zonder de vlag te wissen', [S().datesAsRecorded, S().importPristine], [false, true]);
-    const savedOutside = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-    truthy('16g ook ná F5 draagt het opgeslagen bestand de vlag', savedOutside.includes("'OPS_ImportProvenance'"));
+    const savedOutside = await opnRoundTrip(S());
+    eq('16g ook ná F5 draagt het opgeslagen bestand de vlag', savedOutside.importPristine, true);
     S().newProject();
-    S().applyLoadedProject(readIFC(savedOutside), { filePath: null, recompute: true });
+    S().applyLoadedProject(savedOutside, { filePath: null, recompute: true });
     eq('16h heropenen na F5+opslaan: het bestand draagt de herberekening zelf ⇒ niets te melden', [S().datesAsRecorded, S().recordedDates], [false, null]);
 
     S().updateTask(S().tasks[0]!.id, { name: 'Bewerkt' });
     eq('16i een bewerking (modus stond al uit, 16h) wist de vlag en maakt vuil', [S().datesAsRecorded, S().importPristine, S().isDirty], [false, false, true]);
-    const savedEdited = writeIFC(buildWriteIFCInput(S(), 'planOnly'));
-    truthy('16j het bewerkte bestand draagt geen OPS_ImportProvenance meer', !savedEdited.includes("'OPS_ImportProvenance'"));
+    const savedEdited = await opnRoundTrip(S());
+    eq('16j het bewerkte bestand draagt de vlag niet meer', savedEdited.importPristine, false);
     S().newProject();
-    S().applyLoadedProject(readIFC(savedEdited), { filePath: null, recompute: true });
-    eq('16k heropenen van het bewerkte eigen IFC: vlag uit, en (zonder apart bronkanaal) geen verschil met het bestand', [S().datesAsRecorded, S().recordedDates, S().importPristine], [false, null, false]);
+    S().applyLoadedProject(savedEdited, { filePath: null, recompute: true });
+    eq('16k heropenen van het bewerkte eigen .opn: vlag uit, en (zonder apart bronkanaal) geen verschil met het bestand', [S().datesAsRecorded, S().recordedDates, S().importPristine], [false, null, false]);
     S().newProject();
-    S().applyLoadedProject(readIFC(externIfc('16u')), { filePath: null, recompute: true });
+    S().applyLoadedProject(externSchedule('16u'), { filePath: null, recompute: true });
     S().updateTask(S().tasks[0]!.id, { name: 'Bewerkt' });
     S().undo();
     eq('16l undo herstelt de vlag NIET (nooit een gok richting automatisch aan)', S().importPristine, false);
 
     S().newProject();
-    S().applyLoadedProject(readIFC(externIfc('16o')), { filePath: null, recompute: true });
+    S().applyLoadedProject(externSchedule('16o'), { filePath: null, recompute: true });
     eq('16o geladen: modus aan, vlag aan, niet vuil', [S().datesAsRecorded, S().importPristine, S().isDirty], [true, true, false]);
     S().runCPM();
     eq('16p F5: modus uit, vlag aan, niet vuil', [S().datesAsRecorded, S().importPristine, S().isDirty], [false, true, false]);
@@ -1330,7 +1281,7 @@ async function main(): Promise<void> {
     S().redo();
     eq('16r Ctrl+Y: modus weer uit, vlag nog steeds aan, vuil', [S().datesAsRecorded, S().importPristine, S().isDirty], [false, true, true]);
     {
-      const src = readIFC(externIfc('16s'));
+      const src = await externOwn('16s');
       const archiefTijden = captureRecordedDates(src.tasks, src.recordedFields).times;
       const na_f5: ImportResult = {
         ...src, timeModel: 'MINUTES-1', recordedFields: undefined, recordedTimes: archiefTijden,
@@ -1344,7 +1295,7 @@ async function main(): Promise<void> {
     S().undo();
     eq('16u bewerking + undo: vlag blijft uit, document blijft vuil', [S().importPristine, S().isDirty], [false, true]);
     S().newProject();
-    S().applyLoadedProject(readIFC(externIfc('16w')), { filePath: null, recompute: true });
+    S().applyLoadedProject(externSchedule('16w'), { filePath: null, recompute: true });
     S().runCPM();
     S().markAutoSaveVersionSaved(documentContentOf(S(), S().activeDocumentId)!, S());
     eq('16w0 na F5 en opslaan: niet vuil, vlag aan, modus uit', [S().isDirty, S().importPristine, S().datesAsRecorded], [false, true, false]);
@@ -1352,7 +1303,7 @@ async function main(): Promise<void> {
     eq('16w Ctrl+Z na opslaan: vuil, vlag aan, modus aan', [S().isDirty, S().importPristine, S().datesAsRecorded], [true, true, true]);
 
     S().newProject();
-    S().applyLoadedProject(readIFC(externIfc('16x')), { filePath: null, recompute: true });
+    S().applyLoadedProject(externSchedule('16x'), { filePath: null, recompute: true });
     S().runCPM();
     useAppStore.setState((st) => { markScheduleStale(st); });
     const voorRefresh = S().historyEvents.length;
@@ -1394,8 +1345,6 @@ async function main(): Promise<void> {
           reden: 'idem, legacy-manifest' },
         { file: 'services/recovery/recoveryStore.ts', fragment: 'id, ifc: docKey(generation, id), filePath: null, isDirty: true',
           reden: 'idem, manifestregel per document' },
-        { file: 'services/recovery/recoveryStore.ts', fragment: 'return { ...rest, filePath: null, isDirty: true, ...(source ?',
-          reden: 'crashherstelmanifest: een losgekoppelde kopie heeft een nieuw opslagdoel nodig; geen wijziging aan live plandata' },
         { file: 'state/sessionHistory.ts', fragment: '      isDirty: true;',
           reden: 'typebeschrijving van een gematerialiseerd history-doel (geen state); het toepassen loopt via restoreSnapshot' },
         { file: 'state/sessionHistory.ts', fragment: '      isDirty: true,',
@@ -1432,8 +1381,8 @@ async function main(): Promise<void> {
     }
 
     {
-      const slaap = recoveryInputFromParsed(inMode(externIfc('16y')), { id: 'rec-16y-slaap', filePath: null, isDirty: false, datesAsRecorded: true });
-      const wakker = recoveryInputFromParsed(inMode(externIfc('16y')), { id: 'rec-16y-wakker', filePath: null, isDirty: false, datesAsRecorded: true });
+      const slaap = recoveryInputFromParsed(inMode(await externOwn('16y')), { id: 'rec-16y-slaap', filePath: null, isDirty: false, datesAsRecorded: true });
+      const wakker = recoveryInputFromParsed(inMode(await externOwn('16y')), { id: 'rec-16y-wakker', filePath: null, isDirty: false, datesAsRecorded: true });
       S().newProject();
       S().restoreDocuments([slaap, wakker], 'rec-16y-wakker');
       S().switchDocument('rec-16y-slaap');
@@ -1449,12 +1398,12 @@ async function main(): Promise<void> {
   {
     const ctx = createAppStoreContext({ emitHostEvents: false });
     const state = () => ctx.store.getState();
-    state().applyOpenedImport(readIFC(externIfc('17')), { filePath: '/projecten/bestaand-17.ifc', recompute: true });
+    state().applyOpenedImport(externSchedule('17'), { filePath: '/projecten/bestaand-17.opn', recompute: true });
     const historyCount = state().historyEvents.length;
     state().setProject({ description: 'Bestaande bewerking behouden bij een geweigerde CSV' });
     const before = state();
     const documentsBefore = J(before.getOpenDocumentPayloads());
-    eq('17a tegenproef: bestaand IFC met twee taken en echte vastlegging in de modus', {
+    eq('17a tegenproef: bestaand bestand met twee taken en echte vastlegging in de modus', {
       tasks: before.tasks.map(t => [t.name, t.time.earlyStart, t.time.earlyFinish]),
       datesAsRecorded: before.datesAsRecorded,
       recordedCount: Object.keys(before.recordedDates?.times ?? {}).length,
@@ -1464,7 +1413,7 @@ async function main(): Promise<void> {
     });
     eq('17b tegenproef: eigen bewerking, historie en bestaand opslagdoel',
       [before.isDirty, before.historyEvents.length - historyCount, before.importPristine, before.filePath],
-      [true, 1, false, '/projecten/bestaand-17.ifc']);
+      [true, 1, false, '/projecten/bestaand-17.opn']);
 
     let applyReached = false;
     let error: CsvDateImportError | undefined;
@@ -1502,12 +1451,12 @@ async function main(): Promise<void> {
     S().newProject();
     useAppStore.setState(s => { s.ui.notifications = []; });
     const voorImport = importMeldingen();
-    S().applyOpenedImport(readIFC(externIfc('18')), { filePath: null, recompute: true });
+    S().applyOpenedImport(externSchedule('18'), { filePath: null, recompute: true });
     eq('18a tegenproef: een verse import in de modus geeft wél de openingsmelding', importMeldingen() - voorImport, 1);
     S().setProject({ description: 'bewerkt, zonder datumwijziging' });
     eq('18b de bewerking wist de vlag maar laat de modus staan', [S().datesAsRecorded, S().importPristine], [true, false]);
-    const eigen = readIFC(writeIFC(buildWriteIFCInput(S(), 'planOnly')));
-    eq('18c het opgeslagen bestand is een eigen IFC zonder vlag', [eigen.recordedTimesOrigin, eigen.importPristine], ['ifc-own', false]);
+    const eigen = await opnRoundTrip(S());
+    eq('18c het opgeslagen bestand is een eigen .opn zonder vlag', [eigen.recordedTimesOrigin, eigen.importPristine], ['ifc-own', false]);
     S().newProject();
     const voorHeropen = importMeldingen();
     S().applyOpenedImport(eigen, { filePath: null, recompute: true });
@@ -1517,8 +1466,8 @@ async function main(): Promise<void> {
 
   {
     type Speling = { tf: number; tfMin?: number; ff: number; ffMin?: number };
-    const bron = (tag: string, speling: Record<string, Speling>): string => {
-      const p = payloadFromImport(readIFC(externIfc(tag)), null);
+    const bron = (tag: string, speling: Record<string, Speling>): Promise<Uint8Array> => {
+      const p = payloadFromImport(externSchedule(tag), null);
       p.minuteModelPending = false;
       p.datesAsRecorded = true;
       for (const t of p.tasks) {
@@ -1533,9 +1482,9 @@ async function main(): Promise<void> {
           start: t.time.earlyStart, finish: t.time.earlyFinish, lateStart: t.time.lateStart, lateFinish: t.time.lateFinish,
           totalFloat: t.time.totalFloat, freeFloat: t.time.freeFloat, isCritical: false,
         }])),
-        total: p.tasks.length, origin: 'ifc-own', sourceFormat: 'ifc',
+        total: p.tasks.length, origin: 'ifc-own', sourceFormat: 'mspdi',
       };
-      return writeIFC(buildWriteIFCInput(p, 'planOnly'));
+      return opnBytes(p);
     };
     const spelingVan = (tasks: readonly Task[]) => Object.fromEntries(tasks.map((t) =>
       [t.name, [t.time.totalFloat, t.time.totalFloatMinutes ?? null, t.time.freeFloat, t.time.freeFloatMinutes ?? null]]));
@@ -1543,38 +1492,35 @@ async function main(): Promise<void> {
       const r = s.getState().cpmResult?.tasks.get(t.id);
       return [t.name, [r?.totalFloatMinutes ?? null, r?.freeFloatMinutes ?? null]];
     }));
-    const openen = (tekst: string) => {
+    const openen = async (bytes: Uint8Array) => {
       const s = createAppStoreContext().store;
-      s.getState().applyLoadedProject(readIFC(tekst), { filePath: null, recompute: true });
+      s.getState().applyLoadedProject(await readOpn(bytes), { filePath: null, recompute: true });
       return s;
     };
 
-    const metMinuten = bron('19a', { A: { tf: 2.5, tfMin: 1200, ff: 0.75, ffMin: 360 }, B: { tf: 2.5, tfMin: 1200, ff: 0.75, ffMin: 360 } });
-    eq('19a opzet: de kale lezer leest de minuten', spelingVan(readIFC(metMinuten).tasks),
+    const metMinuten = await bron('19a', { A: { tf: 2.5, tfMin: 1200, ff: 0.75, ffMin: 360 }, B: { tf: 2.5, tfMin: 1200, ff: 0.75, ffMin: 360 } });
+    eq('19a opzet: de kale lezer leest de minuten', spelingVan((await readOpn(metMinuten)).tasks),
       { A: [2.5, 1200, 0.75, 360], B: [2.5, 1200, 0.75, 360] });
-    const a = openen(metMinuten);
+    const a = await openen(metMinuten);
     eq('19b opzet: het bestand opent in de modus', a.getState().datesAsRecorded, true);
     eq('19c in de modus: dagen én minuten uit het bestand', spelingVan(a.getState().tasks),
       { A: [2.5, 1200, 0.75, 360], B: [2.5, 1200, 0.75, 360] });
     eq('19d de reconstructie (cpmResult) draagt dezelfde minuten', resultaatVan(a), { A: [1200, 360], B: [1200, 360] });
-    const opnieuw = writeIFC(buildWriteIFCInput(a.getState(), 'planOnly'));
-    truthy('19e opnieuw opslaan schrijft de exacte speling', opnieuw.includes('"TotalFloat":[2.5,1200]') && opnieuw.includes('"FreeFloat":[0.75,360]'));
-    truthy('19f …en nooit de minuten van de verworpen solve', !/"(?:Total|Free)Float":\[[\d.]+,0\]/.test(opnieuw));
-    eq('19g opnieuw lezen: dezelfde speling', spelingVan(readIFC(opnieuw).tasks), { A: [2.5, 1200, 0.75, 360], B: [2.5, 1200, 0.75, 360] });
-    eq('19h opnieuw openen via de laadroute: dezelfde speling', spelingVan(openen(opnieuw).getState().tasks),
+    const opnieuw = await opnBytes(a.getState());
+    eq('19g opnieuw lezen: dezelfde speling', spelingVan((await readOpn(opnieuw)).tasks), { A: [2.5, 1200, 0.75, 360], B: [2.5, 1200, 0.75, 360] });
+    eq('19h opnieuw openen via de laadroute: dezelfde speling', spelingVan((await openen(opnieuw)).getState().tasks),
       { A: [2.5, 1200, 0.75, 360], B: [2.5, 1200, 0.75, 360] });
 
-    const zonderMinuten = bron('19z', { A: { tf: 2.5, ff: 0.75 }, B: { tf: 3, ff: 1 } });
-    eq('19i opzet: de kale lezer leest geen minuten', spelingVan(readIFC(zonderMinuten).tasks),
+    const zonderMinuten = await bron('19z', { A: { tf: 2.5, ff: 0.75 }, B: { tf: 3, ff: 1 } });
+    eq('19i opzet: de kale lezer leest geen minuten', spelingVan((await readOpn(zonderMinuten)).tasks),
       { A: [2.5, null, 0.75, null], B: [3, null, 1, null] });
-    const z = openen(zonderMinuten);
+    const z = await openen(zonderMinuten);
     eq('19j opzet: ook dit bestand opent in de modus', z.getState().datesAsRecorded, true);
     eq('19k in de modus: de dagen uit het bestand, de minuten van de solve gewist', spelingVan(z.getState().tasks),
       { A: [2.5, null, 0.75, null], B: [3, null, 1, null] });
     eq('19l de reconstructie verzint geen minuten', resultaatVan(z), { A: [null, null], B: [null, null] });
-    const zOpnieuw = writeIFC(buildWriteIFCInput(z.getState(), 'planOnly'));
-    truthy('19m opnieuw opslaan: de breuk zonder minuten, geen 0', zOpnieuw.includes('"TotalFloat":[2.5,null]') && zOpnieuw.includes('"FreeFloat":[0.75,null]'));
-    eq('19n opnieuw lezen: dezelfde speling, zonder minuten', spelingVan(readIFC(zOpnieuw).tasks),
+    const zOpnieuw = await opnBytes(z.getState());
+    eq('19n opnieuw lezen: dezelfde speling, zonder minuten', spelingVan((await readOpn(zOpnieuw)).tasks),
       { A: [2.5, null, 0.75, null], B: [3, null, 1, null] });
 
     const getoond = currentRecordedTimes({ tasks: [mk('a', { totalFloat: 0.25, totalFloatMinutes: 120, freeFloat: 0, freeFloatMinutes: 0 }), mk('b')] });

@@ -4,8 +4,8 @@ import { durationDaysOf, durationMinutesOf } from '@/engine/scheduler/duration';
 import { createDefaultTaskTime, mergeTaskTime } from '@/utils/taskDefaults';
 import { formatTaskDurationDisplay, taskDurationMinutes } from '@/utils/taskDuration';
 import { solveProject } from '@/engine/scheduler/solveProject';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { freshPayload } from '@/state/documentContract';
+import { opnRoundTrip } from './opnRoundTrip';
 import { createAppStoreContext } from '@/state/appStore';
 import { loadAllSettings } from '@/utils/settingsRegistry';
 import { saveAllowMixedDayHour } from '@/utils/settingsStore';
@@ -257,34 +257,21 @@ const project: Project = {
   calendarId: h8.id, createdAt: '2026-07-01T00:00:00Z', modifiedAt: '2026-07-01T00:00:00Z',
   author: '', company: '', defaultTaskDurationUnit: 'hours',
 };
-const ifc = writeIFC({
-  project,
-  calendar: h8,
-  tasks: [day2, hour12],
-  sequences: [],
-  resources: [],
-  assignments: [],
+const reopen = (calendar: WorkCalendar) => opnRoundTrip({
+  ...freshPayload(), project: { ...project, calendarId: calendar.id }, calendar, tasks: [day2, hour12],
 });
-eq('IFC schrijft dagtaak als P-duur zonder tijdcomponent', /IFCTASKTIME\([^\n]*'P0Y0M2D'/.test(ifc), true);
-eq('IFC schrijft urentaak als PT-duur', /IFCTASKTIME\([^\n]*'PT12H0M0S'/.test(ifc), true);
-const reloaded = readIFC(ifc);
+const reloaded = await reopen(h8);
 const reloadedDay = reloaded.tasks.find((candidate) => candidate.name === 'days')!;
 const reloadedHour = reloaded.tasks.find((candidate) => candidate.name === 'hours')!;
-eq('IFC roundtrip bewaart dag-unit', reloadedDay.time.durationUnit, 'days');
-eq('IFC roundtrip bewaart dagaantal', reloadedDay.time.scheduleDuration, 2);
-eq('IFC roundtrip maakt geen concurrerende minutenbron op dagtaak', reloadedDay.time.durationMinutes, undefined);
-eq('IFC roundtrip bewaart uur-unit', reloadedHour.time.durationUnit, 'hours');
-eq('IFC roundtrip bewaart minuten exact', reloadedHour.time.durationMinutes, 720);
-eq('IFC roundtrip bewaart projectstandaard', reloaded.project.defaultTaskDurationUnit, 'hours');
+eq('roundtrip bewaart dag-unit', reloadedDay.time.durationUnit, 'days');
+eq('roundtrip bewaart dagaantal', reloadedDay.time.scheduleDuration, 2);
+eq('roundtrip maakt geen concurrerende minutenbron op dagtaak', reloadedDay.time.durationMinutes, undefined);
+eq('roundtrip bewaart uur-unit', reloadedHour.time.durationUnit, 'hours');
+eq('roundtrip bewaart minuten exact', reloadedHour.time.durationMinutes, 720);
+eq('roundtrip bewaart projectstandaard', reloaded.project.defaultTaskDurationUnit, 'hours');
 
-const scalarIfc = writeIFC({
-  project: { ...project, calendarId: scalarH8.id }, calendar: scalarH8, tasks: [day2, hour12], sequences: [], resources: [], assignments: [],
-});
-eq('IFC exporteert de scalaire middagpauze wanneer een urentaak die kalender gebruikt',
-  scalarIfc.includes("IFCTIMEPERIOD('07:00:00','12:00:00')") && scalarIfc.includes("IFCTIMEPERIOD('13:00:00','16:00:00')"), true);
-eq('IFC-export muteert de scalaire kalender niet', scalarH8.workTime, undefined);
-const scalarReloadedHour = readIFC(scalarIfc).tasks.find((candidate) => candidate.name === 'hours')!;
-eq('IFC-roundtrip bewaart urentaak op scalaire kalender', scalarReloadedHour.time.durationMinutes, 720);
+const scalarReloadedHour = (await reopen(scalarH8)).tasks.find((candidate) => candidate.name === 'hours')!;
+eq('roundtrip bewaart urentaak op scalaire kalender', scalarReloadedHour.time.durationMinutes, 720);
 
 if (failures.length > 0) {
   for (const failure of failures) console.log(`XX  ${failure}`);

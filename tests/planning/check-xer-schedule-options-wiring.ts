@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneTasksForSolve, solveProject } from '@/engine/scheduler/solveProject';
-import { readXerArchiveIFC as readIFC } from './xerArchiveTestReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
+import { documentDataFromImport } from '@/services/documentData';
+import { opnRoundTrip } from './opnRoundTrip';
 import { isMultiDocumentImport } from '@/services/importTypes';
 import type { XerScheduleOptionsMetadata } from '@/services/xer/xerScheduleOptions';
 import { readXER, type XerReadResult } from '@/services/xer/xerReader';
@@ -428,9 +428,9 @@ eq('RecoveryDocInput behoudt één gedeeld file-wide bronarchief',
     === recoveredDocuments[1]?.payload.xerImportMetadata?.scheduleOptions.sourceArchive,
   true);
 
-eq('10 IFC bewaart X5-documentprovenance naast de bestaande projectinstellingen',
-  (multiOpened.results as XerReadResult[]).map(result => {
-    const roundTripped = readIFC(writeIFC(result));
+eq('10 .opn bewaart X5-documentprovenance naast de bestaande projectinstellingen',
+  (await Promise.all((multiOpened.results as XerReadResult[]).map(result =>
+    opnRoundTrip(documentDataFromImport(result))))).map(roundTripped => {
     return {
       name: roundTripped.project.name,
       progressMode: roundTripped.project.progressMode,
@@ -454,7 +454,7 @@ eq('10 IFC bewaart X5-documentprovenance naast de bestaande projectinstellingen'
       },
     },
     {
-      name: 'Project B', progressMode: undefined,
+      name: 'Project B', progressMode: 'RETAINED_LOGIC',
       schedulingOptions: projectB ? solveOptionsFor(projectB.project).schedulingOptions : undefined,
       xer: {
         sourceProjectId: projectB?.xer.sourceProjectId,

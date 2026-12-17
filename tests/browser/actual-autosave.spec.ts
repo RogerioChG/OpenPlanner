@@ -9,7 +9,7 @@ test('AutoSave staat bovenin, is voor een naamloos project uitgeschakeld en wiss
   const docA = await page.evaluate(() => {
     const s = window.__OPS__!.store.getState();
     window.__OPS__!.store.setState({
-      filePath: 'autosave-browser.ifc',
+      filePath: 'autosave-browser.opn',
       fileHandle: {
         queryPermission: async () => 'granted',
         createWritable: async () => { throw new Error('test: doel verdwenen'); },

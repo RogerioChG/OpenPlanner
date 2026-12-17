@@ -1,13 +1,13 @@
 import { writeP6XML } from '@/services/p6/p6xmlWriter';
 import { readP6XML } from '@/services/p6/p6xmlReader';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFC } from '@/services/ifc/ifcReader';
+import { freshPayload } from '@/state/documentContract';
 import { flattenOrder } from '@/utils/wbs';
 import type { Task } from '@/types/task';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Project } from '@/types/project';
 import { installDOMParser } from './xmldom-shim';
 import { checkVoltooid } from './checkKit';
+import { opnRoundTrip } from './opnRoundTrip';
 
 installDOMParser();
 
@@ -24,10 +24,6 @@ function eq(name: string, got: unknown, want: unknown): void {
 const H8: WorkCalendar = {
   id: 'cal-h8', name: 'Standaard', description: 'ma-vr 08-16', workDays: [1, 2, 3, 4, 5],
   workStartHour: 8, workEndHour: 16, hoursPerDay: 8, holidays: [],
-};
-const H10: WorkCalendar = {
-  id: 'cal-h10', name: 'Tien', description: 'ma-vr 07-17', workDays: [1, 2, 3, 4, 5],
-  workStartHour: 7, workEndHour: 17, hoursPerDay: 10, holidays: [],
 };
 const H24: WorkCalendar = {
   id: 'cal-247', name: '24/7', description: 'continu', workDays: [1, 2, 3, 4, 5, 6, 7],
@@ -93,35 +89,12 @@ const parentName = (tasks: readonly Task[], n: string) => { const t = tasks.find
 }
 
 {
-  const tasks = [mk('t', 'Grondwerk', '1', 5, null, [])];
-  const ifc = writeIFC({ project: { ...project, calendarId: 'cal-h10' }, calendar: H10, tasks, sequences: [], resources: [], assignments: [], resourceCalendars: [] });
-  assert(ifc.includes("'P0Y0M5D'"), '3a opzet: de writer schrijft de dagduur als P0Y0M5D');
-  const foreign = ifc.replace("'P0Y0M5D'", "'PT50H'");
-  const back = readIFC(foreign);
-  eq('3b kalender terug op 10 u/dag', back.calendar.hoursPerDay, 10);
-  const t = back.tasks[0];
-  eq('3c PT50H op 10 u/dag = 5 dagen (was ceil(50/8) = 7)', t.time.scheduleDuration, 5);
-  eq('3d …als uur-taak met 3000 minuten (bestaande identiteitsregel PT… = uren)', [t.time.durationUnit, t.time.durationMinutes], ['hours', 3000]);
-}
-
-{
   const tasks = treeTasks();
   tasks.find(t => t.id === 'S2')!.isMilestone = true;
-  const ifc = writeIFC({ project, calendar: H8, tasks, sequences: [], resources: [], assignments: [], resourceCalendars: [] });
-  const back = readIFC(ifc);
+  const back = await opnRoundTrip({ ...freshPayload(), project, calendar: H8, tasks });
   const s2 = back.tasks.find(t => t.name === 'Ruwbouw')!;
-  eq('4a IFC-round-trip bewaart isMilestone óók op een taak met kinderen', [s2.isMilestone, s2.childIds.length], [true, 1]);
+  eq('4a .opn-round-trip bewaart isMilestone óók op een taak met kinderen', [s2.isMilestone, s2.childIds.length], [true, 1]);
   eq('4b de boom is intact', WANT_ORDER_NAMES.map(n => parentName(back.tasks, n)), [null, 'Project', 'Voorbereiding', 'Voorbereiding', 'Project', 'Ruwbouw']);
-}
-
-{
-  const tasks = [mk('t', 'Grondwerk', '1', 5, null, [], { time: { ...mk('x', 'x', 'x', 5, null, []).time, totalFloat: 3, freeFloat: 2 } })];
-  const ifc = writeIFC({ project: { ...project, calendarId: 'cal-h10' }, calendar: H10, tasks, sequences: [], resources: [], assignments: [], resourceCalendars: [] });
-  assert(ifc.includes("'P0Y0M3D'") && ifc.includes("'P0Y0M2D'"), '5a opzet: speling als P0Y0M3D / P0Y0M2D');
-  const foreign = ifc.replace("'P0Y0M3D'", "'PT30H'").replace("'P0Y0M2D'", "'PT20H'");
-  const t = readIFC(foreign).tasks[0];
-  eq('5b totalFloat PT30H op 10 u/dag = 3 (was ceil(30/8) = 4)', t.time.totalFloat, 3);
-  eq('5c freeFloat PT20H op 10 u/dag = 2 (was 3)', t.time.freeFloat, 2);
 }
 
 {

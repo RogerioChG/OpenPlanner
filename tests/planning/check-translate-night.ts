@@ -50,28 +50,6 @@ const ok = (label: string, cond: boolean) => { checks++; if (!cond) diffs.push(l
   const r = flagUnitKeys(FEATURE_FLAGS, nl);
   eq('FEATURE_FLAGS.texts: elk item staat in nl', r.errors, []);
   ok('FEATURE_FLAGS: elke flag heeft een veld texts', FEATURE_FLAGS.every(f => Array.isArray(f.texts)));
-  ok('ifcForeignContent: melding uit #804 is uitgesloten', r.keys.has('common:notifications.ifcForeignTargetSave'));
-  ok('ifcForeignContent: dialoog via voorvoegsel', r.keys.has('common:ifcExportWithoutModel.title'));
-  ok('ifcForeignContent: naam uit nameKey', r.keys.has('common:settings.ifcForeignContent'));
-  for (const k of ['Save', 'Export', 'AutoSave']) {
-    ok(`ifcForeignContent: onleesbaar doel (${k}) is uitgesloten`, r.keys.has(`common:notifications.ifcUnreadableTarget${k}`));
-  }
-}
-
-{
-  const lees = (taal: string) => JSON.parse(readFileSync(join('src/i18n/locales', taal, 'common.json'), 'utf8')) as JsonObject;
-  const termen: [string, string[]][] = [
-    ['nl', ['gebouwmodel', 'koppelingen', 'werkschema', 'baseline', 'eigenschapswaarden', 'owner history']],
-    ['en', ['building model', 'links', 'work schedules', 'baselines', 'property values', 'owner history']],
-  ];
-  for (const [taal, termenLijst] of termen) {
-    const vraag = (lees(taal).ifcExportWithoutModel ?? {}) as Record<string, unknown>;
-    for (const key of ['body', 'bodyWithPool']) {
-      const tekst = String(vraag[key]).toLowerCase();
-      ok(`1741 ${taal}.ifcExportWithoutModel.${key} noemt wat wegvalt`,
-        typeof vraag[key] === 'string' && termenLijst.every(term => tekst.includes(term)));
-    }
-  }
 }
 
 // ── 3. settledUnits op momentopnames ─────────────────────────────────────────────────────────
