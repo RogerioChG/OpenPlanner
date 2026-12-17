@@ -4,7 +4,7 @@ export function isGanttWorkspaceVisible(
   ui: Pick<UIState, 'activeRibbonTab' | 'showResourcePanel' | 'resourcePanelDocked'>,
 ): boolean {
   if (ui.showResourcePanel && !ui.resourcePanelDocked) return false;
-  return ui.activeRibbonTab !== 'table' && ui.activeRibbonTab !== 'ifc' && ui.activeRibbonTab !== 'report';
+  return ui.activeRibbonTab !== 'table' && ui.activeRibbonTab !== 'report';
 }
 
 export function isTaskListInView(
@@ -12,5 +12,5 @@ export function isTaskListInView(
 ): boolean {
   if (ui.presentationMode) return true;
   if (ui.showResourcePanel && !ui.resourcePanelDocked) return false;
-  return ui.activeRibbonTab !== 'file' && ui.activeRibbonTab !== 'report' && ui.activeRibbonTab !== 'ifc';
+  return ui.activeRibbonTab !== 'file' && ui.activeRibbonTab !== 'report';
 }

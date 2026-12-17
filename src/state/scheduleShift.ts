@@ -83,7 +83,7 @@ export function openScheduleShiftPanel(store: AppState): void {
   if (store.ui.presentationMode) store.setPresentationMode(false);
   store.setUI({
     showScheduleShiftPanel: true,
-    ...(tab === 'ifc' || tab === 'report' || tab === 'file' ? { activeRibbonTab: 'start' as const } : {}),
+    ...(tab === 'report' || tab === 'file' ? { activeRibbonTab: 'start' as const } : {}),
   });
 }
 

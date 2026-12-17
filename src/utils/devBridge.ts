@@ -1,19 +1,13 @@
 import { useAppStore } from '@/state/appStore';
 import { appLog } from '@/services/debug/appLog';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { buildWriteIFCInput } from '@/state/ifcSaveInput';
-import { ifcSaveBlocked, refusedWriteTarget, type WriteTargetDeps } from '@/state/ifcForeignGuard';
-import { isIfcxName, namesFollowFormat } from '@/state/ifcxGuard';
-import { ifcxEnabled, opnEnabled } from '@/utils/featureFlags';
-import { fileIdentityFs, writeTargetReaders } from '@/services/fileAccess';
+import { opnBytesOf } from '@/state/opnSave';
+import { readOpn } from '@/services/opn';
+import { OPN_EXTENSION } from '@/services/opn/opnSchema';
 import {
   parseOpenedFile,
-  readIFCWithXerReconstruction,
   readFormatInput,
   type FormatIO,
 } from '@/services/formatRegistry';
-import { isMultiDocumentImport } from '@/services/importTypes';
-import { findIfcxModel } from '@/services/ifc/ifcxModelSession';
 import { enableExtension, disableExtension, removeExtension, saveExtensionToDb, installFromZipBlob } from '@/extensions';
 import type { ExpectedExtensionIdentity, InstallOutcome } from '@/extensions';
 import type { ExtensionManifest, ReadyExtension } from '@/extensions/types';
@@ -46,8 +40,8 @@ function stateSnapshot(s: AppState) {
 
 async function roundTrip() {
   const s = useAppStore.getState();
-  const content = writeIFC(buildWriteIFCInput(s, 'planOnly'));
-  const parsed = await readIFCWithXerReconstruction(content);
+  const content = await opnBytesOf(s);
+  const parsed = await readOpn(content);
   const before = counts(s);
   const after = {
     tasks: parsed.tasks.length,
@@ -65,35 +59,23 @@ async function roundTrip() {
 
 export async function saveToPathWithIO(
   path: string,
-  io: { writeTextFile: (path: string, content: string) => Promise<void> },
-  targetDeps: WriteTargetDeps = { identityFs: fileIdentityFs, readers: writeTargetReaders },
+  io: { writeFile: (path: string, content: Uint8Array) => Promise<void> },
 ) {
-  const s = useAppStore.getState();
-  if (ifcSaveBlocked(s)) throw new Error('saveToPath: het document heeft een vreemd deel (gebouwmodel); opslaan is nog niet mogelijk.');
-  if (namesFollowFormat(s, s.ui.featureFlags) && isIfcxName(path)) throw new Error('saveToPath: deze route schrijft IFC; kies een pad op .ifc.');
-  if (await refusedWriteTarget(s, { kind: 'path', path }, targetDeps)) {
-    throw new Error('saveToPath: dit bestand bevat een gebouwmodel of gegevens van een ander programma; kies een ander pad.');
-  }
-  const content = writeIFC(buildWriteIFCInput(s, 'planOnly'));
-  await io.writeTextFile(path, content);
+  if (!path.toLowerCase().endsWith(`.${OPN_EXTENSION}`)) throw new Error(`saveToPath: kies een pad op .${OPN_EXTENSION}.`);
+  const content = await opnBytesOf(useAppStore.getState());
+  await io.writeFile(path, content);
   return { path, bytes: content.length };
 }
 
 async function saveToPath(path: string) {
-  const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-  return saveToPathWithIO(path, { writeTextFile });
+  const { writeFile } = await import('@tauri-apps/plugin-fs');
+  return saveToPathWithIO(path, { writeFile });
 }
 
 export async function openFromPathWithIO(path: string, io: FormatIO) {
-  const flags = useAppStore.getState().ui.featureFlags;
-  const readOptions = ifcxEnabled(flags) || opnEnabled(flags)
-    ? { ...(ifcxEnabled(flags) ? { ifcx: true } : {}), ...(opnEnabled(flags) ? { opn: true } : {}) } : undefined;
-  const input = await readFormatInput(path, io, readOptions);
-  const parsed = await parseOpenedFile(input, undefined, readOptions);
+  const input = await readFormatInput(path, io);
+  const parsed = await parseOpenedFile(input);
   const ref = { kind: 'path', path } as const;
-  if (!isMultiDocumentImport(parsed) && parsed.ifcxRead && parsed.ifcxReferences) {
-    await findIfcxModel(parsed.ifcxReferences, ref, [], candidate => io.readFile(candidate), await fileIdentityFs());
-  }
   const opened = useAppStore.getState().openAsDocument(parsed, { name: path, ref });
   return { path, ...opened, ...counts(useAppStore.getState()) };
 }

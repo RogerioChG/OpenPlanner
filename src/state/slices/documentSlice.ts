@@ -1,19 +1,15 @@
-import type { PreparedIfcWrite } from '@/services/ifc/foreign/ifcSource';
 import { minuteModelTransition, minuteModelNotice, recordMinuteModelTransition, type MinuteModelTransition } from '../minuteModelTransition';
 import { castDraft } from 'immer';
 import type { AppState } from '../appStore';
-import { rememberCopy, sourceScanOf, type SourceScan } from '../documentSource';
 import { copyTitle, openProjectNames } from '../copyTitle';
 import type { AppSliceFactory } from './types';
 import { generateId } from '@/utils/id';
-import { dropSourceCopyRequest, inheritSourceCopy } from '@/services/recovery/recoverySourceCopyRequests';
 import {
   capturePayload,
   hydratePayload,
   freshPayload,
   payloadFromInput,
   type DocumentPayload,
-  type TargetFingerprint,
   type RecoveryDocInput,
 } from '../documentContract';
 import { HOST_EVENTS } from '@/services/extensionEvents';
@@ -40,13 +36,11 @@ import {
   prepareLoadedPayload,
   type DocumentActivationMaterialization,
 } from '../documentActivation';
-import type { IFCSaveSource } from '../ifcSaveInput';
+import type { SaveSource } from '../saveSource';
 import { withXerArchiveIssueNotice } from '../xerArchiveIssueNotice';
-import { ifcxModelSession } from '@/services/ifc/ifcxModelSession';
 import { scheduleFailedNotice } from '../scheduleErrorNotice';
 import { resetDocumentScopedUI } from '../documentScopedUi';
 import { applyActivationResults } from '../documentActivation';
-import { primeSupersededJson } from '../supersededJson';
 import { setSavingBeforeClose } from '../uiFields';
 import { setProjectAutoSave } from '../projectPatch';
 import type { DocumentContentRef, DocumentSaveState } from '../documentSaveState';
@@ -62,14 +56,11 @@ interface DocumentEntry {
   pendingWorkRuleSettle?: CalendarLibrarySettle;
   saveState?: DocumentSaveState;
   content?: number;
-  changedOnDisk?: true;
-  sourceScan?: SourceScan;
 }
 
 function publishActivation(s: AppState, activation: DocumentActivationMaterialization): void {
   hydratePayload(s, activation.payload);
   applyActivationResults(s, activation);
-  primeSupersededJson(s);
 }
 
 function announceWorkRuleSettle(
@@ -106,7 +97,7 @@ export interface DocumentSlice {
   restoreDocuments: (docs: RecoveryDocInput[], activeId: string | null) => { skippedIds: string[] };
   recalculateStaleSleepingDocuments: () => number;
   setAutoSaveToFile: (enabled: boolean) => void;
-  markAutoSaveVersionSaved: (document: DocumentContentRef, source: IFCSaveSource, prepared?: PreparedIfcWrite, written?: TargetFingerprint | null, writtenName?: string) => void;
+  markAutoSaveVersionSaved: (document: DocumentContentRef, source: SaveSource) => void;
 }
 
 function deepClone<T>(v: T): T {
@@ -211,7 +202,7 @@ function shareRecoveredXerArchives(docs: readonly RecoveryDocInput[]): RecoveryD
 function saveWaitWithNotice(setShown: (shown: boolean) => void): () => Promise<void> | null {
   let waiters = 0;
   return () => {
-    const idle = whenProjectFileWritesIdle('close');
+    const idle = whenProjectFileWritesIdle();
     if (!idle) return null;
     if (waiters++ === 0) setShown(true);
     return idle.finally(() => { if (--waiters === 0) setShown(false); });
@@ -253,7 +244,6 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
     const src = capturePayload(source);
     const copyName = name ?? copyTitle(src.project.name, openProjectNames(source));
     const newId = generateId('doc');
-    if (source.activeDocumentId) inheritSourceCopy(source.activeDocumentId, newId);
 
     const copy: DocumentPayload = {
       project: { ...deepClone(src.project), name: copyName },
@@ -283,8 +273,6 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
       fileHandle: null,
       siteFileId: null,
       siteFileVersion: null,
-      knownTargetFingerprint: null,
-      fileFormat: src.fileFormat,
       autoSaveToFile: false,
       isDirty: true,
       xerImportMetadata: src.xerImportMetadata
@@ -292,30 +280,18 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
         : null,
       xerSourceArchive: src.xerSourceArchive,
       xerSourceProjectId: src.xerSourceProjectId,
-      ifcSource: src.ifcSource,
-      foreignSourceMark: src.foreignSourceMark,
-      ifcxReferences: src.ifcxReferences,
       taskTypesVisible: src.taskTypesVisible,
       importPristine: false,
       xerArchiveIssue: src.xerArchiveIssue,
-      ifcGlobalIds: src.ifcGlobalIds,
-      ifcLiteralCalendarIds: src.ifcLiteralCalendarIds,
-      ifcUnreadableJson: src.ifcUnreadableJson,
     };
     const activation = materializeLibraryBoundary({
       payload: copy, companies: source.companies, pools: source.pools, mode: 'silent-switch',
     });
-    const pendingScan = sourceScanOf(source, source.activeDocumentId);
-    if (pendingScan) {
-      rememberCopy(source, pendingScan, source.activeDocumentId, newId, { filePath: null, siteFileId: null, fileHandle: null },
-        name === undefined ? copyName : null);
-    }
 
     set((s) => {
       const cur = s.documents.find((d) => d.id === s.activeDocumentId);
       if (cur) cur.payload = castDraft(src);
-      const scan = sourceScanOf(s, s.activeDocumentId);
-      s.documents.push(castDraft({ id: newId, payload: null, ...(scan ? { sourceScan: scan } : {}) }));
+      s.documents.push({ id: newId, payload: null });
       s.activeDocumentId = newId;
       resetDocumentScopedUI(s);
       publishActivation(s, activation);
@@ -337,7 +313,6 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
     runtime.resetUndoCoalescing();
     const target = state.documents.find((d) => d.id === id);
     if (!target || !target.payload) return;
-    runtime.ifcSaveCompute?.stopWaitingForOpening?.(state.activeDocumentId);
     const outgoing = capturePayload(state);
     const incoming = target.payload;
     const activation = materializeLibraryBoundary({
@@ -369,7 +344,6 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
     const state = get();
     if (!state.documents.some((d) => d.id === id)) return false;
     if (options?.onlyIfClean && state.getOpenDocuments().some((doc) => doc.id === id && doc.isDirty)) return false;
-    dropSourceCopyRequest(id);
 
     if (state.documents.length === 1) {
       const newId = generateId('doc');
@@ -425,10 +399,7 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
 
   waitForSavesBeforeClose: (() => {
     const wait = saveWaitWithNotice((shown) => set((s) => { setSavingBeforeClose(s, shown); }));
-    return () => {
-      runtime.ifcSaveCompute?.stopWaitingForOpening?.();
-      return wait();
-    };
+    return () => wait();
   })(),
 
   requestCloseDocument: (id) => {
@@ -474,15 +445,15 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
 
   settledOpenDocuments: () => {
     const state = get();
-    return { state, docs: state.getOpenDocumentPayloads().filter(({ id }) => !sourceScanOf(state, id)) };
+    return { state, docs: state.getOpenDocumentPayloads() };
   },
 
   setAutoSaveToFile: (enabled) => {
     set((s) => { setProjectAutoSave(s, enabled); });
   },
 
-  markAutoSaveVersionSaved: (document, source, prepared, written = null, writtenName) => {
-    get().commitSavedDocument(document, source, undefined, prepared, false, written, writtenName);
+  markAutoSaveVersionSaved: (document, source) => {
+    get().commitSavedDocument(document, source);
   },
 
   restoreDocuments: (docs, activeId) => {
@@ -571,12 +542,6 @@ export const createDocumentSlice: AppSliceFactory<DocumentSlice> = (runtime) => 
       .filter(d => !skippedIds.includes(d.id))
       .map(d => d.xerArchiveIssue));
     if (archiveNotice) get().notify(archiveNotice);
-    for (const d of sharedDocs) {
-      const source = d.ifcxReferences?.modelSource;
-      if (source && !skippedIds.includes(d.id) && !ifcxModelSession(d.ifcxReferences)?.elements) {
-        get().notify({ severity: 'info', messageKey: 'ifcx.model.unchecked', params: { file: source.fileName }, sticky: true });
-      }
-    }
     runtime.emitHostEvent(HOST_EVENTS.scheduleCalculated, {
       hasError: !!cpm?.error,
       error: cpm?.error ?? null,

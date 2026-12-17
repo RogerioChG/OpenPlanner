@@ -6,7 +6,6 @@
     "view": "Beeld",
     "settings": "Instellingen",
     "table": "Tabel",
-    "ifc": "IFC",
     "report": "Rapport",
     "ai": "MCP",
     "aiServer": "Server",
@@ -108,7 +107,6 @@
     "projectSettings": "App-instellingen",
     "language": "Taal",
     "appearance": "Weergave",
-    "ifcInfo": "IFC - Industry Foundation Classes, in het schema van het project (standaard IFC 4.3 ADD2)",
     "reporting": "Rapportage",
     "noRecentFiles": "Geen recente bestanden",
     "trace": "Pad traceren",
@@ -242,13 +240,6 @@
     "industrialTemplates": "Industriële sjablonen",
     "myTemplates": "Mijn sjablonen"
   },
-  "ifc": {
-    "title": "IFC-editor",
-    "generate": "Genereer IFC",
-    "apply": "Toepassen",
-    "copy": "Kopieer",
-    "lines": "regels"
-  },
   "projectInfo": {
     "title": "Projectinstellingen",
     "name": "Projectnaam",
@@ -295,13 +286,6 @@
       "maxPaths": "Max. paden",
       "tfAuto": "Automatisch (standaard)",
       "critThresholdHours": "Drempel (uren, per taakkalender)"
-    },
-    "ifcSchema": {
-      "label": "IFC-schema bij opslaan",
-      "optionIfc4x3": "IFC 4.3",
-      "optionIfc4x3Add2": "IFC 4.3 ADD2 (standaard)",
-      "optionIfc4": "IFC4",
-      "foreignLocked": "Het bestand bevat gegevens van een ander programma. Daarom blijft het schema uit de oorspronkelijke kop behouden."
     }
   },
   "newProject": {
@@ -416,8 +400,6 @@
     "xerDesc": "Voor Oracle Primavera P6, als .xer-bestand.",
     "experimentalBadge": "Experimenteel",
     "profileHint": "Je project rekent nu met het {{name}}-profiel. We raden aan om het {{target}}-profiel te gebruiken voor de beste compatibiliteit met dit bestandsformaat.",
-    "ifcLabel": "IFC",
-    "ifcDesc": "BuildingSMART-standaard, in het IFC-schema van het project (standaard IFC 4.3 ADD2). 4D-koppeling met BIM-modellen.",
     "csvShort": "CSV"
   },
   "extensions": {
@@ -482,13 +464,6 @@
     "cut": "Knip",
     "fullscreen": "Schakel schermvullende weergave in/uit",
     "bringAllToFront": "Alles naar voren"
-  },
-  "ifcx": {
-    "projectInfo": {
-      "fileType": "Bestandstype",
-      "fileTypeHint": "Een ander bestandstype kies je in de desktop-app met Bestand → Opslaan als.",
-      "schemaForIfcx": "IFCX heeft geen IFC-schema. Dit schema geldt als je de planning later als IFC opslaat."
-    }
   },
   "industrialTemplates": {
     "epc": {

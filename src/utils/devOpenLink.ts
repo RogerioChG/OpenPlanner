@@ -4,13 +4,13 @@ import { buildImportLabels } from '@/i18n/importLabels';
 import { useAppStore } from '@/state/appStore';
 import { openedFromFile } from '@/services/fileAccess/webBackend';
 import type { OpenedFile } from '@/services/fileAccess/fileAccessTypes';
-import { binaryExtensions, readOptionsFor } from '@/services/formatRegistry';
+import { binaryExtensions } from '@/services/formatRegistry';
 import type { RibbonTab } from '@/state/slices/types';
 import { FEATURE_FLAGS } from '@/utils/featureFlags';
 import { basename } from '@/utils/filePath';
 import { readExternalSource } from '@/state/externalSource';
 
-const RIBBON_TABS: readonly RibbonTab[] = ['file', 'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'ifc', 'report', 'ai'];
+const RIBBON_TABS: readonly RibbonTab[] = ['file', 'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'report', 'ai'];
 
 export function devFilePath(raw: string | null): string | null {
   if (!raw) return null;
@@ -32,7 +32,7 @@ async function fetchDevFile(param: string, raw: string, extensions: readonly str
 }
 
 async function openDevFile(raw: string): Promise<void> {
-  const opened = await fetchDevFile('open', raw, binaryExtensions(readOptionsFor(useAppStore.getState().ui.featureFlags)));
+  const opened = await fetchDevFile('open', raw, binaryExtensions());
   await useAppStore.getState().openOpenedFile(opened, buildImportLabels((key) => i18n.t(key, { ns: 'common' })));
 }
 
@@ -67,8 +67,7 @@ function installDevSources(raws: string[]): void {
         if (!res.ok || (res.headers.get('content-type') ?? '').includes('text/html')) throw new Error(`?source=${source.raw}: niet gevonden`);
         const bytes = new Uint8Array(await res.arrayBuffer());
         const text = new TextDecoder().decode(bytes);
-        const read = await readExternalSource(filePath, { readTextFile: async () => text, readFile: async () => bytes }, labels,
-          readOptionsFor(useAppStore.getState().ui.featureFlags));
+        const read = await readExternalSource(filePath, { readTextFile: async () => text, readFile: async () => bytes }, labels);
         const version = modified(res);
         return { ...read, ...(version ? { version } : {}), readAt: new Date().toISOString() };
       } catch (err) {

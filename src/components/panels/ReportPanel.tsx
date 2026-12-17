@@ -153,7 +153,7 @@ export function ReportPanel() {
       await saveBytesDialog(
         defaultName, pdfBytes,
         [{ name: 'PDF Document', extensions: ['pdf'] }],
-        { mime: 'application/pdf', refuseTarget: useAppStore.getState().foreignTargetCheck(null) },
+        { mime: 'application/pdf', refuseTarget: useAppStore.getState().exportTargetCheck(null) },
       );
     } catch (err) {
       useAppStore.getState().notify({

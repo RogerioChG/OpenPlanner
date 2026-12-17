@@ -1,7 +1,4 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { hasForeignContent } from '@/services/ifc/foreign/ifcSource';
-import { sourceScanPending } from '@/state/documentSource';
-import { ifcxEnabled } from '@/utils/featureFlags';
 import { useAppStore } from '@/state/appStore';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icons';
@@ -18,7 +15,6 @@ import { hasValidProfileName, sameSettings, type SchedulingSettingsDraft } from 
 import { projectInfoPatch } from '@/state/projectInfoPatch';
 import { defaultTaskMeasureLocked } from '@/state/newTaskMeasure';
 import { BUILT_IN_PROFILE_BRANDS, profileBrand } from '@/state/schedulingProfileNotice';
-import { projectIfcSchema, type IfcSchemaId } from '@/types/project';
 import { DEFAULT_WORK_RULE, WORK_RULES, type WorkRule } from '@/types/workRule';
 import { computeGenerateSpan, type HolidayGenParams } from '@/engine/calendar/generateCalendarHolidays';
 import type { HolidayCountry } from '@/engine/calendar/holidays';
@@ -37,10 +33,9 @@ interface MetaDraft {
   name: string; description: string; author: string; company: string;
   startDate: string; endDate: string; defaultTaskDurationUnit: 'days' | 'hours';
   defaultWorkRule: WorkRule;
-  ifcSchema: IfcSchemaId;
   anchorsFromOpenDocuments: boolean;
 }
-const META_KEYS = ['name', 'description', 'author', 'company', 'startDate', 'endDate', 'defaultTaskDurationUnit', 'defaultWorkRule', 'ifcSchema', 'anchorsFromOpenDocuments'] as const satisfies readonly (keyof MetaDraft)[];
+const META_KEYS = ['name', 'description', 'author', 'company', 'startDate', 'endDate', 'defaultTaskDurationUnit', 'defaultWorkRule', 'anchorsFromOpenDocuments'] as const satisfies readonly (keyof MetaDraft)[];
 
 export interface ProjectInfoPanelContentHandle {
   submit: (options?: ProjectInfoSubmitOptions) => boolean;
@@ -66,10 +61,6 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
     const { t: tCommon } = useTranslation('common');
     const { t: tTask } = useTranslation('task');
     const project = useAppStore(s => s.project);
-    const ifcSource = useAppStore(s => s.ifcSource);
-    const scanPending = useAppStore(s => sourceScanPending(s));
-    const schemaLocked = !isNew && (hasForeignContent(ifcSource) || scanPending);
-    const fileFormat = useAppStore(s => (ifcxEnabled(s.ui.featureFlags) ? s.fileFormat : null));
     const activeDocumentId = useAppStore(s => s.activeDocumentId);
     const activeRibbonTab = useAppStore(s => s.ui.activeRibbonTab);
     const createNewProject = useAppStore(s => s.createNewProject);
@@ -86,7 +77,6 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
       isNew ? 'days' : (project.defaultTaskDurationUnit ?? 'days'),
     );
     const [defaultWorkRule, setDefaultWorkRule] = useState<WorkRule>(project.defaultWorkRule ?? DEFAULT_WORK_RULE);
-    const [ifcSchema, setIfcSchema] = useState<IfcSchemaId>(projectIfcSchema(isNew ? {} : project));
     const [anchorsFromOpenDocuments, setAnchorsFromOpenDocuments] = useState(!isNew && !!project.anchorsFromOpenDocuments);
     const [scheduling, setSchedulingRaw] = useState<SchedulingSettingsDraft>(
       isNew ? { profile: undefined, options: undefined }
@@ -125,7 +115,6 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
       setEndDate(p.endDate);
       setDefaultTaskDurationUnit(p.defaultTaskDurationUnit ?? 'days');
       setDefaultWorkRule(p.defaultWorkRule ?? DEFAULT_WORK_RULE);
-      setIfcSchema(projectIfcSchema(p));
       setAnchorsFromOpenDocuments(!!p.anchorsFromOpenDocuments);
       setSchedulingRaw({ profile: p.schedulingProfile, options: p.schedulingOptions });
       setCalcTouched(false);
@@ -146,23 +135,22 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
       startDate: project.startDate, endDate: project.endDate,
       defaultTaskDurationUnit: project.defaultTaskDurationUnit ?? 'days',
       defaultWorkRule: project.defaultWorkRule ?? DEFAULT_WORK_RULE,
-      ifcSchema: projectIfcSchema({ ifcSchema: project.ifcSchema }),
       anchorsFromOpenDocuments: !!project.anchorsFromOpenDocuments,
     }), [project.name, project.description, project.author, project.company, project.startDate, project.endDate,
-      project.defaultTaskDurationUnit, project.defaultWorkRule, project.ifcSchema, project.anchorsFromOpenDocuments]);
+      project.defaultTaskDurationUnit, project.defaultWorkRule, project.anchorsFromOpenDocuments]);
     const draftMeta = useMemo<MetaDraft>(
       () => ({
-        name, description, author, company, startDate, endDate, defaultTaskDurationUnit, defaultWorkRule, ifcSchema,
+        name, description, author, company, startDate, endDate, defaultTaskDurationUnit, defaultWorkRule,
         anchorsFromOpenDocuments,
       }),
-      [name, description, author, company, startDate, endDate, defaultTaskDurationUnit, defaultWorkRule, ifcSchema,
+      [name, description, author, company, startDate, endDate, defaultTaskDurationUnit, defaultWorkRule,
         anchorsFromOpenDocuments],
     );
     const metaSetters = useMemo<Record<keyof MetaDraft, (value: never) => void>>(() => ({
       name: setName, description: setDescription, author: setAuthor, company: setCompany,
       startDate: setStartDate, endDate: setEndDate, defaultTaskDurationUnit: setDefaultTaskDurationUnit,
       defaultWorkRule: setDefaultWorkRule,
-      ifcSchema: setIfcSchema, anchorsFromOpenDocuments: setAnchorsFromOpenDocuments,
+      anchorsFromOpenDocuments: setAnchorsFromOpenDocuments,
     }), []);
     const [storeChangedUnderDraft, setStoreChangedUnderDraft] = useState(false);
 
@@ -477,40 +465,6 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
               options={WORK_RULES.map(rule => ({ value: rule, label: tTask(`workRule.${rule}`) }))}
             />
             <p className="settings-hint">{tMenu('projectInfo.defaultWorkRuleHint')}</p>
-          </div>
-        )}
-
-        {!isNew && fileFormat && (
-          <div className="flex flex-col gap-1" data-ops-project-file-type={fileFormat}>
-            <label className="text-text-secondary font-medium">{tMenu('ifcx.projectInfo.fileType')}</label>
-            <Select
-              aria-label={tMenu('ifcx.projectInfo.fileType')}
-              disabled
-              value={fileFormat}
-              onChange={() => {}}
-              options={[{ value: 'ifc', label: 'IFC' }, { value: 'ifcx', label: 'IFCX' }]}
-            />
-            <p className="settings-hint">{tMenu('ifcx.projectInfo.fileTypeHint')}</p>
-          </div>
-        )}
-
-        {!isNew && (
-          <div className="flex flex-col gap-1" data-ops-project-ifc-schema>
-            <label className="text-text-secondary font-medium">{tMenu('projectInfo.ifcSchema.label')}</label>
-            <Select
-              aria-label={tMenu('projectInfo.ifcSchema.label')}
-              disabled={schemaLocked}
-              value={schemaLocked ? ifcSource?.schemaName ?? ifcSchema : ifcSchema}
-              valueLabel={schemaLocked ? ifcSource?.schemaName ?? ifcSchema : undefined}
-              onChange={value => setIfcSchema(value as IfcSchemaId)}
-              options={[
-                { value: 'IFC4X3_ADD2', label: tMenu('projectInfo.ifcSchema.optionIfc4x3Add2') },
-                { value: 'IFC4X3', label: tMenu('projectInfo.ifcSchema.optionIfc4x3') },
-                { value: 'IFC4', label: tMenu('projectInfo.ifcSchema.optionIfc4') },
-              ]}
-            />
-            {schemaLocked && <p className="text-caption text-text-secondary">{tMenu('projectInfo.ifcSchema.foreignLocked')}</p>}
-            {fileFormat === 'ifcx' && <p className="settings-hint" data-ops-project-ifc-schema-ifcx>{tMenu('ifcx.projectInfo.schemaForIfcx')}</p>}
           </div>
         )}
 

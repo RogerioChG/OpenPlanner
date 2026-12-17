@@ -6,7 +6,7 @@ import { applyThemeAttributes } from '@/utils/theme';
 import { appLog } from '@/services/debug/appLog';
 import { installConsentDialogAsker } from '@/extensions/consentBridge';
 import {
-  installDependentAnchorAsker, installForeignChangesAsker, installIfcSchemaAsker, installPlanOnlyAsker, installSiteDialogAskers,
+  installDependentAnchorAsker, installSiteDialogAskers,
 } from '@/state/pendingQuestion';
 import { endWindowDragsForDocumentSwitch } from '@/hooks/listenWindowDrag';
 import { getGuideView, subscribeGuideView } from '@/extensions/guideRuntime';
@@ -58,7 +58,6 @@ import { isGanttWorkspaceVisible } from '@/state/ganttVisibility';
 import { isOnboardingActive } from '@/state/onboarding';
 import { RecordedDatesNotice } from '@/components/layout/RecordedDatesNotice';
 import { ExternalSourceNotice } from '@/components/layout/ExternalSourceNotice';
-import { ChangedOnDiskNotice } from '@/components/layout/ChangedOnDiskNotice';
 import { RecoverySessionStatus } from '@/components/layout/RecoverySessionStatus';
 import { NotificationHost } from '@/components/layout/NotificationHost';
 import { FileDropOverlay } from '@/components/layout/FileDropOverlay';
@@ -71,7 +70,6 @@ import { DOCUMENT_TABPANEL_ID, documentTabId } from '@/components/layout/Documen
 // exports ⇒ .then(m => ({ default: m.X })).
 // Elke lazy-render zit in een <Suspense fallback={null}> — een dialoog/overlay die 1 frame later
 // verschijnt is prima.
-const IFCPanel = lazy(() => import('@/components/panels/IFCPanel').then(m => ({ default: m.IFCPanel })));
 const ReportWorkspace = lazy(() => import('@/components/panels/ReportWorkspace').then(m => ({ default: m.ReportWorkspace })));
 const TaskDialog = lazy(() => import('@/components/dialogs/TaskDialog').then(m => ({ default: m.TaskDialog })));
 const ProjectInfoDialog = lazy(() => import('@/components/dialogs/ProjectInfoDialog').then(m => ({ default: m.ProjectInfoDialog })));
@@ -91,9 +89,6 @@ const SiteOpenDialog = lazy(() => import('@/components/dialogs/SiteOpenDialog').
 const FormatNoticeDialog = lazy(() => import('@/components/dialogs/FormatNoticeDialog').then(m => ({ default: m.FormatNoticeDialog })));
 const SiteSaveDialog = lazy(() => import('@/components/dialogs/SiteSaveDialog').then(m => ({ default: m.SiteSaveDialog })));
 const DependentAnchorWarningDialog = lazy(() => import('@/components/dialogs/DependentAnchorWarningDialog').then(m => ({ default: m.DependentAnchorWarningDialog })));
-const PlanOnlyQuestionDialog = lazy(() => import('@/components/dialogs/PlanOnlyQuestionDialog').then(m => ({ default: m.PlanOnlyQuestionDialog })));
-const ForeignChangesQuestionDialog = lazy(() => import('@/components/dialogs/ForeignChangesQuestionDialog').then(m => ({ default: m.ForeignChangesQuestionDialog })));
-const IfcSchemaQuestionDialog = lazy(() => import('@/components/dialogs/IfcSchemaQuestionDialog').then(m => ({ default: m.IfcSchemaQuestionDialog })));
 const FeedbackDialog = lazy(() => import('@/components/dialogs/FeedbackDialog').then(m => ({ default: m.FeedbackDialog })));
 const LevelingDialog = lazy(() => import('@/components/dialogs/LevelingDialog').then(m => ({ default: m.LevelingDialog })));
 const BaselineDialog = lazy(() => import('@/components/dialogs/BaselineDialog').then(m => ({ default: m.BaselineDialog })));
@@ -214,7 +209,6 @@ function AppContent() {
   useEffect(() => { installSiteDialogAskers(); }, []);
   // De schemavraag bij opslaan (issue #292): zonder deze registratie houdt opslaan stil het schema van
   // het bestand (de veilige terugval), maar dan krijgt de gebruiker de keuze niet.
-  useEffect(() => { installIfcSchemaAsker(); installPlanOnlyAsker(); installForeignChangesAsker(); }, []);
   // Een lopend sleepgebaar hoort bij zijn document (review #1004, ronde 12): een documentwissel
   // beëindigt het, synchroon binnen de wissel.
   useEffect(() => useAppStore.subscribe((state, previous) => {
@@ -410,7 +404,6 @@ function AppContent() {
 
         {/* Nieuwe versie van een bron (stap 1.5): per bron een strook met Bekijken en Later. */}
         <ExternalSourceNotice />
-        <ChangedOnDiskNotice />
       </div>
 
       {/* Backstage view (File-tab actief) — neemt de volledige body over.
@@ -454,7 +447,6 @@ function AppContent() {
             ) : (
               <Suspense fallback={null}>
                 {activeTab === 'table' && <FullTaskGrid />}
-                {activeTab === 'ifc' && <IFCPanel />}
                 {activeTab === 'report' && <ReportWorkspace />}
               </Suspense>
             )}
@@ -547,10 +539,6 @@ function AppContent() {
         {/* Opslag via de site: renderen alleen bij `ui.pendingSiteOpen` / `ui.pendingSiteSave`. */}
         <SiteOpenDialog />
         <SiteSaveDialog />
-        {/* De schemavraag bij opslaan (issue #292): rendert alleen bij `ui.pendingIfcSchemaQuestion`. */}
-        <IfcSchemaQuestionDialog />
-        <PlanOnlyQuestionDialog />
-        <ForeignChangesQuestionDialog />
         {/* Te krappe ankers van afhankelijke projecten vóór opslaan (stap 1.11). */}
         {pendingDependentAnchorWarning && <DependentAnchorWarningDialog />}
         {/* Uitleg na het openen van een ander formaat dan IFC; `key` = vinkje leeg bij elke nieuwe uitleg. */}

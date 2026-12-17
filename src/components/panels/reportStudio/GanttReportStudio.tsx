@@ -440,7 +440,7 @@ export function GanttReportStudio() {
       });
       await saveBytesDialog(cur.fileName, bytes, [{ name: 'PDF Document', extensions: ['pdf'] }], {
         mime: 'application/pdf',
-        refuseTarget: useAppStore.getState().foreignTargetCheck(null),
+        refuseTarget: useAppStore.getState().exportTargetCheck(null),
       });
     } catch (err) {
       useAppStore.getState().notify({ severity: 'error', messageKey: 'notifications.saveFailed', detail: (err as Error).message });

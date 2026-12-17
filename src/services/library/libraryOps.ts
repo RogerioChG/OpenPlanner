@@ -4,7 +4,7 @@ import { clearCostResourceFields, isCostResource, type Resource, type ResourceAs
 import type { Company, CompanyPool, LibraryOrigin } from '@/types/library';
 import { DEFAULT_COMPANY_ID } from '@/types/library';
 import { firstBlockScalarVariant, withRepairedFirstBlockScalar } from '@/services/subdayIo';
-import { ifcCalendarBandLayout, invalidBoundedIfcClock, matchesIfcCalendarBaseBandLayout, parseIfcClock } from '@/services/ifc/ifcClock';
+import { calendarBandLayout, invalidBoundedClock, matchesCalendarBaseBandLayout, parseClockText } from '@/services/scheduleIo/clockText';
 
 export const RESERVED_COMPANY_IDS: ReadonlySet<string> = new Set([DEFAULT_COMPANY_ID]);
 
@@ -247,7 +247,7 @@ function hasBoundedClockLayout(cal: WorkCalendar): boolean {
       && period.binding.startsWith('bounded:')));
 }
 
-const preservedClockText = (text: string) => text && (parseIfcClock(text)?.preserve ?? true) ? text : '';
+const preservedClockText = (text: string) => text && (parseClockText(text)?.preserve ?? true) ? text : '';
 
 function preservedCalendarClocks(cal: WorkCalendar): readonly [string, string, string][] {
   if (!Array.isArray(cal.ifcTimePeriods)) return [];
@@ -268,9 +268,9 @@ function calendarClockLayoutIsValid(cal: WorkCalendar): boolean {
   if (cal.ifcTimePeriods === undefined) return true;
   if (!clockBindingsAreWellFormed(cal)) return false;
   try {
-    if (invalidBoundedIfcClock(cal)) return false;
+    if (invalidBoundedClock(cal)) return false;
     const hasOtherPreservedClocks = preservedCalendarClocks(cal).some(([binding]) => !binding.startsWith('bounded:'));
-    return !hasOtherPreservedClocks || matchesIfcCalendarBaseBandLayout(cal);
+    return !hasOtherPreservedClocks || matchesCalendarBaseBandLayout(cal);
   } catch { return false; }
 }
 
@@ -280,7 +280,7 @@ export function calendarClockLayoutAllowsSync(cal: WorkCalendar): boolean {
 
 function unboundedClockLayout(cal: WorkCalendar): string {
   return JSON.stringify([
-    ifcCalendarBandLayout({ ...cal, boundedWorkingTimes: undefined }),
+    calendarBandLayout({ ...cal, boundedWorkingTimes: undefined }),
     cal.workStartHour, cal.workEndHour, cal.hoursPerDay, cal.simpleBreakStartMinute, cal.simpleBreakDurationMinutes,
   ]);
 }
@@ -299,8 +299,8 @@ function mergeCalendarClocks(project: WorkCalendar, library: WorkCalendar): Work
     if (startText === undefined && endText === undefined) continue;
     if (original.binding.startsWith('bounded:')) {
       const period = { ...original, layout: project.ifcTimePeriods?.[0]?.layout };
-      if (invalidBoundedIfcClock({ ...library, ifcTimePeriods: [period] })) return null;
-    } else if (!matchesIfcCalendarBaseBandLayout(project)
+      if (invalidBoundedClock({ ...library, ifcTimePeriods: [period] })) return null;
+    } else if (!matchesCalendarBaseBandLayout(project)
       || unboundedClockLayout(project) !== unboundedClockLayout(library)) {
       return null;
     }
@@ -312,7 +312,7 @@ function mergeCalendarClocks(project: WorkCalendar, library: WorkCalendar): Work
     });
   }
   if (!retained) return library;
-  const layout = ifcCalendarBandLayout(library);
+  const layout = calendarBandLayout(library);
   const ifcTimePeriods = [...periods.values()].map(({ layout: _layout, ...period }, index) =>
     index === 0 ? { ...period, layout } : period);
   return { ...library, ifcTimePeriods };

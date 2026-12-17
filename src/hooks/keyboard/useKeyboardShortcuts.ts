@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useAppStore, type AppState } from '@/state/appStore';
 import { isAutoCalcHeld } from '@/state/editHold';
 import { isTauri } from '@/utils/platform';
-import { SAVE_COMBO, SHORTCUTS, canRunShortcut, isGlobalShortcutFrozen, matchesCombo } from './shortcutRegistry';
+import { SHORTCUTS, canRunShortcut, isGlobalShortcutFrozen, matchesCombo } from './shortcutRegistry';
 import { isTypingTarget } from './isTypingTarget';
 import { leaveDatePicker } from '@/utils/datePickerFocus';
 
@@ -38,9 +38,6 @@ function isBrowserShortcut(e: KeyboardEvent): boolean {
 export function handleFrozenShortcut(e: KeyboardEvent, state: AppState): boolean {
   if (!isGlobalShortcutFrozen(state.ui)) return false;
   if (isBrowserShortcut(e)) e.preventDefault();
-  if (matchesCombo(e, SAVE_COMBO) && !isGlobalShortcutFrozen(state.ui, state.activeDocumentId)) {
-    void state.saveFile();
-  }
   return true;
 }
 

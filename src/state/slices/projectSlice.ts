@@ -1,4 +1,4 @@
-import type { IfcSchemaId, Project, ProgressMode, ProjectSchedulingOptions, SchedulingProfile } from '@/types/project';
+import type { Project, ProgressMode, ProjectSchedulingOptions, SchedulingProfile } from '@/types/project';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Task } from '@/types/task';
@@ -16,18 +16,15 @@ import { CPMSolver, type CPMResult } from '@/engine/scheduler/CPMSolver';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { expandSummaryRelations, leafTasksForSolve } from '@/engine/scheduler/expandSummaryRelations';
 import { applyProjectPatch } from '../projectPatch';
-import { sourceScanPending } from '../documentSource';
 import { replaceBaselines, replaceCalendarAt, replaceResources, replaceTasks } from '../collectionFields';
 import { clearLibraryBoundarySignals } from '../documentActivation';
-import { applyIfcSchemaChoice, splitIfcSchemaPatch } from '../ifcSchemaChoice';
-import { markDocumentUnsaved } from '../documentEdited';
 import {
   computeMoveDelta, computeMoveImpact, computeHolidayGaps, shiftIso, shiftTask,
   shiftProjectDates, shiftResource, shiftBaseline,
   type MoveProjectOptions, type MoveImpact, type HolidayGapCalendar,
 } from '@/engine/moveProject';
 import { syncProjectCalendar, promoteProjectCalendarToLibrary } from '../syncProjectCalendar';
-import { freshPayload, hydratePayload, type DocumentFileFormat, type TargetFingerprint } from '../documentContract';
+import { freshPayload, hydratePayload } from '../documentContract';
 import { normalizeTaskDates } from '../migrations/minuteModel';
 import { HOST_EVENTS } from '@/services/extensionEvents';
 import { clearTimephasedLossNoticeForDoc } from '../timephasedLossNotice';
@@ -40,8 +37,6 @@ import { PROJECT_INFO_HELP_ARTICLE_ID } from '@/state/helpArticles';
 import { effHoursPerDay } from '@/utils/taskDuration';
 import type { XerArchiveIssue, XerImportMetadata } from '@/services/importTypes';
 import type { XerSourceArchive } from '@/services/xerSourceArchive';
-import type { IfcSource } from '@/services/ifc/foreign/ifcSource';
-import type { ForeignSourceMark } from '@/services/ifc/foreign/foreignSourceMark';
 import { createDefaultProject } from '../defaults';
 import { newTaskTimeUnit, settleNewTaskMeasure } from '../newTaskMeasure';
 import { removeSessionHistoryForDocumentFromState } from '../sessionHistory';
@@ -91,23 +86,14 @@ export interface ProjectSlice {
   fileHandle: FileSystemFileHandle | null;
   siteFileId: string | null;
   siteFileVersion: string | null;
-  knownTargetFingerprint: TargetFingerprint | null;
-  fileFormat: DocumentFileFormat;
   autoSaveToFile: boolean;
   xerImportMetadata: XerImportMetadata | null;
   xerSourceArchive: XerSourceArchive | null;
   xerSourceProjectId: string | null;
-  ifcSource: IfcSource | null;
-  foreignSourceMark: ForeignSourceMark | null;
-  ifcxReferences: import('../documentContract').DocumentPayload['ifcxReferences'];
   taskTypesVisible: boolean;
   importPristine: boolean;
   xerArchiveIssue: XerArchiveIssue | null;
-  ifcGlobalIds: Readonly<Record<string, string>> | null;
-  ifcLiteralCalendarIds: string[] | null;
-  ifcUnreadableJson: import('../documentContract').DocumentPayload['ifcUnreadableJson'];
   setProject: (project: Partial<Project>) => void;
-  setIfcSchema: (schema: IfcSchemaId) => boolean;
   setWbsAutoNumber: (on: boolean) => void;
   setCalendar: (calendar: WorkCalendar) => void;
   setProjectCalendar: (id: string) => void;
@@ -149,34 +135,16 @@ export const createProjectSlice: AppSliceFactory<ProjectSlice> = (runtime) => (s
   fileHandle: null,
   siteFileId: null,
   siteFileVersion: null,
-  knownTargetFingerprint: null,
-  fileFormat: 'ifc',
   autoSaveToFile: false,
   xerImportMetadata: null,
   xerSourceArchive: null,
   xerSourceProjectId: null,
-  ifcSource: null,
-  foreignSourceMark: null,
-  ifcxReferences: null,
   taskTypesVisible: false,
   importPristine: false,
   xerArchiveIssue: null,
-  ifcGlobalIds: null,
-  ifcLiteralCalendarIds: null,
-  ifcUnreadableJson: null,
-
-  setIfcSchema: (schema) => {
-    let changed = false;
-    set((s) => {
-      changed = !sourceScanPending(s) && applyIfcSchemaChoice(s.project, schema, s.ifcSource);
-      if (changed) markDocumentUnsaved(s);
-    });
-    return changed;
-  },
 
   setProject: (patch) => {
-    const { schema, rest: updates } = splitIfcSchemaPatch(patch, get().project);
-    if (schema) get().setIfcSchema(schema);
+    const updates = patch;
     let clampedAnchors = 0;
     let measureChanged = false;
     runtime.mutate(set, (s) => {
@@ -424,7 +392,6 @@ export const createProjectSlice: AppSliceFactory<ProjectSlice> = (runtime) => (s
   setFilePath: (path) =>
     set((s) => {
       s.filePath = path;
-      s.knownTargetFingerprint = null;
     }),
 
   loadState: (loaded, opts) => {

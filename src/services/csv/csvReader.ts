@@ -5,7 +5,7 @@ import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { generateId } from '@/utils/id';
 import { normalizeImportedProgress, rebuildImportedHierarchy } from '@/services/importNormalize';
 import { csvDate, csvDateOrToday, csvDateOrUndefined, importDateTimeOrUndefined, emptyMissingScheduleDates, resolveMissingScheduleDates } from '@/services/importDates';
-import { DEFAULT_PRIORITY } from '@/services/ifc/ifcConstants';
+import { DEFAULT_PRIORITY } from '@/services/scheduleIo/scheduleConstants';
 import { parseSheetPercent } from '@/services/progressImport/sheetValues';
 import { LAG_UNIT_SUFFIXES, parseLagInput } from '@/utils/lagFormat';
 import type { ImportResult } from '@/services/importTypes';

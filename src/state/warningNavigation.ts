@@ -27,7 +27,7 @@ export function revealScheduleWarning(store: AppState, warning: ScheduleWarning)
       else store.deselectAll();
       store.setHistogramResource(target.resourceId);
       const tab = store.ui.activeRibbonTab;
-      const ganttHidden = tab === 'table' || tab === 'ifc' || tab === 'report';
+      const ganttHidden = tab === 'table' || tab === 'report';
       if (!store.ui.showHistogram || ganttHidden) {
         store.setUI({ showHistogram: true, ...(ganttHidden ? { activeRibbonTab: 'resources' as const } : {}) });
         if (!store.ui.showHistogram) void saveShowHistogram(true);

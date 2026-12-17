@@ -69,7 +69,6 @@ import { planTaskCellEdits } from '@/engine/taskGrid/taskEditPlan';
 import { buildProgressImportPlan } from '@/services/progressImport';
 import type { ProgressConflictChoices, ProgressImportPlan, ProgressOverrides, ProgressRow } from '@/services/progressImport';
 import type { ProgressPlanDeps } from '@/services/progressImport';
-import { notifyForeignLinksDropped } from '../foreignLinksNotice';
 
 export interface ManualSchedulingOutcome {
   changed: string[];
@@ -970,7 +969,6 @@ export const createTaskSlice: AppSliceFactory<TaskSlice> = (runtime) => (set, ge
     }, { stale: true });
     get().recomputeViewRows();
     set((s) => { selectNeighbourAfterRemoval(s, rowsBefore, selectedBefore, gridActiveRowKey); });
-    notifyForeignLinksDropped(store, before, before.nextHistorySequence);
   },
 
   deleteTasksBulk: (ids) => {
@@ -992,7 +990,6 @@ export const createTaskSlice: AppSliceFactory<TaskSlice> = (runtime) => (set, ge
     }, { stale: true });
     get().recomputeViewRows();
     set((s) => { selectNeighbourAfterRemoval(s, rowsBefore, selectedBefore, gridActiveRowKey); });
-    notifyForeignLinksDropped(store, before, before.nextHistorySequence);
   },
 
   dissolveTasksBulk: (ids) => {
@@ -1027,7 +1024,6 @@ export const createTaskSlice: AppSliceFactory<TaskSlice> = (runtime) => (set, ge
       if (s.project.wbsAutoNumber) applyWbsNumbering(s.tasks);
     }, { stale: true });
     get().recomputeViewRows();
-    notifyForeignLinksDropped(store, before, before.nextHistorySequence);
     if (refused.length > 0) {
       get().notify(refusalNotice({
         messageKey: 'notifications.relationsSkippedOnDissolve',

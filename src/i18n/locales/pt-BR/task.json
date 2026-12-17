@@ -572,15 +572,6 @@
       "leveling": "nivelamento",
       "unitDays": "dias úteis",
       "unitHours": "horas"
-    },
-    "elementLinks": {
-      "linked_one": "Vinculada a {{count}} elemento de construção",
-      "linked_many": "Vinculada a {{count}} elementos de construção",
-      "linked_other": "Vinculada a {{count}} elementos de construção",
-      "notFound_one": "{{count}} deles não encontrado neste arquivo",
-      "notFound_many": "{{count}} deles não encontrados neste arquivo",
-      "notFound_other": "{{count}} deles não encontrados neste arquivo",
-      "unchecked": "Os vínculos com os elementos de construção não foram verificados."
     }
   },
   "relations": {

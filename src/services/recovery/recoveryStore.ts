@@ -1,11 +1,6 @@
 import { errorText } from '@/utils/errors';
 import { createSerialQueue } from '@/services/asyncUtil';
 import { withRetry } from '@/services/asyncRetry';
-import { cleanupRecoverySourceCopies, readRecoverySourceCopy, sourceCopyReferenceKey, writeRecoverySourceCopy, type RecoverySourceCopy } from './recoverySourceCopies';
-import { ifcSourceMetaFields } from './recoveryIfcSource';
-import { commitSourceCopies, forgetSourceCopies } from './recoverySourceCopyRequests';
-import { snapshotIdentityFields } from './recoveryIdentity';
-import { ifcxMetaFields } from './recoveryIfcx';
 import { isTauri } from '@/utils/platform';
 import { IndexedDbUpgradeBlockedError, openDbStores } from '@/utils/idb';
 import {
@@ -15,8 +10,7 @@ import {
 import { writeBytesFileAtomic, writeTextFileAtomic } from '@/services/fileAccess/atomicWrite';
 import { missingTarget } from '@/services/fileAccess/fileIdentity';
 import { precomputeSha256 } from '@/services/xerSourceArchive';
-import { parseForeignSourceTarget, sameForeignSourceTarget, type ForeignSourceTarget } from '@/services/ifc/foreign/foreignSourceMark';
-import { checkRecoveryDocumentIds, checkRecoveryDocuments, checkRecoveryManifestVersion, RecoveryManifestError, recoveryManifestVersion } from './recoveryManifest';
+import { checkRecoveryDocumentIds, checkRecoveryDocuments, checkRecoveryManifestVersion, RECOVERY_MANIFEST_VERSION, RecoveryManifestError } from './recoveryManifest';
 export { RECOVERY_MANIFEST_VERSION, RecoveryManifestError } from './recoveryManifest';
 
 export type RecoveryDocContent = RecoveryDocRecord;
@@ -50,22 +44,7 @@ export interface RecoverySaveInput {
   documents: RecoveryDocMetadata[];
   upserts: RecoveryDocContent[];
   openDocumentIds?: ReadonlySet<string>;
-  skippedDocumentIds?: ReadonlySet<string>;
   archives?: ReadonlyMap<string, RecoveryArchiveSupplier>;
-  ifcSourceCopies?: ReadonlyMap<string, RecoverySourceCopy>;
-  onSourceCopyFailure?: (documentId: string) => void;
-}
-
-export interface RecoveryWritten {
-  readonly retryCopies: ReadonlySet<string>;
-  readonly pending: ReadonlyMap<string, string>;
-}
-
-function writtenPending(documents: readonly { readonly id: string }[]): Map<string, string> {
-  return new Map(documents.flatMap(document => {
-    const pending = ifcSourceMetaFields(document).ifcSource?.pendingSha256;
-    return pending ? [[document.id, pending] as const] : [];
-  }));
 }
 
 export function fullRecoverySave(
@@ -75,13 +54,9 @@ export function fullRecoverySave(
 ): RecoverySaveInput {
   return {
     activeDocumentId,
-    documents: docs.map(({ id, filePath, isDirty, datesAsRecorded, xerArchive, siteFileId, siteFileVersion, foreignSource, ifcSource, snapshotIdentities, ifcx }) => ({
+    documents: docs.map(({ id, filePath, isDirty, datesAsRecorded, xerArchive, siteFileId, siteFileVersion }) => ({
       id, filePath, isDirty, datesAsRecorded, ...(xerArchive ? { xerArchive } : {}),
       ...siteMetaFields({ siteFileId, siteFileVersion }),
-      ...foreignSourceMetaFields({ foreignSource }),
-      ...ifcSourceMetaFields({ ifcSource }),
-      ...snapshotIdentityFields({ snapshotIdentities }),
-      ...ifcxMetaFields({ ifcx }),
     })),
     upserts: docs,
     ...(archives ? { archives } : {}),
@@ -104,21 +79,7 @@ function referencedArchives(input: RecoverySaveInput): Set<string> {
 }
 
 function recoveryBlobs(document: RecoveryManifestDoc | null | undefined): string[] {
-  if (!document) return [];
-  const source = ifcSourceMetaFields(document).ifcSource;
-  return [
-    ...(typeof document.xerArchive === 'string' ? [document.xerArchive] : []),
-    ...(source?.archived ? [source.sha256] : []),
-  ];
-}
-
-function archivedSources(documents: readonly { readonly id: string }[]): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const document of documents) {
-    const source = ifcSourceMetaFields(document).ifcSource;
-    if (source?.archived) out.set(document.id, source.sha256);
-  }
-  return out;
+  return document && typeof document.xerArchive === 'string' ? [document.xerArchive] : [];
 }
 
 function suppliedArchiveBytes(input: RecoverySaveInput, sha256: string): Uint8Array {
@@ -129,8 +90,8 @@ function suppliedArchiveBytes(input: RecoverySaveInput, sha256: string): Uint8Ar
 
 export interface LoadedRecoveryDoc extends RecoveryDocContent {
   mtime: Date | null;
+  xerArchiveBytes?: Uint8Array;
   desktopSnapshotName?: string;
-  sourceCopyDocumentKey?: string;
 }
 
 export interface LoadedRecovery {
@@ -151,18 +112,6 @@ export function siteMetaFields(record: object | null | undefined):
   const { siteFileId, siteFileVersion } = recoverySiteMeta(record);
   if (!siteFileId) return {};
   return siteFileVersion ? { siteFileId, siteFileVersion } : { siteFileId };
-}
-
-export function foreignSourceMetaFields(record: object | null | undefined): { foreignSource?: ForeignSourceTarget } {
-  const foreignSource = parseForeignSourceTarget((record as { foreignSource?: unknown } | null | undefined)?.foreignSource);
-  return foreignSource ? { foreignSource } : {};
-}
-
-export function sameRecoveryForeignSource(
-  a: { foreignSource?: ForeignSourceTarget | null },
-  b: { foreignSource?: ForeignSourceTarget | null },
-): boolean {
-  return sameForeignSourceTarget(a.foreignSource, b.foreignSource);
 }
 
 function newRecoveryId(): string {
@@ -269,10 +218,6 @@ export function planRecoveryCleanup(input: RecoveryCleanupInput): RecoveryCleanu
         datesAsRecorded: d.datesAsRecorded ?? false,
         ...(typeof d.xerArchive === 'string' ? { xerArchive: d.xerArchive } : {}),
         ...siteMetaFields(d),
-        ...foreignSourceMetaFields(d),
-        ...ifcSourceMetaFields(d),
-        ...snapshotIdentityFields(d),
-        ...ifcxMetaFields(d),
       });
     }
   }
@@ -439,8 +384,7 @@ function checkedUpserts(input: RecoverySaveInput): Map<string, RecoveryDocConten
     if (document.filePath !== metadata.filePath || document.isDirty !== metadata.isDirty
       || document.datesAsRecorded !== metadata.datesAsRecorded
       || (document.xerArchive ?? null) !== (metadata.xerArchive ?? null)
-      || !sameRecoverySiteMeta(document, metadata)
-      || !sameRecoveryForeignSource(document, metadata)) {
+      || !sameRecoverySiteMeta(document, metadata)) {
       throw new Error(`Recovery: upsertmetadata voor ${JSON.stringify(document.id)} wijkt af van het manifest.`);
     }
     upserts.set(document.id, document);
@@ -473,10 +417,6 @@ export function planTauriV3RecoverySave(
         datesAsRecorded: metadata.datesAsRecorded,
         ...(metadata.xerArchive ? { xerArchive: metadata.xerArchive } : {}),
         ...siteMetaFields(metadata),
-        ...foreignSourceMetaFields(metadata),
-        ...ifcSourceMetaFields(metadata),
-        ...snapshotIdentityFields(metadata),
-        ...ifcxMetaFields(metadata),
       });
       writes.push({ name: ifc, ifc: changed.ifc });
       continue;
@@ -490,10 +430,6 @@ export function planTauriV3RecoverySave(
       isDirty: metadata.isDirty, datesAsRecorded: metadata.datesAsRecorded,
       ...(metadata.xerArchive ? { xerArchive: metadata.xerArchive } : {}),
       ...siteMetaFields(metadata),
-      ...foreignSourceMetaFields(metadata),
-      ...ifcSourceMetaFields(metadata),
-      ...snapshotIdentityFields(metadata),
-      ...ifcxMetaFields(metadata),
     });
   }
 
@@ -516,7 +452,7 @@ async function existingTauriManifest(dir: string): Promise<RecoveryManifest | nu
   return manifest;
 }
 
-async function saveTauri(input: RecoverySaveInput): Promise<RecoveryWritten> {
+async function saveTauri(input: RecoverySaveInput): Promise<void> {
   const { exists, mkdir } = await import('@tauri-apps/plugin-fs');
   const { appDataDir, join } = await import('@tauri-apps/api/path');
   const dir = await appDataDir();
@@ -525,10 +461,8 @@ async function saveTauri(input: RecoverySaveInput): Promise<RecoveryWritten> {
 
   const writeAtomic = (name: string, text: string) => writeTextFileAtomic(dir, name, text, TMP_SUFFIX);
 
-  const archiving = await archiveSourceCopiesTauri(dir, input);
-  input = archiving.input;
   const snapshotPlan = planTauriV3RecoverySave(prev, input, nextRecoveryGeneration(), names);
-  const keepArchives = [...referencedArchives(input), ...archivedSources(input.documents).values()];
+  const keepArchives = [...referencedArchives(input)];
   for (const sha of keepArchives) {
     const name = names.archiveName(sha);
     if (await exists(await join(dir, name))) continue;
@@ -568,14 +502,13 @@ async function saveTauri(input: RecoverySaveInput): Promise<RecoveryWritten> {
 
   const documents = [...snapshotPlan.documents, ...carriedRestores, ...plan.carryOver.filter(document => !currentIds.has(document.id))];
   const manifest: RecoveryManifest = {
-    version: recoveryManifestVersion(documents),
+    version: RECOVERY_MANIFEST_VERSION,
     activeDocumentId: input.activeDocumentId,
     documents,
     ownerId: instanceId,
     heartbeatAt: Date.now(),
   };
   await writeAtomic(manifestName, JSON.stringify(manifest));
-  commitSourceCopies(archivedSources(snapshotPlan.documents));
 
   for (const sha of plan.deferredArchives) trackedArchives.add(sha);
   for (const name of replaced) {
@@ -584,48 +517,6 @@ async function saveTauri(input: RecoverySaveInput): Promise<RecoveryWritten> {
     ownWritten.add(name);
   }
   await removeTauriFiles(dir, tauriRemovalsWithRetries(plan.remove, listing, documents));
-  return { retryCopies: archiving.failed, pending: writtenPending(snapshotPlan.documents) };
-}
-
-async function archiveSourceCopiesTauri(
-  dir: string, input: RecoverySaveInput,
-): Promise<{ input: RecoverySaveInput; failed: ReadonlySet<string> }> {
-  const failed = new Set<string>();
-  if (!input.ifcSourceCopies?.size) return { input, failed };
-  const { exists } = await import('@tauri-apps/plugin-fs');
-  const { join } = await import('@tauri-apps/api/path');
-  const archived = new Set<string>();
-  for (const document of input.documents) {
-    const copy = input.ifcSourceCopies.get(document.id), source = ifcSourceMetaFields(document).ifcSource;
-    if (!copy || !source) continue;
-    const name = names.archiveName(source.sha256);
-    try {
-      if (!(await exists(await join(dir, name)))) {
-        await writeBytesFileAtomic(dir, name, copy.bytes, TMP_SUFFIX);
-        trackedArchives.add(source.sha256);
-      }
-      archived.add(document.id);
-    } catch (error) {
-      console.error('Recovery: kon de bron niet apart bewaren:', document.id, error);
-      failed.add(document.id);
-      if (!copy.optional) input.onSourceCopyFailure?.(document.id);
-    }
-  }
-  const withArchive = <T extends RecoveryDocMetadata>(document: T): T => archived.has(document.id) && document.ifcSource
-    ? { ...document, ifcSource: { ...document.ifcSource, archived: true } } : document;
-  return { input: { ...input, documents: input.documents.map(withArchive), upserts: input.upserts.map(withArchive) }, failed };
-}
-
-export async function readRecoverySourceArchive(sha256: string): Promise<Uint8Array | null> {
-  if (!/^[0-9a-f]{64}$/.test(sha256)) return null;
-  const { readFile } = await import('@tauri-apps/plugin-fs');
-  const { appDataDir, join } = await import('@tauri-apps/api/path');
-  try {
-    return await readFile(await join(await appDataDir(), names.archiveName(sha256)));
-  } catch (err) {
-    console.error('Recovery: kon de bewaarde bron niet lezen:', sha256, err);
-    return null;
-  }
 }
 
 async function readArchivesTauri(dir: string, documents: readonly RecoveryManifestDoc[]): Promise<Map<string, Uint8Array>> {
@@ -652,7 +543,7 @@ export function parseRecoveryManifest(raw: string): RecoveryManifest | null {
   }
   const m = parsed as RecoveryManifest;
   checkRecoveryManifestVersion(m.version);
-  checkRecoveryDocuments(m.documents, m.version);
+  checkRecoveryDocuments(m.documents);
   return m;
 }
 
@@ -700,10 +591,6 @@ async function loadTauri(): Promise<LoadedRecovery> {
             datesAsRecorded: d.datesAsRecorded ?? false, mtime, desktopSnapshotName: d.ifc,
             ...(typeof d.xerArchive === 'string' ? { xerArchive: d.xerArchive } : {}),
             ...siteMetaFields(d),
-            ...foreignSourceMetaFields(d),
-            ...ifcSourceMetaFields(d),
-            ...snapshotIdentityFields(d),
-            ...ifcxMetaFields(d),
           });
         } catch (err) {
           console.error('Recovery: kon documentsnapshot niet lezen:', d.id, err);
@@ -767,7 +654,7 @@ async function clearOwnTauri(): Promise<void> {
     remainingDocuments = [];
   } else if (plan.manifest !== 'keep' && manifest) {
     const next: RecoveryManifest = { ...manifest, documents: plan.manifest, heartbeatAt: Date.now() };
-    if (next.version > 5) next.version = recoveryManifestVersion(next.documents);
+    if (next.version > RECOVERY_MANIFEST_VERSION) next.version = RECOVERY_MANIFEST_VERSION;
     if (!plan.manifest.some((d) => d.id === next.activeDocumentId)) next.activeDocumentId = plan.manifest[0].id;
     await writeTextFileAtomic(dir, manifestName, JSON.stringify(next), TMP_SUFFIX);
     remainingDocuments = next.documents;
@@ -1054,11 +941,7 @@ interface WebDocRecord {
   filePath?: string | null;
   isDirty?: boolean;
 }
-interface WebManifestDoc extends RecoveryManifestDoc {
-  ifcSourceGeneration?: string;
-  ifcSourceDocumentId?: string;
-  ifcFallbackFor?: string;
-}
+type WebManifestDoc = RecoveryManifestDoc;
 
 interface WebManifestRecord {
   id: string;
@@ -1090,17 +973,7 @@ function checkWebManifest(value: unknown): WebManifestRecord {
     if (m.documents !== undefined) throw new RecoveryManifestError('invalid-shape');
     checkRecoveryDocumentIds(m.docIds);
   } else {
-    checkRecoveryDocuments(m.documents, m.version);
-    for (const document of m.documents as WebManifestDoc[]) {
-      const generation = document.ifcSourceGeneration;
-      if (generation !== undefined && (typeof generation !== 'string' || !generation || generation.includes('::')
-        || !ifcSourceMetaFields(document).ifcSource)) throw new RecoveryManifestError('invalid-shape');
-      for (const id of [document.ifcSourceDocumentId, document.ifcFallbackFor]) {
-        if (id !== undefined && (typeof id !== 'string' || !id || generation === undefined)) {
-          throw new RecoveryManifestError('invalid-shape');
-        }
-      }
-    }
+    checkRecoveryDocuments(m.documents);
   }
   return m;
 }
@@ -1142,19 +1015,6 @@ function webArchiveReferences(records: readonly WebRecord[]): Set<string> {
 
 const docKey = (sid: string, docId: string): string => `${sid}::doc::${docId}`;
 const manifestKey = (sid: string): string => `${sid}::manifest`;
-const webSourceDocumentKey = (document: WebManifestDoc, generation: string) =>
-  docKey(document.ifcSourceGeneration ?? generation, document.ifcSourceDocumentId ?? document.id);
-
-function addTransferredSourceReferences(manifest: WebManifestRecord | undefined, references: Set<string>): void {
-  if (!manifest) return;
-  for (const document of manifest.documents ?? []) {
-    if (document.ifcSourceGeneration === undefined) continue;
-    const source = ifcSourceMetaFields(document).ifcSource;
-    if (source) references.add(sourceCopyReferenceKey(
-      webSourceDocumentKey(document, manifest.sessionId), source.sha256, source.copyBinding,
-    ));
-  }
-}
 
 function legacyWebDocument(record: WebDocRecord): RecoveryManifestDoc {
   return { id: record.docId, ifc: record.id, filePath: record.filePath ?? null,
@@ -1208,170 +1068,8 @@ async function claimWebCleanup(
   return claimed;
 }
 
-interface WebSourceCleanup {
-  generations: ReadonlySet<string>;
-  transferredReferences: ReadonlySet<string>;
-}
-
-const pendingSourceGenerations = new Set<string>();
-const pendingTransferredReferences = new Set<string>();
-
-async function cleanupWebSourceCopies({ generations, transferredReferences }: WebSourceCleanup): Promise<void> {
-  for (const generation of generations) pendingSourceGenerations.add(generation);
-  for (const reference of transferredReferences) pendingTransferredReferences.add(reference);
-  const db = await openRecoveryDb();
-  const { manifests } = await webRecoveryInventory(db);
-  if (!manifests.every(readableWebManifest)) return;
-  const references = new Set<string>(), hashes = new Set<string>();
-  for (const manifest of manifests) for (const document of manifest.documents ?? []) {
-    const source = ifcSourceMetaFields(document).ifcSource;
-    if (!source) { if (document.ifcSource) return; continue; }
-    hashes.add(source.sha256);
-    references.add(sourceCopyReferenceKey(webSourceDocumentKey(document, manifest.sessionId), source.sha256, source.copyBinding));
-  }
-  await cleanupRecoverySourceCopies(pendingSourceGenerations, references, hashes, pendingTransferredReferences);
-  pendingSourceGenerations.clear();
-  pendingTransferredReferences.clear();
-}
-
-let sourceCopiesUsed = false;
-const failedSourceCopies = new Set<string>();
-interface RestoredWebSource extends Pick<LoadedRecoveryDoc, 'ifcSource' | 'sourceCopyDocumentKey' | 'foreignSource'> {
-  sourceLoaded: boolean;
-}
-let restoredWebSources: ReadonlyMap<string, RestoredWebSource> | undefined;
+let webRestorePending = false;
 let consumeHeldAfterWebRestore = false;
-
-interface ReusedWebSource {
-  generation: string;
-  documentId: string;
-  copyBinding?: string;
-  detached: boolean;
-}
-
-function webSourceAlias(key: string | undefined, id: string): Pick<WebManifestDoc, 'ifcSourceGeneration' | 'ifcSourceDocumentId'> {
-  const generation = webKeySession(key);
-  if (!key || generation === null || !key.startsWith(docKey(generation, ''))) return {};
-  const sourceId = key.slice(docKey(generation, '').length);
-  if (!sourceId) return {};
-  return { ifcSourceGeneration: generation, ...(sourceId !== id ? { ifcSourceDocumentId: sourceId } : {}) };
-}
-
-async function reuseWebSourceCopy(
-  document: RecoveryDocMetadata, copy: RecoverySourceCopy, prior: object | undefined, key: string | undefined,
-): Promise<ReusedWebSource | undefined> {
-  const { ifcSourceGeneration: generation, ifcSourceDocumentId = document.id } = webSourceAlias(key, document.id);
-  if (!key || generation === undefined) return;
-  const source = ifcSourceMetaFields(document).ifcSource;
-  const previous = ifcSourceMetaFields(prior).ifcSource;
-  if (!source || !previous || previous.sha256 !== source.sha256 || previous.byteLength !== source.byteLength) return;
-  const existing = await readRecoverySourceCopy(key, previous.sha256, previous.copyBinding, true).catch(() => null);
-  if (!existing || existing.bytes.length !== source.byteLength || await precomputeSha256(existing.bytes) !== source.sha256) return;
-  const detached = existing.siteFileId !== copy.siteFileId || existing.siteFileVersion !== copy.siteFileVersion;
-  return { generation, documentId: ifcSourceDocumentId, copyBinding: previous.copyBinding, detached };
-}
-
-function detachedWebDocument<T extends Pick<RecoveryDocMetadata,
-  'filePath' | 'isDirty' | 'siteFileId' | 'siteFileVersion' | 'foreignSource' | 'ifcSource'>>(doc: T): T {
-  const { siteFileId: _site, siteFileVersion: _version, foreignSource: _foreign, ifcSource, ...rest } = doc;
-  const source = ifcSource && { sha256: ifcSource.sha256, byteLength: ifcSource.byteLength, foreign: true as const,
-    ...(ifcSource.copyBinding ? { copyBinding: ifcSource.copyBinding } : {}) };
-  return { ...rest, filePath: null, isDirty: true, ...(source ? { ifcSource: source } : {}) } as T;
-}
-
-interface WebSourceFallback {
-  document: WebManifestDoc;
-  snapshot?: WebDocRecord;
-}
-
-async function copyWebSourceFallback(
-  db: IDBDatabase, manifest: WebManifestRecord, document: WebManifestDoc,
-): Promise<WebSourceFallback | undefined> {
-  const sourceKey = webSourceDocumentKey(document, manifest.sessionId);
-  const snapshot = await new Promise<WebDocRecord | undefined>((resolve, reject) => {
-    const request = db.transaction(WEB_STORE, 'readonly').objectStore(WEB_STORE).get(docKey(manifest.sessionId, document.id));
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const record = request.result as WebRecord | undefined;
-      resolve(record?.kind === 'doc' && record.docId === document.id && record.sessionId === manifest.sessionId ? record : undefined);
-    };
-  });
-  if (!snapshot) return;
-  const id = newRecoveryId();
-  return { document: { ...detachedWebDocument(document), id, ifcFallbackFor: document.id, ...webSourceAlias(sourceKey, id) }, snapshot };
-}
-
-async function prepareWebSourceCopies(input: RecoverySaveInput) {
-  const retry = new Set<string>(), failed: string[] = [], missing = new Set<string>(), optionalFailed = new Set<string>();
-  const reusedCopies = new Map<string, ReusedWebSource>();
-  const fallbacks = new Map<string, WebSourceFallback>();
-  const resolvedCopies = new Set<string>();
-  if (!input.ifcSourceCopies?.size) return { input, failed, retry, optionalFailed, reusedCopies, fallbacks, resolvedCopies };
-  const bindings = new Map<string, string>();
-  sourceCopiesUsed = true;
-  const session = await webSession();
-  const db = await openRecoveryDb();
-  const { manifests } = await webRecoveryInventory(db);
-  checkWebGenerations(manifests, [session.id, ...session.held]);
-  const owned = new Map(manifests.filter(readableWebManifest).map(manifest => [manifest.sessionId, manifest]));
-  const current = owned.get(session.id);
-  const previousDocuments = new Map(current?.documents?.map(doc => [doc.id, doc]));
-  const previousFallbacks = new Map(current?.documents?.flatMap(doc => doc.ifcFallbackFor ? [[doc.ifcFallbackFor, doc] as const] : []));
-  const held = [...session.held].reverse().flatMap(id => owned.get(id) ?? []);
-  for (const document of input.documents) {
-    const copy = input.ifcSourceCopies.get(document.id);
-    if (!copy || !document.ifcSource) continue;
-    const restored = restoredWebSources?.get(document.id);
-    const previous = previousDocuments.get(document.id);
-    const backup = previousFallbacks.get(document.id);
-    if (!restored && !previous?.ifcSource && !backup && failedSourceCopies.has(document.id)) { missing.add(document.id); continue; }
-    try {
-      const binding = await writeRecoverySourceCopy(docKey(session.id, document.id), document.ifcSource.sha256, copy);
-      if (binding) bindings.set(document.id, binding);
-      resolvedCopies.add(document.id);
-      failedSourceCopies.delete(document.id);
-    }
-    catch {
-      const candidates = [
-        [previous, previous && webSourceDocumentKey(previous, session.id)],
-        [restored, restored?.sourceCopyDocumentKey],
-        [backup, backup && webSourceDocumentKey(backup, session.id)],
-      ] as const;
-      let reused: ReusedWebSource | undefined;
-      for (const [candidate, key] of candidates) {
-        const match = await reuseWebSourceCopy(document, copy, candidate, key);
-        if (match && (!reused || !match.detached)) reused = match;
-        if (reused && !reused.detached) break;
-      }
-      if (reused) { reusedCopies.set(document.id, reused); resolvedCopies.add(document.id); }
-      if (reused && !reused.detached) { failedSourceCopies.delete(document.id); continue; }
-      if (copy.optional) { optionalFailed.add(document.id); continue; }
-      if (!failedSourceCopies.has(document.id)) failed.push(document.id);
-      failedSourceCopies.add(document.id);
-      if (!restored && !previous?.ifcSource && !backup) { missing.add(document.id); continue; }
-      retry.add(document.id);
-      if (reused) continue;
-      if (backup) fallbacks.set(document.id, { document: backup });
-      else for (const manifest of [...(current ? [current] : []), ...(restored ? held : [])]) {
-        const prior = manifest.documents?.find(doc => doc.id === document.id && ifcSourceMetaFields(doc).ifcSource);
-        if (!prior) continue;
-        const fallback = await copyWebSourceFallback(db, manifest, prior);
-        if (fallback) { fallbacks.set(document.id, fallback); break; }
-      }
-    }
-  }
-  const withPreparedSource = <T extends RecoveryDocMetadata>(document: T): T => {
-    if (retry.has(document.id)) return detachedWebDocument(document);
-    if (missing.has(document.id)) {
-      const { ifcSource: _source, ...rest } = document;
-      return rest as T;
-    }
-    const copyBinding = bindings.get(document.id);
-    return copyBinding && document.ifcSource ? { ...document, ifcSource: { ...document.ifcSource, copyBinding } } : document;
-  };
-  return { input: { ...input, documents: input.documents.map(withPreparedSource), upserts: input.upserts.map(withPreparedSource) },
-    failed, retry, optionalFailed, reusedCopies, fallbacks, resolvedCopies };
-}
 
 function clearHeldWebSessions(session: WebRecoverySession): void {
   try {
@@ -1381,48 +1079,15 @@ function clearHeldWebSessions(session: WebRecoverySession): void {
   session.held = [];
 }
 
-function webIfcSourceFields(
-  document: RecoveryDocMetadata, previous: WebManifestDoc | undefined, reused: ReusedWebSource | undefined,
-): Pick<WebManifestDoc, 'ifcSource' | 'ifcSourceGeneration' | 'ifcSourceDocumentId' | 'foreignSource'> {
-  const fields = ifcSourceMetaFields(document);
-  const source = fields.ifcSource;
-  const priorSource = ifcSourceMetaFields(previous).ifcSource;
-  if (!source) {
-    if (document.foreignSource?.sourceMissing === false) return fields;
-    if (previous?.ifcSourceGeneration !== undefined && priorSource) {
-      return { ifcSource: priorSource, ...webSourceAlias(webSourceDocumentKey(previous, previous.ifcSourceGeneration), document.id),
-        ...foreignSourceMetaFields(previous) };
-    }
-    const accepted = restoredWebSources?.get(document.id);
-    const restored = accepted?.sourceLoaded === false ? accepted : undefined;
-    const alias = webSourceAlias(restored?.sourceCopyDocumentKey, document.id);
-    const restoredSource = ifcSourceMetaFields(restored).ifcSource;
-    return alias.ifcSourceGeneration !== undefined && restoredSource
-      ? { ifcSource: restoredSource, ...alias, ...foreignSourceMetaFields(restored) }
-      : fields;
-  }
-  if (reused) {
-    const { copyBinding: _binding, ...fingerprint } = source;
-    return { ifcSource: { ...fingerprint, ...(reused.copyBinding ? { copyBinding: reused.copyBinding } : {}) },
-      ...webSourceAlias(docKey(reused.generation, reused.documentId), document.id) };
-  }
-  if (source.copyBinding || !previous || previous.ifcSourceGeneration !== undefined || !priorSource?.copyBinding
-    || source.sha256 !== priorSource.sha256 || !sameRecoveryForeignSource(document, previous)) return fields;
-  return { ifcSource: { ...source, copyBinding: priorSource.copyBinding } };
-}
-
-async function saveWeb(input: RecoverySaveInput, reusedCopies: ReadonlyMap<string, ReusedWebSource>,
-  fallbacks: ReadonlyMap<string, WebSourceFallback>, resolvedCopies: ReadonlySet<string>,
-): Promise<WebSourceCleanup> {
+async function saveWeb(input: RecoverySaveInput): Promise<void> {
   const session = await webSession();
   const { id: sid, held } = session;
-  const replacingRestoredWeb = restoredWebSources !== undefined;
+  const replacingRestoredWeb = webRestorePending;
   const unserializedIds = new Set(replacingRestoredWeb ? input.openDocumentIds : undefined);
   for (const document of input.documents) unserializedIds.delete(document.id);
   const handoffComplete = replacingRestoredWeb && unserializedIds.size === 0;
   const consumed = new Set(handoffComplete && consumeHeldAfterWebRestore ? held.filter(id => id !== sid) : []);
   const retained = new Set([sid, LEGACY_SHARED_SESSION_ID, ...held]);
-  const transferredReferences = new Set<string>();
   const now = Date.now();
   const db = await openRecoveryDb();
   const cleanupClaims = await claimWebCleanup(db, retained, now);
@@ -1523,8 +1188,6 @@ async function saveWeb(input: RecoverySaveInput, reusedCopies: ReadonlyMap<strin
           }
 
           const previous = manifests.get(sid);
-          addTransferredSourceReferences(previous, transferredReferences);
-          for (const generation of consumed) addTransferredSourceReferences(manifests.get(generation), transferredReferences);
           const preserved = (previous?.documents ?? preservedLegacy)
             .filter(document => unserializedIds.has(document.id) && existing.has(document.id));
 
@@ -1542,10 +1205,7 @@ async function saveWeb(input: RecoverySaveInput, reusedCopies: ReadonlyMap<strin
             store.put(record);
           }
 
-          const previousDocuments = new Map(previous?.documents?.map(document => [document.id, document]));
           const documents = input.documents.map<WebManifestDoc>((document) => {
-            const published = previousDocuments.get(document.id);
-            if (published && !upserts.has(document.id) && input.skippedDocumentIds?.has(document.id)) return published;
             return {
               id: document.id,
               ifc: docKey(sid, document.id),
@@ -1554,31 +1214,11 @@ async function saveWeb(input: RecoverySaveInput, reusedCopies: ReadonlyMap<strin
               datesAsRecorded: document.datesAsRecorded,
               ...(document.xerArchive ? { xerArchive: document.xerArchive } : {}),
               ...siteMetaFields(document),
-              ...foreignSourceMetaFields(document),
-              ...webIfcSourceFields(document, published, reusedCopies.get(document.id)),
-              ...snapshotIdentityFields(document),
-              ...ifcxMetaFields(document),
             };
           }).concat(preserved);
-          const documented = new Set(documents.map(doc => doc.id));
-          const openIds = input.openDocumentIds ?? documented;
-          for (const document of previous?.documents ?? []) {
-            const parent = document.ifcFallbackFor;
-            if (parent && openIds.has(parent) && !resolvedCopies.has(parent) && !fallbacks.has(parent)
-              && existing.has(document.id) && !documented.has(document.id)) {
-              documents.push(document);
-              documented.add(document.id);
-            }
-          }
-          for (const { document, snapshot } of fallbacks.values()) {
-            if (documented.has(document.id)) continue;
-            const key = docKey(sid, document.id);
-            if (snapshot) store.put({ ...snapshot, id: key, sessionId: sid, docId: document.id } satisfies WebDocRecord);
-            documents.push({ ...document, ifc: key });
-          }
           const manifest: WebManifestRecord = {
             id: manifestKey(sid), kind: 'manifest', sessionId: sid,
-            version: recoveryManifestVersion(documents),
+            version: RECOVERY_MANIFEST_VERSION,
             activeDocumentId: input.activeDocumentId,
             documents,
             addedAt: now,
@@ -1621,11 +1261,10 @@ async function saveWeb(input: RecoverySaveInput, reusedCopies: ReadonlyMap<strin
     for (const release of cleanupClaims.values()) release();
   });
   if (handoffComplete) {
-    restoredWebSources = undefined;
+    webRestorePending = false;
     if (consumeHeldAfterWebRestore) clearHeldWebSessions(session);
     consumeHeldAfterWebRestore = false;
   }
-  return { generations: new Set([sid, ...held]), transferredReferences };
 }
 
 async function readWebRecovery(strict = false): Promise<{ records: WebRecord[]; archives: Map<string, Uint8Array> }> {
@@ -1689,16 +1328,11 @@ async function loadWeb(): Promise<LoadedRecovery> {
       seen.add(docId);
       docs.push({
         id: rec.docId,
-        ...(ifcSourceMetaFields(document).ifcSource ? { sourceCopyDocumentKey: webSourceDocumentKey(document, generation) } : {}),
         ifc: rec.ifc,
         filePath: document.filePath ?? rec.filePath ?? null,
         isDirty: (Array.isArray(manifest.documents) ? document.isDirty : undefined) ?? rec.isDirty ?? true,
         datesAsRecorded: document.datesAsRecorded ?? false,
         ...siteMetaFields(document),
-        ...foreignSourceMetaFields(document),
-        ...ifcSourceMetaFields(document),
-        ...snapshotIdentityFields(document),
-        ...ifcxMetaFields(document),
         mtime: new Date(rec.addedAt),
         ...(typeof document.xerArchive === 'string' ? { xerArchive: document.xerArchive } : {}),
       });
@@ -1712,10 +1346,9 @@ async function loadWeb(): Promise<LoadedRecovery> {
   return { activeDocumentId, docs, archives };
 }
 
-async function clearWeb(): Promise<WebSourceCleanup> {
+async function clearWeb(): Promise<void> {
   const session = await webSession();
   const generations = new Set([session.id, ...session.held]);
-  const transferredReferences = new Set<string>();
   const db = await openRecoveryDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction([WEB_STORE, WEB_ARCHIVE_STORE], 'readwrite');
@@ -1738,11 +1371,6 @@ async function clearWeb(): Promise<WebSourceCleanup> {
           return;
         }
         const unknownManifest = candidates.some(record => !readableWebManifest(record));
-        for (const manifest of candidates) {
-          if (generations.has(manifest.sessionId) && readableWebManifest(manifest)) {
-            addTransferredSourceReferences(manifest, transferredReferences);
-          }
-        }
         const ours = all.filter((record) => generations.has(record.sessionId));
         for (const record of ours) store.delete(record.id);
         const stillReferenced = webArchiveReferences(candidates.filter(record => !generations.has(record.sessionId)));
@@ -1753,10 +1381,9 @@ async function clearWeb(): Promise<WebSourceCleanup> {
       };
     };
   });
-  restoredWebSources = undefined;
+  webRestorePending = false;
   consumeHeldAfterWebRestore = false;
   clearHeldWebSessions(session);
-  return { generations, transferredReferences };
 }
 
 const recoveryWriteQueue = createSerialQueue();
@@ -1774,24 +1401,15 @@ async function quietWhenRefused(action: () => Promise<void>): Promise<void> {
   }
 }
 
-export function saveRecovery(input: RecoverySaveInput): Promise<RecoveryWritten> {
+export function saveRecovery(input: RecoverySaveInput): Promise<void> {
   return serializeRecoveryWrite(async () => {
-    if (isTauri()) return await saveTauri(input);
+    if (isTauri()) { await saveTauri(input); return; }
     if (webStorageUnavailable) throw new RecoveryStorageUnavailableError();
     await webSession();
     if (webHoldError) throw webHoldError;
     try {
-      const prepared = await prepareWebSourceCopies(input);
-      const hadRestoredWeb = restoredWebSources !== undefined;
-      const cleanup = await saveWeb(prepared.input, prepared.reusedCopies, prepared.fallbacks, prepared.resolvedCopies);
+      await saveWeb(input);
       webStorageProven = true;
-      commitSourceCopies(new Map(prepared.input.documents.flatMap(document => document.ifcSource
-        && prepared.resolvedCopies.has(document.id) && !prepared.retry.has(document.id)
-        ? [[document.id, document.ifcSource.sha256] as const] : [])));
-      for (const id of prepared.failed) input.onSourceCopyFailure?.(id);
-      if (sourceCopiesUsed || hadRestoredWeb || cleanup.transferredReferences.size > 0
-        || pendingSourceGenerations.size > 0) await cleanupWebSourceCopies(cleanup).catch(() => {});
-      return { retryCopies: new Set([...prepared.retry, ...prepared.optionalFailed]), pending: writtenPending(prepared.input.documents) };
     } catch (error) { throw asStorageRefusal(error); }
   });
 }
@@ -1807,20 +1425,21 @@ export async function loadRecovery(): Promise<LoadedRecovery> {
     }
   }
   for (const bytes of loaded.archives.values()) await precomputeSha256(bytes);
+  for (const doc of loaded.docs) {
+    const bytes = doc.xerArchive ? loaded.archives.get(doc.xerArchive) : undefined;
+    if (bytes) doc.xerArchiveBytes = bytes;
+  }
   return loaded;
 }
 
 export function clearRecovery(): Promise<void> {
-  forgetSourceCopies();
   return serializeRecoveryWrite(() => (isTauri() ? clearTauri() : quietWhenRefused(async () => {
-    const cleanup = await clearWeb();
+    await clearWeb();
     setWebHoldError(null);
-    await cleanupWebSourceCopies(cleanup).catch(() => {});
   })));
 }
 
 export function clearOwnRecovery(): Promise<void> {
-  commitSourceCopies(new Map());
   return serializeRecoveryWrite(() => (isTauri() ? clearOwnTauri() : Promise.resolve()));
 }
 
@@ -1829,7 +1448,7 @@ export function holdRecoveryForLater(restoredDocumentIds: readonly string[] = []
 }
 
 export function retainRestoredRecovery(
-  docs: readonly LoadedRecoveryDoc[], mode: 'complete' | 'partial' = 'complete', loadedSourceIds?: ReadonlySet<string>,
+  docs: readonly LoadedRecoveryDoc[], mode: 'complete' | 'partial' = 'complete',
 ): Promise<void> {
   return serializeRecoveryWrite(async () => {
     if (isTauri()) {
@@ -1842,15 +1461,11 @@ export function retainRestoredRecovery(
         if (!name) continue;
         adoptedIfc.add(name);
         restoredIfc.set(name, { id, ifc: name, filePath, isDirty, datesAsRecorded,
-          ...(xerArchive ? { xerArchive } : {}), ...siteMetaFields(document), ...foreignSourceMetaFields(document),
-          ...ifcSourceMetaFields(document), ...snapshotIdentityFields(document), ...ifcxMetaFields(document),
+          ...(xerArchive ? { xerArchive } : {}), ...siteMetaFields(document),
         });
       }
     } else {
-      restoredWebSources = new Map(docs.filter(doc => doc.ifcSource && doc.sourceCopyDocumentKey).map(doc => [
-        doc.id, { ifcSource: doc.ifcSource, sourceCopyDocumentKey: doc.sourceCopyDocumentKey,
-          foreignSource: doc.foreignSource, sourceLoaded: loadedSourceIds?.has(doc.id) ?? true },
-      ]));
+      webRestorePending = true;
       consumeHeldAfterWebRestore = mode === 'complete';
       if (mode === 'partial') await quietWhenRefused(holdWeb);
     }
@@ -1858,5 +1473,5 @@ export function retainRestoredRecovery(
 }
 
 export function recoveryHandoffPending(): boolean {
-  return restoredIfc.size > 0 || restoredWebSources !== undefined;
+  return restoredIfc.size > 0 || webRestorePending;
 }

@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/state/appStore';
 import { readRecoveryEntry } from '@/state/readRecoveryDocument';
-import { ifcForeignContentEnabled } from '@/utils/featureFlags';
 import { documentTitle } from '@/utils/documents';
 import { documentProjectCode } from '@/utils/documentProjectCode';
 import type { RecoveryEntry } from '@/components/dialogs/RecoveryDialog';
 import { type RecoveryDocInput } from '@/state/documentContract';
+import type { LoadedRecoveryDoc } from '@/services/recovery/recoveryStore';
 import { loadRecovery, clearRecovery, holdRecoveryForLater, retainRestoredRecovery } from '@/services/recovery/recoveryStore';
 import { flushRecoveryNow } from '@/services/recovery/recoveryFlush';
-import { buildImportLabels } from '@/i18n/importLabels';
 import { notifyRecoveryError } from '@/state/recoveryManifestNotice';
-import { remnantNotices } from '@/state/ownFileReplace';
-import { settlePendingReplaces } from '@/services/fileAccess/replaceRecords';
 import { errorText } from '@/utils/errors';
 
 export interface RecoveryState {
@@ -31,8 +27,6 @@ interface RecoveryRestore {
 }
 
 export function useRecoveryRestore(): RecoveryRestore {
-  const { t } = useTranslation('common');
-  const startupTRef = useRef(t);
   const [recovery, setRecovery] = useState<RecoveryState | null>(null);
   const [recoveryResolved, setRecoveryResolved] = useState(false);
   const autoSaveEnabled = useRef(false);
@@ -44,11 +38,6 @@ export function useRecoveryRestore(): RecoveryRestore {
 
     void (async () => {
       const finish = () => { autoSaveEnabled.current = true; setRecoveryResolved(true); };
-      try {
-        for (const notice of remnantNotices(await settlePendingReplaces())) useAppStore.getState().notify(notice);
-      } catch (error) {
-        console.error('Onafgeronde vervangingen niet afgehandeld:', error);
-      }
       try {
         const loaded = await loadRecovery();
         const readFailures = loaded.readFailures ?? [];
@@ -62,11 +51,12 @@ export function useRecoveryRestore(): RecoveryRestore {
 
         const restored: RecoveryDocInput[] = [];
         const entries: RecoveryEntry[] = [];
+        const ignored: LoadedRecoveryDoc[] = [];
         let failed = readFailures.length;
         for (const d of loaded.docs) {
           try {
-            const input = await readRecoveryEntry(d, loaded.archives,
-              ifcForeignContentEnabled(useAppStore.getState().ui.featureFlags), buildImportLabels(startupTRef.current));
+            const input = await readRecoveryEntry(d);
+            if (!input) { ignored.push(d); continue; }
             restored.push(input);
             entries.push({
               id: d.id,
@@ -87,6 +77,14 @@ export function useRecoveryRestore(): RecoveryRestore {
           }
         }
 
+        if (restored.length === 0 && failed === 0) {
+          try { await clearRecovery(); } catch (err) {
+            if (!notifyRecoveryError(err, useAppStore.getState().notify)) console.error('Recovery: oude herstelset niet gewist:', err);
+          }
+          finish();
+          return;
+        }
+
         let actionPending = false;
         setRecovery({
           entries,
@@ -105,9 +103,8 @@ export function useRecoveryRestore(): RecoveryRestore {
                 restoredAny = restored.length > skipped.length;
                 const accepted = restored.filter(doc => !skipped.includes(doc.id));
                 const acceptedIds = new Set(accepted.map(doc => doc.id));
-                const loadedSourceIds = new Set(accepted.filter(doc => doc.sourceRestored).map(doc => doc.id));
-                await retainRestoredRecovery(loaded.docs.filter(doc => acceptedIds.has(doc.id)),
-                  failed === 0 && skipped.length === 0 ? 'complete' : 'partial', loadedSourceIds);
+                await retainRestoredRecovery([...loaded.docs.filter(doc => acceptedIds.has(doc.id)), ...ignored],
+                  failed === 0 && skipped.length === 0 ? 'complete' : 'partial');
               } catch (err) {
                 console.error('Recovery: herstellen mislukt — snapshots blijven staan:', err);
                 if (!notifyRecoveryError(err, useAppStore.getState().notify)) useAppStore.getState().notify({

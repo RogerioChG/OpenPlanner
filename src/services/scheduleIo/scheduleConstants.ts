@@ -1,0 +1,3 @@
+export const DEFAULT_PRIORITY = 500;
+
+export const MINUTE_MODEL_TIME_MODEL = 'MINUTES-1';

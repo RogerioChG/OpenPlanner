@@ -650,7 +650,6 @@ const RIBBON_TAB_MAP: Record<ExtRibbonTab, RibbonTab> = {
   beeld: 'beeld',
   instellingen: 'instellingen',
   table: 'table',
-  ifc: 'ifc',
   report: 'report',
   ai: 'ai',
 };

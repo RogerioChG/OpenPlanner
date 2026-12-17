@@ -1,5 +1,3 @@
-import { bindIfcxModel, findIfcxModel, ifcxModelSession } from '@/services/ifc/ifcxModelSession';
-import { ifcAssignmentWindowsNotice } from '@/state/ifcImportNotice';
 import { writeCSV } from '@/services/csv/csvWriter';
 import { CsvDateImportError } from '@/services/csv/csvReader';
 import { flattenOrder, inferWbsAutoNumberOnOpen } from '@/utils/wbs';
@@ -12,100 +10,62 @@ import { exportProfileNotice } from '@/state/exportProfileAdvice';
 import { exportP6XmlLossNotice } from '@/state/p6XmlExportNotice';
 import { countSplitTasksWithoutContour } from '@/services/contourIo';
 import {
-  fileIdentityFs, openFileDialog, readBytesFromRef, readFromRef, readOpenedPath, saveDataDialog, saveNewBytesDialog, saveTargetRef,
-  stampOpenedReadLater,
-  type FileData, type FileFilter, type FileRef, type OpenedFile, type SaveOutcome, type SaveTargetCheck,
+  openFileDialog, readBytesFromRef, readFromRef, readOpenedPath, saveDataDialog,
+  type FileData, type FileFilter, type FileRef, type OpenedFile,
 } from '@/services/fileAccess';
-import { ReadAfterSettleError } from '@/services/fileAccess/tauriBackend';
-import { fingerprintOfRead, plainTargetAt, plainTargetRead, unlessOpenedSince, type StampOut } from '@/services/fileAccess/fileStamps';
 import { isSiteNotFound, siteErrorMessage, siteStorageAvailable } from '@/services/fileAccess/siteHost';
 import { openSiteFile } from '@/services/fileAccess/siteBackend';
 import { askSiteOpen, type SiteOpenChoice } from '@/services/fileAccess/siteDialogs';
 import { withXerArchiveIssueNotice } from '@/state/xerArchiveIssueNotice';
 import { P6XmlImportError } from '@/services/p6/p6xmlErrors';
 import { withOpenNoticeSticky } from '@/state/openNoticeSticky';
-import { clearRefusals, refusalNotice } from '@/state/refusalNotice';
+import { clearRefusals } from '@/state/refusalNotice';
 import {
   EXPORT_LOSS_HELP_ARTICLE_ID, P6XML_IMPORT_HELP_ARTICLE_ID, RECORDED_DATES_HELP_ARTICLE_ID, XER_IMPORT_HELP_ARTICLE_ID,
 } from '@/state/helpArticles';
 import { formatNoticeToShow } from '@/services/formatNotice';
 import {
-  binaryExtensions, importErrorMessageKey, openDialogFilters, parseOpenedFile, readFormatForFile, readIfcFromText, readsAsBytes, saveTargetFor,
-  writeXerExport, type ExportFormat, type FormatReadOptions,
+  binaryExtensions, importErrorMessageKey, openDialogFilters, parseOpenedFile, readFormatForFile, readsAsBytes, saveTargetFor,
+  writeXerExport, type ExportFormat,
 } from '@/services/formatRegistry';
-import { ifcForeignContentEnabled, ifcxEnabled, opnEnabled } from '@/utils/featureFlags';
 import { OPNLIB_EXTENSION, OPNLIB_FILE_FILTERS } from '@/services/library/libraryOpn';
 import { opnLibBytesOf } from '../../opnSave';
-import { exportReplaceFailedNotice, exportReplaceNotices, remnantNotices } from '../../ownFileReplace';
-import {
-  IFC_EXPORT_CHANGED_WHILE_WAITING_NOTICE, exportNewTargetWriteNotice, exportTargetPermission, ifcFullWriteBlocked, ifcWriteBlockedNotice,
-} from '../../ifcForeignGuard';
-import { precomputeSha256 } from '@/services/xerSourceArchive';
-import { askPlanOnly, type PlanOnlyConfirmation } from '@/services/ifc/planOnlyQuestion';
-import { foreignSourceMarkFor, foreignSourceMarkFromRecord } from '@/services/ifc/foreign/foreignSourceMark';
-import { hasBuildingModel, hasForeignContent, type PreparedIfcWrite } from '@/services/ifc/foreign/ifcSource';
-import {
-  liveSnapshotOf, noticeSignature, onOpenedTarget, openedDocument, openedFor, plainStepRead, rebaseCopiedTitle, rememberOpened, reopenedAsleep,
-  rereadKeepingLive,
-  setSourceScan, SourceScan, settledSourceFields, settledUnchanged, sourceScanOf, untouchedSinceOpen, userDataSnapshots, userLineage, withOpeningNotices,
-} from '../../documentSource';
-import { whenIdle } from '@/services/ifc/saveWorker/ifcSaveWorker';
-import { castDraft } from 'immer';
-import { notifyForeignChangesWritten } from '../../foreignChangesWrittenNotice';
 import { minuteModelTransition, minuteModelNotice, recordMinuteModelTransition, type MinuteModelTransition } from '../../minuteModelTransition';
 import { claimTaskTypesNotice, notifyTaskTypesUnlocked, notifyTaskTypesUnlockedClaimed, TASK_TYPES_DETAIL_LINE } from '../../taskTypesNotice';
 import { taskTypesNeedNotice } from '../../taskTypesVisibility';
-import { ifcObjectSeed, noticedUnreadableJson } from '@/services/ifc/ifcWriter';
-import { exportHitsOwnFile, mergeLiteralCalendarIds } from '../../savedLiteralCalendars';
 import { setPendingFormatNotice } from '../../uiFields';
 import { applyActivationResults } from '../../documentActivation';
-import { primeSupersededJson } from '../../supersededJson';
-import { bomMark, computeForDocument, encodedOnce, planOnlyQuestionApplies } from '../../prepareIfcOutput';
 import { refreshProjectCalendarCache } from '../../syncProjectCalendar';
 import { stripLibraryOrigins } from '@/services/library/libraryOps';
-import { isMultiDocumentImport, type IfcSourceSettlement, type ImportLabels, type ImportResult, type ReadImportResult } from '@/services/importTypes';
+import { isMultiDocumentImport, type ImportLabels, type ImportResult, type ReadImportResult } from '@/services/importTypes';
 import { ensureUniqueImportIds } from '@/services/importNormalize';
-import { capturePayload, hydratePayload, isFreshImportOrigin, payloadFromImport, type DocumentPayload, type TargetFingerprint } from '../../documentContract';
-import { createSnapshot, snapshotOfPayload, type Snapshot } from '../../snapshot';
-import { canUndoScheduleShift, rebasedScheduleShift, rebaseScheduleShift } from '../../scheduleShift';
-import { resourceLoadInputsEqual, resourceLoadOf } from '../../resourceLoadReuse';
-import { copyTitle, openProjectNames } from '../../copyTitle';
+import { hydratePayload, isFreshImportOrigin, payloadFromImport } from '../../documentContract';
 import { applyRecordedDatesOnLoad, conversionRecordedDates, materializeLibraryBoundary, prepareLoadedPayload } from '../../documentActivation';
 import { notifyCalendarLibrarySettle } from '../../calendarTasks';
 import { unrecordedExportGate } from '../../recordedDatesSelectors';
-import { buildExportIFCInput, buildWriteIFCInput, sameIFCSource } from '../../ifcSaveInput';
 import { documentProjectCode } from '@/utils/documentProjectCode';
 import { expandSummaryRelations } from '@/engine/scheduler/expandSummaryRelations';
 import { detectXerExportLoss, type XerExportLossWarning } from '@/services/xerExportLoss';
-import { claimProjectFileWrite, runProjectFileWrite, whenProjectFilePlacementSettled } from '@/services/fileAccess/writeCoordinator';
-import { replaceDocumentContent, sameDocumentContent } from '../../documentSaveState';
-import {
-  launchTabFor, looksUpOpenTab, oneTabPerFile, openTabFor, readVersionOf, startOpenLookup, hashedForTabs, switchToOpenDocument, type OpenLookup,
-} from '../../openDocumentFor';
+import { runProjectFileWrite } from '@/services/fileAccess/writeCoordinator';
+import { replaceDocumentContent } from '../../documentSaveState';
 import type { ImportLabelT } from '@/i18n/importLabels';
 import { parseableHourSuffix } from '@/utils/durationFormat';
 import i18next from 'i18next';
 import { exportFileSuffix } from '@/i18n/exportFileSuffix';
-import { invalidateDocumentRedo, reconcileOpeningHistory, removeSessionHistoryForDocumentFromState, reserveHistorySequence } from '../../sessionHistory';
-import { rereadRebase } from '../../openingReread';
+import { invalidateDocumentRedo, removeSessionHistoryForDocumentFromState } from '../../sessionHistory';
 import { scheduleFailedNotice } from '../../scheduleErrorNotice';
-import { ensureExtension } from '@/utils/filePath';
-import { IFC_FILE_FILTERS, ifcxImportNotice } from '../../ifcxGuard';
 import { loadRecents, removeRecent, removeRecents, type RecentEntry } from '@/services/fileAccess/recentFiles';
-import { HOST_EVENTS, type HostEventName } from '@/services/extensionEvents';
-import { largeForeignSourceNotice, withLargeForeignOpenNotice } from '@/state/largeForeignOpenNotice';
+import { HOST_EVENTS } from '@/services/extensionEvents';
 import { withSchedulingProfileNotice } from '../../schedulingProfileNotice';
 import { msProjectImportNotice } from '../../msProjectImportNotice';
 import { isTauri } from '@/utils/platform';
-import { nextFrame } from '@/utils/nextFrame';
 import type { Task } from '@/types/task';
 import type { Resource } from '@/types/resource';
 import type { Project } from '@/types/project';
 import type { ScheduleErrorInfo } from '@/engine/scheduler/CPMSolver';
 import type { NotifyInput, NotificationDetailLine } from '../types';
 import type { AppState } from '../../appStore';
-import { runInScratchDocument } from '../../runtime/scratchDocument';
-import { documentFileName, suggestedFileBase, type FileSliceShared } from './shared';
+import { suggestedFileBase, type FileSliceShared } from './shared';
 import type { FileSlice } from './index';
 
 export function isActivePristine(s: AppState): boolean {
@@ -114,7 +74,6 @@ export function isActivePristine(s: AppState): boolean {
     s.sequences.length === 0 &&
     s.resources.length === 0 &&
     s.filePath === null &&
-    !s.ifcxReferences &&
     s.siteFileId === null &&
     !s.isDirty
   );
@@ -124,17 +83,10 @@ export const OPEN_WAIT_POLL_MS = 200;
 
 interface LibraryFile { readonly name: string; readonly content: FileData; readonly filters: FileFilter[] }
 
-type Reread = 'applied' | 'conflict' | 'failed';
-const settling = new WeakMap<SourceScan, Promise<void>>();
-
 export function saveErrorDetail(err: unknown): string {
   if (err instanceof Error) return err.message;
   if (typeof err === 'string') return err;
   return String(err);
-}
-
-export function siteSaveDefaultName(s: Pick<AppState, 'filePath' | 'project' | 'xerImportMetadata'>): string {
-  return ensureExtension(documentFileName(s), 'ifc');
 }
 
 export function siteVersionCopyName(sourceName: string, version: string, copyLabel?: string): string {
@@ -224,13 +176,10 @@ export function xerImportNotice(
 }
 
 export function openFailureNotices(err: unknown): NotifyInput[] {
-  if (!(err instanceof ReadAfterSettleError)) return [importFailureNotice(err, saveErrorDetail(err))];
-  return [...remnantNotices(err.replaceRemnants), importFailureNotice(err.cause, saveErrorDetail(err.cause))];
+  return [importFailureNotice(err, saveErrorDetail(err))];
 }
 
 export function importFailureNotice(err: unknown, detail: string): NotifyInput {
-  const assignmentWindowsNotice = ifcAssignmentWindowsNotice(err);
-  if (assignmentWindowsNotice) return assignmentWindowsNotice;
   if (err instanceof CsvDateImportError) {
     return {
       severity: 'error',
@@ -250,24 +199,6 @@ export function importFailureNotice(err: unknown, detail: string): NotifyInput {
     };
   }
   return { severity: 'error', messageKey: importErrorMessageKey(err), detail };
-}
-
-export function unreadableJsonNotice(results: readonly ImportResult[]): NotifyInput | undefined {
-  const items = results.flatMap(result => noticedUnreadableJson(result.ifcUnreadableJson)).map(entry => entry.label);
-  if (items.length === 0) return undefined;
-  return { severity: 'info', sticky: true, messageKey: 'notifications.ifcUnreadableJson', params: { count: items.length, items: items.join('; ') } };
-}
-
-export function textReadingsNotice(results: readonly ImportResult[]): NotifyInput | undefined {
-  const items = results.flatMap(result => result.ifcTextReadings ?? []);
-  if (items.length === 0) return undefined;
-  return {
-    severity: 'info', sticky: true, messageKey: 'notifications.ifcTextReadings', params: { count: items.length },
-    detailLines: items.map(({ record, field, standard, literal, boundary }) => ({
-      messageKey: boundary ? 'notifications.ifcTextReadingBoundaryLine' as const : 'notifications.ifcTextReadingLine' as const,
-      params: { record, field, standard, literal },
-    })),
-  };
 }
 
 export function p6xmlImportNotice(results: readonly ImportResult[]): NotifyInput | undefined {
@@ -305,12 +236,6 @@ export function exportSplitsLostNotice(format: ExportFormat, tasks: readonly Tas
   return count > 0 ? { severity: 'info', messageKey: 'notifications.exportSplitsLost', params: { count } } : null;
 }
 
-export function exportModelReferencesLostNotice(format: ExportFormat, state: Pick<AppState, 'ifcxReferences' | 'ui'>): NotifyInput | null {
-  const references = state.ifcxReferences;
-  if (format !== 'ifc' || !references || (!references.modelSource && !ifcxEnabled(state.ui.featureFlags))) return null;
-  return { severity: 'info', messageKey: 'ifcx.model.ifcExportLoss' };
-}
-
 export function exportCostResourcesLostNotice(format: ExportFormat, resources: readonly Pick<Resource, 'type'>[]): NotifyInput | null {
   if (format !== 'mspdi') return null;
   const count = resources.filter(r => r.type === 'COST').length;
@@ -335,28 +260,9 @@ export function exportCriticalHoursLostNotice(
   return { severity: 'info', messageKey: 'notifications.exportCriticalHoursLost' };
 }
 
-export function withPlanOnlyExportSentence(
-  format: ExportFormat,
-  buildingModel: boolean,
-  notices: readonly (NotifyInput | null)[],
-): NotifyInput[] {
-  const shown = notices.filter((notice): notice is NotifyInput => notice !== null);
-  if (format === 'ifc' || !buildingModel) return shown;
-  const sentence = 'notifications.exportPlanOnly' as const;
-  const last = shown[shown.length - 1] as NotifyInput | undefined;
-  if (!last) return [{ severity: 'info', messageKey: sentence }];
-  return [...shown.slice(0, -1), {
-    ...last,
-    detailLines: [...(last.detailLines ?? []), { messageKey: sentence }],
-    ...(last.dedupeKey ? { dedupeKey: `${last.dedupeKey}:alleen-planning` } : {}),
-  }];
-}
-
 export type ExportResult =
   | { ok: true; warnings: readonly XerExportLossWarning[]; cancelled?: true }
   | { ok: false; error: string; errorInfo?: ScheduleErrorInfo };
-
-export interface ExportOptions { readonly withoutBuildingModel?: boolean }
 
 export interface ApplyLoadedProjectOpts {
   intent?: 'edit';
@@ -369,7 +275,6 @@ export interface ApplyLoadedProjectOpts {
   linkedOpen?: boolean;
   viewStartDate?: string;
   deferTaskTypesNotice?: boolean;
-  ifcRepairNotice?: NotifyInput | false;
 }
 
 export interface OpenedFileSource {
@@ -377,7 +282,6 @@ export interface OpenedFileSource {
   ref: FileRef | null;
   siteFileVersion?: string | null;
   saveTarget?: false;
-  ifcRepairNotice?: NotifyInput;
 }
 
 export interface AppliedOpenedImport {
@@ -398,399 +302,53 @@ export interface OpenOpenedFileOptions {
   /** Is wat gelezen is intussen mogelijk verouderd? In dezelfde synchrone stap, na `existingDocument`: `true` ⇒ niets
    *  activeren; de aanroeper leest opnieuw (een startbestand, #1091). */
   stale?: () => boolean;
-  lookup?: OpenLookup | null;
 }
 
 export type FileExportImport = Pick<FileSlice,
-  'exportAs' | 'exportProjectWithPool' | 'exportLibrary' | 'hydrateRecentFiles' | 'removeRecentFiles' | 'openFile' | 'openOpenedFile' | 'openRecentFile' | 'openFromSite'
-  | 'openExampleFromString' | 'applyLoadedProject' | 'applyProjectEdit' | 'applyOpenedImport' | 'openAsDocument' | 'ifcSourceOf'
+  'exportAs' | 'exportLibrary' | 'hydrateRecentFiles' | 'removeRecentFiles' | 'openFile' | 'openOpenedFile' | 'openRecentFile' | 'openFromSite'
+  | 'openExampleFromBytes' | 'applyLoadedProject' | 'applyProjectEdit' | 'applyOpenedImport' | 'openAsDocument'
 > & {
   readonly recentFiles: RecentEntry[];
   readonly recentFilesLoaded: boolean;
-  readonly withIfcExportPriority: (run: () => Promise<ExportResult>) => Promise<ExportResult>;
 };
 
-export function createFileExportImport(shared: FileSliceShared, subscribe: (listener: () => void) => () => void): FileExportImport {
+export function createFileExportImport(shared: FileSliceShared): FileExportImport {
   const {
-    runtime, set, get, formatReadOptions, refuseForeignDocumentWrite, writerData, prepareAppIfcWrite, ifcxCopies, snapshotContent,
-    foreignTargetCheck, pushRecent, downloadNotice, noticeIfDownloaded, onOwnFile, saveSourceForDocument, siteQuestionOpen, placeOnDesktop,
+    runtime, set, get, exportTargetCheck, pushRecent, downloadNotice, noticeIfDownloaded, siteQuestionOpen,
   } = shared;
 
-  const settledForExport = async (): Promise<boolean> => {
-    if (await settledUnchanged(get, snapshotContent(get()))) return true;
-    get().notify(IFC_EXPORT_CHANGED_WHILE_WAITING_NOTICE);
-    return false;
-  };
-
-  /**
-   * #804 stap 8, fixronde 2 van de review van #1033: één volgorde voor een IFC-export, van de bronkeuze via de vraag
-   * "alleen de planning" en het rekenen tot en met het schrijven. Vanaf het begin houdt de export voorrang
-   * (`claimProjectFileWrite`): een ronde van Automatisch opslaan met een gebouwmodel die nog vóór haar grens is, wijkt
-   * meteen, en zolang de export loopt wijkt elke nieuwe ronde ook, ook terwijl de vraag open staat. Een ronde die al
-   * plaatst, maakt dat eerst af (`whenProjectFilePlacementSettled`); pas daarna neemt de export zijn bron op. Een
-   * wijziging van de planner zelf en een geannuleerde vraag doen wat ze deden (`refuseExportBeforePicker`). Zonder zo'n ronde
-   * (ook met de flag uit) begint de export zonder wachten, zoals vóór stap 8.
-   * Fixronde 3: de export legt bij de aanroep vast voor welk document en welke inhoud hij bedoeld is, vóór de wachtstap.
-   * Staat na de plaatsing een ander document in het actieve tabblad, of kreeg het tabblad een andere inhoud, dan weigert
-   * hij met de bestaande melding, vóór de bestandskiezer; nooit exporteert hij een ander document. Hetzelfde document
-   * exporteert hij met de bron van ná de plaatsing.
-   */
-  const withIfcExportPriority = async (run: () => Promise<ExportResult>): Promise<ExportResult> => {
-    const requested = snapshotContent(get());
-    const release = claimProjectFileWrite();
-    try {
-      const placement = whenProjectFilePlacementSettled();
-      if (placement) {
-        await placement;
-        const now = get();
-        if (now.activeDocumentId !== requested.id || !sameDocumentContent(now, requested)) {
-          now.notify(IFC_EXPORT_CHANGED_WHILE_WAITING_NOTICE);
-          return { ok: true, warnings: [], cancelled: true };
-        }
-      }
-      return await run();
-    } finally { release(); }
-  };
-
-  // In de ene schrijfrij, zoals elke schrijfactie naar een projectbestand (inclusief de kiezer, zoals `exportAs`): een
-  // startbestand dat intussen gelezen werd, leest de app dan opnieuw (`projectFileWriteTurns`, review ronde 5 van #1116).
-  const saveLibraryFile = (documentId: string, file: LibraryFile) => runProjectFileWrite(async () => {
+  const saveLibraryFile = (file: LibraryFile) => runProjectFileWrite(async () => {
     const { name, content, filters } = file;
-    const outcome = await saveDataDialog(name, content, filters, { refuseTarget: foreignTargetCheck(null) });
-    const settling = outcome ? settleAfterExport(documentId, outcome, content) : undefined;
-    if (settling) await settling;
-    return outcome;
+    return await saveDataDialog(name, content, filters, { refuseTarget: exportTargetCheck(null) });
   }, () => null);
 
   const libraryFileOf = async (state: AppState, companyId: string, base: string): Promise<LibraryFile | null> => {
-    if (opnEnabled(state.ui.featureFlags)) {
-      const pool = state.pools[companyId];
-      return pool ? { name: `${base}.${OPNLIB_EXTENSION}`, content: await opnLibBytesOf(pool), filters: OPNLIB_FILE_FILTERS } : null;
-    }
-    const content = state.exportPoolIFC(companyId);
-    return content ? { name: `${base}.ifc`, content, filters: IFC_FILE_FILTERS } : null;
-  };
-
-  const settleAfterExport = (documentId: string, outcome: SaveOutcome, written: FileData) =>
-    outcome.viaDownload ? undefined : get().settleFingerprintAfterExport(documentId, written);
-
-  const recordOwnFileExport = async (
-    state: AppState, outcome: SaveOutcome, ids: readonly string[], written: FileData,
-  ): Promise<void> => {
-    const settling = settleAfterExport(state.activeDocumentId, outcome, written);
-    if (settling) await settling;
-    if (ids.length === 0) return;
-    const hitsOwnFile = await exportHitsOwnFile(saveTargetRef(state), outcome.ref, await fileIdentityFs());
-    if (hitsOwnFile && !exportContentReplaced(state)) get().recordLiteralCalendarsWritten(state.activeDocumentId, ids);
-  };
-
-  const exportContentReplaced = (state: AppState): boolean => !sameDocumentContent(get(), snapshotContent(state));
-
-  /** Review #872 ronde 5 (Terra): een IFC-export maakt zijn tekst vóór hij op de schrijflock wacht. Veranderde het
-   *  document intussen (een opslag in de wachtrij legde de letterlijke kalenders vast, of de planner wijzigde iets), dan
-   *  zou de export oude inhoud over een nieuwere opslag schrijven. Daarom weigert deze controle, met een melding, na de
-   *  bestandskiezer (`refuseTarget`) en vlak vóór de plaatsing op de desktop (knownbug 1896). Ze kijkt naar het
-   *  geëxporteerde document, ook als dat intussen in een ander tabblad staat: een tabbladwissel is geen wijziging van de
-   *  planning (review van #1027 ronde 2, knownbug 1903). Weigeren: het document is gesloten of kreeg een andere inhoud
-   *  (`sameDocumentContent`), de te schrijven inhoud of (met een vreemd deel, `hasForeignContent`) het bronobject is niet
-   *  meer dat van de momentopname, of de app weigert nu de volledige IFC van dat document. `true` = weigeren (zoals `SaveTargetCheck`). */
-  const refuseChangedExport = (snapshot: AppState): boolean => {
-    const now = get();
-    const exported = exportedDocument(snapshot);
-    const doc = exported && { ifcSource: exported.ifcSource, foreignSourceMark: exported.foreignSourceMark, ui: now.ui };
-    if (hasForeignContent(snapshot.ifcSource) && doc && ifcFullWriteBlocked(doc)) {
-      now.notify(ifcWriteBlockedNotice(doc));
-      return true;
-    }
-    if (!exportPlanningChanged(snapshot, exported)) return false;
-    now.notify(IFC_EXPORT_CHANGED_WHILE_WAITING_NOTICE);
-    return true;
-  };
-  const exportedDocument = (snapshot: AppState) => sameDocumentContent(get(), snapshotContent(snapshot))
-    ? saveSourceForDocument(get(), snapshot.activeDocumentId) : null;
-  const exportPlanningChanged = (snapshot: AppState, exported = exportedDocument(snapshot)): boolean =>
-    !(exported && sameIFCSource(snapshot, exported) && (!hasForeignContent(snapshot.ifcSource) || exported.ifcSource === snapshot.ifcSource));
-  /** Onder het schrijfslot vóór de bestandskiezer, en vóór een download (die komt in plaats van de kiezer):
-   *  `refuseChangedExport`, en het geëxporteerde document moet ook nog het actieve tabblad zijn. De kiezer opent anders
-   *  voor een document dat de planner niet ziet. `true` = weigeren, met de melding. */
-  const refuseExportBeforePicker = (snapshot: AppState): boolean => {
-    if (get().activeDocumentId === snapshot.activeDocumentId) return refuseChangedExport(snapshot);
-    get().notify(IFC_EXPORT_CHANGED_WHILE_WAITING_NOTICE);
-    return true;
-  };
-  /** De twee controles van één IFC-export na de bestandskiezer. `refuseTarget`: het gekozen doel en `refuseChangedExport`.
-   *  `refuseBeforePlace`, de late controle: op de desktop altijd, vlak vóór de plaatsing. In de browser, op de handle uit
-   *  de opslaankiezer, heeft de kiezer een bestaand doel al leeggemaakt (knownbug 1899) en laat een weigering daar 0 bytes
-   *  staan. Daarom wordt ze daar gekozen bij de geslaagde doelcontrole: stond het geëxporteerde document daar niet
-   *  vooraan (waar main nog weigerde, knownbug 1903), dan loopt ze vlak vóór `close()`, welk tabblad dan ook vooraan
-   *  staat (keuze (b) van de technisch beslisser, fixronde 3 van #1097). Stond het er wel vooraan, dan niet: de browser
-   *  doet wat main deed, ook bij een wissel daarna (knownbug 1958). */
-  const exportTargetChecks = (snapshot: AppState) => {
-    const foreignCheck = foreignTargetCheck(snapshot.activeDocumentId, { ownFileToSave: true });
-    let inactiveAtTarget = false;
-    const refuseTarget: SaveTargetCheck = async target => {
-      if ((await foreignCheck(target)) || refuseChangedExport(snapshot)) return true;
-      inactiveAtTarget = get().activeDocumentId !== snapshot.activeDocumentId;
-      return false;
-    };
-    return { refuseTarget, refuseBeforePlace: () => (isTauri() || inactiveAtTarget) && refuseChangedExport(snapshot) };
-  };
-
-  /** De vraag "alleen de planning" vóór een IFC-export zonder gebouwmodel (#804 PR 13). `undefined`: geen vraag nodig
-   *  (geen gebouwmodel, de gewone route); `null`: de planner annuleerde. Het ja geldt voor de momentopname `state`: de
-   *  export bouwt daarop, en `refuseExportBeforePicker(state)` weigert onder het schrijfslot, vóór de bestandskiezer, als het
-   *  document tijdens de vraag veranderde. */
-  const askPlanOnlyExport = (state: AppState, reason: 'export' | 'exportWithPool'): Promise<PlanOnlyConfirmation | null | undefined> =>
-    planOnlyQuestionApplies(state, reason) ? askPlanOnly(reason) : Promise.resolve(undefined);
-
-  const exportOnDesktop = (state: AppState, name: string, filters: FileFilter[], prepared: PreparedIfcWrite): Promise<SaveOutcome | null> =>
-    placeOnDesktop({
-      name, filters, bytes: () => prepared.bytes,
-      targetCheck: picked => {
-        const foreignCheck = foreignTargetCheck(state.activeDocumentId, { permission: exportTargetPermission(state.ifcSource, picked), ownFileToSave: true });
-        return async target => (await foreignCheck(target)) || refuseChangedExport(state);
-      },
-      refuseBeforePlace: () => refuseChangedExport(state),
-      replacement: {
-        documentId: null,
-        sha256: () => prepared.sha256,
-        planningChanged: () => exportPlanningChanged(state),
-        replaceAllowed: () => ifcForeignContentEnabled(get().ui.featureFlags),
-        commit: () => {},
-        notices: exportReplaceNotices,
-        failed: err => {
-          console.error('Export failed:', err);
-          return exportReplaceFailedNotice(saveErrorDetail(err));
-        },
-      },
-      create: place => place(),
-    });
-
-  const openingScan = (options: FormatReadOptions) => {
-    const scan = options.ifcBytes ? runtime.scanIfcForSave : undefined;
-    if (!scan) return undefined;
-    let release: (() => void) | undefined;
-    let opened = false;
-    options.scanIfcForSave = async bytes => {
-      const receipt = await scan(bytes);
-      if (!opened) release = receipt?.release;
-      return receipt;
-    };
-    return () => {
-      opened = true;
-      release?.();
-    };
+    const pool = state.pools[companyId];
+    return pool ? { name: `${base}.${OPNLIB_EXTENSION}`, content: await opnLibBytesOf(pool), filters: OPNLIB_FILE_FILTERS } : null;
   };
 
   const openSiteChoice = async (choice: Extract<SiteOpenChoice, { kind: 'site' }>, labels?: ImportLabels) => {
-    const readOptions = formatReadOptions();
-    const opened = await openSiteFile(choice.id, { binaryExtensions: binaryExtensions(readOptions), version: choice.version });
-    const releaseScan = openingScan(readOptions);
-    try {
-      const parsed = await parseOpenedFile({ name: opened.name, text: opened.content, bytes: opened.bytes }, labels,
-        { ...readOptions, deferForeignScan: true });
-      const modelRef = !isMultiDocumentImport(parsed) && parsed.ifcxModel ? { kind: 'site' as const, id: choice.id } : null;
-      const ifcRepairNotice = 'ifcPlanningRepairs' in parsed && parsed.ifcPlanningRepairs
-        ? (await import('@/state/ifcPlanningRepairNotice')).ifcPlanningRepairNotice(parsed.ifcPlanningRepairs) : undefined;
-      if (choice.version === undefined && opened.readOnly) {
-        get().openAsDocument(parsed, { name: opened.name, ref: modelRef, ...(ifcRepairNotice && { ifcRepairNotice }) });
-        offerFormatNotice(opened.name, opened.content);
-        await pushRecent({ kind: 'site', id: choice.id }, opened.name);
-        get().notify({ severity: 'info', sticky: true, messageKey: 'notifications.siteFileReadOnly', params: { name: opened.name } });
-        return;
-      }
-      if (choice.version === undefined) {
-        const existing = opened.ref && oneTabPerFile(get().ui.featureFlags, parsed) && readFormatForFile(opened.name).canBeSaveTarget
-          ? openTabFor(get(), opened.ref, null, readVersionOf(opened.ref, parsed, opened.version)) : null;
-        if (existing !== null) {
-          switchToOpenDocument(get(), existing);
-          await pushRecent(opened.ref, opened.name);
-          return;
-        }
-        get().openAsDocument(parsed, { name: opened.name, ref: opened.ref, siteFileVersion: opened.version, ...(ifcRepairNotice && { ifcRepairNotice }) });
-        offerFormatNotice(opened.name, opened.content);
-        await pushRecent(opened.ref, opened.name);
-        return;
-      }
-      get().openAsDocument(parsed, { name: siteVersionCopyName(opened.name, choice.version, choice.copyName), ref: modelRef, ...(ifcRepairNotice && { ifcRepairNotice }) });
+    const opened = await openSiteFile(choice.id, { binaryExtensions: binaryExtensions(), version: choice.version });
+    const parsed = await parseOpenedFile({ name: opened.name, text: opened.content, bytes: opened.bytes }, labels);
+    if (choice.version === undefined && opened.readOnly) {
+      get().openAsDocument(parsed, { name: opened.name, ref: null });
       offerFormatNotice(opened.name, opened.content);
-    } finally {
-      releaseScan?.();
+      await pushRecent({ kind: 'site', id: choice.id }, opened.name);
+      get().notify({ severity: 'info', sticky: true, messageKey: 'notifications.siteFileReadOnly', params: { name: opened.name } });
+      return;
     }
+    if (choice.version === undefined) {
+      get().openAsDocument(parsed, { name: opened.name, ref: opened.ref, siteFileVersion: opened.version });
+      offerFormatNotice(opened.name, opened.content);
+      await pushRecent(opened.ref, opened.name);
+      return;
+    }
+    get().openAsDocument(parsed, { name: siteVersionCopyName(opened.name, choice.version, choice.copyName), ref: null });
+    offerFormatNotice(opened.name, opened.content);
   };
 
-  const notePlainRead = (bytes: Uint8Array) => {
-    if (ifcForeignContentEnabled(get().ui.featureFlags)) plainTargetRead(bytes);
-  };
-
-  const openedFingerprint = (scan: SourceScan, sha256: string, plain: boolean): TargetFingerprint | null => {
-    if (!scan.fingerprinted || !ifcForeignContentEnabled(get().ui.featureFlags)) return null;
-    const bytes = scan.pending.bytes;
-    return { sha256, byteLength: bytes.byteLength, ...bomMark(bytes), ...(plain ? { plainStep: true as const } : {}), origin: 'opened' };
-  };
-
-  const publishedHostData = (event: HostEventName, data: unknown, payload: DocumentPayload): unknown => {
-    if (event === HOST_EVENTS.projectLoaded) {
-      return { tasks: payload.tasks.length, sequences: payload.sequences.length, resources: payload.resources.length };
-    }
-    if (event === HOST_EVENTS.scheduleCalculated) {
-      return {
-        hasError: !!payload.cpmResult?.error,
-        error: payload.cpmResult?.error ?? null,
-        criticalTasks: payload.tasks.filter(task => task.time.isCritical).length,
-      };
-    }
-    return data;
-  };
-
-  const rereadInto = (scan: SourceScan, result: ImportResult, documentId: string, notices: Map<string, NotifyInput>): Reread => {
-    const carries = (state: AppState) => state.documents.some(document => document.id === documentId && document.sourceScan === scan);
-    if (!carries(get())) return 'failed';
-    if (documentId === get().activeDocumentId) runtime.finishPendingTextEdits();
-    const app = get();
-    const opened = openedFor(scan, documentId);
-    if (!carries(app) || !opened || !onOpenedTarget(app, opened, documentId)) return 'failed';
-    const active = documentId === app.activeDocumentId;
-    const live = active ? capturePayload(app) : app.documents.find(document => document.id === documentId)?.payload;
-    const liveSnapshot = liveSnapshotOf(app, documentId);
-    if (!live || !liveSnapshot) return 'failed';
-    const out = runInScratchDocument(live, into => scan.reopen(into, result), documentId, (s) => {
-      s.ui.featureFlags = app.ui.featureFlags;
-      s.companies = app.companies;
-      s.pools = app.pools;
-    });
-    if (!out.ok) return 'failed';
-    const opening = out.history.filter(event => event.state === 'applied').map(event => ({
-      label: event.label, deltas: event.deltas.filter(delta => delta.kind === 'document-data' && delta.documentId === documentId),
-    })).filter(event => event.deltas.length > 0);
-    if (opening.length > 1) return 'failed';
-    const fresh = opening[0] ?? null;
-    const freshDelta = fresh?.deltas[0]?.kind === 'document-data' ? fresh.deltas[0] : null;
-    const rereadSnapshot = snapshotOfPayload(out.payload);
-    const rebase = rebaseCopiedTitle(
-      rereadRebase({ raw: opened.raw, opened: opened.effective }, { raw: freshDelta?.before ?? rereadSnapshot, opened: rereadSnapshot }),
-      opened.copiedTitle, title => copyTitle(title, openProjectNames(app, documentId)),
-    );
-    const lineage = userLineage(app, opened);
-    const current = rebase(liveSnapshot, lineage.live);
-    const rebased = new Map<Snapshot, Snapshot>();
-    for (const snapshot of userDataSnapshots(app, documentId, opened)) {
-      const next = rebase(snapshot, lineage.history);
-      if (!next) return 'conflict';
-      rebased.set(snapshot, next);
-    }
-    if (!current) return 'conflict';
-    const shift = active && app.scheduleShift?.documentId === documentId && canUndoScheduleShift(app) ? app.scheduleShift : null;
-    const filteredLoad = out.payload.resourceLoadResult;
-    const rebaseLoad = (next: Snapshot) => (filteredLoad !== null && resourceLoadInputsEqual(out.payload, next) ? filteredLoad : resourceLoadOf(next));
-    const shiftRebased = shift && rebasedScheduleShift(shift, snapshot => rebase(snapshot, lineage.live), rebaseLoad);
-    if (shift && !shiftRebased) return 'conflict';
-    const kept = rereadKeepingLive(live, out.payload);
-    const payload: DocumentPayload = untouchedSinceOpen(app, documentId, opened) ? kept : {
-      ...kept, ...current,
-      isDirty: live.isDirty || kept.isDirty,
-      importPristine: live.importPristine && kept.importPristine,
-      resourceLoadResult: rebaseLoad(current),
-    };
-    const shiftSurvives = !!shiftRebased && payload.cpmResult === live.cpmResult;
-    let applied = false;
-    set((s) => {
-      const entry = s.documents.find(document => document.id === documentId);
-      if (!entry || entry.sourceScan !== scan || (s.activeDocumentId === documentId) !== active) return;
-      reconcileOpeningHistory(s, documentId, opened.opening, fresh, snapshot => rebased.get(snapshot) ?? snapshot);
-      if (payload.project.id !== live.project.id) replaceDocumentContent(s, documentId);
-      if (active) {
-        hydratePayload(s, payload);
-        setSourceScan(entry, null);
-      } else reopenedAsleep(entry, castDraft(payload));
-      applied = true;
-    });
-    if (!applied) return 'failed';
-    if (shiftSurvives) {
-      const published = createSnapshot(get());
-      set((s) => { rebaseScheduleShift(s, documentId, shiftRebased, published); });
-    }
-    if (active) get().recomputeViewRows();
-    for (const notice of out.notices) {
-      const signature = noticeSignature(notice);
-      if (!opened.notices.has(signature)) notices.set(signature, notice);
-    }
-    if (active) for (const { event, data } of out.hostEvents) runtime.emitHostEvent(event, publishedHostData(event, data, payload));
-    const large = largeForeignSourceNotice(payload.ifcSource);
-    if (large) notices.set(noticeSignature(large), large);
-    return 'applied';
-  };
-
-  const reactivated = (scan: SourceScan, result: ImportResult): ReadonlyMap<string, Reread> => {
-    const state = get();
-    const carriers = state.documents.filter(document => document.sourceScan === scan).map(document => document.id);
-    const notices = new Map<string, NotifyInput>();
-    const outcomes = new Map(carriers.map(documentId => [documentId, rereadInto(scan, result, documentId, notices)] as const));
-    for (const notice of notices.values()) get().notify(notice);
-    return outcomes;
-  };
-
-  const applySourceSettlement = (scan: SourceScan, found: IfcSourceSettlement, sha256: string) => {
-    const before = get();
-    if (!before.documents.some(document => document.sourceScan === scan)) return;
-    const rereads = found.kind === 'reread' ? [...reactivated(scan, found.result).values()] : [];
-    if (!get().documents.some(document => document.sourceScan === scan)) return;
-    const settlement: Exclude<IfcSourceSettlement, { kind: 'reread' }> = found.kind === 'reread'
-      ? { kind: 'refused', error: found.error } : found;
-    const fields = settledSourceFields(scan, settlement, sha256,
-      source => ({ ...source, opened: buildWriteIFCInput(scan.opened, 'merge') }));
-    const plain = settlement.kind === 'ready' && plainStepRead(settlement.source);
-    const fingerprint = openedFingerprint(scan, sha256, plain);
-    set((s) => {
-      for (const document of s.documents) {
-        if (document.sourceScan !== scan) continue;
-        setSourceScan(document, null);
-        const target = document.id === s.activeDocumentId ? s : document.payload;
-        if (!target) continue;
-        target.ifcSource = castDraft(fields.ifcSource);
-        target.foreignSourceMark = fields.foreignSourceMark ?? target.foreignSourceMark;
-        if (fingerprint) target.knownTargetFingerprint = fingerprint;
-      }
-    });
-    if (fingerprint) fingerprintOfRead(fingerprint, scan.pending.bytes);
-    if (plain) notePlainRead(scan.pending.bytes);
-    if (rereads.includes('conflict')) {
-      get().notify({ severity: 'error', sticky: true, messageKey: 'notifications.ifcForeignRereadConflict' });
-    } else if (settlement.kind === 'refused') {
-      const refused = importFailureNotice(settlement.error, saveErrorDetail(settlement.error));
-      get().notify({ ...refused, detailLines: [...(refused.detailLines ?? []), { messageKey: 'notifications.ifcForeignScanAfterOpen' }] });
-    }
-    const large = largeForeignSourceNotice(fields.ifcSource);
-    if (large) get().notify(large);
-  };
-
-  const settledScan = (scan: SourceScan): Promise<void> => {
-    let done = settling.get(scan);
-    if (!done) {
-      done = (async () => {
-        const found = await scan.pending.settle();
-        applySourceSettlement(scan, found, await precomputeSha256(scan.pending.bytes));
-        scan.pending.release();
-      })();
-      settling.set(scan, done);
-    }
-    return done;
-  };
-
-  const scanDropped = (scan: SourceScan, documentId: string): Promise<void> => new Promise((resolve) => {
-    const gone = () => sourceScanOf(get(), documentId) !== scan;
-    if (gone()) { resolve(); return; }
-    const stop = subscribe(() => {
-      if (!gone()) return;
-      stop();
-      resolve();
-    });
-  });
-
-  const readLocalRef = async (
-    ref: Exclude<FileRef, { kind: 'site' }>, name: string, readOptions: FormatReadOptions,
-  ): Promise<OpenedFile | null> => {
-    const isBinary = readsAsBytes(name, readOptions);
+  const readLocalRef = async (ref: Exclude<FileRef, { kind: 'site' }>, name: string): Promise<OpenedFile | null> => {
+    const isBinary = readsAsBytes(name);
     if (ref.kind === 'path' && isTauri()) {
       return { ...await readOpenedPath(ref.path, isBinary), name };
     }
@@ -827,7 +385,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
   return {
     recentFiles: [],
     recentFilesLoaded: false,
-    withIfcExportPriority,
 
     applyProjectEdit: (parsed, opts) => get().applyLoadedProject(parsed, {
       intent: 'edit',
@@ -843,24 +400,7 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       const { result: uniqueParsed, renamed: duplicateIds } = ensureUniqueImportIds(parsed);
       const payload = payloadFromImport(uniqueParsed, filePath);
       const replacesContent = !editing && payload.project.id !== current.project.id;
-      const inheritsTarget = opts.filePath === undefined && opts.fileHandle === undefined && opts.siteFileId === undefined;
-      if (editing || inheritsTarget) payload.ifcxReferences = current.ifcxReferences;
-      const ownSource = payload.ifcSource;
-      if (!payload.ifcSource && inheritsTarget) payload.ifcSource = current.ifcSource;
-      else if (!hasForeignContent(ownSource)) payload.ifcSource = null;
       if (editing) {
-        payload.ifcLiteralCalendarIds = mergeLiteralCalendarIds(current.ifcLiteralCalendarIds, payload.ifcLiteralCalendarIds);
-        if (payload.ifcGlobalIds && payload.project.id !== current.project.id) {
-          const globalIds = { ...payload.ifcGlobalIds };
-          for (const kind of ['proj', 'wp', 'ws'] as const) {
-            const sourceKey = ifcObjectSeed(kind, payload.project.id);
-            const guid = globalIds[sourceKey];
-            if (guid === undefined) continue;
-            globalIds[ifcObjectSeed(kind, current.project.id)] = guid;
-            delete globalIds[sourceKey];
-          }
-          payload.ifcGlobalIds = globalIds;
-        }
         payload.project = {
           ...payload.project,
           id: current.project.id,
@@ -881,37 +421,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         : opts.siteFileVersion !== undefined
           ? opts.siteFileVersion
           : (opts.siteFileId !== undefined ? null : current.siteFileVersion);
-      payload.foreignSourceMark = ownSource
-        ? foreignSourceMarkFor(ownSource, { filePath: payload.filePath, siteFileId: payload.siteFileId, fileHandle: payload.fileHandle })
-        : inheritsTarget ? current.foreignSourceMark : null;
-      const recordMark = !editing && !payload.foreignSourceMark ? foreignSourceMarkFromRecord(uniqueParsed.recoveryForeignSource) : null;
-      if (recordMark) {
-        payload.foreignSourceMark = ifcForeignContentEnabled(current.ui.featureFlags)
-          ? { ...recordMark, sourceMissing: true } : recordMark;
-        payload.filePath = null;
-        payload.fileHandle = null;
-        payload.siteFileId = null;
-        payload.siteFileVersion = null;
-      }
-      payload.fileFormat = editing || inheritsTarget ? current.fileFormat : parsed.opnRead ? 'opn' : parsed.ifcxRead || parsed.ifcxModel ? 'ifcx' : 'ifc';
-      if (parsed.ifcxModel) {
-        payload.filePath = null;
-        payload.fileHandle = null;
-        payload.siteFileId = null;
-        payload.siteFileVersion = null;
-      }
-      if (editing && parsed.pendingIfcSource) throw new Error('Een bewerking kan geen bron met een lopende scan meenemen.');
-      const pendingSource = parsed.pendingIfcSource;
-      const pendingTarget = pendingSource && saveTargetRef(payload);
-      const fingerprinted = !editing && !inheritsTarget && !parsed.ifcxRead && ifcForeignContentEnabled(current.ui.featureFlags)
-        && !!pendingTarget && pendingTarget.kind !== 'site';
-      const read = parsed.ifcxRead ?? (ownSource && ifcForeignContentEnabled(current.ui.featureFlags)
-        ? { sha256: ownSource.sha256, byteLength: ownSource.bytes.byteLength, ...bomMark(ownSource.bytes),
-          ...(plainStepRead(ownSource) ? { plainStep: true as const } : {}) } : null);
-      payload.knownTargetFingerprint = editing ? current.knownTargetFingerprint
-        : inheritsTarget || !read ? null : onOwnFile(payload, { ...read, origin: 'opened' });
-      if (!editing && ownSource && !parsed.ifcxRead) fingerprintOfRead(payload.knownTargetFingerprint, ownSource.bytes);
-      if (!editing && !parsed.ifcxRead && plainStepRead(ownSource)) notePlainRead(ownSource.bytes);
       if (!opts.linkedOpen && !editing) {
         payload.project = { ...payload.project, companyId: undefined, companyName: undefined };
         stripLibraryOrigins(payload);
@@ -932,14 +441,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
             () => conversionRecordedDates(payload.tasks, parsed))
         : null;
       if (conversion) activation.payload = conversion.after;
-      if (ownSource && !editing && hasForeignContent(ownSource) && activation.payload.ifcSource === ownSource) {
-        activation.payload = { ...activation.payload, ifcSource: { ...ownSource, opened: buildWriteIFCInput(activation.payload, 'merge') } };
-      }
-      const sourceScan = pendingSource && new SourceScan(pendingSource, activation.payload,
-        { filePath: payload.filePath, siteFileId: payload.siteFileId, fileHandle: payload.fileHandle }, fingerprinted,
-        (into, result) => { into.applyLoadedProject(result, parsed.ifcPlanningRepairs?.length ? { ...opts, ifcRepairNotice: false } : opts); });
-      const shownBefore = sourceScan ? new Set(current.ui.notifications) : null;
-      let openingSequence = 0;
       runtime.mutate(set, (s) => {
         clearRefusals(s.ui);
         if (!editing) {
@@ -950,24 +451,9 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
           invalidateDocumentRedo(s, s.activeDocumentId);
         }
         hydratePayload(s, activation.payload);
-        const entry = editing ? undefined : s.documents.find(document => document.id === s.activeDocumentId);
-        if (entry) setSourceScan(entry, sourceScan || null);
         if (conversion) recordMinuteModelTransition(s, conversion);
-        if (sourceScan) openingSequence = reserveHistorySequence(s);
         applyActivationResults(s, activation);
-        if (!editing) primeSupersededJson(s);
-      }, { begin: editing, finish: editing, label: 'IFC toepassen' });
-      if (sourceScan) {
-        const documentId = get().activeDocumentId;
-        rememberOpened(sourceScan, documentId, openedDocument(get(), documentId, openingSequence, sourceScan.target));
-        nextFrame(() => setTimeout(() => { void get().ifcSourceOf(documentId); }, 0));
-      }
-      if (parsed.ownIfcxPlanBytes && parsed.ifcxRead && !editing && opts.linkedOpen && !payload.minuteModelPending && !activation.signals.refreshed) {
-        const opened = get();
-        if (opened.ifcxReferences) ifcxCopies.set(opened.ifcxReferences, {
-          openedBytes: parsed.ownIfcxPlanBytes, sha256: parsed.ifcxRead.sha256,
-        });
-      }
+      }, { begin: editing, finish: editing, label: 'Projeto aplicado' });
       for (const cal of [payload.calendar, ...payload.calendars].filter((cal, i, all) => all.findIndex(c => c.id === cal.id) === i)) {
         const source = cal.id === parsed.calendar.id ? parsed.calendar : parsed.resourceCalendars?.find(c => c.id === cal.id);
         if (source && (source.workEndHour !== cal.workEndHour || source.simpleBreakStartMinute !== cal.simpleBreakStartMinute
@@ -977,16 +463,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       }
       const conversionNotice = conversion && minuteModelNotice(conversion);
       if (conversionNotice) get().notify(conversionNotice);
-      if (parsed.ifcPlanningRepairs?.length) {
-        const repairs = parsed.ifcPlanningRepairs;
-        if (opts.ifcRepairNotice) get().notify(opts.ifcRepairNotice);
-        else if (opts.ifcRepairNotice === undefined) {
-          import('@/state/ifcPlanningRepairNotice').then(({ ifcPlanningRepairNotice }) => {
-            const notice = ifcPlanningRepairNotice(repairs);
-            if (notice) get().notify(notice);
-          }).catch(console.error);
-        }
-      }
       notifyCalendarLibrarySettle(get().notify, get().activeDocumentId, activation.workRuleSettle);
       {
         const st = get();
@@ -1039,11 +515,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         sequences: parsed.sequences.length,
         resources: parsed.resources.length,
       });
-      const openedId = get().activeDocumentId;
-      const openedScan = sourceScan && openedFor(sourceScan, openedId);
-      if (sourceScan && openedScan) {
-        rememberOpened(sourceScan, openedId, withOpeningNotices(openedScan, get().ui.notifications.filter(notice => !shownBefore?.has(notice))));
-      }
       return conversion;
     },
 
@@ -1051,24 +522,16 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       const results: readonly ReadImportResult[] = isMultiDocumentImport(parsed) ? parsed.results : [parsed];
       if (results.length === 0) throw new Error('Openroute ontving geen projectdocumenten');
 
-      const opensModel = !isMultiDocumentImport(parsed) && !!parsed.ifcxModel;
-      const reusedActiveTab = !opensModel && isActivePristine(get());
+      const reusedActiveTab = isActivePristine(get());
       const openedDocumentIds: string[] = [];
       const minuteModelConversions: AppliedOpenedImport['minuteModelConversions'] = [];
       let datesAsRecordedShownTotal = 0;
       let taskTypesUnlockedDocs = 0;
       let freshShownTotal = 0;
       for (const result of results) {
-        if (opensModel || !isActivePristine(get())) get().newDocument();
+        if (!isActivePristine(get())) get().newDocument();
         openedDocumentIds.push(get().activeDocumentId);
         const conversion = get().applyLoadedProject(result, { ...opts, deferTaskTypesNotice: true });
-        const source = result.ifcxReferences?.modelSource;
-        if (source && result.ifcxImport) {
-          get().notify(ifcxImportNotice(source.fileName, result.ifcxImport));
-        } else if (source && (result.ifcxModel || !ifcxModelSession(result.ifcxReferences)?.elements)) {
-          get().notify({ severity: 'info', messageKey: result.ifcxModel ? 'ifcx.model.opened' : 'ifcx.model.unchecked',
-            params: { file: source.fileName }, sticky: !result.ifcxModel });
-        }
         if (conversion && conversion.shifted.length > 0) {
           minuteModelConversions.push({ documentId: get().activeDocumentId,
             shifted: [...conversion.shifted], maxWorkdays: conversion.maxWorkdays });
@@ -1087,7 +550,7 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         }
       }
 
-      const notice = withOpenNoticeSticky(withLargeForeignOpenNotice(withXerArchiveIssueNotice(
+      const notice = withOpenNoticeSticky(withXerArchiveIssueNotice(
         withRecordedDatesNotice(
           withSchedulingProfileNotice(
             results,
@@ -1099,21 +562,13 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
           freshShownTotal,
         ),
         results.map(result => result.xerArchiveIssue),
-      ), parsed));
+      ));
       if (notice && taskTypesUnlockedDocs > 0) {
         get().notify({ ...notice, detailLines: [...(notice.detailLines ?? []), TASK_TYPES_DETAIL_LINE] });
       } else if (notice) {
         get().notify(notice);
       } else if (taskTypesUnlockedDocs > 0) {
         notifyTaskTypesUnlockedClaimed(get().notify);
-      }
-
-      const jsonNotice = unreadableJsonNotice(results);
-      if (jsonNotice) get().notify(jsonNotice);
-      const readingsNotice = textReadingsNotice(results);
-      if (readingsNotice) get().notify(readingsNotice);
-      if (results.some(result => result.ifcLegacySchemaLoss)) {
-        get().notify({ severity: 'info', sticky: true, messageKey: 'notifications.ifc2x3PlanningOnly' });
       }
 
       const activeIndex = isMultiDocumentImport(parsed) ? parsed.activeDocumentIndex : 0;
@@ -1127,21 +582,10 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       };
     },
 
-    ifcSourceOf: async (documentId) => {
-      const scan = sourceScanOf(get(), documentId);
-      if (scan) await Promise.race([settledScan(scan), scanDropped(scan, documentId)]);
-      const state = get();
-      const fields = documentId === state.activeDocumentId ? state
-        : state.documents.find(document => document.id === documentId)?.payload;
-      return fields?.ifcSource ?? null;
-    },
-
     openAsDocument: (parsed, source) => {
-      const model = !isMultiDocumentImport(parsed) && parsed.ifcxModel;
-      if (model && parsed.ifcxReferences) bindIfcxModel(parsed.ifcxReferences, source.ref, model);
-      const target = model || source.saveTarget === false
+      const target = source.saveTarget === false
         ? { filePath: null, fileHandle: null, siteFileId: null }
-        : saveTargetFor(readFormatForFile(source.name, formatReadOptions()), source.ref, source.name);
+        : saveTargetFor(readFormatForFile(source.name), source.ref, source.name);
 
       return get().applyOpenedImport(parsed, {
         filePath: target.filePath,
@@ -1151,18 +595,15 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         recompute: true,
         fit: true,
         linkedOpen: true,
-        ...(source.ifcRepairNotice && { ifcRepairNotice: source.ifcRepairNotice }),
       });
     },
 
     openFile: async (labels) => {
       if (siteQuestionOpen()) return;
       let opened: OpenedFile | null;
-      let readOptions: FormatReadOptions = {};
-      const found: { lookup: OpenLookup | null } = { lookup: null };
       try {
         if (siteStorageAvailable()) {
-          const extensions = [...new Set(openDialogFilters(formatReadOptions()).flatMap((filter) => filter.extensions))];
+          const extensions = [...new Set(openDialogFilters().flatMap((filter) => filter.extensions))];
           const choice = await askSiteOpen({ extensions });
           if (!choice) return;
           if (choice.kind === 'site') {
@@ -1170,87 +611,46 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
             return;
           }
         }
-        readOptions = formatReadOptions();
-        opened = await openFileDialog(openDialogFilters(readOptions), {
-          binaryExtensions: binaryExtensions(readOptions),
-          ...(readOptions.ifcBytes || readOptions.ifcx ? { beforeRead: (ref: Extract<FileRef, { kind: 'handle' }>) => {
-            if (looksUpOpenTab(readOptions, ref.handle.name)) found.lookup = startOpenLookup(get(), ref);
-          } } : {}),
-        });
+        opened = await openFileDialog(openDialogFilters(), { binaryExtensions: binaryExtensions() });
       } catch (err) {
         console.error('Failed to open file:', err);
         for (const notice of openFailureNotices(err)) get().notify(notice);
         return;
       }
-      if (opened) await get().openOpenedFile(opened, labels, { lookup: found.lookup });
+      if (opened) await get().openOpenedFile(opened, labels);
     },
 
     openOpenedFile: async (opened, labels, options) => {
-      const readOptions = formatReadOptions();
-      const releaseScan = openingScan(readOptions);
       try {
-        for (const notice of remnantNotices(opened.replaceRemnants ?? [])) get().notify(notice);
-        const parsed = await parseOpenedFile({ name: opened.name, text: opened.content, bytes: opened.bytes }, labels,
-          { ...readOptions, deferForeignScan: true });
-        const ifcRepairNotice = 'ifcPlanningRepairs' in parsed && parsed.ifcPlanningRepairs
-          ? (await import('@/state/ifcPlanningRepairNotice')).ifcPlanningRepairNotice(parsed.ifcPlanningRepairs) : undefined;
-        if (!isMultiDocumentImport(parsed) && parsed.ifcxRead && parsed.ifcxReferences?.modelSource) {
-          const handles = get().getOpenDocumentPayloads().flatMap(({ payload }) => {
-            const ref = ifcxModelSession(payload.ifcxReferences)?.ref;
-            return ref?.kind === 'handle' ? [ref.handle] : [];
-          });
-          handles.push(...get().recentFiles.flatMap(entry => entry.ref.kind === 'handle' ? [entry.ref.handle] : []));
-          await findIfcxModel(parsed.ifcxReferences, opened.ref, handles,
-            path => readBytesFromRef({ kind: 'path', path }), await fileIdentityFs());
-        }
+        const parsed = await parseOpenedFile({ name: opened.name, text: opened.content, bytes: opened.bytes }, labels);
         if (options?.waitWhile) {
           while (options.waitWhile()) await new Promise((resolve) => setTimeout(resolve, OPEN_WAIT_POLL_MS));
         }
-        const oneTab = oneTabPerFile(get().ui.featureFlags, parsed);
-        if (oneTab && opened.ref) await hashedForTabs(get, opened.ref, options?.lookup ?? null, parsed, !!options?.existingDocument);
-        // In dezelfde synchrone stap: staat dit bestand nu al in een tabblad, dan dat tabblad (een startbestand, #1091).
-        const read = oneTab && opened.ref ? readVersionOf(opened.ref, parsed) : null;
         if (options?.existingDocument) {
           const launched = options.existingDocument();
           if (launched !== null) {
-            switchToOpenDocument(get(), launchTabFor(get(), launched, read));
-            return;
-          }
-        } else if (oneTab && opened.ref && readFormatForFile(opened.name).canBeSaveTarget) {
-          const existing = openTabFor(get(), opened.ref, options?.lookup ?? null, read);
-          if (existing !== null) {
-            switchToOpenDocument(get(), existing);
-            await pushRecent(opened.ref, opened.name);
+            get().switchDocument(launched);
             return;
           }
         }
         if (options?.stale?.()) return;
 
-        get().openAsDocument(parsed, ifcRepairNotice ? { name: opened.name, ref: opened.ref, ifcRepairNotice } : { name: opened.name, ref: opened.ref });
+        get().openAsDocument(parsed, { name: opened.name, ref: opened.ref });
         offerFormatNotice(opened.name, opened.content);
 
         await pushRecent(opened.ref, opened.name);
-        const readBytes = opened.bytes;
-        if (readBytes && opened.ref?.kind === 'path' && ifcForeignContentEnabled(get().ui.featureFlags)) whenIdle(unlessOpenedSince(() => stampOpenedReadLater(readBytes)));
       } catch (err) {
         console.error('Failed to open file:', err);
         get().notify(importFailureNotice(err, saveErrorDetail(err)));
-      } finally {
-        releaseScan?.();
       }
     },
 
-    exportAs: async (format: ExportFormat, options?: ExportOptions): Promise<ExportResult> => {
-      if (!(await settledForExport())) return { ok: true, warnings: [], cancelled: true };
-      if (format === 'ifc' && refuseForeignDocumentWrite()) return { ok: true, warnings: [], cancelled: true };
+    exportAs: async (format: ExportFormat): Promise<ExportResult> => {
       if (get().scheduleStale) get().runCPM();
       const cpmFailure = get().cpmResult;
       if (cpmFailure?.error) return { ok: false, error: cpmFailure.error, errorInfo: cpmFailure.errorInfo };
 
       const state = get();
-      const withoutModel = format === 'ifc' && options?.withoutBuildingModel === true;
-      const planOnly = withoutModel ? await askPlanOnlyExport(state, 'export') : undefined;
-      if (planOnly === null) return { ok: true, warnings: [], cancelled: true };
       const warnings = detectXerExportLoss(format, {
         sourceArchive: state.xerSourceArchive,
         importMetadata: state.xerImportMetadata,
@@ -1267,7 +667,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       });
 
       let payload: string | Uint8Array;
-      let preparedExport: PreparedIfcWrite | undefined;
       let ext: string;
       let p6Truncated = 0;
       let xerLoss: readonly XerWriteLoss[] | null = null;
@@ -1277,7 +676,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       let filters: { name: string; extensions: string[] }[];
       let mime: string | undefined;
       let nameOverride: string | undefined;
-      let exportedLiteral: readonly string[] = [];
 
       switch (format) {
         case 'progress-xlsx': {
@@ -1343,7 +741,8 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
           ext = 'xml';
           filters = [{ name: 'XML Files', extensions: ['xml'] }];
           break;
-        case 'xer': {
+        case 'xer':
+        default: {
           const resourceCodes = new Map<string, string>();
           for (const source of state.xerSourceArchive?.readModel.resourceCatalog.rows.resources ?? []) {
             const code = source.rawRow?.cells.rsrc_short_name?.trim();
@@ -1362,67 +761,14 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
           filters = [{ name: 'Primavera XER', extensions: ['xer'] }];
           break;
         }
-        case 'ifc':
-        default:
-          {
-            const output = await prepareAppIfcWrite(state, buildExportIFCInput(state, withoutModel ? 'planOnly' : 'merge'), planOnly, undefined,
-              computeForDocument(runtime.ifcSaveCompute, state.activeDocumentId));
-            if (!output) return { ok: true, warnings: [], cancelled: true };
-            const written = ifcForeignContentEnabled(state.ui.featureFlags) ? encodedOnce(output) : output;
-            preparedExport = written.prepared;
-            payload = written.prepared ? written.prepared.bytes : writerData(written);
-            exportedLiteral = written.literalCalendarIds;
-          }
-          ext = 'ifc';
-          filters = [{ name: 'IFC Files', extensions: ['ifc'] }];
-          break;
       }
 
       const defaultName = nameOverride ?? `${suggestedFileBase(state)}.${ext}`;
-      // Het voortgangsblad opent waar mogelijk meteen in de downloadmap.
-      // Fixronde 1 (BLOKKEERT 2): elk formaat weigert het bronbestand van een document met een vreemd deel. Een
-      // IFC-export wacht op de schrijflock (hieronder): na de kiezer ook kijken of het document nog gelijk is, en
-      // (knownbug 1896) vlak vóór de plaatsing (`exportTargetChecks`).
-      const refuseDownload = ext === 'ifc' ? () => refuseExportBeforePicker(state) : null;
-      const plainPlan: StampOut | null = ext === 'ifc' && !preparedExport && !hasForeignContent(state.ifcSource)
-        && ifcForeignContentEnabled(state.ui.featureFlags) ? {} : null;
-      const dialogOpts = () => {
-        const { refuseTarget, refuseBeforePlace } = ext === 'ifc'
-          ? exportTargetChecks(state) : { refuseTarget: foreignTargetCheck(state.activeDocumentId), refuseBeforePlace: null };
-        return format === 'progress-xlsx'
-          ? { preferDownloads: true, mime, refuseTarget, refuseDownload }
-          : { refuseTarget, refuseDownload, refuseBeforePlace, stampOut: plainPlan };
-      };
-      const writeAndRecord = async () => {
-        if (ext === 'ifc' && refuseExportBeforePicker(state)) return null;
-        let written: SaveOutcome | null;
-        try {
-          written = !preparedExport ? await saveDataDialog(defaultName, payload, filters, dialogOpts())
-            : isTauri() ? await exportOnDesktop(state, defaultName, filters, preparedExport)
-              : await saveNewBytesDialog(defaultName, preparedExport.bytes, filters, dialogOpts());
-        } catch (error) {
-          if (!preparedExport) throw error;
-          get().notify(exportNewTargetWriteNotice(error)
-            ?? refusalNotice({ messageKey: 'notifications.saveFailed', dedupeKey: 'ifc-export-write-failed' }));
-          return null;
-        }
-        if (written) await recordOwnFileExport(state, written, preparedExport || planOnly ? [] : exportedLiteral, payload);
-        const plainRef = written?.ref && written.ref.kind !== 'site' ? written.ref : null;
-        if (plainRef) void plainPlan?.later?.then(stamp => plainTargetAt(plainRef, stamp));
-        if (written) notifyForeignChangesWritten(get().notify, preparedExport, () => written.ref?.kind === 'path' ? written.ref.path : written.name, written.viaDownload === true);
-        if (written && ext === 'ifc' && exportContentReplaced(state)) return null;
-        return written;
-      };
-      // Review #872 ronde 4 (Terra): een IFC-export kan het eigen bestand schrijven. Schrijven en vastleggen staan dan
-      // onder dezelfde lock als Opslaan als; anders schreef AutoSave er tussendoor de ankertekst en markeerde hij het
-      // document als opgeslagen (knownbug 1026). Elk ander formaat loopt door dezelfde rij (review ronde 6 van #1116):
-      // CSV, MSPDI, P6 en XER opent de app ook, en een startbestand dat tijdens de export gelezen wordt, herkent een
-      // nieuwere versie alleen aan een beurt in die rij; afsluiten en de updater wachten ook alleen op die rij.
-      // In de laatste fase van afsluiten of van de updater (fixronde 1) schrijft een export niets, net als na annuleren.
-      const outcome = await runProjectFileWrite(writeAndRecord, () => null);
+      const refuseTarget = exportTargetCheck(state.activeDocumentId);
+      const dialogOpts = format === 'progress-xlsx' ? { preferDownloads: true, mime, refuseTarget } : { refuseTarget };
+      const outcome = await runProjectFileWrite(() => saveDataDialog(defaultName, payload, filters, dialogOpts), () => null);
       if (!outcome) return { ok: true, warnings: [], cancelled: true };
       if (exportGoesToRecents(format)) await pushRecent(outcome.ref, outcome.name);
-      const buildingModel = format !== 'ifc' && ifcForeignContentEnabled(state.ui.featureFlags) && hasBuildingModel(state.ifcSource);
       const notices: (NotifyInput | null)[] = [downloadNotice(outcome)];
       try {
         const lossFormat = format === 'mspdi' ? 'MSPDI' : format.toUpperCase();
@@ -1453,7 +799,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
           });
         }
         notices.push(exportSplitsLostNotice(format, state.tasks));
-        notices.push(exportModelReferencesLostNotice(format, state));
         notices.push(exportCostResourcesLostNotice(format, state.resources));
         notices.push(exportP6TruncatedNotice(format, p6Truncated));
         notices.push(exportInvalidXmlCharsNotice(format, invalidXmlChars));
@@ -1469,52 +814,9 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
             i18next.isInitialized ? i18next.t('profiles.modified', { ns: 'common', name }) : name)));
         }
       } finally {
-        for (const notice of withPlanOnlyExportSentence(format, buildingModel, notices)) get().notify(notice);
+        for (const notice of notices) if (notice) get().notify(notice);
       }
       return { ok: true, warnings };
-    },
-
-    exportProjectWithPool: async (): Promise<ExportResult> => {
-      if (!(await settledForExport())) return { ok: true, warnings: [], cancelled: true };
-      if (refuseForeignDocumentWrite()) return { ok: true, warnings: [], cancelled: true };
-      if (get().scheduleStale) get().runCPM();
-      const cpmFailure = get().cpmResult;
-      if (cpmFailure?.error) return { ok: false, error: cpmFailure.error, errorInfo: cpmFailure.errorInfo };
-
-      const state = get();
-      const planOnly = await askPlanOnlyExport(state, 'exportWithPool');
-      if (planOnly === null) return { ok: true, warnings: [], cancelled: true };
-      const output = await prepareAppIfcWrite(state, buildExportIFCInput(state, 'planOnly'), planOnly, undefined,
-        computeForDocument(runtime.ifcSaveCompute, state.activeDocumentId));
-      if (!output || output.prepared) return { ok: true, warnings: [], cancelled: true };
-      const project = ifcForeignContentEnabled(state.ui.featureFlags) ? encodedOnce(output) : output;
-      if (project.prepared) return { ok: true, warnings: [], cancelled: true };
-      const projectData = writerData(project);
-      const base = suggestedFileBase(state);
-      const { refuseTarget, refuseBeforePlace } = exportTargetChecks(state);
-      // Review #872 ronde 4 (Terra): schrijven en vastleggen onder dezelfde lock als Opslaan als (zie `exportAs`); ronde 5:
-      // direct vóór de write kijken of het document nog gelijk is (`refuseExportBeforePicker`).
-      const outcome = await runProjectFileWrite(async () => {
-        if (refuseExportBeforePicker(state)) return null;
-        const written = await saveDataDialog(`${base}.ifc`, projectData, IFC_FILE_FILTERS,
-          { refuseTarget, refuseDownload: () => refuseExportBeforePicker(state), refuseBeforePlace });
-        if (written) await recordOwnFileExport(state, written, planOnly ? [] : project.literalCalendarIds, projectData);
-        if (written && exportContentReplaced(state)) return null;
-        return written;
-      }, () => null);
-      if (!outcome) return { ok: true, warnings: [], cancelled: true };
-      await pushRecent(outcome.ref, outcome.name);
-      noticeIfDownloaded(outcome);
-      const referencesLost = exportModelReferencesLostNotice('ifc', state);
-      if (referencesLost) get().notify(referencesLost);
-      const companyId = state.project.companyId;
-      if (!companyId) return { ok: true, warnings: [] };
-      const poolFile = await libraryFileOf(state, companyId, `${base}-${exportFileSuffix('library')}`);
-      if (!poolFile) return { ok: true, warnings: [] };
-      const poolOutcome = await saveLibraryFile(state.activeDocumentId, poolFile);
-      if (!poolOutcome) return { ok: true, warnings: [], cancelled: true };
-      noticeIfDownloaded(poolOutcome);
-      return { ok: true, warnings: [] };
     },
 
     exportLibrary: async (companyId) => {
@@ -1522,7 +824,7 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       const company = state.companies.find(c => c.id === companyId);
       const file = company ? await libraryFileOf(state, companyId, `bibliotheek-${company.name}`) : null;
       if (!file) return;
-      noticeIfDownloaded(await saveLibraryFile(state.activeDocumentId, file));
+      noticeIfDownloaded(await saveLibraryFile(file));
     },
 
     hydrateRecentFiles: async () => {
@@ -1548,12 +850,9 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         return;
       }
       try {
-        const readOptions = formatReadOptions();
-        const lookup = entry.ref.kind === 'handle' && looksUpOpenTab(readOptions, entry.name)
-          ? startOpenLookup(get(), entry.ref) : null;
-        const opened = await readLocalRef(entry.ref, entry.name, readOptions);
+        const opened = await readLocalRef(entry.ref, entry.name);
         if (!opened) return;
-        await get().openOpenedFile(opened, labels, { lookup });
+        await get().openOpenedFile(opened, labels);
       } catch (err) {
         console.error('Failed to open recent file:', err);
         for (const notice of openFailureNotices(err)) get().notify(notice);
@@ -1571,9 +870,10 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       }
     },
 
-    openExampleFromString: async (content: string, name: string, labels) => {
+    openExampleFromBytes: async (bytes: Uint8Array, name: string, labels) => {
       try {
-        const parsed = await readIfcFromText(content, labels, formatReadOptions());
+        const parsed = await parseOpenedFile({ name, bytes }, labels);
+        if (isMultiDocumentImport(parsed)) throw new Error(`Example "${name}" holds more than one project`);
 
         if (!isActivePristine(get())) get().newDocument();
 
@@ -1586,10 +886,6 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
         });
         const archiveNotice = withOpenNoticeSticky(withXerArchiveIssueNotice(undefined, [parsed.xerArchiveIssue]));
         if (archiveNotice) get().notify(archiveNotice);
-        const jsonNotice = unreadableJsonNotice([parsed]);
-        if (jsonNotice) get().notify(jsonNotice);
-        const readingsNotice = textReadingsNotice([parsed]);
-        if (readingsNotice) get().notify(readingsNotice);
         return true;
       } catch (err) {
         console.error(`Failed to open example "${name}":`, err);

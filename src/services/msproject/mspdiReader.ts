@@ -39,7 +39,7 @@ import {
   dayMeasureMinutesPerDay, lagFromRecord, lagRecordHolds, lagRecordKey, lagWorkMinutesPerDay,
   parseFieldRecords, parseLagCalendarOption, parseLagRecords, readMeasure, type LagRecord,
 } from '@/services/xmlDayMeasure';
-import { ELAPSED_MINUTES_PER_DAY } from '@/services/ifc/dayMeasureIo';
+import { ELAPSED_MINUTES_PER_DAY } from '@/services/scheduleIo/dayMeasureIo';
 import {
   decodeCustomTaskType, OPS_LITERAL_CALENDARS_NAME, parseLiteralCalendars, statusDateFromXml, xmlTaskDate,
   xmlTimeRule, xmlTimeSignal, type XmlTimeRule,

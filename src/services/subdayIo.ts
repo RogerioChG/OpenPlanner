@@ -1,5 +1,5 @@
-import { parseIfcDuration } from '@/services/ifc/isoDuration';
-import { parseIfcClock } from '@/services/ifc/ifcClock';
+import { parseIsoDuration } from '@/services/scheduleIo/isoDuration';
+import { parseClockText } from '@/services/scheduleIo/clockText';
 import type { MilestoneKind, Task } from '@/types/task';
 import { isHourModeCalendar, type WorkCalendar, type WorkTimeBands } from '@/types/calendar';
 import { effectiveWorkTimeBands, firstBlockedDay, seedScalarBands } from '@/utils/effectiveWorkTime';
@@ -22,7 +22,7 @@ export function minutesToClock(min: number, endOfDay = false): string {
 }
 
 export function scalarHourFromClock(clock: string): number {
-  const parsed = parseIfcClock(clock);
+  const parsed = parseClockText(clock);
   return parsed ? parsed.minutes / 60 : NaN;
 }
 
@@ -54,7 +54,7 @@ export function sixDecimalHoursToMinutes(hours: number): number {
 }
 
 export function isoDurationToMinutes(iso: string): number | null {
-  return !iso || iso === '$' ? null : parseIfcDuration(iso).timeMinutes;
+  return !iso || iso === '$' ? null : parseIsoDuration(iso).timeMinutes;
 }
 
 export function hasNonAnchorTime(iso: string, anchorClock: string): boolean {

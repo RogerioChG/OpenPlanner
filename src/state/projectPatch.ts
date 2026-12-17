@@ -1,11 +1,7 @@
-import { hasForeignContent, type IfcSource } from '@/services/ifc/foreign/ifcSource';
-import { sourceScanPending, type ScannedDocuments } from './documentSource';
-import { splitIfcSchemaPatch } from './ifcSchemaChoice';
 import type { Project } from '@/types/project';
 import type { Sequence } from '@/types/sequence';
 import { clampProjectStartAnchors } from '@/engine/scheduler/projectStartAnchorClamp';
 import { settleDefaultWorkRuleSwitch, type DefaultWorkRuleSwitchState } from './defaultWorkRuleSwitch';
-import type { TargetFingerprint } from './documentContract';
 
 export type ClearableProjectKey = 'statusDate' | 'progressMode' | 'defaultWorkRule';
 
@@ -15,14 +11,13 @@ export interface ProjectPatchOutcome {
 }
 
 export function applyProjectPatch(
-  s: DefaultWorkRuleSwitchState & ScannedDocuments & { sequences: Sequence[]; taskTypesVisible: boolean; ifcSource?: IfcSource | null },
+  s: DefaultWorkRuleSwitchState & { sequences: Sequence[]; taskTypesVisible: boolean },
   updates: Partial<Project>,
   clear: readonly ClearableProjectKey[] = [],
 ): ProjectPatchOutcome {
   const prevStartDate = s.project.startDate;
   const previousDefault = s.project.defaultWorkRule;
-  const metadata = hasForeignContent(s.ifcSource) || sourceScanPending(s) ? splitIfcSchemaPatch(updates, s.project).rest : updates;
-  Object.assign(s.project, metadata);
+  Object.assign(s.project, updates);
   for (const key of clear) delete s.project[key];
   s.project.modifiedAt = new Date().toISOString();
   if (updates.defaultWorkRule !== undefined) s.taskTypesVisible = true;
@@ -41,14 +36,6 @@ export function touchProjectStatusDate(s: { project: Pick<Project, 'statusDate' 
 
 export function setTaskTypesVisible(s: { taskTypesVisible: boolean }, visible: boolean): void {
   s.taskTypesVisible = visible;
-}
-
-export function clearKnownTargetFingerprint(s: { knownTargetFingerprint: TargetFingerprint | null }): void {
-  s.knownTargetFingerprint = null;
-}
-
-export function setKnownTargetFingerprint(s: { knownTargetFingerprint: TargetFingerprint | null }, fingerprint: TargetFingerprint | null): void {
-  s.knownTargetFingerprint = fingerprint;
 }
 
 export function clearProjectDirty(s: { isDirty: boolean }): void {

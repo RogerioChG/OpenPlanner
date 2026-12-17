@@ -1,9 +1,9 @@
-import { projectIfcSchema, type Project } from '@/types/project';
+import type { Project } from '@/types/project';
 import { DEFAULT_WORK_RULE } from '@/types/workRule';
 
 type ProjectInfoMetadata = Pick<
   Project, 'name' | 'description' | 'author' | 'company' | 'startDate' | 'endDate' | 'defaultTaskDurationUnit' | 'defaultWorkRule'
-> & Partial<Pick<Project, 'ifcSchema' | 'anchorsFromOpenDocuments'>>;
+> & Partial<Pick<Project, 'anchorsFromOpenDocuments'>>;
 
 const FIELDS = ['name', 'description', 'author', 'company', 'startDate', 'endDate'] as const;
 
@@ -17,10 +17,6 @@ export function projectInfoPatch(current: Project, draft: ProjectInfoMetadata): 
   }
   if (draft.defaultWorkRule !== undefined && (current.defaultWorkRule ?? DEFAULT_WORK_RULE) !== draft.defaultWorkRule) {
     patch.defaultWorkRule = draft.defaultWorkRule;
-  }
-  if (draft.ifcSchema !== undefined && projectIfcSchema(current) !== draft.ifcSchema) {
-    patch.ifcSchema = draft.ifcSchema;
-    if (current.ifcSchemaUnconfirmed !== undefined) patch.ifcSchemaUnconfirmed = undefined;
   }
   if (draft.anchorsFromOpenDocuments !== undefined
     && (current.anchorsFromOpenDocuments ?? false) !== draft.anchorsFromOpenDocuments) {

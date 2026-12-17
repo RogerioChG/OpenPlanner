@@ -10,9 +10,8 @@ export const OPN_FILE_KEYS = [
 
 export const OPN_SESSION_KEYS = [
   'selectedTaskIds', 'activeTaskId', 'cpmResult', 'resourceLoadResult', 'scheduleStale', 'view', 'collapsedTaskIds',
-  'filePath', 'fileHandle', 'siteFileId', 'siteFileVersion', 'knownTargetFingerprint', 'fileFormat', 'autoSaveToFile',
+  'filePath', 'fileHandle', 'siteFileId', 'siteFileVersion', 'autoSaveToFile',
   'isDirty', 'taskTypesVisible', 'xerArchiveIssue',
-  'ifcSource', 'ifcxReferences', 'foreignSourceMark', 'ifcGlobalIds', 'ifcLiteralCalendarIds', 'ifcUnreadableJson',
 ] as const satisfies readonly (keyof DocumentPayload)[];
 
 type DecidedKey = typeof OPN_FILE_KEYS[number] | typeof OPN_SESSION_KEYS[number];

@@ -11,7 +11,7 @@ const DB = 'ops-fake-site';
 const STORE = 'files';
 const AUTHOR = 'Nep-site';
 
-interface FakeVersion { version: string; modified: string; author: string; data: string }
+interface FakeVersion { version: string; modified: string; author: string; data: Uint8Array | string }
 interface FakeFile { id: string; name: string; versions: FakeVersion[] }
 
 async function allFiles(): Promise<FakeFile[]> {
@@ -39,8 +39,11 @@ async function putFile(file: FakeFile): Promise<void> {
 
 const latest = (file: FakeFile): FakeVersion => file.versions[file.versions.length - 1];
 
+const bytesOf = (version: FakeVersion): Uint8Array =>
+  typeof version.data === 'string' ? new TextEncoder().encode(version.data) : version.data;
+
 function infoOf(file: FakeFile, version = latest(file)): SiteFileInfo {
-  return { id: file.id, name: file.name, version: version.version, modified: version.modified, size: version.data.length };
+  return { id: file.id, name: file.name, version: version.version, modified: version.modified, size: bytesOf(version).length };
 }
 
 function newId(): string {
@@ -64,11 +67,11 @@ const storage: SiteStorage = {
     const file = await findFile(id);
     const found = version === undefined ? latest(file) : file.versions.find((v) => v.version === version);
     if (!found) throw new Error(`Versie ${version} van ${file.name} bestaat niet op de nep-site.`);
-    return { file: infoOf(file, found), data: new Blob([found.data], { type: 'application/x-step' }) };
+    return { file: infoOf(file, found), data: new Blob([bytesOf(found) as BlobPart], { type: 'application/octet-stream' }) };
   },
 
   async save({ id, name, data, baseVersion }) {
-    const text = new TextDecoder('utf-8').decode(await data.arrayBuffer());
+    const text = new Uint8Array(await data.arrayBuffer());
     const modified = new Date().toISOString();
     if (id === undefined) {
       const file: FakeFile = { id: newId(), name, versions: [{ version: '1', modified, author: AUTHOR, data: text }] };
@@ -96,7 +99,7 @@ const storage: SiteStorage = {
   },
 };
 
-async function pushVersion(file: FakeFile, text: string): Promise<void> {
+async function pushVersion(file: FakeFile, text: Uint8Array): Promise<void> {
   const modified = new Date().toISOString();
   file.versions.push({ version: String(Number(latest(file).version) + 1), modified, author: AUTHOR, data: text });
   await putFile(file);
@@ -114,16 +117,16 @@ const superCloudFunctions = {
     return {
       ...hostRef(file, found),
       readOnly: version !== undefined || flag('fakeSiteReadOnly'),
-      bytes: new TextEncoder().encode(found.data),
+      bytes: bytesOf(found),
     };
   },
 
   async save(bytes: Uint8Array, options: { id?: string; name?: string; expectedVersion?: HostVersion }) {
-    const text = new TextDecoder('utf-8').decode(bytes);
+    const text = bytes.slice();
     const modified = new Date().toISOString();
     if (options.id === undefined) {
-      const name = options.name ?? 'Naamloos.ifc';
-      if (extensionOf(name) !== 'ifc') {
+      const name = options.name ?? 'Naamloos.opn';
+      if (extensionOf(name) !== 'opn') {
         throw Object.assign(new Error(`De nep-site neemt geen .${extensionOf(name) || '?'}-bestanden aan voor deze tool.`), { code: KIND_NOT_ALLOWED_CODE });
       }
       const file: FakeFile = { id: newId(), name, versions: [{ version: '1', modified, author: AUTHOR, data: text }] };
@@ -158,13 +161,14 @@ const superCloudFunctions = {
   },
 };
 
-const SEED_FILES = ['showcase-klein.ifc', 'showcase-middel.ifc'];
+const SEED_FILES = ['plan-01.opn', 'plan-02.opn'];
 
 async function seedIfEmpty(): Promise<void> {
   if ((await allFiles()).length > 0) return;
   const now = Date.now();
   for (const [index, file] of SEED_FILES.entries()) {
-    const data = await fetch(`/tests/fixtures/planningen/${file}`).then((r) => r.text());
+    const response = await fetch(`/tests/fixtures/planningen/${file}`);
+    const data = new Uint8Array(await response.arrayBuffer());
     const versions: FakeVersion[] = index === 0
       ? [
         { version: '1', modified: new Date(now - 2 * 86_400_000).toISOString(), author: AUTHOR, data },

@@ -1,7 +1,6 @@
 import type { AppSliceFactory } from './types';
 import { PROJECT_INFO_HELP_ARTICLE_ID } from '@/state/helpArticles';
 import type { Project } from '@/types/project';
-import { splitIfcSchemaPatch } from '@/state/ifcSchemaChoice';
 import { countShiftedTasks, type RecordedTime } from '@/engine/scheduler/recordedDates';
 import { applyProjectPatch } from '@/state/projectPatch';
 import { applySchedulingProfileToProject } from '@/state/schedulingProfileDraft';
@@ -23,14 +22,13 @@ export const createSchedulingProfileSlice: AppSliceFactory<SchedulingProfileSlic
 
   applyProjectInfo: (patch, next) => {
     if (next && !hasValidProfileName(next.profile)) return { changed: false, shifted: null };
-    const { schema, rest: metadata } = splitIfcSchemaPatch(patch, get().project);
-    const schemaChanged = schema ? get().setIfcSchema(schema) : false;
+    const metadata = patch;
     const before = get();
     const hasMetadata = Object.keys(metadata).length > 0;
     const profileChanges = !!next
       && !sameSettings({ profile: before.project.schedulingProfile, options: before.project.schedulingOptions }, next);
     if (!profileChanges) {
-      if (!hasMetadata) return { changed: schemaChanged, shifted: null };
+      if (!hasMetadata) return { changed: false, shifted: null };
       get().setProject(metadata);
       return { changed: true, shifted: null };
     }

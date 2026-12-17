@@ -6,7 +6,6 @@
     "view": "View",
     "settings": "Settings",
     "table": "Table",
-    "ifc": "IFC",
     "report": "Report",
     "ai": "MCP",
     "aiServer": "Server",
@@ -108,7 +107,6 @@
     "projectSettings": "App settings",
     "language": "Language",
     "appearance": "Appearance",
-    "ifcInfo": "IFC - Industry Foundation Classes, in the schema of the project (default IFC 4.3 ADD2)",
     "reporting": "Report",
     "noRecentFiles": "No recent files",
     "trace": "Path tracing",
@@ -242,13 +240,6 @@
     "industrialTemplates": "Industrial templates",
     "myTemplates": "My templates"
   },
-  "ifc": {
-    "title": "IFC Editor",
-    "generate": "Generate IFC",
-    "apply": "Apply",
-    "copy": "Copy",
-    "lines": "lines"
-  },
   "projectInfo": {
     "title": "Project settings",
     "name": "Project Name",
@@ -295,13 +286,6 @@
       "maxPaths": "Max. paths",
       "tfAuto": "Automatic (default)",
       "critThresholdHours": "Threshold (hours, per task calendar)"
-    },
-    "ifcSchema": {
-      "label": "IFC schema when saving",
-      "optionIfc4x3": "IFC 4.3",
-      "optionIfc4x3Add2": "IFC 4.3 ADD2 (default)",
-      "optionIfc4": "IFC4",
-      "foreignLocked": "The file contains data from another application, so the schema from its original header is kept."
     }
   },
   "newProject": {
@@ -416,8 +400,6 @@
     "xerDesc": "For Oracle Primavera P6, as a .xer file.",
     "experimentalBadge": "Experimental",
     "profileHint": "Your project currently uses the {{name}} profile. We recommend the {{target}} profile for the best compatibility with this file format.",
-    "ifcLabel": "IFC",
-    "ifcDesc": "BuildingSMART standard, in the IFC schema of the project (default IFC 4.3 ADD2). 4D link with BIM models.",
     "csvShort": "CSV"
   },
   "extensions": {
@@ -482,13 +464,6 @@
     "cut": "Cut",
     "fullscreen": "Toggle Full Screen",
     "bringAllToFront": "Bring All to Front"
-  },
-  "ifcx": {
-    "projectInfo": {
-      "fileType": "File type",
-      "fileTypeHint": "To use a different file type, choose File → Save As in the desktop app.",
-      "schemaForIfcx": "IFCX has no IFC schema. This schema applies when you later save the schedule as IFC."
-    }
   },
   "industrialTemplates": {
     "epc": {

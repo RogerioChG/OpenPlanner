@@ -11,20 +11,13 @@ import type { CPMResult } from '@/engine/scheduler/CPMSolver';
 import type { RecordedDatesState } from '@/engine/scheduler/recordedDates';
 import type { ResourceLoadResult } from '@/engine/scheduler/ResourceLoad';
 import { normalizeComparedBaselines, noComparedBaselines, type Baseline, type ComparedBaselineIds } from '@/types/baseline';
-import type { TargetFingerprint, DocumentFileFormat } from './documentContractTypes';
-import type { FileRef } from '@/services/fileAccess/fileAccessTypes';
-export type { TargetFingerprint, DocumentFileFormat } from './documentContractTypes';
 export { isFreshImportOrigin } from '@/services/documentData';
-import type { ImportResult, ReadImportResult } from '@/services/importTypes';
-import type { UnreadableOpsJson, XerArchiveIssue, XerImportMetadata } from '@/services/importTypes';
+import type { ImportResult } from '@/services/importTypes';
+import type { XerArchiveIssue, XerImportMetadata } from '@/services/importTypes';
 import type { XerSourceArchive } from '@/services/xerSourceArchive';
-import type { IfcSource } from '@/services/ifc/foreign/ifcSource';
-import type { ForeignSourceMark, ForeignSourceTarget } from '@/services/ifc/foreign/foreignSourceMark';
-import { foreignSourceMarkFor, foreignSourceMarkFromRecovery } from '@/services/ifc/foreign/foreignSourceMark';
 import type { ColumnConfig, ViewState } from './slices/types';
 import type { AppState } from './appStore';
 import { createDefaultProject } from './defaults';
-import { projectForIfcx } from './ifcSchemaChoice';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { createDefaultView } from './defaults';
 import { syncProjectCalendar, promoteProjectCalendarToLibrary, refreshProjectCalendarCache } from './syncProjectCalendar';
@@ -60,44 +53,23 @@ export interface DocumentPayload {
   fileHandle: FileSystemFileHandle | null;
   siteFileId: string | null;
   siteFileVersion: string | null;
-  knownTargetFingerprint: TargetFingerprint | null;
-  fileFormat: DocumentFileFormat;
   autoSaveToFile: boolean;
   isDirty: boolean;
   xerImportMetadata: XerImportMetadata | null;
   xerSourceArchive: XerSourceArchive | null;
   xerSourceProjectId: string | null;
-  ifcSource: IfcSource | null;
-  ifcxReferences: import('@/services/ifc/ifcx/modelReferences').IfcxModelReferences | null;
-  foreignSourceMark: ForeignSourceMark | null;
   taskTypesVisible: boolean;
   importPristine: boolean;
   xerArchiveIssue: XerArchiveIssue | null;
-  ifcGlobalIds: Readonly<Record<string, string>> | null;
-  ifcLiteralCalendarIds: string[] | null;
-  ifcUnreadableJson: readonly UnreadableOpsJson[] | null;
 }
 
-export interface RecoveryIfcxMark {
-  readonly known: TargetFingerprint | null;
-  readonly references?: string;
-  readonly format?: 'ifc';
-  readonly modelLocation?: Exclude<FileRef, { kind: 'handle' }>;
-  readonly targetRecentId?: string;
-}
-
-export type RecoveryDocInput = ImportResult & Pick<ReadImportResult, 'ifcxReferences' | 'opnRead'> & {
-  sourceRestored?: true;
-  fileHandle?: FileSystemFileHandle | null;
-  foreignSourceHandle?: FileSystemFileHandle;
+export type RecoveryDocInput = ImportResult & {
   id: string;
   filePath: string | null;
   siteFileId?: string | null;
   siteFileVersion?: string | null;
-  foreignSource?: ForeignSourceTarget | null;
   isDirty: boolean;
   datesAsRecorded: boolean;
-  ifcx?: RecoveryIfcxMark;
 };
 
 interface RecoveryDocMeta {
@@ -105,10 +77,8 @@ interface RecoveryDocMeta {
   filePath: string | null;
   siteFileId?: string | null;
   siteFileVersion?: string | null;
-  foreignSource?: ForeignSourceTarget | null;
   isDirty: boolean;
   datesAsRecorded: boolean;
-  ifcx?: RecoveryIfcxMark;
 }
 
 export function recoveryInputFromParsed(parsed: ImportResult, meta: RecoveryDocMeta): RecoveryDocInput {
@@ -153,10 +123,7 @@ export function normalizeView(v: ViewState): ViewState {
 }
 
 export const DOCUMENT_FIELDS = [
-  field({
-    key: 'project', get: (s) => s.project, set: (s, v) => { s.project = v; }, fresh: createDefaultProject, snapshot: 'data',
-    fromPayload: (p) => p.fileFormat === 'ifcx' ? projectForIfcx(p.project) : p.project,
-  }),
+  field({ key: 'project', get: (s) => s.project, set: (s, v) => { s.project = v; }, fresh: createDefaultProject, snapshot: 'data' }),
   field({ key: 'calendar', get: (s) => s.calendar, set: (s, v) => { s.calendar = v; }, fresh: createDefaultCalendar, snapshot: 'data' }),
   field({
     key: 'tasks', get: (s) => s.tasks, set: (s, v) => { s.tasks = v; }, fresh: () => [], snapshot: 'data',
@@ -189,22 +156,14 @@ export const DOCUMENT_FIELDS = [
   field({ key: 'fileHandle', get: (s) => s.fileHandle, set: (s, v) => { s.fileHandle = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.fileHandle ?? null }),
   field({ key: 'siteFileId', get: (s) => s.siteFileId, set: (s, v) => { s.siteFileId = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.siteFileId ?? null }),
   field({ key: 'siteFileVersion', get: (s) => s.siteFileVersion, set: (s, v) => { s.siteFileVersion = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.siteFileVersion ?? null }),
-  field({ key: 'knownTargetFingerprint', get: (s) => s.knownTargetFingerprint, set: (s, v) => { s.knownTargetFingerprint = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.knownTargetFingerprint ?? null }),
-  field({ key: 'fileFormat', get: (s) => s.fileFormat, set: (s, v) => { s.fileFormat = v; }, fresh: (): DocumentFileFormat => 'ifc', snapshot: 'none', fromPayload: (p) => p.fileFormat ?? 'ifc' }),
   field({ key: 'autoSaveToFile', get: (s) => s.autoSaveToFile, set: (s, v) => { s.autoSaveToFile = v; }, fresh: () => false, snapshot: 'none', fromPayload: (p) => p.autoSaveToFile ?? false }),
   field({ key: 'isDirty', get: (s) => s.isDirty, set: (s, v) => { s.isDirty = v; }, fresh: () => false, snapshot: 'none' }),
   field({ key: 'xerImportMetadata', get: (s) => s.xerImportMetadata, set: (s, v) => { s.xerImportMetadata = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.xerImportMetadata ?? null }),
   field({ key: 'xerSourceArchive', get: (s) => s.xerSourceArchive, set: (s, v) => { s.xerSourceArchive = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.xerSourceArchive ?? null }),
   field({ key: 'xerSourceProjectId', get: (s) => s.xerSourceProjectId, set: (s, v) => { s.xerSourceProjectId = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.xerSourceProjectId ?? null }),
-  field({ key: 'ifcSource', get: (s) => s.ifcSource, set: (s, v) => { s.ifcSource = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.ifcSource ?? null }),
-  field({ key: 'ifcxReferences', get: (s) => s.ifcxReferences, set: (s, v) => { s.ifcxReferences = v; }, fresh: () => null, snapshot: 'data', fromPayload: p => p.ifcxReferences ?? null }),
-  field({ key: 'foreignSourceMark', get: (s) => s.foreignSourceMark, set: (s, v) => { s.foreignSourceMark = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.foreignSourceMark ?? null }),
   field({ key: 'taskTypesVisible', get: (s) => s.taskTypesVisible, set: (s, v) => { s.taskTypesVisible = v; }, fresh: () => false, snapshot: 'none', fromPayload: (p) => p.taskTypesVisible ?? false }),
   field({ key: 'importPristine', get: (s) => s.importPristine, set: (s, v) => { s.importPristine = v; }, fresh: () => false, snapshot: 'none', fromPayload: (p) => p.importPristine ?? false }),
   field({ key: 'xerArchiveIssue', get: (s) => s.xerArchiveIssue, set: (s, v) => { s.xerArchiveIssue = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.xerArchiveIssue ?? null }),
-  field({ key: 'ifcGlobalIds', get: (s) => s.ifcGlobalIds, set: (s, v) => { s.ifcGlobalIds = v; }, fresh: () => null, snapshot: 'data', fromPayload: (p) => p.ifcGlobalIds ?? null }),
-  field({ key: 'ifcLiteralCalendarIds', get: (s) => s.ifcLiteralCalendarIds, set: (s, v) => { s.ifcLiteralCalendarIds = v; }, fresh: () => null, snapshot: 'none', fromPayload: (p) => p.ifcLiteralCalendarIds ?? null }),
-  field({ key: 'ifcUnreadableJson', get: (s) => s.ifcUnreadableJson, set: (s, v) => { s.ifcUnreadableJson = v; }, fresh: () => null, snapshot: 'data', fromPayload: (p) => p.ifcUnreadableJson ?? null }),
 ];
 
 type CoveredKey = typeof DOCUMENT_FIELDS[number]['key'];
@@ -287,11 +246,6 @@ export function assignDocumentRecordedDates(s: DocumentsState, docId: string, re
   if (entry?.payload) entry.payload.recordedDates = castDraft(recorded);
 }
 
-export function clearDocumentKnownTargetFingerprint(s: DocumentsState, docId: string): void {
-  const entry = s.documents.find(d => d.id === docId);
-  if (entry?.payload) entry.payload.knownTargetFingerprint = null;
-}
-
 export function clearDocumentPayloadDirty(s: DocumentsState, docId: string): void {
   const entry = s.documents.find(d => d.id === docId);
   if (entry?.payload) entry.payload.isDirty = false;
@@ -338,21 +292,12 @@ export function freshPayload(): DocumentPayload {
   return out as unknown as DocumentPayload;
 }
 
-const restoredMark = (mark: ForeignSourceMark | null): ForeignSourceMark | null => mark && { ...mark, sourceMissing: mark.sourceMissing !== false };
-
 export function payloadFromInput(d: RecoveryDocInput): DocumentPayload {
   const siteFileId = d.siteFileId ?? null;
-  const mark = d.sourceRestored
-    ? foreignSourceMarkFor(d.ifcSource, { filePath: d.filePath, siteFileId, fileHandle: d.fileHandle ?? null })
-    : restoredMark(foreignSourceMarkFromRecovery(d.recoveryForeignSource, d.foreignSource));
   return {
     ...payloadFromImport(d, d.filePath),
-    foreignSourceMark: mark && d.foreignSourceHandle ? { ...mark, handle: d.foreignSourceHandle } : mark,
-    fileHandle: d.sourceRestored || d.ifcx?.targetRecentId ? d.fileHandle ?? null : null,
     siteFileId,
     siteFileVersion: siteFileId ? d.siteFileVersion ?? null : null,
-    ...(d.ifcx ? { fileFormat: d.ifcx.format ?? 'ifcx', knownTargetFingerprint: siteFileId ? null : d.ifcx.known } : {}),
-    ...(d.opnRead ? { fileFormat: 'opn' as const } : {}),
     isDirty: d.isDirty,
     scheduleStale: true,
   };
@@ -360,5 +305,5 @@ export function payloadFromInput(d: RecoveryDocInput): DocumentPayload {
 
 
 export function payloadFromImport(parsed: ImportResult, filePath: string | null): DocumentPayload {
-  return { ...freshPayload(), ...documentDataFromImport(parsed), filePath, isDirty: !!parsed.ifcPlanningRepairs?.length };
+  return { ...freshPayload(), ...documentDataFromImport(parsed), filePath, isDirty: false };
 }

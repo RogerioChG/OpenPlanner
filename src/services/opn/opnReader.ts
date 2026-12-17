@@ -2,8 +2,11 @@ import type { Database, SqlValue } from 'sql.js';
 import type { ImportResult } from '@/services/importTypes';
 import type { Task } from '@/types/task';
 import type { WorkCalendar } from '@/types/calendar';
-import { ALL_RECORDED_SLOT_KEYS, RECORDED_SPAN_SLOT_KEYS, type RecordedFieldKey } from '@/services/ifc/ifcTaskSlots';
-import { MINUTE_MODEL_TIME_MODEL } from '@/services/ifc/ifcConstants';
+import {
+  ALL_RECORDED_SLOT_KEYS, RECORDED_SLOT_KEYS, RECORDED_SPAN_SLOT_KEYS, type RecordedFieldKey, type WithheldTaskTimeField,
+} from '@/services/scheduleIo/recordedSlots';
+import { decodeXerSourceArchive } from '@/services/xerSourceArchive';
+import { MINUTE_MODEL_TIME_MODEL } from '@/services/scheduleIo/scheduleConstants';
 import { loadSqlite } from './sqlite';
 import { OpnError } from './opnErrors';
 import {
@@ -56,17 +59,63 @@ function checkStructure(db: Database): void {
   if (missing.length > 0) throw new OpnError('corrupt', `Missing tables: ${missing.join(', ')}`);
 }
 
-function recordedFieldsOf(tasks: readonly Task[]): Record<string, RecordedFieldKey[]> {
-  const keys: readonly RecordedFieldKey[] = [...ALL_RECORDED_SLOT_KEYS, ...RECORDED_SPAN_SLOT_KEYS];
-  const out: Record<string, RecordedFieldKey[]> = {};
-  for (const task of tasks) {
-    const time = task.time as unknown as Record<string, unknown>;
-    out[task.id] = keys.filter(key => time[key] !== undefined && time[key] !== null);
+type Withheld = ReadonlyMap<string, ReadonlySet<WithheldTaskTimeField>>;
+
+const WITHHELD_KEYS: ReadonlySet<string> = new Set(RECORDED_SLOT_KEYS);
+
+function withheldOf(value: unknown): Withheld {
+  const out = new Map<string, ReadonlySet<WithheldTaskTimeField>>();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [id, fields] of Object.entries(value as Record<string, unknown>)) {
+    if (!Array.isArray(fields)) continue;
+    out.set(id, new Set(fields.filter((field): field is WithheldTaskTimeField =>
+      typeof field === 'string' && WITHHELD_KEYS.has(field))));
   }
   return out;
 }
 
+function fillWithheldDates(tasks: readonly Task[], withheld: Withheld): void {
+  for (const task of tasks) {
+    const fields = withheld.get(task.id);
+    if (!fields) continue;
+    const time = task.time;
+    if (fields.has('earlyStart')) time.earlyStart = time.scheduleStart;
+    if (fields.has('earlyFinish')) time.earlyFinish = time.scheduleFinish;
+    if (fields.has('lateStart')) time.lateStart = time.scheduleStart;
+    if (fields.has('lateFinish')) time.lateFinish = time.scheduleFinish;
+  }
+}
+
+function recordedFieldsOf(tasks: readonly Task[], withheld: Withheld): Record<string, RecordedFieldKey[]> {
+  const keys: readonly RecordedFieldKey[] = [...ALL_RECORDED_SLOT_KEYS, ...RECORDED_SPAN_SLOT_KEYS];
+  const out: Record<string, RecordedFieldKey[]> = {};
+  for (const task of tasks) {
+    const time = task.time as unknown as Record<string, unknown>;
+    const absent = withheld.get(task.id);
+    out[task.id] = keys.filter(key => time[key] !== undefined && time[key] !== null
+      && !absent?.has(key as WithheldTaskTimeField));
+  }
+  return out;
+}
+
+export async function withArchivedRecordedTimes(parsed: ImportResult): Promise<ImportResult> {
+  const archive = parsed.xerSourceArchive;
+  const projectId = parsed.xerSourceProjectId;
+  if (parsed.recordedTimes || !archive || !projectId || archive.byteChunks.length === 0) return parsed;
+  try {
+    const { reconstructXerSourceFromBytes } = await import('@/services/xer/xerReader');
+    const recordedTimes = reconstructXerSourceFromBytes(decodeXerSourceArchive(archive)).recordedTimesByProject[projectId];
+    return recordedTimes ? { ...parsed, recordedTimes, recordedTimesOrigin: 'xer-archive' } : parsed;
+  } catch {
+    return parsed;
+  }
+}
+
 export async function readOpn(bytes: Uint8Array): Promise<ImportResult> {
+  return withArchivedRecordedTimes(readOpnDatabase(await openOpnDatabase(bytes)));
+}
+
+async function openOpnDatabase(bytes: Uint8Array): Promise<Database> {
   if (!isOpnBytes(bytes)) throw new OpnError('not-opn', 'This is not an OpenPlanner (.opn) file');
   const SQL = await loadSqlite();
   let db: Database;
@@ -75,6 +124,10 @@ export async function readOpn(bytes: Uint8Array): Promise<ImportResult> {
   } catch (err) {
     throw new OpnError('corrupt', `The file could not be opened as SQLite: ${String(err)}`);
   }
+  return db;
+}
+
+function readOpnDatabase(db: Database): ImportResult {
   try {
     db.run('PRAGMA trusted_schema = OFF');
     db.run('PRAGMA query_only = ON');
@@ -90,6 +143,8 @@ export async function readOpn(bytes: Uint8Array): Promise<ImportResult> {
     const xerSourceProjectId = value<string | null>('xerSourceProjectId', null);
     const xer = value<ImportResult['xer'] | null>('xerImportMetadata', null);
     const xerSourceArchive = value<ImportResult['xerSourceArchive'] | null>('xerSourceArchive', null);
+    const withheld = withheldOf(values.get('recordedWithheld'));
+    fillWithheldDates(tasks, withheld);
     return {
       project,
       calendar,
@@ -106,10 +161,10 @@ export async function readOpn(bytes: Uint8Array): Promise<ImportResult> {
       comparedBaselineIds: value('comparedBaselineIds', [null, null]),
       ...(minuteModelPending ? {} : { timeModel: MINUTE_MODEL_TIME_MODEL }),
       importPristine: value('importPristine', false),
+      recordedFields: recordedFieldsOf(tasks, withheld),
       recordedTimesOrigin: 'ifc-own',
-      recordedFields: recordedFieldsOf(tasks),
       ...(recordedSourceFormat ? { recordedSourceFormat } : {}),
-      ...(xer ? { xer } : {}),
+      ...(xer ? { xer, xerOrigin: 'xer-archive' as const } : {}),
       ...(xerSourceArchive ? { xerSourceArchive } : {}),
       ...(xerSourceProjectId ? { xerSourceProjectId } : {}),
     };

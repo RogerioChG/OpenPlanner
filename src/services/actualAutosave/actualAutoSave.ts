@@ -1,6 +1,5 @@
 import type { FileRef } from '@/services/fileAccess/fileAccessTypes';
-import type { IFCSaveSource } from '@/state/ifcSaveInput';
-import type { KnownTargetState } from '@/state/knownTargetGuard';
+import type { SaveSource } from '@/state/saveSource';
 
 export class AutoSaveTargetUnavailableError extends Error {
   constructor() {
@@ -21,11 +20,10 @@ export interface ActualAutoSaveCandidate {
   enabled: boolean;
   dirty: boolean;
   ref: FileRef | null;
-  source: IFCSaveSource;
-  start?: KnownTargetState;
+  source: SaveSource;
 }
 
-export type ActualAutoSaveWrite = boolean | 'stale' | 'refused' | 'yielded';
+export type ActualAutoSaveWrite = boolean | 'stale' | 'refused';
 
 export interface ActualAutoSaveController {
   flush: () => Promise<void>;
@@ -51,9 +49,7 @@ export function createActualAutoSaveController(deps: {
         try {
           if (!await deps.canWrite(candidate.ref)) continue;
           const written = await deps.write(candidate);
-          if (written === 'refused' || written === 'yielded') {
-            continue;
-          }
+          if (written === 'refused') continue;
           if (written === 'stale') {
             if (staleRounds++ < 3) pending = true;
           } else if (!written) {

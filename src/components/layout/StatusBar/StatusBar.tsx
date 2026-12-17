@@ -58,7 +58,7 @@ export function StatusBar() {
     : 0;
   const openWarnings = () => setUI({
     showWarningsPanel: true,
-    ...(activeRibbonTab === 'ifc' || activeRibbonTab === 'report' ? { activeRibbonTab: 'start' as const } : {}),
+    ...(activeRibbonTab === 'report' ? { activeRibbonTab: 'start' as const } : {}),
   });
   const warnings = cpmResult ? [
     { key: 'missedDeadlines', count: cpmResult.missedDeadlineTaskIds?.length ?? 0 },

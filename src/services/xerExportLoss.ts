@@ -123,9 +123,8 @@ const EXPORT_CAPABILITIES: Readonly<Record<Exclude<ExportFormat, 'ifc' | Progres
 };
 
 export function xerExportTargetVerdict(
-  format: ExportFormat,
+  _format: ExportFormat,
 ): 'lossless' | 'supported-lossy' {
-  if (format === 'ifc') return 'lossless';
   return 'supported-lossy';
 }
 
@@ -291,7 +290,7 @@ export function detectXerExportLoss(
   format: ExportFormat,
   input: XerExportLossInput,
 ): readonly XerExportLossWarning[] {
-  if (format === 'ifc' || isProgressSheetFormat(format)) return [];
+  if (isProgressSheetFormat(format)) return [];
   const categories = categoriesFor(format, input);
   if (categories.length === 0) return [];
   return [{

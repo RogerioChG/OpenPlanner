@@ -10,7 +10,6 @@ import {
   type BenchmarkResult, type ProgressUpdate, type PhaseId,
 } from '@/services/benchmark/runner';
 import { formatBytes } from '@/utils/formatBytes';
-import { opnEnabled } from '@/utils/featureFlags';
 import { copyViaTextarea, useCopyFeedback } from '@/hooks/useCopyFeedback';
 
 const LARGE_SIZE_THRESHOLD = 2500;
@@ -19,8 +18,8 @@ function phaseDetail(phase: PhaseId, r: BenchmarkResult, t: TFunction): string {
   switch (phase) {
     case 'generate': return t('benchmark.detailGenerate', { tasks: r.tasks, sequences: r.sequences });
     case 'cpm': return t('benchmark.detailCpm', { leaf: r.leafTasks, sequences: r.sequences, critical: r.criticalTasks });
-    case 'ifcWrite': case 'opnWrite': return formatBytes(r.fileBytes);
-    case 'ifcRead': case 'opnRead': return t('benchmark.detailIfcRead', {
+    case 'opnWrite': return formatBytes(r.fileBytes);
+    case 'opnRead': return t('benchmark.detailIfcRead', {
       count: r.roundTripTasks,
       status: t(r.roundTripOk ? 'benchmark.roundtripOk' : 'benchmark.roundtripFail'),
     });
@@ -33,7 +32,6 @@ function phaseDetail(phase: PhaseId, r: BenchmarkResult, t: TFunction): string {
 export function BenchmarkDialog() {
   const { t } = useTranslation('common');
   const setUI = useAppStore((s) => s.setUI);
-  const fileFormat = useAppStore((s) => (opnEnabled(s.ui.featureFlags) ? 'opn' : 'ifc'));
   const close = () => { if (!running) setUI({ showBenchmarkDialog: false }); };
 
   const [size, setSize] = useState<number>(1000);
@@ -56,7 +54,6 @@ export function BenchmarkDialog() {
       const r = await runBenchmark({
         size,
         resourceCount,
-        fileFormat,
         version: __APP_VERSION__,
         onProgress: (u) => setProgress(u),
       });
@@ -65,7 +62,7 @@ export function BenchmarkDialog() {
       setRunning(false);
       setProgress(null);
     }
-  }, [size, resourceCount, fileFormat, resetCopied]);
+  }, [size, resourceCount, resetCopied]);
 
   const copy = useCallback(async () => {
     if (!result) return;
@@ -189,7 +186,7 @@ export function BenchmarkDialog() {
               <SummaryRow label={t('benchmark.summarySequences')} value={String(result.sequences)} />
               <SummaryRow label={t('benchmark.summaryResources')} value={`${result.resources} · ${result.assignments}`} />
               <SummaryRow label={t('benchmark.summaryCritical')} value={String(result.criticalTasks)} />
-              <SummaryRow label={t(result.fileFormat === 'opn' ? 'benchmark.summaryOpn' : 'benchmark.summaryIfc')} value={formatBytes(result.fileBytes)} />
+              <SummaryRow label={t('benchmark.summaryOpn')} value={formatBytes(result.fileBytes)} />
               <SummaryRow
                 label={t('benchmark.summaryRoundtrip')}
                 value={result.roundTripOk ? t('benchmark.roundtripOk') : t('benchmark.roundtripFail')}

@@ -37,9 +37,6 @@ export type { BarColorSelection };
 import type { McpServerStatus } from '@/services/mcp/contracts';
 // Opslag via de site: de VRAAG van de twee site-dialogen. Type-only import, net als hierboven.
 import type { SiteOpenRequest, SiteSaveRequest } from '@/services/fileAccess/siteDialogs';
-import type { IfcSchemaQuestion } from '@/services/ifc/ifcSchemaQuestion';
-import type { PlanOnlyReason } from '@/services/ifc/planOnlyQuestion';
-import type { ForeignChangesQuestion } from '@/services/ifc/foreignChangesQuestion';
 import type { FormatNoticeKind } from '@/services/formatNoticeKinds';
 import type { XerWriteLossCode } from '@/services/xerWriteTypes';
 import type { FeedbackDraft } from '@/services/feedback/feedbackDraft';
@@ -144,7 +141,7 @@ export type DocumentChromeStyle = 'tabs' | 'rail' | 'switcher';
 
 export const DOCUMENT_CHROME_STYLES: DocumentChromeStyle[] = ['tabs', 'rail', 'switcher'];
 
-export type RibbonTab = 'file' | 'start' | 'planning' | 'resources' | 'beeld' | 'instellingen' | 'table' | 'ifc' | 'report' | 'ai';
+export type RibbonTab = 'file' | 'start' | 'planning' | 'resources' | 'beeld' | 'instellingen' | 'table' | 'report' | 'ai';
 
 // Backstage view (Office-style File tab full-screen) — sub-section selectie
 export type BackstageSection =
@@ -206,31 +203,10 @@ export type NotificationMessageKey =
   | 'notifications.minuteModelConverted'
   | 'notifications.minuteModelCalendarRepaired'
   | 'notifications.openFailed'
-  | 'notifications.ifcPlanningRepaired'
-  | 'notifications.ifcRepairedTaskGlobalId'
-  | 'notifications.ifcRepairedTaskParent'
-  | 'notifications.ifcRepairedMergeRefused'
-  | 'ifcx.open.foreign'
-  | 'ifcx.open.noPlanning'
-  | 'ifcx.import.opened'
-  | 'ifcx.import.origin'
-  | 'ifcx.import.leftBehind'
-  | 'ifcx.import.workplans'
-  | 'ifcx.import.manual'
-  | 'ifcx.import.noTasks'
-  | 'ifcx.open.newer'
-  | 'ifcx.open.unsupportedVersion'
-  | 'ifcx.open.invalid'
-  | 'ifcx.open.notIfcx'
   | 'opn.open.newer'
+  | 'opn.open.ifcUnsupported'
+  | 'opn.open.unsupportedFile'
   | 'opn.open.invalid'
-  | 'ifcx.writeRefused'
-  | 'ifcx.flagOff'
-  | 'ifcx.model.opened'
-  | 'ifcx.model.unchecked'
-  | 'ifcx.model.saveAsIfc'
-  | 'ifcx.model.ifcExportLoss'
-  | 'ifcx.nameMismatch'
   // Rapport-tabblad (#861): de gekozen layout is verwijderd; het rapport valt terug op alle taken.
   | 'notifications.reportLayoutGone'
   // Eigen rapportlettertype (#770): zonder vette variant (vet in de gewone letter), of de kopie is weg (terug op Inter).
@@ -239,7 +215,6 @@ export type NotificationMessageKey =
   | 'notifications.layoutsNotSaved'
   // Slepen en neerzetten (#771): een formaat dat de app niet opent, of een dialoog die openstaat.
   | 'notifications.fileDropRefused'
-  | 'ifcx.fileDropRefused'
   | 'notifications.fileDropBlocked'
   | 'notifications.csvInvalidDate'
   | 'notifications.extGuideCallbackFailed'
@@ -252,74 +227,12 @@ export type NotificationMessageKey =
   | 'notifications.extensionMessage'
   | 'notifications.extensionInstallFailed'
   | 'notifications.saveFailed'
-  // #804 fase 1a: opslaan van een document met een gebouwmodel is nog geweigerd (`state/ifcForeignGuard.ts`).
-  | 'notifications.ifcForeignOpenSchema'
-  | 'notifications.ifcForeignOpenUnsafe'
-  | 'notifications.ifcForeignOpenLarge'
-  | 'notifications.ifcForeignScanAfterOpen'
-  | 'notifications.ifcForeignRereadConflict'
-  | 'notifications.ifc2x3PlanningOnly'
-  | 'notifications.ifcUnreadableJson'
-  | 'notifications.ifcTextReadings'
-  | 'notifications.ifcTextReadingLine'
-  | 'notifications.ifcTextReadingBoundaryLine'
-  | 'notifications.ifcForeignSaveBlocked'
-  | 'notifications.ifcForeignSourceMissing'
-  | 'notifications.ifcForeignSourceMissingFlagOff'
-  | 'notifications.foreignLinksDropped'
-  | 'notifications.foreignChangesWritten'
-  | 'notifications.foreignChangesDownloaded'
-  | 'notifications.ifcSourceCopyFailed'
-  | 'notifications.ifcForeignReplaceBlocked'
-  // Knownbug 1131 stap 2: Ctrl+S op het eigen bestand achter een handle.
-  | 'notifications.ifcForeignTargetChanged'
-  | 'notifications.ifcForeignTargetGone'
-  | 'notifications.ifcForeignReplaceNotRecorded'
-  | 'notifications.ifcForeignDownloadCopy'
-  | 'notifications.exportPlanOnly'
-  | 'notifications.ifcForeignReplaceFailed'
-  | 'notifications.ifcForeignMergeRefused'
-  // Knownbug 1131 stap 4: de nieuwe naam bestond al, of de plaatsing liet een onbekende stand op schijf achter.
-  | 'notifications.ifcForeignNewTargetOnly'
-  // Fixronde 1 van #1019: Opslaan als over een bestaande naam koos een bestand dat in een ander tabblad open staat.
-  | 'notifications.ifcForeignTargetOpenInTab'
-  | 'notifications.ifcForeignSourceNotSecured'
   // Knownbug 1907: Exporteren koos een bestand dat in een ander tabblad open staat.
   | 'notifications.exportTargetOpenInTab'
+  | 'notifications.saveTargetOpenInTab'
+  | 'notifications.saveChangedWhileWaiting'
   // Review van #1064: een uitvoer zonder de planning (bibliotheek, rapport) koos een bestand dat in een tabblad open staat.
   | 'notifications.exportTargetOpenDocument'
-  | 'notifications.exportTargetOwnFile'
-  | 'notifications.exportReplaceNewTargetOnly'
-  | 'notifications.exportReplaceTargetChanged'
-  | 'notifications.exportReplaceTargetGone'
-  | 'notifications.exportReplaceNotRecorded'
-  | 'notifications.exportReplaceFailed'
-  | 'notifications.exportReplaceTargetTaken'
-  | 'notifications.exportReplacePreviousStranded'
-  | 'notifications.ifcForeignPlaceUnknown'
-  // Knownbug 1131 stap 5: het eigen bestand vervangen op de desktop (`state/ownFileReplace.ts`) en de restbestanden na
-  // een crash. Parameters: paden (`file`, `copy`, `target`, `temp`, `previous`, `path`).
-  | 'notifications.ifcForeignReplaceOtherVersion'
-  | 'notifications.ifcForeignReplaceUnsavedCopy'
-  | 'notifications.ifcForeignReplaceTargetTaken'
-  | 'notifications.ifcForeignReplacePreviousStranded'
-  | 'notifications.ifcForeignReplaceSaveAsOnly'
-  | 'notifications.ifcForeignReplaceLeftOver'
-  | 'notifications.ifcSaveChangedWhileWaiting'
-  // #804 stap 5: de opslagworker faalde (`IfcSaveWorkerError`); niets geschreven.
-  | 'notifications.ifcSaveWorkerFailed'
-  | 'notifications.ifcForeignTargetSave'
-  | 'notifications.ifcForeignTargetExport'
-  | 'notifications.ifcExportChangedWhileWaiting'
-  | 'notifications.ifcForeignTargetAutoSave'
-  | 'notifications.ifcUnreadableTargetSave'
-  | 'notifications.ifcUnreadableTargetExport'
-  | 'notifications.ifcUnreadableTargetAutoSave'
-  // #804 stap 8: Automatisch opslaan bij een gebouwmodel stopt veilig (`state/modelAutoSaveNotices.ts`).
-  | 'notifications.ifcForeignAutoSaveTargetChanged'
-  | 'notifications.ifcForeignAutoSaveSaveAsOnly'
-  | 'notifications.ifcForeignAutoSaveNotRecorded'
-  | 'notifications.ifcForeignAutoSaveRemnant'
   // Inzet/werk (blok Toewijzingen): "1,500" in en of "1.500" in nl is dubbelzinnig (1500 of 1,5)
   // en wordt geweigerd. Parameters `text` (de getypte invoer) en `separator` (decimaalteken van de
   // taal; de vertaling toont het voorbeeld als 1{{separator}}5).
@@ -361,8 +274,6 @@ export type NotificationMessageKey =
   // *Ankers uit geopende documenten halen* staat uit. Het anker komt uit het opgeslagen bestand. Parameter `file`.
   | 'notifications.externalOpenSourceUnsaved'
   | 'notifications.scheduleFailed'
-  | 'notifications.ifcParseFailed'
-  | 'notifications.ifcAssignmentWindowsConflict'
   | 'notifications.templateSaved'
   | 'notifications.relationDuplicate'
   | 'notifications.relationAncestorEndpoint'
@@ -601,8 +512,7 @@ type NotificationActionLabelKey =
   | 'view.filter.clear'
   | 'scheduleShift.why'
   | 'scheduleShift.undo'
-  | 'notifications.actions.undo'
-  | 'notifications.actions.savePlanningSeparately';
+  | 'notifications.actions.undo';
 
 /** Een SERIALISEERBARE vervolgactie op een melding (geen functies in de store). `NotificationHost`
  *  voert hem uit en sluit daarna de melding; nieuwe soorten krijgen een eigen `kind`.
@@ -619,8 +529,7 @@ export type NotificationAction =
   | { kind: 'clearViewArrangement'; labelKey: NotificationActionLabelKey }
   | { kind: 'showScheduleShift'; labelKey: NotificationActionLabelKey }
   | { kind: 'undoScheduleShift'; labelKey: NotificationActionLabelKey }
-  | { kind: 'undoHistoryEvent'; eventId: string; labelKey: NotificationActionLabelKey }
-  | { kind: 'savePlanningSeparately'; documentId: string; sourceSha256: string; labelKey: NotificationActionLabelKey };
+  | { kind: 'undoHistoryEvent'; eventId: string; labelKey: NotificationActionLabelKey };
 
 /** Een vertaalde detailregel onder een toast. Anders dan `detail` is deze tekst altijd
  * gebruikerszichtbaar en dus via dezelfde gesloten sleutelunie en i18n-keten getypeerd. */
@@ -1032,15 +941,6 @@ export interface UIState {
   /** session — de openstaande vraag "Opslaan op de site", of `null`. Zelfde opzet als
    *  `pendingSiteOpen`. */
   pendingSiteSave: SiteSaveRequest | null;
-  /** session — de openstaande schemavraag bij opslaan (issue #292, `services/ifc/ifcSchemaQuestion.ts`),
-   *  of `null`. Draagt alleen de VRAAG; het antwoord gaat via de resolver in
-   *  `state/ifcSchemaQuestionBridge.ts`. Modaal: telt mee in `hasBlockingDialogOpen`. */
-  pendingIfcSchemaQuestion: IfcSchemaQuestion | null;
-  /** session — de openstaande vraag "alleen de planning" met haar reden (`services/ifc/planOnlyQuestion.ts`), of `null`.
-   *  Het antwoord gaat via `state/planOnlyQuestionBridge.ts`. Een wachtende modale vraag: bevriest sneltoetsen. */
-  pendingPlanOnlyQuestion: PlanOnlyReason | null;
-  pendingForeignChangesQuestion: ForeignChangesQuestion | null;
-  foreignChangesQuestion: boolean;
   /** session — de uitleg na het openen van een ander formaat dan IFC (`FormatNoticeDialog`), of
    *  `null`. Alleen de open-routes van de gebruiker zetten hem (`fileSlice`, `formatNoticeToShow`).
    *  Bewust NIET blokkerend in `hasBlockingDialogOpen`: het project staat er al achter, de uitleg

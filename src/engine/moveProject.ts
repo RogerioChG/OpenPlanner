@@ -104,8 +104,6 @@ const PROJECT_VERDICTS = {
   defaultTaskDurationUnit: 'n/a',
   defaultWorkRule: 'n/a',
   companyId: 'n/a', companyName: 'n/a',
-  ifcSchema: 'n/a',
-  ifcSchemaUnconfirmed: 'n/a',
   p6ProjectCode: 'n/a',
   dependentProjectsFolder: 'n/a',
   anchorsFromOpenDocuments: 'n/a',

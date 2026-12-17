@@ -66,18 +66,9 @@ async function chooseProfile(value: string): Promise<void> {
   (await waitFor(`[role="option"][data-value="${value}"]`)).click();
 }
 
-async function openOldFileAndSave(schema: 'IFC4' | 'IFC4X3'): Promise<string> {
-  const raw = await (await fetch('/tests/planning/fixtures/ifc-arity-oude-writer.ifc')).text();
-  const text = raw.replace("FILE_SCHEMA(('IFC4X3'));", `FILE_SCHEMA(('${schema}'));`);
-  await useAppStore.getState().openExampleFromString(text, schema === 'IFC4' ? 'bouwmodel-ifc4.ifc' : 'oude-planning-ifc43.ifc');
-  await sleep(500);
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, bubbles: true }));
-  return '[data-ops-ifc-schema-question]';
-}
-
 async function openExample(file: string): Promise<void> {
-  const text = await (await fetch(`/tests/fixtures/planningen/${file}`)).text();
-  await useAppStore.getState().openExampleFromString(text, file);
+  const bytes = new Uint8Array(await (await fetch(`/tests/fixtures/planningen/${file}`)).arrayBuffer());
+  await useAppStore.getState().openExampleFromBytes(bytes, file);
   await sleep(800);
 }
 
@@ -258,7 +249,7 @@ const SKETCH_LITERAL: Record<string, SketchRow> = {
 const SKETCH_REPEAT: readonly SketchRow[] = ['dak', 'gat', 'twee', 'dak', 'korter', 'gat', 'dak', 'twee'];
 
 async function openBaselinesDoorElkaar(): Promise<void> {
-  await openExample('showcase-middel.ifc');
+  await openExample('showcase-middel.opn');
   const { addCalendarDays, dayOf: isoDay, formatDate, MS_PER_DAY, parseDate } = await import('@/utils/dateUtils');
   useAppStore.setState(s => { s.baselines = []; s.activeBaselineId = null; });
   const contractId = useAppStore.getState().saveBaseline('Contract');
@@ -366,13 +357,10 @@ const SCENES: Record<string, Scene> = {
     steps: expandConventions,
     target: '[data-ops-convention-row="p6UseRemainingStartForProgress"]',
   },
-  'ifc-schema': { target: '[data-ops-project-ifc-schema]' },
-  'ifc-vraag-ifc4': { run: () => openOldFileAndSave('IFC4') },
-  'ifc-vraag-ifc43': { run: () => openOldFileAndSave('IFC4X3') },
 
   'geel-bibliotheek-balk': {
     run: async () => {
-      await openExample('showcase-klein.ifc');
+      await openExample('showcase-klein.opn');
       seedLibraryBooking();
       await clickRibbon('resources', 'openResourcePanel');
       await clickText('[data-ops-resources-view-toggle]', ['Bibliotheek', 'Library']);
@@ -381,7 +369,7 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-baseline-verouderd': {
     run: async () => {
-      await openExample('showcase-klein.ifc');
+      await openExample('showcase-klein.opn');
       await markStale();
       (await waitFor('[data-ops-ribbon-tab="planning"]')).click();
       await clickText('body', ['Baselines beheren…', 'Manage baselines…']);
@@ -390,7 +378,7 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-project-verplaatsen': {
     run: async () => {
-      await openExample('showcase-klein.ifc');
+      await openExample('showcase-klein.opn');
       await clickRibbon('planning', 'moveProject');
       const input = await waitFor('[data-ops-move-project-new-start] input') as HTMLInputElement;
       const data = new DataTransfer();
@@ -401,14 +389,14 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-vrije-periode': {
     run: async () => {
-      await openExample('showcase-middel.ifc');
+      await openExample('showcase-middel.opn');
       await clickTaskRow(await taskOverFreePeriod());
       return tagWhere('[data-ops-free-period-warning]', () => true);
     },
   },
   'geel-waarschuwingen-paneel': {
     run: async () => {
-      await openExample('showcase-middel.ifc');
+      await openExample('showcase-middel.opn');
       (await waitFor('[data-ops-status-warning="missedDeadlines"]')).click();
       await waitFor('[data-ops-warnings-panel]');
       await waitFor('[data-ops-warnings-panel] [data-ops-warning-id]');
@@ -418,14 +406,14 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-statusbalk': {
     run: async () => {
-      await openExample('showcase-middel.ifc');
+      await openExample('showcase-middel.opn');
       await waitFor('[data-ops-status-warning]');
       return '[data-ops-status-warning]';
     },
   },
   'geel-bezetting': {
     run: async () => {
-      await openExample('showcase-klein.ifc');
+      await openExample('showcase-klein.opn');
       const { companyId } = seedLibraryBooking();
       const { markDateMutation } = await import('@/state/transaction');
       useAppStore.setState(s => {
@@ -436,7 +424,7 @@ const SCENES: Record<string, Scene> = {
         );
         markDateMutation(s);
       });
-      await openExample('showcase-middel.ifc');
+      await openExample('showcase-middel.opn');
       seedLibraryBooking(companyId);
       await clickRibbon('resources', 'openResourcePanel');
       (await waitFor('[data-ops-occupancy-view-button]')).click();
@@ -446,7 +434,7 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-toewijzing-werk': {
     run: async () => {
-      await openExample('showcase-klein.ifc');
+      await openExample('showcase-klein.opn');
       const s = useAppStore.getState();
       s.setUI({ showTaskTypes: true });
       const a = s.assignments.find(x => {
@@ -464,7 +452,7 @@ const SCENES: Record<string, Scene> = {
   },
   'meerdere-baselines': {
     run: async () => {
-      await openExample('showcase-klein.ifc');
+      await openExample('showcase-klein.opn');
       const { addCalendarDays, formatDate, parseDate } = await import('@/utils/dateUtils');
       useAppStore.setState(s => { s.baselines = []; s.activeBaselineId = null; });
       const contractId = useAppStore.getState().saveBaseline('Contract');

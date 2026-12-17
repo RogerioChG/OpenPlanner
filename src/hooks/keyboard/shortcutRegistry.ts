@@ -20,7 +20,7 @@ import { useAppStore } from '@/state/appStore';
 import { milestoneGroups } from '@/engine/renderer/milestoneGroups';
 import type { ParseKeys } from 'i18next';
 import type { UIState } from '@/state/slices/types';
-import { isBlockingDialogOpen, otherDocumentAutoSaveQuestion } from '@/state/blockingDialogs';
+import { isBlockingDialogOpen } from '@/state/blockingDialogs';
 import type { AppState } from '@/state/appStore';
 import { isBlockedByDialog } from '@/state/dialogStack';
 import { isBackstageLeaveGuardActive, leaveBackstageGuarded } from '@/state/backstageLeaveGuard';
@@ -91,9 +91,8 @@ export function isShortcutBlockedByDialog(): boolean {
  * zet alles stil: afsluiten of sluiten wacht, en niets mag de ronde intussen laten veranderen. En de laatste fase van
  * afsluiten (`appClosing`): het venster gaat weg, er wordt niets meer opgeslagen.
  */
-export function isGlobalShortcutFrozen(ui: UIState = useAppStore.getState().ui, savingDocumentId?: string): boolean {
-  return ui.pendingActualStartQuestion !== null || ui.pendingPhaseAssignmentQuestion !== null || ui.pendingPlanOnlyQuestion !== null
-    || (ui.pendingForeignChangesQuestion !== null && !otherDocumentAutoSaveQuestion(ui, savingDocumentId))
+export function isGlobalShortcutFrozen(ui: UIState = useAppStore.getState().ui): boolean {
+  return ui.pendingActualStartQuestion !== null || ui.pendingPhaseAssignmentQuestion !== null
     || ui.savingBeforeClose || ui.appClosing;
 }
 

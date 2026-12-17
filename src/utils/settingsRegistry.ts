@@ -142,7 +142,6 @@ export const SETTINGS: SettingDescriptor[] = [
   setting({ key: 'tutorialOfferAnswered', field: 'tutorialOfferAnswered', parse: parseBoolean }),
 
   setting({ key: 'formatNoticeHidden', field: 'formatNoticeHidden', parse: parseFormatNoticeHidden }),
-  setting({ key: 'foreignChangesQuestion', field: 'foreignChangesQuestion', parse: parseBoolean }),
 
   setting({ key: 'feedbackEmail', field: 'feedbackEmail', parse: parseFeedbackEmail }),
 ];

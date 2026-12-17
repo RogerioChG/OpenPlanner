@@ -23,7 +23,6 @@ import { assignTaskTimephasedContoursAt } from '../collectionFields';
 import type { Task } from '@/types/task';
 import { notifyTimephasedLoss } from '../timephasedLossNotice';
 import { notifyOtherWorkChanged, type AssignmentEdit } from '../otherWorkNotice';
-import { notifyForeignLinksDropped } from '../foreignLinksNotice';
 import type { AppSliceFactory } from './types';
 import { isSummaryTask } from '@/utils/taskHierarchy';
 import type { AppState } from '../appStore';
@@ -99,7 +98,6 @@ export const createResourceSlice: AppSliceFactory<ResourceSlice> = (runtime) => 
 
   removeResource: (id) => {
     let lostCount = 0;
-    const before = get();
     runtime.mutate(set, (s) => {
       if (!s.resources.some(r => r.id === id)) return false;
       const outcome = purgeResource(s, id, 'unset');
@@ -107,7 +105,6 @@ export const createResourceSlice: AppSliceFactory<ResourceSlice> = (runtime) => 
       return { stale: outcome.durationChanged };
     });
     if (lostCount > 0) notifyTimephasedLoss(get().notify, get().activeDocumentId, lostCount);
-    notifyForeignLinksDropped(store, before, before.nextHistorySequence);
     get().recomputeResourceLoad();
     get().recomputeViewRows();
   },

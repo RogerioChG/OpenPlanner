@@ -36,7 +36,6 @@ export const SETTING_IDS = [
   'mixedDayHour',
   'dissolveSummaryMode',
   'formatNotices',
-  'foreignChangesQuestion',
   'aiMode',
   'aiAutostart',
   'debugTerminal',

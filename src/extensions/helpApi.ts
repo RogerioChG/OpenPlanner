@@ -66,19 +66,13 @@ export function createHelpApi(ctx: HelpApiContext): ExtensionApi['help'] {
 
   const openBundledProject = async (assetName: string): Promise<void> => {
     assertAlive('openBundledProject');
-    if (typeof assetName !== 'string' || !/\.ifc$/i.test(assetName)) {
-      throw new Error(`Extensie "${extensionId}": openBundledProject verwacht de naam van een .ifc-asset`);
+    if (typeof assetName !== 'string' || !/\.opn$/i.test(assetName)) {
+      throw new Error(`Extensie "${extensionId}": openBundledProject verwacht de naam van een .opn-asset`);
     }
     const bytes = assetBytes(assetName);
     if (!bytes) throw new Error(`Extensie "${extensionId}": asset "${assetName}" bestaat niet`);
-    let content: string;
-    try {
-      content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-      throw new Error(`Extensie "${extensionId}": asset "${assetName}" is geen UTF-8-tekst`);
-    }
     const app = host.app.store.getState();
-    const ok = await app.openExampleFromString(content, assetName, host.importLabels?.());
+    const ok = await app.openExampleFromBytes(bytes, assetName, host.importLabels?.());
     if (!ok) {
       const error = new Error(`Extensie "${extensionId}": "${assetName}" kon niet geopend worden`) as AlreadyNotifiedError;
       error.alreadyNotified = true;

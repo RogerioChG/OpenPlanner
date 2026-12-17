@@ -4,7 +4,6 @@ export interface FileFilter {
 }
 
 import type { FileRef } from './fileRef';
-import type { StampOut } from './fileStamps';
 export type { FileRef } from './fileRef';
 
 export interface SaveTargetFields {
@@ -18,7 +17,6 @@ export interface OpenedFile {
   content: string;
   bytes?: Uint8Array;
   ref: FileRef | null;
-  replaceRemnants?: RemnantEvent[];
 }
 
 export interface OpenDialogOpts {
@@ -32,7 +30,6 @@ export interface SaveDialogOpts {
   refuseTarget?: SaveTargetCheck | null;
   refuseDownload?: (() => boolean) | null;
   refuseBeforePlace?: RefuseBeforePlace | null;
-  stampOut?: StampOut | null;
 }
 
 export type SaveTargetCheck = (target: FileRef) => Promise<boolean>;
@@ -45,26 +42,6 @@ export interface SaveOutcome {
   ref: FileRef | null;
   name: string;
   viaDownload?: boolean;
-}
-
-export interface PickedSaveTarget {
-  path: string;
-  current: Uint8Array | 'unreadable' | null;
-}
-
-export type RemnantEvent =
-  | { kind: 'unsaved-schedule'; target: string; copy: string }
-  | { kind: 'left-over'; target: string; path: string };
-
-export type ReplaceCopyKind = 'other-program' | 'unsaved-schedule';
-export type ReplaceCopyLabel = (kind: ReplaceCopyKind) => string;
-
-export interface ReplaceRecord {
-  id: string;
-  path: string;
-  vorigeSha256: string;
-  pendingSha256: string;
-  legacyPreviousName?: true;
 }
 
 export interface SiteFileInfo {

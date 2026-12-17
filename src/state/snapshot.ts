@@ -8,14 +8,13 @@ import { createDefaultProject } from './defaults';
 import { createDefaultCalendar } from '@/engine/calendar/defaultCalendar';
 import { markDocumentEdited, markDocumentUnsaved } from '@/state/documentEdited';
 import { sameValue } from '@/utils/sameValue';
-import { withFileIfcSchema } from './ifcSchemaChoice';
 
 export type Snapshot = Pick<
   DocumentPayload,
   | 'project' | 'calendar' | 'tasks' | 'sequences' | 'resources' | 'assignments' | 'calendars'
   | 'activityCodeTypes' | 'customFieldDefs' | 'customTaskTypes' | 'cpmResult'
   | 'scheduleStale' | 'baselines' | 'activeBaselineId' | 'comparedBaselineIds' | 'recordedDates' | 'datesAsRecorded'
-  | 'minuteModelPending' | 'ifcGlobalIds' | 'ifcxReferences' | 'ifcUnreadableJson'
+  | 'minuteModelPending'
 >;
 
 type SnapshotRoleKey = Extract<typeof DOCUMENT_FIELDS[number], { snapshot: 'data' | 'derived' }>['key'];
@@ -58,9 +57,6 @@ export function migrateSnapshot(raw: Snapshot): Snapshot {
     activityCodeTypes: raw.activityCodeTypes ?? [],
     customFieldDefs: raw.customFieldDefs ?? [],
     customTaskTypes: raw.customTaskTypes ?? [],
-    ifcGlobalIds: raw.ifcGlobalIds ?? null,
-    ifcxReferences: raw.ifcxReferences ?? null,
-    ifcUnreadableJson: raw.ifcUnreadableJson ?? null,
     cpmResult: raw.cpmResult ?? null,
     scheduleStale: raw.scheduleStale ?? false,
     baselines: raw.baselines ?? [],
@@ -82,16 +78,6 @@ export function documentDataChanged(before: Snapshot, after: Snapshot): boolean 
     if (f.key === 'project') {
       return !sameValue({ ...before.project, modifiedAt: undefined }, { ...after.project, modifiedAt: undefined });
     }
-    if (f.key === 'ifcxReferences') {
-      const left = before.ifcxReferences, right = after.ifcxReferences;
-      if (!sameValue(left?.modelSource, right?.modelSource)) return true;
-      if (!sameValue(left?.sourcePaths, right?.sourcePaths)) return true;
-      if (!sameValue(left?.baselineStarts, right?.baselineStarts)) return true;
-      const links = left?.elementLinks, other = right?.elementLinks;
-      if (links === other) return false;
-      if (links?.size !== other?.size) return true;
-      return [...links ?? []].some(([id, targets]) => !sameValue(targets, other?.get(id)));
-    }
     return !sameValue(b[f.key], a[f.key]);
   });
 }
@@ -106,11 +92,9 @@ export function restoreSnapshot(
 ): void {
   const snap = migrateSnapshot(raw);
   const flat = snap as unknown as Record<string, unknown>;
-  const fileSchema = { ifcSchema: s.project.ifcSchema, ifcSchemaUnconfirmed: s.project.ifcSchemaUnconfirmed };
   for (const f of DOCUMENT_FIELDS) {
     if (f.snapshot === 'none') continue;
-    const value = f.key === 'project' ? withFileIfcSchema(snap.project, fileSchema) : flat[f.key];
-    (f.set as (s: AppState, v: unknown) => void)(s, value);
+    (f.set as (s: AppState, v: unknown) => void)(s, flat[f.key]);
   }
   syncProjectCalendar(s);
   const clearPristine = opts?.clearImportPristine !== false;

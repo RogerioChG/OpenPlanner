@@ -5,7 +5,7 @@ import type { ExternalSourceDoc, LateDatesInFile } from '@/engine/externalLinks'
 import { captureRecordedDates } from '@/engine/scheduler/recordedDates';
 import { descendantLeaves } from '@/engine/scheduler/summaryProgress';
 import type { Task } from '@/types/task';
-import { parseOpenedFile, readFormatInput, type FormatIO, type FormatReadOptions } from '@/services/formatRegistry';
+import { parseOpenedFile, readFormatInput, type FormatIO } from '@/services/formatRegistry';
 import { activeImportResult, type ImportLabels, type ImportResult } from '@/services/importTypes';
 import { ensureUniqueImportIds } from '@/services/importNormalize';
 import type { SiteSourceFile } from '@/services/fileAccess/siteBackend';
@@ -15,7 +15,6 @@ import { applyRecordedDatesOnLoad, prepareLoadedPayload } from './documentActiva
 /** Een ingelezen bron, met de velden die de verversing en de dialoog lezen. */
 export interface ExternalSourceRead extends ExternalSourceDoc {
   projectName: string;
-  ifcPlanningRepairs?: ImportResult['ifcPlanningRepairs'];
   /** Het pad waarmee de app de bron las (desktop). Een bron uit de browser heeft geen pad (stap 1.8). */
   filePath?: string;
   /** De bestandsnaam voor de tekst ("Installateur.ifc"). Afwezig ⇒ de tekst noemt de projectnaam. */
@@ -54,7 +53,6 @@ export function externalSourceFromImport(parsed: ImportResult, filePath: string)
     fileName: filePath.split(/[\\/]/).pop() || filePath,
     ...(prepared.project.author?.trim() ? { author: prepared.project.author.trim() } : {}),
     tasks: prepared.tasks,
-    ...(parsed.ifcPlanningRepairs && { ifcPlanningRepairs: parsed.ifcPlanningRepairs }),
     lateDatesInFile: lateDatesInFile(payload.tasks, parsed),
   };
 }
@@ -92,10 +90,9 @@ export async function readExternalSource(
   filePath: string,
   io: FormatIO,
   labels?: ImportLabels,
-  readOptions?: FormatReadOptions,
 ): Promise<ExternalSourceRead> {
-  const input = await readFormatInput(filePath, io, readOptions);
-  return externalSourceFromImport(activeImportResult(await parseOpenedFile(input, labels, readOptions)), filePath);
+  const input = await readFormatInput(filePath, io);
+  return externalSourceFromImport(activeImportResult(await parseOpenedFile(input, labels)), filePath);
 }
 
 /** Het deel van een `File` dat de bronlezer gebruikt; de tests geven een eigen object. */
@@ -112,14 +109,14 @@ interface ExternalSourceFile {
  * op de desktop; de leestijd is nu. Fouten gaan naar de aanroeper.
  */
 export async function readExternalSourceFile(
-  file: ExternalSourceFile, labels?: ImportLabels, readOptions?: FormatReadOptions,
+  file: ExternalSourceFile, labels?: ImportLabels,
 ): Promise<ExternalSourceRead> {
   const io: FormatIO = {
     readTextFile: () => file.text(),
     readFile: async () => new Uint8Array(await file.arrayBuffer()),
   };
-  const input = await readFormatInput(file.name, io, readOptions);
-  const { filePath: _path, ...read } = externalSourceFromImport(activeImportResult(await parseOpenedFile(input, labels, readOptions)), file.name);
+  const input = await readFormatInput(file.name, io);
+  const { filePath: _path, ...read } = externalSourceFromImport(activeImportResult(await parseOpenedFile(input, labels)), file.name);
   void _path;
   const modified = new Date(file.lastModified);
   return {
@@ -136,11 +133,11 @@ export async function readExternalSourceFile(
  * de leestijd is nu. Fouten gaan naar de aanroeper.
  */
 export async function readExternalSiteSource(
-  file: SiteSourceFile, labels?: ImportLabels, readOptions?: FormatReadOptions,
+  file: SiteSourceFile, labels?: ImportLabels,
 ): Promise<ExternalSourceRead> {
   const io: FormatIO = { readTextFile: () => file.text(), readFile: () => file.bytes() };
-  const input = await readFormatInput(file.name, io, readOptions);
-  const { filePath: _path, ...read } = externalSourceFromImport(activeImportResult(await parseOpenedFile(input, labels, readOptions)), file.name);
+  const input = await readFormatInput(file.name, io);
+  const { filePath: _path, ...read } = externalSourceFromImport(activeImportResult(await parseOpenedFile(input, labels)), file.name);
   void _path;
   return {
     ...read,

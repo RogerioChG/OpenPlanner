@@ -1,4 +1,6 @@
 import type { Database } from 'sql.js';
+import { RECORDED_SLOT_KEYS, type WithheldTaskTimeField } from '@/services/scheduleIo/recordedSlots';
+import { unrecordedExportFields } from '@/state/recordedDatesSelectors';
 import { loadSqlite } from './sqlite';
 import type { OpnDocument, OpnWriteOptions } from './opnDocument';
 import { OPN_APPLICATION_ID, OPN_FORMAT_NAME, OPN_SCHEMA_SQL, OPN_SCHEMA_VERSION, type OpnRowTable } from './opnSchema';
@@ -22,6 +24,18 @@ function insertRows(db: Database, table: OpnRowTable, rows: readonly Identified[
   return from + rows.length;
 }
 
+function recordedWithheldOf(doc: OpnDocument): Record<string, readonly WithheldTaskTimeField[]> | null {
+  const recorded = doc.recordedDates;
+  if (!doc.datesAsRecorded || !recorded?.times) return null;
+  const out: Record<string, readonly WithheldTaskTimeField[]> = {};
+  for (const task of doc.tasks) {
+    const rec = recorded.times[task.id];
+    const fields = rec ? unrecordedExportFields(rec) : RECORDED_SLOT_KEYS;
+    if (fields.length > 0) out[task.id] = fields;
+  }
+  return out;
+}
+
 export function opnDocumentValues(doc: OpnDocument): Record<string, unknown> {
   return {
     activeBaselineId: doc.activeBaselineId,
@@ -29,6 +43,7 @@ export function opnDocumentValues(doc: OpnDocument): Record<string, unknown> {
     minuteModelPending: doc.minuteModelPending,
     importPristine: doc.importPristine,
     recordedSourceFormat: doc.datesAsRecorded ? doc.recordedDates?.sourceFormat ?? null : null,
+    recordedWithheld: recordedWithheldOf(doc),
     xerImportMetadata: doc.xerImportMetadata,
     xerSourceArchive: doc.xerSourceArchive,
     xerSourceProjectId: doc.xerSourceProjectId,

@@ -1,29 +1,21 @@
 import { isTauri } from '@/utils/platform';
 import {
   saveDataDialogTauri, saveToRefTauri, readFromRefTauri, readBytesFromRefTauri,
-  fileIdentityFsTauri, scanTargetPathTauri, readTargetPathTauri, sourceTargetContentOfPathTauri, knownTargetContentOfPathTauri,
-  saveNewBytesDialogTauri, saveNewBytesToRefTauri, pickSaveTargetTauri, pickSavePathTauri, saveDataToPathTauri, pathStampTauri,
+  fileIdentityFsTauri, pickSavePathTauri, saveDataToPathTauri,
 } from './tauriBackend';
 import { openFileDialogTauri, readOpenedPathTauri } from './tauriOpenPath';
-import { tauriPathReadCheck } from './atomicWrite';
 import type { FileIdentityFs } from './fileIdentity';
-import type { TargetReaders } from './foreignSourceTarget';
-import { latestSiteVersion, readSiteSourceFile } from './siteBackend';
-import { siteStamp, stampPathReadLater, type StampOut } from './fileStamps';
 import {
   openFileDialogWeb, saveDataDialogWeb, saveToRefWeb, saveToRefWithoutPromptWeb, canWriteToRefWithoutPromptWeb, readFromRefWeb, readBytesFromRefWeb,
-  saveNewBytesDialogWeb, saveNewBytesToRefWeb, handleWritePermissionWeb, replaceHandleWithBytesWeb,
+  handleWritePermissionWeb,
 } from './webBackend';
 import { siteStorageAvailable } from './siteHost';
-import { sourceTargetContentOfHandle, type SourceTargetContent } from './sourceTargetContent';
-import { knownTargetContentOfHandle } from './knownTargetContent';
-import type { TargetFingerprint } from '@/state/documentContractTypes';
 import type {
-  FileData, FileFilter, OpenDialogOpts, OpenedFile, PickedSaveTarget,
+  FileData, FileFilter, OpenDialogOpts, OpenedFile,
   RefuseBeforePlace, SaveDialogOpts, SaveOutcome, SaveTargetCheck, SaveTargetFields,
 } from './fileAccessTypes';
 export type {
-  FileData, FileFilter, OpenDialogOpts, OpenedFile, PickedSaveTarget,
+  FileData, FileFilter, OpenDialogOpts, OpenedFile,
   RefuseBeforePlace, SaveDialogOpts, SaveOutcome, SaveTargetCheck, SaveTargetFields,
 } from './fileAccessTypes';
 import type { FileRef } from './fileRef';
@@ -56,47 +48,15 @@ export function fileIdentityFs(): Promise<FileIdentityFs | undefined> {
   return isTauri() ? fileIdentityFsTauri() : Promise.resolve(undefined);
 }
 
-export function writeTargetReaders(): TargetReaders {
-  return {
-    ...(isTauri() ? { scanPath: scanTargetPathTauri, readPath: readTargetPathTauri, stampPath: pathStampTauri } : {}),
-    ...(siteStorageAvailable() ? {
-      readSite: async (id: string) => (await readSiteSourceFile(id)).bytes(),
-      stampSite: async (id: string) => {
-        const latest = await latestSiteVersion(id);
-        return latest ? siteStamp(id, latest.version) : null;
-      },
-    } : {}),
-  };
-}
-
 type LocalTargetRef = Extract<FileRef, { kind: 'path' | 'handle' }>;
 
 export function localTargetName(ref: LocalTargetRef): string {
   return ref.kind === 'path' ? ref.path : ref.handle.name;
 }
 
-export function sourceTargetContent(ref: LocalTargetRef, expected: Uint8Array): Promise<SourceTargetContent> {
-  if (ref.kind === 'handle') return sourceTargetContentOfHandle(ref.handle, expected);
-  if (!isTauri()) return Promise.reject(new Error('Een pad is in de browser geen doel om te vergelijken.'));
-  return sourceTargetContentOfPathTauri(ref.path, expected);
-}
-
-export function knownTargetContent(ref: LocalTargetRef, known: TargetFingerprint): Promise<SourceTargetContent> {
-  if (ref.kind === 'handle') return knownTargetContentOfHandle(ref.handle, known);
-  if (!isTauri()) return Promise.reject(new Error('Een pad is in de browser geen doel om te vergelijken.'));
-  return knownTargetContentOfPathTauri(ref.path, known);
-}
-
 export function handleWritePermission(ref: Extract<FileRef, { kind: 'handle' }>): Promise<boolean> {
   return handleWritePermissionWeb(ref.handle);
 }
-export function replaceHandleWithBytes(
-  ref: Extract<FileRef, { kind: 'handle' }>, bytes: Uint8Array, stillSource: () => Promise<boolean>,
-  refuseBeforePlace: RefuseBeforePlace,
-): Promise<boolean> {
-  return replaceHandleWithBytesWeb(ref.handle, bytes, stillSource, refuseBeforePlace);
-}
-
 export function saveDataDialog(
   defaultName: string, data: FileData, filters: FileFilter[], opts: CheckedSaveDialogOpts,
 ): Promise<SaveOutcome | null> {
@@ -115,19 +75,6 @@ export function saveBytesDialog(
   return saveDataDialog(defaultName, bytes, filters, opts);
 }
 
-export function saveNewBytesDialog(
-  defaultName: string, bytes: Uint8Array, filters: FileFilter[], opts: CheckedSaveDialogOpts,
-): Promise<SaveOutcome | null> {
-  return isTauri()
-    ? saveNewBytesDialogTauri(defaultName, bytes, filters, opts)
-    : saveNewBytesDialogWeb(defaultName, bytes, opts);
-}
-
-export function pickSaveTarget(defaultName: string, filters: FileFilter[]): Promise<PickedSaveTarget | null> {
-  if (!isTauri()) return Promise.reject(new Error('De bestandskiezer zonder schrijven bestaat alleen op de desktop.'));
-  return pickSaveTargetTauri(defaultName, filters);
-}
-
 export function pickSavePath(defaultName: string, filters: FileFilter[]): Promise<string | null> {
   if (!isTauri()) return Promise.reject(new Error('De bestandskiezer zonder schrijven bestaat alleen op de desktop.'));
   return pickSavePathTauri(defaultName, filters);
@@ -138,16 +85,11 @@ export function saveDataToPath(path: string, data: FileData, opts: CheckedSaveDi
   return saveDataToPathTauri(path, data, opts);
 }
 
-export function saveNewBytesToRef(ref: FileRef, bytes: Uint8Array, refuseBeforePlace?: RefuseBeforePlace | null): Promise<boolean> {
-  if (ref.kind === 'site') return Promise.resolve(false);
-  return isTauri() ? saveNewBytesToRefTauri(ref, bytes, refuseBeforePlace) : saveNewBytesToRefWeb(ref, bytes);
-}
-
 export function saveToRef(
-  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null, writeGranted = false, stampOut?: StampOut | null,
+  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null, writeGranted = false,
 ): Promise<boolean> {
   if (ref.kind === 'site') return Promise.resolve(false);
-  return isTauri() ? saveToRefTauri(ref, data, refuseBeforePlace, stampOut) : saveToRefWeb(ref, data, refuseBeforePlace, writeGranted, stampOut);
+  return isTauri() ? saveToRefTauri(ref, data, refuseBeforePlace) : saveToRefWeb(ref, data, refuseBeforePlace, writeGranted);
 }
 
 export function canWriteToRefWithoutPrompt(ref: FileRef): Promise<boolean> {
@@ -156,10 +98,10 @@ export function canWriteToRefWithoutPrompt(ref: FileRef): Promise<boolean> {
 }
 
 export function saveToRefWithoutPrompt(
-  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null, stampOut?: StampOut | null,
+  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null,
 ): Promise<boolean> {
   if (ref.kind === 'site') return Promise.resolve(false);
-  return isTauri() ? saveToRefTauri(ref, data, refuseBeforePlace, stampOut) : saveToRefWithoutPromptWeb(ref, data, refuseBeforePlace, stampOut);
+  return isTauri() ? saveToRefTauri(ref, data, refuseBeforePlace) : saveToRefWithoutPromptWeb(ref, data, refuseBeforePlace);
 }
 
 export function readFromRef(ref: FileRef): Promise<string | null> {
@@ -169,11 +111,6 @@ export function readFromRef(ref: FileRef): Promise<string | null> {
 
 export function readOpenedPath(path: string, asBytes: boolean): Promise<OpenedFile> {
   return readOpenedPathTauri(path, asBytes);
-}
-
-export function stampOpenedReadLater(bytes: Uint8Array): void {
-  if (!isTauri()) return;
-  void import('@tauri-apps/plugin-fs').then(fs => stampPathReadLater(bytes, tauriPathReadCheck(fs))).catch(() => {});
 }
 
 export function readBytesFromRef(ref: FileRef): Promise<Uint8Array | null> {

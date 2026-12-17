@@ -5,6 +5,7 @@ import { useAppStore } from '@/state/appStore';
 import { Dialog, DialogHeader } from '@/components/common/Dialog';
 import { answerSiteSave } from '@/state/pendingQuestion';
 import { ensureExtension } from '@/utils/filePath';
+import { OPN_EXTENSION } from '@/services/opn/opnSchema';
 
 export function SiteSaveDialog() {
   const pending = useAppStore((s) => s.ui.pendingSiteSave);
@@ -22,14 +23,14 @@ function SiteSaveDialogBody({ defaultName }: { defaultName: string }) {
     const input = inputRef.current;
     if (!input) return;
     input.focus();
-    const dot = input.value.toLowerCase().lastIndexOf('.ifc');
+    const dot = input.value.toLowerCase().lastIndexOf(`.${OPN_EXTENSION}`);
     input.setSelectionRange(0, dot > 0 ? dot : input.value.length);
   }, []);
 
   const cancel = () => answerSiteSave(null);
   const submit = () => {
     if (!trimmed) return;
-    answerSiteSave({ kind: 'site', name: ensureExtension(trimmed, 'ifc') });
+    answerSiteSave({ kind: 'site', name: ensureExtension(trimmed, OPN_EXTENSION) });
   };
 
   const stopFileShortcuts = (e: KeyboardEvent) => {

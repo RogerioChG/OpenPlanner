@@ -2,7 +2,7 @@ import type { FileRef, OpenedFile } from './fileAccessTypes';
 import { openedFromFile } from './webBackend';
 import { readOpenedTauriPath, readsPathAsBytes, type TauriOpenIO } from './tauriBackend';
 import { basename } from '@/utils/filePath';
-import { binaryExtensions, isReadableFileName, type FormatReadOptions } from '@/services/formatRegistry';
+import { binaryExtensions, isReadableFileName } from '@/services/formatRegistry';
 
 export interface DroppedFile {
   name: string;
@@ -30,19 +30,19 @@ function handleOf(item: Pick<DataTransferItem, 'getAsFileSystemHandle'>): Promis
   }
 }
 
-function webDroppedFile(file: File, handle: Promise<FileSystemHandle | null>, readOptions?: FormatReadOptions): DroppedFile {
+function webDroppedFile(file: File, handle: Promise<FileSystemHandle | null>): DroppedFile {
   return {
     name: file.name,
     read: async (beforeRead) => {
       const h = await handle;
       const ref = h && h.kind === 'file' ? { kind: 'handle', handle: h as FileSystemFileHandle } as const : null;
       if (ref) beforeRead?.(ref);
-      return openedFromFile(file, ref, { binaryExtensions: binaryExtensions(readOptions) });
+      return openedFromFile(file, ref, { binaryExtensions: binaryExtensions() });
     },
   };
 }
 
-export function droppedFilesFromDataTransfer(dt: DataTransferLike, readOptions?: FormatReadOptions): DroppedFile[] {
+export function droppedFilesFromDataTransfer(dt: DataTransferLike): DroppedFile[] {
   const items = dt.items ? Array.from(dt.items) : [];
   if (items.length > 0) {
     const out: DroppedFile[] = [];
@@ -50,25 +50,25 @@ export function droppedFilesFromDataTransfer(dt: DataTransferLike, readOptions?:
       if (item.kind !== 'file') continue;
       const file = item.getAsFile();
       if (!file) continue;
-      out.push(webDroppedFile(file, handleOf(item), readOptions));
+      out.push(webDroppedFile(file, handleOf(item)));
     }
     return out;
   }
-  return Array.from(dt.files ?? []).map((file) => webDroppedFile(file, Promise.resolve(null), readOptions));
+  return Array.from(dt.files ?? []).map((file) => webDroppedFile(file, Promise.resolve(null)));
 }
 
-export function droppedFilesFromPaths(paths: readonly string[], io: TauriOpenIO, readOptions?: FormatReadOptions): DroppedFile[] {
+export function droppedFilesFromPaths(paths: readonly string[], io: TauriOpenIO): DroppedFile[] {
   return paths.map((path) => ({
     name: basename(path),
-    read: () => readOpenedTauriPath(path, readsPathAsBytes(path, { binaryExtensions: binaryExtensions(readOptions) }), io),
+    read: () => readOpenedTauriPath(path, readsPathAsBytes(path, { binaryExtensions: binaryExtensions() }), io),
   }));
 }
 
-export function splitDroppedFiles(files: readonly DroppedFile[], readOptions?: FormatReadOptions): { openable: DroppedFile[]; refused: string[] } {
+export function splitDroppedFiles(files: readonly DroppedFile[]): { openable: DroppedFile[]; refused: string[] } {
   const openable: DroppedFile[] = [];
   const refused: string[] = [];
   for (const file of files) {
-    if (isReadableFileName(file.name, readOptions)) openable.push(file);
+    if (isReadableFileName(file.name)) openable.push(file);
     else refused.push(file.name);
   }
   return { openable, refused };

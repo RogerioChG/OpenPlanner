@@ -1,10 +1,9 @@
 import type { FileFilter, OpenDialogOpts, OpenedFile } from './fileAccessTypes';
 import { pickOpenPathTauri, readOpenedTauriPath, readsPathAsBytes, type TauriOpenIO } from './tauriBackend';
-import { settlePendingReplaces } from './replaceRecords';
 
 export async function tauriOpenIO(): Promise<TauriOpenIO> {
   const { readTextFile, readFile } = await import('@tauri-apps/plugin-fs');
-  return { readTextFile, readFile, settle: path => settlePendingReplaces({ path }) };
+  return { readTextFile, readFile };
 }
 
 export async function readOpenedPathTauri(path: string, asBytes: boolean): Promise<OpenedFile> {

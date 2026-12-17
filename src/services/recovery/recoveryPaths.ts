@@ -1,7 +1,3 @@
-import type { RecoveryIfcSource } from '@/services/recovery/recoveryIfcSource';
-import type { RecoverySnapshotIdentities } from '@/services/recovery/recoveryIdentity';
-import type { RecoveryIfcxMark } from '@/state/documentContract';
-import type { ForeignSourceTarget } from '@/services/ifc/foreign/foreignSourceMark';
 export const recoveryBase = __OPS_DEV_INSTANCE__ ? `recovery.${__OPS_DEV_INSTANCE__}` : 'recovery';
 
 export const recoveryTmpSuffix = '.tmp';
@@ -72,10 +68,6 @@ export interface RecoveryDocRecord {
   xerArchive?: string;
   siteFileId?: string | null;
   siteFileVersion?: string | null;
-  foreignSource?: ForeignSourceTarget | null;
-  ifcSource?: RecoveryIfcSource;
-  snapshotIdentities?: RecoverySnapshotIdentities;
-  ifcx?: RecoveryIfcxMark;
 }
 
 export type RecoveryManifestDoc = Omit<RecoveryDocRecord, 'datesAsRecorded'> & { datesAsRecorded?: boolean };

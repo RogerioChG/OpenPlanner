@@ -1,14 +1,11 @@
 import type { XerWriteInput, XerWriteResult } from '@/services/xerWriteTypes';
 import type { BuiltInProfileId } from '@/types/project';
-import { readIFCWithXerReconstruction, type IfcReadWithXerOptions } from '@/services/ifc/ifcReadWithXer';
 import { precomputeSha256 } from '@/services/xerSourceArchive';
 import { readCSV } from '@/services/csv/csvReader';
 import { readMSPDI } from '@/services/msproject/mspdiReader';
-import type { ImportLabels, ImportResult, OpenedImport } from '@/services/importTypes';
+import type { ImportLabels, OpenedImport } from '@/services/importTypes';
 import type { FileFilter, FileRef } from '@/services/fileAccess/fileAccessTypes';
-import { basename, extensionOf, isIfcxName } from '@/utils/filePath';
-import { openStarted } from '@/services/fileAccess/fileStamps';
-import { ifcForeignContentEnabled, ifcxEnabled, opnEnabled, type FeatureFlagValues } from '@/utils/featureFlags';
+import { basename, extensionOf } from '@/utils/filePath';
 
 export interface FormatInput { name: string; text?: string; bytes?: Uint8Array }
 
@@ -18,23 +15,7 @@ interface ReadFormat {
   kind: 'text' | 'binary';
   filterName: string;
   canBeSaveTarget?: boolean;
-  read(input: FormatInput, labels?: ImportLabels, opts?: FormatReadOptions): Promise<OpenedImport>;
-}
-
-export interface FormatReadOptions {
-  ifcBytes?: boolean;
-  ifcx?: boolean;
-  opn?: boolean;
-  deferForeignScan?: boolean;
-  scanIfcForSave?: import('@/services/ifc/foreign/foreignScan').ScanIfcForSave;
-}
-
-export function readOptionsFor(featureFlags: Readonly<FeatureFlagValues>): FormatReadOptions {
-  return {
-    ifcBytes: ifcForeignContentEnabled(featureFlags),
-    ...(ifcxEnabled(featureFlags) ? { ifcx: true } : {}),
-    ...(opnEnabled(featureFlags) ? { opn: true } : {}),
-  };
+  read(input: FormatInput, labels?: ImportLabels): Promise<OpenedImport>;
 }
 
 function xmlRootElement(content: string): { localName: string; namespace: string } | null {
@@ -100,38 +81,31 @@ async function parseProjectXml(content: string): Promise<OpenedImport> {
   throw new UnknownScheduleXmlError();
 }
 
-export { readIFCWithXerReconstruction } from '@/services/ifc/ifcReadWithXer';
+export class UnsupportedFileError extends Error {
+  readonly unsupportedCode: 'ifc' | 'unknown';
+  constructor(name: string) {
+    super(`Unsupported file type: ${name}`);
+    this.name = 'UnsupportedFileError';
+    this.unsupportedCode = extensionOf(name) === 'ifc' ? 'ifc' : 'unknown';
+  }
+}
 
-const IFC_FORMAT: ReadFormat = {
-  id: 'ifc', extensions: ['ifc'], kind: 'text', filterName: 'IFC Files', canBeSaveTarget: true,
-  read: async (i, labels, opts) => {
-    if (!opts?.ifcBytes) return readIFCWithXerReconstruction(i.text ?? '', labels);
-    return i.bytes ? readIfcViaBytesRoute(i.bytes, labels, opts) : readIfcFromText(i.text ?? '', labels, opts);
+const OPN_FORMAT: ReadFormat = {
+  id: 'opn', extensions: ['opn'], kind: 'binary', filterName: 'OpenPlanner Files', canBeSaveTarget: true,
+  read: async (i) => {
+    if (!i.bytes) throw new Error('OPN requires binary content');
+    const { readOpn } = await import('@/services/opn');
+    return { ...(await readOpn(i.bytes)), opnRead: true };
   },
 };
 
-async function readIfcViaBytesRoute(
-  bytes: Uint8Array, labels?: ImportLabels,
-  options: Pick<IfcReadWithXerOptions, 'resolveXerArchiveReference'> & Pick<FormatReadOptions, 'scanIfcForSave' | 'deferForeignScan'> = {},
-): Promise<ImportResult> {
-  const { readIfcBytes } = await import('@/services/ifc/foreign/ifcBytesRoute');
-  return readIfcBytes(bytes, labels, {
-    ...(options.resolveXerArchiveReference ? { resolveXerArchiveReference: options.resolveXerArchiveReference } : {}),
-    ...(options.scanIfcForSave ? { scanIfcForSave: options.scanIfcForSave } : {}),
-    ...(options.deferForeignScan ? { deferScan: true } : {}),
-  });
-}
-
-export function readIfcFromText(
-  text: string, labels?: ImportLabels, opts?: FormatReadOptions & Pick<IfcReadWithXerOptions, 'resolveXerArchiveReference'>,
-): Promise<ImportResult> {
-  const xer = opts?.resolveXerArchiveReference ? { resolveXerArchiveReference: opts.resolveXerArchiveReference } : {};
-  if (!opts?.ifcBytes) return readIFCWithXerReconstruction(text, labels, xer);
-  return readIfcViaBytesRoute(new TextEncoder().encode(text), labels, xer);
-}
+const UNSUPPORTED_FORMAT: ReadFormat = {
+  id: 'unsupported', extensions: [], kind: 'binary', filterName: '',
+  read: async (i) => { throw new UnsupportedFileError(i.name); },
+};
 
 const READ_FORMATS: ReadFormat[] = [
-  IFC_FORMAT,
+  OPN_FORMAT,
   { id: 'csv', extensions: ['csv'], kind: 'text', filterName: 'CSV Files',
     read: async (i) => readCSV(i.text ?? '') },
   { id: 'xml', extensions: ['xml'], kind: 'text', filterName: 'XML Files',
@@ -151,75 +125,43 @@ const READ_FORMATS: ReadFormat[] = [
     } },
 ];
 
-const IFCX_FORMAT: ReadFormat = {
-  id: 'ifcx', extensions: ['ifcx'], kind: 'binary', filterName: 'IFCX Files', canBeSaveTarget: true,
-  read: async (i, labels) => {
-    if (!i.bytes) throw new Error('IFCX requires binary content');
-    const { openIfcx } = await import('@/services/ifc/ifcxOpen');
-    return openIfcx(i.bytes, i.name, labels);
-  },
-};
-
-const OPN_FORMAT: ReadFormat = {
-  id: 'opn', extensions: ['opn'], kind: 'binary', filterName: 'OpenPlanner Files', canBeSaveTarget: true,
-  read: async (i) => {
-    if (!i.bytes) throw new Error('OPN requires binary content');
-    const { readOpn } = await import('@/services/opn');
-    return { ...(await readOpn(i.bytes)), opnRead: true };
-  },
-};
-
-const READ_FORMATS_WITH_IFCX: readonly ReadFormat[] = [IFC_FORMAT, IFCX_FORMAT, ...READ_FORMATS.slice(1)];
-
-function readFormats(opts?: FormatReadOptions): readonly ReadFormat[] {
-  const formats = opts?.ifcx ? READ_FORMATS_WITH_IFCX : READ_FORMATS;
-  return opts?.opn ? [OPN_FORMAT, ...formats] : formats;
-}
-
-export function readFormatForFile(name: string, opts?: FormatReadOptions): ReadFormat {
+export function readFormatForFile(name: string): ReadFormat {
   const ext = extensionOf(name);
-  return readFormats(opts).find((f) => f.extensions.includes(ext) && (f !== IFCX_FORMAT || isIfcxName(name))) ?? IFC_FORMAT;
+  return READ_FORMATS.find((f) => f.extensions.includes(ext)) ?? UNSUPPORTED_FORMAT;
 }
-
-export const IFCX_FILE_FILTERS: readonly FileFilter[] = [{ name: IFCX_FORMAT.filterName, extensions: IFCX_FORMAT.extensions }];
 
 export const OPN_FILE_FILTERS: readonly FileFilter[] = [{ name: OPN_FORMAT.filterName, extensions: OPN_FORMAT.extensions }];
 
-export function isReadableFileName(name: string, opts?: FormatReadOptions): boolean {
+export function isReadableFileName(name: string): boolean {
   const base = basename(name);
   const dot = base.lastIndexOf('.');
   if (dot < 0) return false;
   const ext = base.slice(dot + 1).toLowerCase();
-  return readFormats(opts).some((f) => f.extensions.includes(ext));
+  return READ_FORMATS.some((f) => f.extensions.includes(ext));
 }
 
-export function openDialogFilters(opts?: FormatReadOptions): FileFilter[] {
-  const formats = readFormats(opts);
+export function openDialogFilters(): FileFilter[] {
+  const formats = READ_FORMATS;
   return [
     { name: 'All Supported', extensions: formats.flatMap((f) => f.extensions) },
     ...formats.map((f) => ({ name: f.filterName, extensions: f.extensions })),
   ];
 }
 
-function readsFormatAsBytes(format: ReadFormat, opts?: FormatReadOptions): boolean {
-  return format.kind === 'binary' || (!!opts?.ifcBytes && format === IFC_FORMAT);
+export function binaryExtensions(): string[] {
+  return READ_FORMATS.filter((f) => f.kind === 'binary').flatMap((f) => f.extensions);
 }
 
-export function binaryExtensions(opts?: FormatReadOptions): string[] {
-  return readFormats(opts).filter((f) => readsFormatAsBytes(f, opts)).flatMap((f) => f.extensions);
-}
-
-export function readsAsBytes(name: string, opts?: FormatReadOptions): boolean {
-  return readsFormatAsBytes(readFormatForFile(name, opts), opts);
+export function readsAsBytes(name: string): boolean {
+  return readFormatForFile(name).kind === 'binary';
 }
 
 export function allReadFormats(): readonly ReadFormat[] {
   return READ_FORMATS;
 }
 
-export function parseOpenedFile(input: FormatInput, labels?: ImportLabels, opts?: FormatReadOptions): Promise<OpenedImport> {
-  openStarted();
-  return readFormatForFile(input.name, opts).read(input, labels, opts);
+export function parseOpenedFile(input: FormatInput, labels?: ImportLabels): Promise<OpenedImport> {
+  return readFormatForFile(input.name).read(input, labels);
 }
 
 export interface FormatIO {
@@ -227,9 +169,8 @@ export interface FormatIO {
   readFile(path: string): Promise<Uint8Array>;
 }
 
-export async function readFormatInput(name: string, io: FormatIO, opts?: FormatReadOptions): Promise<FormatInput> {
-  openStarted();
-  return readsAsBytes(name, opts) ? { name, bytes: await io.readFile(name) } : { name, text: await io.readTextFile(name) };
+export async function readFormatInput(name: string, io: FormatIO): Promise<FormatInput> {
+  return readsAsBytes(name) ? { name, bytes: await io.readFile(name) } : { name, text: await io.readTextFile(name) };
 }
 
 export function saveTargetFor(
@@ -248,14 +189,8 @@ export function saveTargetFor(
 export function importErrorMessageKey(
   err: unknown,
 ):
-  | 'notifications.ifcForeignOpenSchema'
-  | 'notifications.ifcForeignOpenUnsafe'
-  | 'ifcx.open.foreign'
-  | 'ifcx.open.noPlanning'
-  | 'ifcx.open.newer'
-  | 'ifcx.open.unsupportedVersion'
-  | 'ifcx.open.invalid'
-  | 'ifcx.open.notIfcx'
+  | 'opn.open.ifcUnsupported'
+  | 'opn.open.unsupportedFile'
   | 'opn.open.newer'
   | 'opn.open.invalid'
   | 'notifications.openFailed'
@@ -277,22 +212,13 @@ export function importErrorMessageKey(
   | 'notifications.xerDuplicateId'
   | 'notifications.xerAmbiguousLocalRelation'
   | 'notifications.xerDanglingLocalRelation' {
-  const typed = err as { name?: string; mppCode?: string; xerCode?: string; xmlCode?: string; cfbCode?: string; code?: string; fallback?: { kind?: string } } | null | undefined;
-  if (typed?.name === 'IfcxReadError') {
-    if (typed.code === 'foreign') return 'ifcx.open.foreign';
-    if (typed.code === 'no-planning') return 'ifcx.open.noPlanning';
-    if (typed.code === 'version') return 'ifcx.open.unsupportedVersion';
-    if (typed.code === 'newer-profile') return 'ifcx.open.newer';
-    if (typed.code === 'not-ifcx') return 'ifcx.open.notIfcx';
-    return 'ifcx.open.invalid';
-  }
+  const typed = err as { name?: string; mppCode?: string; xerCode?: string; xmlCode?: string; cfbCode?: string; code?: string; unsupportedCode?: string } | null | undefined;
+  if (typed?.name === 'UnsupportedFileError') return typed.unsupportedCode === 'ifc' ? 'opn.open.ifcUnsupported' : 'opn.open.unsupportedFile';
   if (typed?.name === 'OpnError') {
     if (typed.code === 'newer-version') return 'opn.open.newer';
     if (typed.code === 'not-opn' || typed.code === 'corrupt') return 'opn.open.invalid';
     return 'notifications.openFailed';
   }
-  if (typed?.code === 'IFC_FOREIGN_OPEN_REFUSED') return typed.fallback?.kind === 'schema'
-    ? 'notifications.ifcForeignOpenSchema' : 'notifications.ifcForeignOpenUnsafe';
   if (typed?.xmlCode === 'XML_UNKNOWN_SCHEDULE') return 'notifications.xmlUnknownSchedule';
   if (typed?.cfbCode === 'CFB_INVALID') return 'notifications.mppInvalidContainer';
   if (typed?.mppCode === 'MPP_ENCRYPTED') return 'notifications.mppEncrypted';
@@ -324,7 +250,7 @@ export async function writeXerExport(input: XerWriteInput): Promise<XerWriteResu
   return writeXER(input);
 }
 
-export type ExportFormat = 'ifc' | 'csv' | 'mspdi' | 'p6' | 'xer' | 'progress-xlsx';
+export type ExportFormat = 'csv' | 'mspdi' | 'p6' | 'xer' | 'progress-xlsx';
 
 interface ExportFormatMeta {
   format: ExportFormat;
@@ -342,5 +268,4 @@ export const EXPORT_FORMATS = [
   { format: 'mspdi', icon: 'XML', labelKey: 'export.mspdiLabel', descKey: 'export.mspdiDesc', shortLabelKey: undefined, recommendedProfile: 'msproject' },
   { format: 'p6', icon: 'P6', labelKey: 'export.p6Label', descKey: 'export.p6Desc', shortLabelKey: undefined, experimental: true, recommendedProfile: 'p6' },
   { format: 'xer', icon: 'XER', labelKey: 'export.xerLabel', descKey: 'export.xerDesc', shortLabelKey: undefined, experimental: true, recommendedProfile: 'p6' },
-  { format: 'ifc', icon: 'IFC', labelKey: 'export.ifcLabel', descKey: 'export.ifcDesc', shortLabelKey: undefined },
 ] as const satisfies readonly ExportFormatMeta[];

@@ -20,7 +20,7 @@ import type { CustomTaskType } from '@/types/taskType';
 import {
   encodeCustomTaskType, literalCalendarsJson, OPS_DURATION_UNIT_NAME, OPS_LITERAL_CALENDARS_NAME, toXmlDateTime,
 } from '@/services/xmlInterchange';
-import { minuteModelWriteView } from '@/services/ifc/minuteModelWrite';
+import { minuteModelWriteView } from '@/services/scheduleIo/minuteModelWrite';
 import { p6ConstraintLabel } from './p6ConstraintTypes';
 import { p6XmlScheduleOptionFields } from './p6xmlScheduleOptionLabels';
 import { effectiveSchedulingOptions } from '@/engine/scheduler/conventions/registry';
@@ -33,7 +33,7 @@ import {
   OPS_LAG_CALENDAR_NAME, dayMeasureMinutesPerDay, fieldRecordsJson, lagRecordKey, lagWorkMinutesPerDay,
   withElapsedUnit, writeDays, writeMinutes, type LagRecord, type WrittenAmount,
 } from '@/services/xmlDayMeasure';
-import { ELAPSED_MINUTES_PER_DAY, dayMeasureRecord } from '@/services/ifc/dayMeasureIo';
+import { ELAPSED_MINUTES_PER_DAY, dayMeasureRecord } from '@/services/scheduleIo/dayMeasureIo';
 import { P6_DURATION_TYPE_NAME } from '@/engine/work/workRuleMapping';
 import { DEFAULT_WORK_RULE } from '@/types/workRule';
 

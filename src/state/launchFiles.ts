@@ -2,9 +2,8 @@ import type { AppState } from '@/state/appStoreFactory';
 import type { ImportLabels } from '@/services/importTypes';
 import type { TauriOpenIO } from '@/services/fileAccess/tauriBackend';
 import { droppedFilesFromPaths, type DroppedFile } from '@/services/fileAccess/fileDrop';
-import type { FormatReadOptions } from '@/services/formatRegistry';
 import { openDroppedFiles } from '@/state/fileDrop';
-import { openDocumentIdForPath, openDocumentIdForPathText } from '@/state/ifcForeignGuard';
+import { openDocumentIdForPath, openDocumentIdForPathText } from '@/state/openDocumentPath';
 import type { FileIdentityFs } from '@/services/fileAccess/fileIdentity';
 import { projectFileWriteTurns } from '@/services/fileAccess/writeCoordinator';
 
@@ -39,7 +38,6 @@ function openFilePath(store: LaunchFilesStore, id: string): string | null {
 }
 
 interface LaunchFileOptions {
-  readOptions?: FormatReadOptions;
   identityFs?: () => Promise<FileIdentityFs | undefined>;
 }
 
@@ -55,7 +53,7 @@ export async function openLaunchFiles(
   let pending: readonly string[] = paths;
   while (pending.length > 0) {
     const reread: string[] = [];
-    const files = droppedFilesFromPaths(pending, io, options.readOptions).map((file, index): DroppedFile => {
+    const files = droppedFilesFromPaths(pending, io).map((file, index): DroppedFile => {
       const path = pending[index];
       let writesAtRead = -1;
       let viaIdentity: { id: string; filePath: string } | null = null;
@@ -81,9 +79,7 @@ export async function openLaunchFiles(
         },
       };
     });
-    await openDroppedFiles(store, files, labels, isBlocked, { waitWhenBlocked: true, ...(options.readOptions?.ifcx || options.readOptions?.opn ? { readOptions: {
-      ...(options.readOptions.ifcx ? { ifcx: true } : {}), ...(options.readOptions.opn ? { opn: true } : {}),
-    } } : {}) });
+    await openDroppedFiles(store, files, labels, isBlocked, { waitWhenBlocked: true });
     pending = reread;
   }
 }

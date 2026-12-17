@@ -9,7 +9,7 @@ import { generateId } from '@/utils/id';
 import { clearCostResourceFields, isCostResource } from '@/types/resource';
 import { sameValue } from '@/utils/sameValue';
 import { nextFreePaletteColor } from '@/engine/renderer/resourcePalette';
-import { loadLibrary, saveLibrary, stripLibraryOrigins, bumpPool, makeOrigin, copyCalendarToProject, copyResourceToProject, diffCalendarVsPool, diffResourceVsPool, applyCalendarUpdate, applyResourceUpdate, resourceUpdateBlocked, writePoolIFC, isPoolNewer, computeCalendarHash, computeResourceHash, classifyCalendarOnOpen, classifyResourceOnOpen, matchByName, normalizePoolShape, resolveUniqueCompanyName, isReservedCompanyId, isSafeFileCompanyId, buildIndustrialLibrary, RESOURCE_DIFF_FIELDS as RESOURCE_DIFF_FIELDS_LOCAL } from '@/services/library';
+import { loadLibrary, saveLibrary, stripLibraryOrigins, bumpPool, makeOrigin, copyCalendarToProject, copyResourceToProject, diffCalendarVsPool, diffResourceVsPool, applyCalendarUpdate, applyResourceUpdate, resourceUpdateBlocked, isPoolNewer, computeCalendarHash, computeResourceHash, classifyCalendarOnOpen, classifyResourceOnOpen, matchByName, normalizePoolShape, resolveUniqueCompanyName, isReservedCompanyId, isSafeFileCompanyId, buildIndustrialLibrary, RESOURCE_DIFF_FIELDS as RESOURCE_DIFF_FIELDS_LOCAL } from '@/services/library';
 import { markScheduleStale } from '../transaction';
 import { refreshProjectCalendarCache, resetProjectCalendarCache, syncProjectCalendar } from '../syncProjectCalendar';
 import { appLog } from '@/services/debug/appLog';
@@ -120,7 +120,6 @@ export interface LibrarySlice {
   updateProjectCalendarFromLibrary: (calendarId: string) => void;
   updateProjectResourceFromLibrary: (resourceId: string) => void;
 
-  exportPoolIFC: (companyId: string) => string | null;
   replacePool: (companyId: string, pool: import('@/types/library').CompanyPool) => void;
   importPoolAsNewCompany: (pool: import('@/types/library').CompanyPool) => string;
   isLocalPoolNewer: (companyId: string, imported: import('@/types/library').CompanyPool) => boolean;
@@ -591,11 +590,6 @@ export const createLibrarySlice: AppSliceFactory<LibrarySlice> = (runtime) => (s
     if (refusedCostTypeChange) notifyCostTypeChangeRefused(get().notify);
     get().recomputeResourceLoad();
     get().recomputeViewRows();
-  },
-
-  exportPoolIFC: (companyId) => {
-    const pool = get().pools[companyId];
-    return pool ? writePoolIFC(pool) : null;
   },
 
   replacePool: (companyId, pool) => {

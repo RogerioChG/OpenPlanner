@@ -5,7 +5,7 @@ import {
   CONVENTION_KEYS, builtInProfile, defaultOptionsFor, diffAgainstBase, isBuiltInProfileId,
   isDefaultProfile, resolveConventions, switchProfile,
 } from '@/engine/scheduler/conventions/registry';
-import { MAX_PROFILE_ID_LENGTH, MAX_PROFILE_NAME_LENGTH } from '@/services/ifc/schedulingOptionsRead';
+import { MAX_PROFILE_ID_LENGTH, MAX_PROFILE_NAME_LENGTH } from '@/services/scheduleIo/schedulingOptionsRead';
 import { fileHasHourData } from '@/services/subdayIo';
 import type { Task } from '@/types/task';
 import { isHourModeCalendar, type WorkCalendar } from '@/types/calendar';

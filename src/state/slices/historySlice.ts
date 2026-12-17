@@ -20,7 +20,6 @@ import { applyViewPatch } from '../viewArrangement';
 import { applyUiPatch } from '../uiFields';
 import { persistOverlays } from '../overlaySettings';
 import { clearRefusals, refusalNotice } from '@/state/refusalNotice';
-import { notifyForeignLinksDropped } from '../foreignLinksNotice';
 
 export interface HistorySessionMark {
   sequence: number;
@@ -117,7 +116,7 @@ function applyHistoryEvent(
   return applied ? event : null;
 }
 
-export const createHistorySlice: AppSliceFactory<HistorySlice> = (runtime) => (set, get, store) => ({
+export const createHistorySlice: AppSliceFactory<HistorySlice> = (runtime) => (set, get) => ({
   historyEvents: [],
   nextHistorySequence: 1,
 
@@ -131,11 +130,7 @@ export const createHistorySlice: AppSliceFactory<HistorySlice> = (runtime) => (s
 
   undo: () => { applyHistoryEvent(runtime, set, get, 'undo'); },
   undoHistoryEvent: (eventId) => { applyHistoryEvent(runtime, set, get, 'undo', eventId); },
-  redo: () => {
-    const before = get();
-    const redone = applyHistoryEvent(runtime, set, get, 'redo');
-    if (redone) notifyForeignLinksDropped(store, before, redone.sequence);
-  },
+  redo: () => { applyHistoryEvent(runtime, set, get, 'redo'); },
 
   historyMark: () => {
     runtime.resetUndoCoalescing();

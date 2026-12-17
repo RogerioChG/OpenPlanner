@@ -116,18 +116,6 @@ export interface SchedulingProfile {
   overrides: Partial<SchedulingConventions>;
 }
 
-export const IFC_SCHEMAS = ['IFC4X3_ADD2', 'IFC4X3', 'IFC4'] as const;
-export type IfcSchemaId = typeof IFC_SCHEMAS[number];
-export const DEFAULT_IFC_SCHEMA: IfcSchemaId = 'IFC4X3_ADD2';
-
-export function isIfcSchemaId(value: unknown): value is IfcSchemaId {
-  return typeof value === 'string' && (IFC_SCHEMAS as readonly string[]).includes(value);
-}
-
-export function projectIfcSchema(project: Pick<Project, 'ifcSchema'>): IfcSchemaId {
-  return isIfcSchemaId(project.ifcSchema) ? project.ifcSchema : DEFAULT_IFC_SCHEMA;
-}
-
 export interface Project {
   id: string;
   name: string;
@@ -148,8 +136,6 @@ export interface Project {
   schedulingProfile?: SchedulingProfile;
   companyId?: string;
   companyName?: string;
-  ifcSchema?: IfcSchemaId;
-  ifcSchemaUnconfirmed?: string;
   p6ProjectCode?: string;
   dependentProjectsFolder?: string;
   anchorsFromOpenDocuments?: boolean;

@@ -55,8 +55,8 @@ export function validateGuide(guide: unknown, hasAsset: (name: string) => boolea
     if (step.check !== undefined && typeof step.check !== 'function') errors.push(`${label}: check moet een functie zijn`);
     if (step.prepare !== undefined && typeof step.prepare !== 'function') errors.push(`${label}: prepare moet een functie zijn`);
     if (step.resetAsset !== undefined) {
-      if (typeof step.resetAsset !== 'string' || !/\.ifc$/i.test(step.resetAsset)) {
-        errors.push(`${label}: resetAsset moet de naam van een .ifc-asset zijn`);
+      if (typeof step.resetAsset !== 'string' || !/\.opn$/i.test(step.resetAsset)) {
+        errors.push(`${label}: resetAsset moet de naam van een .opn-asset zijn`);
       } else if (!hasAsset(step.resetAsset)) {
         errors.push(`${label}: resetAsset "${step.resetAsset}" zit niet in de assets van de extensie`);
       }

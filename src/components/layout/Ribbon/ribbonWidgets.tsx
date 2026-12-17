@@ -1376,8 +1376,3 @@ export function OverallocationIndicator() {
     </div>
   );
 }
-
-export function IfcInfo() {
-  const { t: tMenu } = useTranslation('menu');
-  return <span className="ribbon-info">{tMenu('ribbon.ifcInfo')}</span>;
-}

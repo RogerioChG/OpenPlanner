@@ -4,7 +4,7 @@ import type { WorkCalendar } from '@/types/calendar';
 import { effHoursPerDay, hourTaskScheduleDuration } from '@/utils/taskDuration';
 import {
   ELAPSED_MINUTES_PER_DAY, dayMeasureMinutes, dayMeasureRecord, exactMinutesRecord, isWholeDays, parseDayMeasureRecord, roundDays,
-} from '@/services/ifc/dayMeasureIo';
+} from '@/services/scheduleIo/dayMeasureIo';
 
 export const OPS_DAY_MEASURE_DURATIONS_NAME = 'OPS_DayMeasureDurations';
 export const OPS_EXACT_MINUTES_NAME = 'OPS_ExactMinutes';

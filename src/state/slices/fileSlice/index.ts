@@ -11,38 +11,35 @@ import { readExternalSiteSource, readExternalSource, readExternalSourceFile, typ
 import { latestSiteVersion, listSiteFiles, readSiteSourceFile } from '@/services/fileAccess/siteBackend';
 import { siteStorageAvailable, type SiteFileInfo, type SiteVersionInfo } from '@/services/fileAccess/siteHost';
 import { isTauri } from '@/utils/platform';
+import { OPN_FILE_FILTERS } from '@/services/formatRegistry';
 import type { RecentEntry } from '@/services/fileAccess/recentFiles';
 import {
   externalSourceKey, externalSourceKeyOfDoc, externalSourceLocatorOf, externalSourceScope, externalSourceScopeOf,
   refreshExternalAnchors, refreshFromSources, type ExternalSourceDoc, type ExternalSourceLocator, type MatchedExternalLink,
 } from '@/engine/externalLinks';
-import { clearChangedOnDisk, markChangedOnDisk as markChangedOnDiskIn } from '../../documentSaveState';
 import type { AppSliceFactory, ExternalSourceUpdate } from '../types';
 import type { ExternalLink, Task } from '@/types/task';
 import type { ExportFormat } from '@/services/formatRegistry';
-import type { IfcSource, PreparedIfcWrite } from '@/services/ifc/foreign/ifcSource';
-import type { ForeignChangesQuestion } from '@/services/ifc/foreignChangesQuestion';
-import type { IFCSaveSource } from '../../ifcSaveInput';
-import type { FileData, OpenedFile, SaveTargetCheck } from '@/services/fileAccess/fileAccessTypes';
+import type { SaveSource } from '../../saveSource';
+import type { OpenedFile, SaveTargetCheck } from '@/services/fileAccess/fileAccessTypes';
 import type { DocumentContentRef } from '../../documentSaveState';
-import type { TargetFingerprint } from '../../documentContractTypes';
 import type { ImportLabels, OpenedImport, ReadImportResult, ImportResult } from '@/services/importTypes';
 import type { MinuteModelTransition } from '../../minuteModelTransition';
 import { createFileSliceShared, type SaveDestination } from './shared';
 import { createFileSaveFlow } from './saveFlow';
 import {
-  createFileExportImport, type ApplyLoadedProjectOpts, type AppliedOpenedImport, type ExportOptions, type ExportResult,
+  createFileExportImport, type ApplyLoadedProjectOpts, type AppliedOpenedImport, type ExportResult,
   type OpenedFileSource, type OpenOpenedFileOptions,
 } from './exportImport';
 
 export type { ExportFormat };
 export { suggestedFileBase, type SaveDestination } from './shared';
 export {
-  isActivePristine, OPEN_WAIT_POLL_MS, saveErrorDetail, siteSaveDefaultName, siteVersionCopyName,
+  isActivePristine, OPEN_WAIT_POLL_MS, saveErrorDetail, siteVersionCopyName,
   withRecordedDatesNotice, xerImportNotice, openFailureNotices, importFailureNotice, p6xmlImportNotice,
-  exportGoesToRecents, exportSplitsLostNotice, exportModelReferencesLostNotice, exportCostResourcesLostNotice,
-  exportP6TruncatedNotice, exportInvalidXmlCharsNotice, exportCriticalHoursLostNotice, withPlanOnlyExportSentence,
-  type ExportResult, type ExportOptions, type ApplyLoadedProjectOpts, type OpenedFileSource,
+  exportGoesToRecents, exportSplitsLostNotice, exportCostResourcesLostNotice,
+  exportP6TruncatedNotice, exportInvalidXmlCharsNotice, exportCriticalHoursLostNotice,
+  type ExportResult, type ApplyLoadedProjectOpts, type OpenedFileSource,
   type AppliedOpenedImport, type OpenOpenedFileOptions,
 } from './exportImport';
 
@@ -54,14 +51,9 @@ export interface FileSlice {
   saveFile: () => Promise<void>;
   saveFileForDocument: (documentId: string) => Promise<boolean>;
   saveFileAs: () => Promise<void>;
-  confirmForeignChangesWrite: (prepared: PreparedIfcWrite, question: ForeignChangesQuestion) => Promise<boolean>;
-  commitSavedDocument: (document: DocumentContentRef, savedSource: IFCSaveSource, destination?: SaveDestination, prepared?: PreparedIfcWrite, missingSourceSaveAs?: boolean, written?: TargetFingerprint | null, writtenName?: string) => boolean;
-  exportAs: (format: ExportFormat, options?: ExportOptions) => Promise<ExportResult>;
-  exportProjectWithPool: () => Promise<ExportResult>;
-  recordLiteralCalendarsWritten: (documentId: string, ids: readonly string[]) => void;
-  forgetKnownTargetFingerprint: (documentId: string) => void;
-  settleFingerprintAfterExport: (documentId: string, written: FileData) => Promise<void> | undefined;
-  foreignTargetCheck: (exceptDocumentId: string | null) => SaveTargetCheck;
+  commitSavedDocument: (document: DocumentContentRef, savedSource: SaveSource, destination?: SaveDestination) => boolean;
+  exportAs: (format: ExportFormat) => Promise<ExportResult>;
+  exportTargetCheck: (exceptDocumentId: string | null) => SaveTargetCheck;
   exportLibrary: (companyId: string) => Promise<void>;
   recentFiles: RecentEntry[];
   recentFilesLoaded: boolean;
@@ -69,8 +61,6 @@ export interface FileSlice {
   openRecentFile: (id: string, labels?: ImportLabels) => Promise<void>;
   removeRecentFiles: (ids: readonly string[]) => Promise<void>;
   openFromSite: (id: string, labels?: ImportLabels) => Promise<boolean>;
-  markChangedOnDisk: (documentId: string) => void;
-  forgetChangedOnDisk: (documentId: string) => void;
   parseExternalSource: (filePath: string, labels?: ImportLabels) => Promise<ExternalSourceRead | null>;
   externalSourceVersion: (filePath: string) => Promise<string | undefined>;
   checkExternalSources: (labels?: ImportLabels) => Promise<void>;
@@ -92,12 +82,11 @@ export interface FileSlice {
   readExternalSourceUpdate: (
     update: Pick<ExternalSourceUpdate, 'locator' | 'openDocumentId' | 'version'>, labels?: ImportLabels,
   ) => Promise<ExternalSourceRead | null>;
-  openExampleFromString: (content: string, name: string, labels?: ImportLabels) => Promise<boolean>;
+  openExampleFromBytes: (bytes: Uint8Array, name: string, labels?: ImportLabels) => Promise<boolean>;
   applyLoadedProject: (parsed: ReadImportResult, opts: ApplyLoadedProjectOpts) => MinuteModelTransition | null;
   applyProjectEdit: (parsed: ImportResult, opts?: { viewStartDate?: string }) => void;
   applyOpenedImport: (parsed: OpenedImport, opts: ApplyLoadedProjectOpts) => AppliedOpenedImport;
   openAsDocument: (parsed: OpenedImport, source: OpenedFileSource) => AppliedOpenedImport;
-  ifcSourceOf: (documentId: string) => Promise<IfcSource | null>;
 }
 
 interface ExternalSourceRefresh {
@@ -135,15 +124,13 @@ export type ChosenExternalSource =
   | { kind: 'path'; filePath: string }
   | { kind: 'file'; source: ExternalSourceRead; rememberHandle: () => Promise<void> };
 
-const SOURCE_FILE_FILTERS = [{ name: 'IFC', extensions: ['ifc'] }];
-/** De bestandskiezer van een IFC-projectbestand (Opslaan, Opslaan als, de bibliotheek). */
+const SOURCE_FILE_FILTERS = OPN_FILE_FILTERS.map(filter => ({ ...filter, extensions: [...filter.extensions] }));
 
-export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, get, api) => {
+export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, get) => {
   const shared = createFileSliceShared({ runtime, set, get });
-  const { formatReadOptions } = shared;
   const saveFlow = createFileSaveFlow(shared);
-  const exportImport = createFileExportImport(shared, api.subscribe);
-  const { recentFiles, recentFilesLoaded, withIfcExportPriority, ...exportImportActions } = exportImport;
+  const exportImport = createFileExportImport(shared);
+  const { recentFiles, recentFilesLoaded, ...exportImportActions } = exportImport;
 
   const settledSourceVersions = new Map<string, string>();
   const settledProposals = new Map<string, string>();
@@ -294,17 +281,10 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
   const sourceHandleFor = async (projectId: string): Promise<FileSystemFileHandle | null> =>
     (await get().externalSourceHandles()).get(projectId) ?? null;
 
-  const notifySourceRepair = async (source: ExternalSourceRead) => {
-    const { ifcPlanningRepairNotice } = await import('../../ifcPlanningRepairNotice');
-    const notice = ifcPlanningRepairNotice(source.ifcPlanningRepairs);
-    if (notice) get().notify({ ...notice, dedupeKey: `ifc-source-repair:${source.siteFileId ?? source.filePath ?? source.projectId}`, replaceOnDedupe: true });
-  };
-
   const readProjectFile = async (projectId: string, file: File, labels?: ImportLabels): Promise<ExternalSourceRead | null> => {
     try {
-      const source = await readExternalSourceFile(file, labels, formatReadOptions());
+      const source = await readExternalSourceFile(file, labels);
       if (source.projectId !== projectId) return null;
-      if (source.ifcPlanningRepairs) await notifySourceRepair(source);
       return source;
     } catch (err) {
       console.error('readExternalSourceFile: kon bronbestand niet lezen:', err);
@@ -411,7 +391,7 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
   const slice: FileSlice = {
     ...saveFlow,
     ...exportImportActions,
-    foreignTargetCheck: shared.foreignTargetCheck,
+    exportTargetCheck: shared.exportTargetCheck,
     recentFiles,
     recentFilesLoaded,
 
@@ -420,9 +400,8 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
       try {
         const { readTextFile, readFile } = await import('@tauri-apps/plugin-fs');
         const version = await get().externalSourceVersion(filePath);
-        const source = await readExternalSource(filePath, { readTextFile, readFile }, labels, formatReadOptions());
-        if (source.ifcPlanningRepairs) await notifySourceRepair(source);
-        return { ...source, ...(version ? { version } : {}), readAt: new Date().toISOString() };
+        const source = await readExternalSource(filePath, { readTextFile, readFile }, labels);
+          return { ...source, ...(version ? { version } : {}), readAt: new Date().toISOString() };
       } catch (err) {
         console.error('parseExternalSource: kon bronbestand niet lezen:', err);
         return null;
@@ -526,7 +505,7 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
       if (isTauri() || !siteStorageAvailable()) return null;
       try {
         const own = get().siteFileId;
-        return (await listSiteFiles(['ifc'])).filter(file => file.id !== own);
+        return (await listSiteFiles(['opn'])).filter(file => file.id !== own);
       } catch (err) {
         console.error('listExternalSiteSources:', err);
         return null;
@@ -546,9 +525,8 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
     parseExternalSiteSource: async (siteFileId, labels) => {
       if (isTauri() || !siteStorageAvailable()) return null;
       try {
-        const source = await readExternalSiteSource(await readSiteSourceFile(siteFileId), labels, formatReadOptions());
-        if (source.ifcPlanningRepairs) await notifySourceRepair(source);
-        return source;
+        const source = await readExternalSiteSource(await readSiteSourceFile(siteFileId), labels);
+          return source;
       } catch (err) {
         console.error('parseExternalSiteSource: kon de bron op de site niet lezen:', siteFileId, err);
         return null;
@@ -577,9 +555,8 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
         const picked = await pickFilesWeb(SOURCE_FILE_FILTERS, false);
         if (!picked) return { kind: 'cancelled' };
         const [{ file, handle }] = picked;
-        const source = await readExternalSourceFile(file, labels, formatReadOptions());
-        if (source.ifcPlanningRepairs) await notifySourceRepair(source);
-        return {
+        const source = await readExternalSourceFile(file, labels);
+          return {
           kind: 'file', source,
           rememberHandle: () => handle ? rememberExternalSourceHandle(source.projectId, handle, choice) : Promise.resolve(),
         };
@@ -613,7 +590,7 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
         const observe = refresh.observe();
         let source: ExternalSourceRead;
         try {
-          source = await readExternalSourceFile(file, labels, formatReadOptions());
+          source = await readExternalSourceFile(file, labels);
         } catch (err) {
           console.error('refreshExternalAnchorsFromChosenFiles: kon bestand niet lezen:', file.name, err);
           unmatched++;
@@ -644,7 +621,6 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
       await Promise.all(accepted.flatMap(({ source, handle }) => {
         const updates: Promise<void>[] = [];
         if (handle) updates.push(rememberExternalSourceHandle(source.projectId, handle, choice));
-        if (source.ifcPlanningRepairs) updates.push(notifySourceRepair(source));
         return updates;
       }));
       return { refreshed, missing, sources: sourceDocs.length, unmatched, readProjectIds };
@@ -732,19 +708,6 @@ export const createFileSlice: AppSliceFactory<FileSlice> = (runtime) => (set, ge
       const open = openDirtySource(update.locator);
       return open?.id === update.openDocumentId ? readOpenSource(open, update.locator, labels) : null;
     },
-
-    markChangedOnDisk: (documentId) => {
-      set((s) => { markChangedOnDiskIn(s, documentId); });
-    },
-
-    forgetChangedOnDisk: (documentId) => {
-      set((s) => { clearChangedOnDisk(s, documentId); });
-    },
   };
-  return {
-    ...slice,
-    exportAs: (format, options) => format === 'ifc'
-      ? withIfcExportPriority(() => slice.exportAs(format, options)) : slice.exportAs(format, options),
-    exportProjectWithPool: () => withIfcExportPriority(slice.exportProjectWithPool),
-  };
+  return slice;
 };

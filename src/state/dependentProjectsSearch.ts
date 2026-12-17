@@ -3,40 +3,25 @@ import { summarizeDependentLinks } from '@/engine/dependentProjects';
 import type { ImportLabels } from '@/services/importTypes';
 import {
   dependentFolderPermission, pickDependentFolder, readDependentFolder, rememberDependentFolderHandle,
-  rememberedDependentFolderHandle, type DependentFolderFile, type DependentFolderReadOptions, type DependentFolderRef,
+  rememberedDependentFolderHandle, type DependentFolderFile, type DependentFolderRef,
 } from '@/services/fileAccess/dependentFolder';
-import { opnEnabled } from '@/utils/featureFlags';
 import { candidateFromFile, candidatesFromOpenDocuments, dependentLinksFrom, withDependentResult } from './dependentCandidates';
 import type { DependentCandidate } from '@/engine/dependentProjects';
-import type { NotifyInput } from './slices/types';
 
 const isTauri = () => '__TAURI_INTERNALS__' in window;
 
-function folderReadOptions(): DependentFolderReadOptions {
-  return opnEnabled(useAppStore.getState().ui.featureFlags) ? { opn: true } : {};
-}
-
 async function searchIn(
   ref: DependentFolderRef, documentId: string, projectId: string, labels?: ImportLabels,
-  read: (ref: DependentFolderRef, opts: DependentFolderReadOptions) => Promise<DependentFolderFile[]> = readDependentFolder,
+  read: (ref: DependentFolderRef) => Promise<DependentFolderFile[]> = readDependentFolder,
 ): Promise<{ projects: number; links: number } | null> {
-  const opts = folderReadOptions();
-  const files = await read(ref, opts);
+  const files = await read(ref);
   const candidates: DependentCandidate[] = [];
-  let repairs: NotifyInput[] | undefined;
   for (const file of files) {
-    const candidate = await candidateFromFile(file, labels, opts.opn ? { opn: true } : undefined);
-    if (!candidate) continue;
-    candidates.push(candidate);
-    if (candidate.ifcPlanningRepairs) {
-      const { ifcPlanningRepairNotice } = await import('./ifcPlanningRepairNotice');
-      const notice = ifcPlanningRepairNotice(candidate.ifcPlanningRepairs);
-      if (notice) (repairs ??= []).push({ ...notice, dedupeKey: `ifc-candidate-repair:${file.name}`, replaceOnDedupe: true });
-    }
+    const candidate = await candidateFromFile(file, labels);
+    if (candidate) candidates.push(candidate);
   }
   const s = useAppStore.getState();
   if (s.activeDocumentId !== documentId || s.project.id !== projectId) return null;
-  if (repairs) for (const notice of repairs) s.notify(notice);
   const opened = candidatesFromOpenDocuments(s.getOpenDocumentPayloads(), documentId);
   const links = dependentLinksFrom(opened, candidates, projectId);
   const open = new Set(s.documents.map(d => d.id));
@@ -52,7 +37,7 @@ export async function searchDependentProjectsManually(labels?: ImportLabels): Pr
   try {
     ref = await pickDependentFolder(isTauri()
       ? { path: before.project.dependentProjectsFolder }
-      : { handle: await rememberedDependentFolderHandle(projectId) }, folderReadOptions());
+      : { handle: await rememberedDependentFolderHandle(projectId) });
   } catch (err) {
     console.error('Afhankelijke projecten: map kiezen mislukt:', err);
     before.notify({ severity: 'error', messageKey: 'notifications.dependentProjectsFailed' });
@@ -88,7 +73,7 @@ const autoSearching = new Set<string>();
 
 interface AutoSearchDeps {
   resolveRef?: (project: { id: string; dependentProjectsFolder?: string }) => Promise<DependentFolderRef | null>;
-  read?: (ref: DependentFolderRef, opts: DependentFolderReadOptions) => Promise<DependentFolderFile[]>;
+  read?: (ref: DependentFolderRef) => Promise<DependentFolderFile[]>;
 }
 
 async function defaultAutoRef(project: { id: string; dependentProjectsFolder?: string }): Promise<DependentFolderRef | null> {

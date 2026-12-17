@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icons';
 import { useAppStore } from '@/state/appStore';
-import { readPoolIFC, resolveUniqueCompanyName, resolvePoolImportPreselection, classifyPoolImportIdentityHint } from '@/services/library';
+import { resolveUniqueCompanyName, resolvePoolImportPreselection, classifyPoolImportIdentityHint } from '@/services/library';
 import { openFileDialog } from '@/services/fileAccess';
-import { OPNLIB_EXTENSION, readOpnLib } from '@/services/library/libraryOpn';
-import { opnEnabled } from '@/utils/featureFlags';
+import { OPNLIB_EXTENSION, OPNLIB_FILE_FILTERS, readOpnLib } from '@/services/library/libraryOpn';
 import { Dialog, DialogHeader } from '@/components/common/Dialog';
 import { LIBRARY_IMPORT_HELP_ARTICLE_ID } from '@/state/helpArticles';
 import type { CompanyPool } from '@/types/library';
@@ -54,14 +53,11 @@ export function PoolImportDialog() {
 
   const pick = async () => {
     setError(null);
-    const withOpnLib = opnEnabled(useAppStore.getState().ui.featureFlags);
-    const res = await openFileDialog(
-      withOpnLib ? [{ name: 'OpenPlanner Library', extensions: [OPNLIB_EXTENSION, 'ifc'] }] : [{ name: 'IFC', extensions: ['ifc'] }],
-      withOpnLib ? { binaryExtensions: [OPNLIB_EXTENSION] } : undefined,
-    );
+    const res = await openFileDialog(OPNLIB_FILE_FILTERS, { binaryExtensions: [OPNLIB_EXTENSION] });
     if (!res) return;
     try {
-      const pool = res.bytes && withOpnLib ? await readOpnLib(res.bytes) : await readPoolIFC(res.content);
+      if (!res.bytes) throw new Error('not-opnlib');
+      const pool = await readOpnLib(res.bytes);
       setImported(pool);
       const preselection = resolvePoolImportPreselection(pool.companyId, companies);
       if (preselection.action === 'replace') {

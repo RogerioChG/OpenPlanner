@@ -17,7 +17,7 @@ import {
   BaselinesProgressGroupContent, MilestoneDropdown, RelationDropdown, TemplatesDropdown, RecentFilesDropdown,
   ScreenColorsPopoverButton,
   ExportDropdown, ResourceAssignDropdown, LayoutGroupContent, PresentationGroupContent,
-  TimeScaleGroupContent, DisplayGroupContent, OverallocationIndicator, IfcInfo,
+  TimeScaleGroupContent, DisplayGroupContent, OverallocationIndicator,
   useColumnsButtonBinding,
 } from './ribbonWidgets';
 import { AiServerGroup } from '@/components/ribbon/ai/AiServerGroup';
@@ -747,10 +747,6 @@ const tableTab: RibbonTabConfig = [
   progressGroup,
 ];
 
-const ifcTab: RibbonTabConfig = [
-  { id: 'ifc', labelKey: 'menu:ribbon.ifc', items: [{ kind: 'component', id: 'ifcInfo', Component: IfcInfo }] },
-];
-
 const reportTab: RibbonTabConfig = [];
 
 const aiTab: RibbonTabConfig = [
@@ -767,7 +763,6 @@ export const RIBBON_TABS: Record<Exclude<RibbonTab, 'file'>, RibbonTabConfig> = 
   beeld: beeldTab,
   instellingen: instellingenTab,
   table: tableTab,
-  ifc: ifcTab,
   report: reportTab,
   ai: aiTab,
 };

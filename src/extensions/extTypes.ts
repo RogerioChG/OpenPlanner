@@ -227,7 +227,7 @@ export interface ExtAssignment {
 
 export type ExtRibbonTab =
   | 'file' | 'start' | 'planning' | 'resources' | 'relations'
-  | 'beeld' | 'instellingen' | 'table' | 'ifc' | 'report' | 'ai';
+  | 'beeld' | 'instellingen' | 'table' | 'report' | 'ai';
 
 export interface ExtFontProvider {
   id: string;

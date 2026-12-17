@@ -1,18 +1,13 @@
 type RecoveryFlush = () => Promise<void>;
-let registered: { flush: RecoveryFlush; prepare?: (documentId: string) => void } | null = null;
+let registered: RecoveryFlush | null = null;
 
-export function registerRecoveryFlush(flush: RecoveryFlush, prepare?: (documentId: string) => void): () => void {
-  const entry = { flush, prepare };
-  registered = entry;
-  return () => { if (registered === entry) registered = null; };
+export function registerRecoveryFlush(flush: RecoveryFlush): () => void {
+  registered = flush;
+  return () => { if (registered === flush) registered = null; };
 }
 
 export async function flushRecoveryNow(): Promise<void> {
-  if (registered) await registered.flush();
-}
-
-export function prepareRecoveryForReplacement(documentId: string): void {
-  registered?.prepare?.(documentId);
+  if (registered) await registered();
 }
 
 type RecoveryClear = () => Promise<void>;

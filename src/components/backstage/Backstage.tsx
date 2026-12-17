@@ -22,8 +22,6 @@ import { UnappliedChangesDialog } from './UnappliedChangesDialog';
 import { notifyToastLayoutChange } from '@/components/layout/toastPlacement';
 import type { CPMResult } from '@/engine/scheduler/CPMSolver';
 import { scheduleErrorText } from '@/i18n/scheduleErrors';
-import { hasForeignContent } from '@/services/ifc/foreign/ifcSource';
-import { ifcForeignContentEnabled } from '@/utils/featureFlags';
 import './Backstage.css';
 
 const loadSettingsPanel = () => import('@/components/settings/SettingsPanelContent');
@@ -306,19 +304,7 @@ function ExportSection() {
   const { t: tMenu } = useTranslation('menu');
   const { t: tCommon } = useTranslation('common');
   const exportAs = useAppStore(s => s.exportAs);
-  const exportProjectWithPool = useAppStore(s => s.exportProjectWithPool);
   const setUI = useAppStore(s => s.setUI);
-  const companyId = useAppStore(s => s.project.companyId);
-  const [alsoPool, setAlsoPool] = useState(false);
-  const modelPresent = useAppStore(s => hasForeignContent(s.ifcSource) && ifcForeignContentEnabled(s.ui.featureFlags));
-  const [withoutModel, setWithoutModel] = useState(false);
-
-  useEffect(() => {
-    if (!companyId) setAlsoPool(false);
-  }, [companyId]);
-  useEffect(() => {
-    if (!modelPresent) setWithoutModel(false);
-  }, [modelPresent]);
 
   const formats: { format: ExportFormat; label: string; desc: string; icon: string; experimental: boolean }[] = EXPORT_FORMATS.map(
     (f) => ({ format: f.format, label: tMenu(f.labelKey), desc: tMenu(f.descKey), icon: f.icon, experimental: 'experimental' in f && f.experimental }),
@@ -327,9 +313,7 @@ function ExportSection() {
   const [exportError, setExportError] = useState<Pick<CPMResult, 'error' | 'errorInfo'> | null>(null);
 
   const handleExport = async (format: ExportFormat) => {
-    const result = format === 'ifc' && alsoPool
-      ? await exportProjectWithPool()
-      : await exportAs(format, format === 'ifc' && modelPresent && withoutModel ? { withoutBuildingModel: true } : undefined);
+    const result = await exportAs(format);
     if (!result.ok) {
       setExportError({ error: result.error, errorInfo: result.errorInfo });
       return;
@@ -361,19 +345,6 @@ function ExportSection() {
           </button>
         ))}
       </div>
-      {companyId && (
-        <label className="flex items-center gap-2 mt-1 text-small leading-4">
-          <input type="checkbox" checked={alsoPool} onChange={e => setAlsoPool(e.target.checked)} className="accent-accent" />
-          <span>{tCommon('companyLibrary.exportWithPool')}</span>
-        </label>
-      )}
-      {modelPresent && (
-        <label className="flex items-center gap-2 mt-1 text-small leading-4">
-          <input type="checkbox" checked={withoutModel} onChange={e => setWithoutModel(e.target.checked)}
-            className="accent-accent" data-ops-export-without-model />
-          <span>{tCommon('ifcExportWithoutModel.option')}</span>
-        </label>
-      )}
     </>
   );
 }

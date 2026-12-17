@@ -1,0 +1,30 @@
+export class IsoDurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'IsoDurationError';
+  }
+}
+
+export function parseIsoDuration(text: string): { days: number; timeMinutes: number | null } {
+  const legacy = /^(-?)P(?:0Y0M)?(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)D$/.exec(text);
+  if (legacy) {
+    const days = Number(legacy[2]);
+    const internalSign = legacy[2].startsWith('-');
+    if (Number.isFinite(days) && !(legacy[1] && internalSign) && (!internalSign || text.startsWith('P0Y0M'))) {
+      return { days: (legacy[1] ? -1 : 1) * days, timeMinutes: null };
+    }
+  }
+  const m = /^(-)?P(?:0Y)?(?:0M)?(?:(\d+(?:[.,]\d+)?)D)?(?:T(?:(\d+(?:[.,]\d+)?)H)?(?:(\d+(?:[.,]\d+)?)M)?(?:(\d+(?:[.,]\d+)?)S)?)?$/.exec(text);
+  const fail = (): never => { throw new IsoDurationError(`Unsupported ISO 8601 duration: ${text}`); };
+  if (!m || !m.slice(2).some(v => v !== undefined)) return fail();
+  const hasTime = text.includes('T');
+  if (hasTime && !m.slice(3).some(v => v !== undefined)) return fail();
+  const parts = m.slice(2);
+  if (parts.some((v, i) => v && /[.,]/.test(v) && parts.slice(i + 1).some(p => p !== undefined))) return fail();
+  const n = (v: string | undefined) => v === undefined ? 0 : Number(v.replace(',', '.'));
+  const sign = m[1] ? -1 : 1;
+  const days = sign * n(m[2]);
+  const minutes = sign * (n(m[3]) * 60 + n(m[4]) + n(m[5]) / 60);
+  if (!Number.isFinite(days) || !Number.isFinite(minutes)) return fail();
+  return { days, timeMinutes: hasTime ? minutes : null };
+}

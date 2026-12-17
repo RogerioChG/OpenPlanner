@@ -2,8 +2,6 @@ import { CPMSolver } from '@/engine/scheduler/CPMSolver';
 import { solveOptionsFor } from '@/engine/scheduler/solveInput';
 import { expandSummaryRelations, leafTasksForSolve } from '@/engine/scheduler/expandSummaryRelations';
 import { applyCpmResult } from '@/engine/scheduler/applyCpmResult';
-import { writeIFC } from '@/services/ifc/ifcWriter';
-import { readIFCWithXerReconstruction } from '@/services/formatRegistry';
 import { readOpn, writeOpn, type OpnDocument } from '@/services/opn';
 import { GanttRenderer, type GanttRenderOptions } from '@/engine/renderer/GanttRenderer';
 import { computeViewRows, type ViewRow } from '@/engine/view/visibleRows';
@@ -13,14 +11,9 @@ import type { CPMResult } from '@/engine/scheduler/CPMSolver';
 import { generateBenchmarkProject, type GeneratedProject } from './generateProject';
 import { formatBytes } from '@/utils/formatBytes';
 
-export type PhaseId = 'generate' | 'cpm' | 'ifcWrite' | 'ifcRead' | 'opnWrite' | 'opnRead' | 'render';
-export type BenchmarkFileFormat = 'ifc' | 'opn';
+export type PhaseId = 'generate' | 'cpm' | 'opnWrite' | 'opnRead' | 'render';
 
-function phaseOrder(format: BenchmarkFileFormat): PhaseId[] {
-  return format === 'opn'
-    ? ['generate', 'cpm', 'opnWrite', 'opnRead', 'render']
-    : ['generate', 'cpm', 'ifcWrite', 'ifcRead', 'render'];
-}
+const PHASE_ORDER: readonly PhaseId[] = ['generate', 'cpm', 'opnWrite', 'opnRead', 'render'];
 
 function opnDocumentOfGenerated(data: GeneratedProject): OpnDocument {
   return {
@@ -49,7 +42,6 @@ export interface BenchmarkResult {
   sequences: number;
   resources: number;
   assignments: number;
-  fileFormat: BenchmarkFileFormat;
   fileBytes: number;
   roundTripOk: boolean;
   roundTripTasks: number;
@@ -106,14 +98,14 @@ export interface RunOptions {
   size: number;
   version: string;
   resourceCount?: number;
-  fileFormat?: BenchmarkFileFormat;
   onProgress?: (u: ProgressUpdate) => void;
 }
 
-export async function runBenchmark({ size, version, resourceCount, fileFormat = 'ifc', onProgress }: RunOptions): Promise<BenchmarkResult> {
+export async function runBenchmark({ size, version, resourceCount, onProgress }: RunOptions): Promise<BenchmarkResult> {
   const phases: PhaseResult[] = [];
-  const [, , writePhase, readPhase] = phaseOrder(fileFormat);
-  const totalPhases = phaseOrder(fileFormat).length;
+  const writePhase: PhaseId = 'opnWrite';
+  const readPhase: PhaseId = 'opnRead';
+  const totalPhases = PHASE_ORDER.length;
 
   const report = (phase: PhaseId, phaseIndex: number, iteration: number, iterations: number) =>
     onProgress?.({ phase, phaseIndex, totalPhases, iteration, iterations });
@@ -154,18 +146,16 @@ export async function runBenchmark({ size, version, resourceCount, fileFormat = 
 
   const writeIters = iterationsFor(size, writePhase);
   const writeSamples: number[] = [];
-  const opnDocument = fileFormat === 'opn' ? opnDocumentOfGenerated(data) : null;
-  let ifc = '';
+  const opnDocument = opnDocumentOfGenerated(data);
   let opn: Uint8Array = new Uint8Array();
   for (let i = 0; i < writeIters; i++) {
     report(writePhase, 2, i + 1, writeIters);
     const t0 = performance.now();
-    if (opnDocument) opn = await writeOpn(opnDocument, { appVersion: version });
-    else ifc = writeIFC(data);
+    opn = await writeOpn(opnDocument, { appVersion: version });
     writeSamples.push(performance.now() - t0);
     await yieldToUi();
   }
-  const fileBytes = opnDocument ? opn.byteLength : ifc.length;
+  const fileBytes = opn.byteLength;
   phases.push({ phase: writePhase, iterations: writeIters, ...stats(writeSamples) });
 
   const readIters = iterationsFor(size, readPhase);
@@ -174,7 +164,7 @@ export async function runBenchmark({ size, version, resourceCount, fileFormat = 
   for (let i = 0; i < readIters; i++) {
     report(readPhase, 3, i + 1, readIters);
     const t0 = performance.now();
-    const parsed = opnDocument ? await readOpn(opn) : await readIFCWithXerReconstruction(ifc);
+    const parsed = await readOpn(opn);
     readSamples.push(performance.now() - t0);
     parsedTasks = parsed.tasks.length;
     await yieldToUi();
@@ -229,7 +219,6 @@ export async function runBenchmark({ size, version, resourceCount, fileFormat = 
     sequences: data.sequences.length,
     resources: data.resources.length,
     assignments: data.assignments.length,
-    fileFormat,
     fileBytes,
     roundTripOk,
     roundTripTasks: parsedTasks,
@@ -248,8 +237,8 @@ function phaseDetailEnglish(phase: PhaseId, r: BenchmarkResult): string {
   switch (phase) {
     case 'generate': return `${r.tasks} tasks · ${r.sequences} relationships`;
     case 'cpm': return `${r.leafTasks} leaf tasks · ${r.sequences} relationships · ${r.criticalTasks} critical`;
-    case 'ifcWrite': case 'opnWrite': return formatBytes(r.fileBytes);
-    case 'ifcRead': case 'opnRead': return `${r.roundTripTasks} tasks read back · round-trip ${r.roundTripOk ? 'OK' : 'MISMATCH'}`;
+    case 'opnWrite': return formatBytes(r.fileBytes);
+    case 'opnRead': return `${r.roundTripTasks} tasks read back · round-trip ${r.roundTripOk ? 'OK' : 'MISMATCH'}`;
     case 'render': return r.renderAvailable
       ? `${r.renderRows} rows · ${r.renderWidth}×${r.renderHeight}`
       : 'render unavailable (no 2D canvas context)';
@@ -266,7 +255,7 @@ export function formatResultsMarkdown(r: BenchmarkResult): string {
   lines.push(`- Date: ${r.timestamp}`);
   lines.push(`- Size: ${r.size} tasks (${r.tasks} total, ${r.leafTasks} leaf)`);
   lines.push(`- Sequences: ${r.sequences} · Resources: ${r.resources} · Assignments: ${r.assignments}`);
-  lines.push(`- ${r.fileFormat === 'opn' ? '.opn' : 'IFC'} size: ${formatBytes(r.fileBytes)} · Round-trip: ${r.roundTripOk ? 'OK' : 'MISMATCH'} (${r.roundTripTasks} tasks) · Critical: ${r.criticalTasks}`);
+  lines.push(`- .opn size: ${formatBytes(r.fileBytes)} · Round-trip: ${r.roundTripOk ? 'OK' : 'MISMATCH'} (${r.roundTripTasks} tasks) · Critical: ${r.criticalTasks}`);
   lines.push('');
   lines.push(`| Phase | Iterations | Median (ms) | Min (ms) | Max (ms) | Detail |`);
   lines.push(`| --- | ---: | ---: | ---: | ---: | --- |`);

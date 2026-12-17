@@ -1,7 +1,7 @@
 // Bron: MPXJ `MPPTaskField`, `WorkContour` en `MSPDIWriter` als referentie voor veld-id's, contourcodes en `<TimephasedData>` (LGPL-2.1, github.com/joniles/mpxj).
 import { cachedCalendarEngine } from '@/engine/scheduler/engineCache';
 import { Task, TaskConstraint } from '@/types/task';
-import { minuteModelWriteView } from '@/services/ifc/minuteModelWrite';
+import { minuteModelWriteView } from '@/services/scheduleIo/minuteModelWrite';
 import { isP6DialogDefaultLeveling } from '@/services/leveling/levelingInput';
 import { effectiveSchedulingOptions, resolveConventions } from '@/engine/scheduler/conventions/registry';
 import { Sequence, SequenceType } from '@/types/sequence';
@@ -27,7 +27,7 @@ import {
 } from '@/services/xmlDayMeasure';
 import { mspdiCriticalSlackLimit } from '@/services/msproject/mspdiCriticalSlackLimit';
 import { availabilityPeriodsOf } from '@/services/msproject/mspdiAvailability';
-import { ELAPSED_MINUTES_PER_DAY, dayMeasureMinutes, dayMeasureRecord } from '@/services/ifc/dayMeasureIo';
+import { ELAPSED_MINUTES_PER_DAY, dayMeasureMinutes, dayMeasureRecord } from '@/services/scheduleIo/dayMeasureIo';
 import { isSummaryTask } from '@/utils/taskHierarchy';
 import { effectiveWorkTimeBands, calendarForEngine } from '@/utils/effectiveWorkTime';
 import { CalendarEngine } from '@/engine/scheduler/CalendarEngine';

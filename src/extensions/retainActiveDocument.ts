@@ -50,8 +50,8 @@ function mergeCustomTaskTypes(
 }
 
 type ActiveDocument = Pick<AppState,
-  'project' | 'tasks' | 'sequences' | 'assignments' | 'customTaskTypes' | 'calendars' | 'baselines' | 'activeBaselineId' | 'activityCodeTypes' | 'customFieldDefs' | 'ifcGlobalIds'
-  | 'ifcLiteralCalendarIds' | 'ifcUnreadableJson' | 'xerImportMetadata'>;
+  'project' | 'tasks' | 'sequences' | 'assignments' | 'customTaskTypes' | 'calendars' | 'baselines' | 'activeBaselineId' | 'activityCodeTypes' | 'customFieldDefs'
+  | 'xerImportMetadata'>;
 
 export function retainActiveDocument(loaded: ImportResult, active: ActiveDocument): ImportResult {
 
@@ -65,8 +65,6 @@ export function retainActiveDocument(loaded: ImportResult, active: ActiveDocumen
     calendarId,
     schedulingProfile: active.project.schedulingProfile,
     schedulingOptions: Object.keys(options).length > 0 ? options as ProjectSchedulingOptions : undefined,
-    ...(active.project.ifcSchema !== undefined ? { ifcSchema: active.project.ifcSchema } : {}),
-    ...(active.project.ifcSchemaUnconfirmed !== undefined ? { ifcSchemaUnconfirmed: active.project.ifcSchemaUnconfirmed } : {}),
     ...(p6ProjectCode ? { p6ProjectCode } : {}),
     ...(active.project.dependentProjectsFolder ? { dependentProjectsFolder: active.project.dependentProjectsFolder } : {}),
     ...(active.project.anchorsFromOpenDocuments ? { anchorsFromOpenDocuments: true } : {}),
@@ -91,9 +89,6 @@ export function retainActiveDocument(loaded: ImportResult, active: ActiveDocumen
     activityCodeTypes: active.activityCodeTypes,
     customFieldDefs: active.customFieldDefs,
     customTaskTypes: mergeCustomTaskTypes(loaded.customTaskTypes ?? [], active.customTaskTypes),
-    ...(active.ifcGlobalIds ? { ifcGlobalIds: active.ifcGlobalIds } : {}),
-    ...(active.ifcLiteralCalendarIds ? { ifcLiteralCalendarIds: active.ifcLiteralCalendarIds } : {}),
-    ...(active.ifcUnreadableJson ? { ifcUnreadableJson: active.ifcUnreadableJson } : {}),
   });
 }
 

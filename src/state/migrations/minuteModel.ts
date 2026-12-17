@@ -1,5 +1,5 @@
 import type { DocumentPayload } from '@/state/documentContract';
-import { MINUTE_MODEL_TIME_MODEL } from '@/services/ifc/ifcConstants';
+import { MINUTE_MODEL_TIME_MODEL } from '@/services/scheduleIo/scheduleConstants';
 import type { WorkCalendar } from '@/types/calendar';
 import type { MilestoneKind, Task, TaskTime } from '@/types/task';
 import type { Baseline, BaselineTask } from '@/types/baseline';

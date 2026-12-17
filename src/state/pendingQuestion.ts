@@ -3,13 +3,6 @@ import type { ActualStartQuestionItem, ActualStartQuestionRequest } from './slic
 import type { TightAnchor } from '@/engine/dependentProjects';
 import { setDependentAnchorAsker } from '@/state/dependentAnchorQuestion';
 import {
-  setIfcSchemaAsker, type IfcSchemaAnswer, type IfcSchemaQuestion,
-} from '@/services/ifc/ifcSchemaQuestion';
-import {
-  CANCEL_FOREIGN_CHANGES, setForeignChangesAsker, type ForeignChangesAnswer, type ForeignChangesQuestion,
-} from '@/services/ifc/foreignChangesQuestion';
-import { setPlanOnlyAsker, type PlanOnlyReason } from '@/services/ifc/planOnlyQuestion';
-import {
   setSiteOpenAsker, setSiteSaveAsker, type SiteOpenChoice, type SiteOpenRequest, type SiteSaveChoice, type SiteSaveRequest,
 } from '@/services/fileAccess/siteDialogs';
 
@@ -64,18 +57,6 @@ defineQuestionKind<ActualStartQuestionRequest>('actualStart', {
   clearOnReplace: true,
 });
 
-defineQuestionKind<IfcSchemaQuestion>('ifcSchema', {
-  show: (payload) => useAppStore.getState().setUI({ pendingIfcSchemaQuestion: payload }),
-  hide: () => useAppStore.getState().setUI({ pendingIfcSchemaQuestion: null }),
-  cancel: null,
-});
-
-defineQuestionKind<ForeignChangesQuestion>('foreignChanges', {
-  show: (payload) => useAppStore.getState().setUI({ pendingForeignChangesQuestion: payload }),
-  hide: () => useAppStore.getState().setUI({ pendingForeignChangesQuestion: null }),
-  cancel: CANCEL_FOREIGN_CHANGES,
-});
-
 defineQuestionKind<SiteOpenRequest>('siteOpen', {
   show: (payload) => useAppStore.getState().setUI({ pendingSiteOpen: payload }),
   hide: () => useAppStore.getState().setUI({ pendingSiteOpen: null }),
@@ -94,26 +75,12 @@ defineQuestionKind<TightAnchor[]>('dependentAnchor', {
   cancel: false,
 });
 
-defineQuestionKind<PlanOnlyReason>('planOnly', {
-  show: (payload) => useAppStore.getState().setUI({ pendingPlanOnlyQuestion: payload }),
-  hide: () => useAppStore.getState().setUI({ pendingPlanOnlyQuestion: null }),
-  cancel: false,
-});
-
 export function askActualStart(items: readonly ActualStartQuestionItem[]): Promise<ActualStartAnswers | null> {
   return askQuestion('actualStart', { items: [...items] });
 }
 
 export function answerActualStartQuestion(answers: ActualStartAnswers | null): void {
   answerQuestion('actualStart', answers);
-}
-
-export function answerIfcSchemaQuestion(answer: IfcSchemaAnswer): void {
-  answerQuestion('ifcSchema', answer);
-}
-
-export function answerForeignChangesQuestion(answer: ForeignChangesAnswer): void {
-  answerQuestion('foreignChanges', answer);
 }
 
 export function answerSiteOpen(choice: SiteOpenChoice): void {
@@ -128,25 +95,9 @@ export function answerDependentAnchorWarning(saveAnyway: boolean): void {
   answerQuestion('dependentAnchor', saveAnyway);
 }
 
-export function answerPlanOnlyQuestion(answer: boolean): void {
-  answerQuestion('planOnly', answer);
-}
-
 export function installSiteDialogAskers(): void {
   setSiteOpenAsker((request) => askQuestion<SiteOpenChoice>('siteOpen', request));
   setSiteSaveAsker((request) => askQuestion<SiteSaveChoice>('siteSave', request));
-}
-
-export function installIfcSchemaAsker(): void {
-  setIfcSchemaAsker((question) => askQuestion<IfcSchemaAnswer>('ifcSchema', question));
-}
-
-export function installPlanOnlyAsker(): void {
-  setPlanOnlyAsker((reason) => askQuestion<boolean>('planOnly', reason));
-}
-
-export function installForeignChangesAsker(): void {
-  setForeignChangesAsker((question) => askQuestion<ForeignChangesAnswer>('foreignChanges', question));
 }
 
 export function installDependentAnchorAsker(): void {

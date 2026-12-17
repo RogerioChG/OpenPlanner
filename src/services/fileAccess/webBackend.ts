@@ -1,8 +1,5 @@
 import type { FileData, FileFilter, FileRef, OpenDialogOpts, OpenedFile, RefuseBeforePlace, SaveDialogOpts, SaveOutcome } from './fileAccessTypes';
 import { extensionOf } from '@/utils/filePath';
-import { bytesBlob, ByteWriteError } from './byteWrite';
-import { bytesReadFrom, handleStamp, placedOn, type StampOut } from './fileStamps';
-import { sourceTargetContentOfFile } from './sourceTargetContent';
 
 const hasFSA = (): boolean => typeof window !== 'undefined' && 'showOpenFilePicker' in window;
 
@@ -61,8 +58,7 @@ export function resetWebReadRefusalForTests(): void {
 
 export async function openedFromFile(file: File, ref: FileRef | null, opts?: OpenDialogOpts): Promise<OpenedFile> {
   if ((opts?.binaryExtensions ?? []).includes(extensionOf(file.name))) {
-    const handle = ref?.kind === 'handle' ? ref.handle : null;
-    return { name: file.name, content: '', bytes: bytesReadFrom(file, new Uint8Array(await file.arrayBuffer()), handle), ref };
+    return { name: file.name, content: '', bytes: new Uint8Array(await file.arrayBuffer()), ref };
   }
   return { name: file.name, content: await file.text(), ref };
 }
@@ -91,20 +87,6 @@ function downloadBlob(name: string, content: string | Uint8Array | Blob, mime?: 
   URL.revokeObjectURL(url);
 }
 
-export async function saveNewBytesDialogWeb(
-  defaultName: string, bytes: Uint8Array, opts: SaveDialogOpts,
-): Promise<SaveOutcome | null> {
-  if (opts.refuseDownload?.()) return null;
-  try { downloadBlob(defaultName, bytesBlob(bytes, opts.mime ?? 'application/octet-stream'), opts.mime); }
-  catch (error) { throw new ByteWriteError('download', error); }
-  return { ref: null, name: defaultName, viaDownload: true };
-}
-
-export async function saveNewBytesToRefWeb(ref: FileRef, _bytes: Uint8Array): Promise<boolean> {
-  if (ref.kind !== 'handle') return false;
-  throw new ByteWriteError('handle-not-exclusive');
-}
-
 export async function handleWritePermissionWeb(handle: FileSystemFileHandle): Promise<boolean> {
   if (platformRefusesWrites) return false;
   try {
@@ -114,27 +96,6 @@ export async function handleWritePermissionWeb(handle: FileSystemFileHandle): Pr
     if (isNotAllowedRefusal(err)) platformRefusesWrites = true;
     return false;
   }
-}
-
-export async function replaceHandleWithBytesWeb(
-  handle: FileSystemFileHandle, bytes: Uint8Array, stillSource: () => Promise<boolean>, refuseBeforePlace: RefuseBeforePlace,
-): Promise<boolean> {
-  const writable = await handle.createWritable();
-  try {
-    await writable.write(bytes as BufferSource);
-  } catch (error) {
-    await writable.abort().catch(() => { });
-    throw new ByteWriteError('write', error);
-  }
-  let same: boolean;
-  try { same = await stillSource(); }
-  catch (error) { await writable.abort().catch(() => {}); throw error; }
-  if (!same || refuseBeforePlace()) {
-    await writable.abort();
-    return false;
-  }
-  try { await writable.close(); } catch (error) { throw new ByteWriteError('close', error); }
-  return true;
 }
 
 interface PickedWebFile {
@@ -220,7 +181,6 @@ export async function saveDataDialogWeb(
       });
       if (await opts?.refuseTarget?.({ kind: 'handle', handle })) return null;
       if (!(await writeThroughHandle(handle, data, opts?.refuseBeforePlace))) return null;
-      if (opts?.stampOut) verifiedHandleStamp(opts.stampOut, handle, data);
       return { ref: { kind: 'handle', handle }, name: handle.name };
     } catch (err) {
       if (isAbort(err)) return null;
@@ -253,29 +213,15 @@ async function readwriteGranted(handle: FileSystemFileHandle): Promise<boolean> 
   return (await handle.requestPermission?.(opts)) === 'granted';
 }
 
-function verifiedHandleStamp(out: StampOut, handle: FileSystemFileHandle, data: FileData): void {
-  let file: File | undefined;
-  placedOn(out, {
-    stamp: async () => handleStamp(file = await handle.getFile()),
-    holds: async expected => await sourceTargetContentOfFile(file ?? await handle.getFile(), expected) === 'same',
-    ...(out.from === undefined ? {} : { writtenBetween: { from: out.from, to: Date.now() } }),
-  }, data);
-}
-
-const stampAfterWrite = (handle: FileSystemFileHandle, data: FileData, written: boolean, stampOut?: StampOut | null): boolean => {
-  if (written && stampOut) verifiedHandleStamp(stampOut, handle, data);
-  return written;
-};
-
 export async function saveToRefWeb(
-  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null, writeGranted = false, stampOut?: StampOut | null,
+  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null, writeGranted = false,
 ): Promise<boolean> {
   if (ref.kind !== 'handle') return false;
   if (platformRefusesWrites) return false;
   const { handle } = ref;
   try {
     if (!writeGranted && !(await readwriteGranted(handle))) return false;
-    return stampAfterWrite(handle, data, await writeThroughHandle(handle, data, refuseBeforePlace), stampOut);
+    return await writeThroughHandle(handle, data, refuseBeforePlace);
   } catch (err) {
     if (!isAbort(err) && !isPlatformRefusal(err)) throw err;
     if (isNotAllowedRefusal(err)) platformRefusesWrites = true;
@@ -293,11 +239,11 @@ export async function canWriteToRefWithoutPromptWeb(ref: FileRef): Promise<boole
 }
 
 export async function saveToRefWithoutPromptWeb(
-  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null, stampOut?: StampOut | null,
+  ref: FileRef, data: FileData, refuseBeforePlace?: RefuseBeforePlace | null,
 ): Promise<boolean> {
   if (!await canWriteToRefWithoutPromptWeb(ref) || ref.kind !== 'handle') return false;
   try {
-    return stampAfterWrite(ref.handle, data, await writeThroughHandle(ref.handle, data, refuseBeforePlace), stampOut);
+    return await writeThroughHandle(ref.handle, data, refuseBeforePlace);
   } catch (err) {
     if (isNotAllowedRefusal(err)) platformRefusesWrites = true;
     return false;
@@ -320,5 +266,5 @@ export function readFromRefWeb(ref: FileRef): Promise<string | null> {
 }
 
 export function readBytesFromRefWeb(ref: FileRef): Promise<Uint8Array | null> {
-  return readRefWeb(ref, async (file) => bytesReadFrom(file, new Uint8Array(await file.arrayBuffer()), ref.kind === 'handle' ? ref.handle : null));
+  return readRefWeb(ref, async (file) => new Uint8Array(await file.arrayBuffer()));
 }

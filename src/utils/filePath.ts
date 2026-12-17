@@ -26,10 +26,6 @@ export function dirnameOf(path: string): string {
   return lastSeparator < 0 ? '' : path.slice(0, lastSeparator + 1);
 }
 
-export function isIfcxName(name: string | null | undefined): boolean {
-  return !!name && /\.ifcx$/i.test(name);
-}
-
 export function isOpnName(name: string | null | undefined): boolean {
   return !!name && /\.opn$/i.test(name);
 }

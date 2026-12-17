@@ -1,34 +1,12 @@
 import { bindDefaultGridTransactionStore } from './gridTransaction';
 import { mountedPendingTextEdits } from './pendingTextEdits';
 import { createAppStoreContext } from './appStoreFactory';
-import { createIfcSaveWorker } from '@/services/ifc/saveWorker/ifcSaveWorker';
-import type { IfcOutputCompute } from './prepareIfcOutput';
-import { giveSaveWorkerDocumentBases } from './saveWorkerBase';
 
 export {
   createAppStoreContext, createAppStore,
   type AppState, type AppStore, type AppStoreContext, type ExportFormat,
 } from './appStoreFactory';
 
-const ifcSaveWorker = createIfcSaveWorker();
-const mergeSaveWorker = createIfcSaveWorker({ reuseMergeSource: true });
-const compute: IfcOutputCompute = (job, stop, document) =>
-  (job.kind === 'merge' && job.checkRename ? mergeSaveWorker : ifcSaveWorker).compute(job, stop, document);
-compute.finishRename = mergeSaveWorker.compute.finishRename;
-compute.waitForOpening = mergeSaveWorker.compute.waitForOpening;
-compute.stopWaitingForOpening = mergeSaveWorker.compute.stopWaitingForOpening;
-
-export const appStoreContext = createAppStoreContext({
-  pendingTextEdits: mountedPendingTextEdits, ifcSaveCompute: compute, ifcxClassify: ifcSaveWorker.classifyIfcx,
-  scanIfcForSave: mergeSaveWorker.scanIfcForSave,
-});
+export const appStoreContext = createAppStoreContext({ pendingTextEdits: mountedPendingTextEdits });
 export const useAppStore = appStoreContext.store;
 bindDefaultGridTransactionStore(useAppStore.getState, useAppStore.setState);
-giveSaveWorkerDocumentBases(useAppStore, {
-  get generation() { return ifcSaveWorker.generation; },
-  seed: ifcSaveWorker.seed,
-  forget: document => { ifcSaveWorker.forget(document); mergeSaveWorker.forget(document); },
-  forgetRename: mergeSaveWorker.forgetRename,
-  bindOpeningSource: mergeSaveWorker.bindOpeningSource,
-  onMergeRetired: ifcSaveWorker.onMergeRetired,
-});

@@ -1,4 +1,4 @@
-import type { IFCSaveSource } from '@/state/ifcSaveInput';
+import type { SaveSource } from '@/state/saveSource';
 import { opnBytesOf } from '@/state/opnSave';
 
 const OPN_SNAPSHOT_PREFIX = 'OPN-SNAPSHOT;base64,';
@@ -19,8 +19,13 @@ function base64ToBytes(value: string): Uint8Array {
   return bytes;
 }
 
-export async function opnRecoverySnapshot(source: IFCSaveSource): Promise<string> {
-  return OPN_SNAPSHOT_PREFIX + bytesToBase64(await opnBytesOf(source));
+export function withoutArchiveBytes(source: SaveSource): SaveSource {
+  const archive = source.xerSourceArchive;
+  return archive ? { ...source, xerSourceArchive: { ...archive, byteChunks: [] } } : source;
+}
+
+export async function opnRecoverySnapshot(source: SaveSource): Promise<string> {
+  return OPN_SNAPSHOT_PREFIX + bytesToBase64(await opnBytesOf(withoutArchiveBytes(source)));
 }
 
 export function isOpnRecoverySnapshot(snapshot: string): boolean {

@@ -9,40 +9,27 @@ export type DependentFolderRef =
 
 export interface DependentFolderFile {
   name: string;
-  text?: string;
-  bytes?: Uint8Array;
-}
-
-export interface DependentFolderReadOptions {
-  opn?: boolean;
+  bytes: Uint8Array;
 }
 
 function canPickDirectoryInBrowser(): boolean {
   return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
 }
 
-function isIfcName(name: string): boolean {
-  return name.toLowerCase().endsWith('.ifc');
-}
-
-function isOpnFileName(name: string): boolean {
+function isProjectName(name: string): boolean {
   return name.toLowerCase().endsWith('.opn');
-}
-
-function isProjectName(name: string, opts: DependentFolderReadOptions): boolean {
-  return isIfcName(name) || (!!opts.opn && isOpnFileName(name));
 }
 
 function isAbort(err: unknown): boolean {
   return err instanceof DOMException && err.name === 'AbortError';
 }
 
-function pickFilesViaInput(opts: DependentFolderReadOptions): Promise<File[] | null> {
+function pickFilesViaInput(): Promise<File[] | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = opts.opn ? '.ifc,.opn' : '.ifc';
+    input.accept = '.opn';
     input.addEventListener('cancel', () => resolve(null));
     input.onchange = () => {
       const files = [...(input.files ?? [])];
@@ -54,7 +41,6 @@ function pickFilesViaInput(opts: DependentFolderReadOptions): Promise<File[] | n
 
 export async function pickDependentFolder(
   start?: { path?: string; handle?: FileSystemDirectoryHandle | null },
-  opts: DependentFolderReadOptions = {},
 ): Promise<DependentFolderRef | null> {
   if (isTauri()) {
     const { open } = await import('@tauri-apps/plugin-dialog');
@@ -72,7 +58,7 @@ export async function pickDependentFolder(
       throw err;
     }
   }
-  const files = await pickFilesViaInput(opts);
+  const files = await pickFilesViaInput();
   return files ? { kind: 'files', files } : null;
 }
 
@@ -81,28 +67,28 @@ function joinPath(dir: string, name: string): string {
   return dir.endsWith(sep) ? `${dir}${name}` : `${dir}${sep}${name}`;
 }
 
-export async function readDependentFolder(ref: DependentFolderRef, opts: DependentFolderReadOptions = {}): Promise<DependentFolderFile[]> {
+export async function readDependentFolder(ref: DependentFolderRef): Promise<DependentFolderFile[]> {
   const out: DependentFolderFile[] = [];
   if (ref.kind === 'path') {
-    const { readDir, readFile, readTextFile } = await import('@tauri-apps/plugin-fs');
+    const { readDir, readFile } = await import('@tauri-apps/plugin-fs');
     const entries = await readDir(ref.path);
     for (const entry of entries) {
-      if (!entry.isFile || !isProjectName(entry.name, opts)) continue;
+      if (!entry.isFile || !isProjectName(entry.name)) continue;
       const path = joinPath(ref.path, entry.name);
       try {
-        out.push(isOpnFileName(entry.name) ? { name: path, bytes: await readFile(path) } : { name: path, text: await readTextFile(path) });
+        out.push({ name: path, bytes: await readFile(path) });
       } catch { }
     }
   } else if (ref.kind === 'handle') {
     for await (const entry of ref.handle.values()) {
-      if (entry.kind !== 'file' || !isProjectName(entry.name, opts)) continue;
+      if (entry.kind !== 'file' || !isProjectName(entry.name)) continue;
       try {
         out.push(await fileEntry(entry.name, await (entry as FileSystemFileHandle).getFile()));
       } catch { }
     }
   } else {
     for (const file of ref.files) {
-      if (!isProjectName(file.name, opts)) continue;
+      if (!isProjectName(file.name)) continue;
       try { out.push(await fileEntry(file.name, file)); } catch { }
     }
   }
@@ -110,7 +96,7 @@ export async function readDependentFolder(ref: DependentFolderRef, opts: Depende
 }
 
 async function fileEntry(name: string, file: File): Promise<DependentFolderFile> {
-  return isOpnFileName(name) ? { name, bytes: new Uint8Array(await file.arrayBuffer()) } : { name, text: await file.text() };
+  return { name, bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
 const DB = 'ops-dependent-folders';

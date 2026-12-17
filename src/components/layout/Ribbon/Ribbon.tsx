@@ -355,7 +355,7 @@ export function Ribbon() {
   }, [setUI]);
 
   const tabs: RibbonTab[] = [
-    'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'ifc', 'report',
+    'start', 'planning', 'resources', 'beeld', 'instellingen', 'table', 'report',
     ...(AI_MODE_AVAILABLE && aiMode ? (['ai'] as RibbonTab[]) : []),
   ];
   useRibbonTabWheel(containerRef, tabs, setActiveTab);

@@ -7,52 +7,14 @@ import type { ActivityCodeType, CustomFieldDef } from '@/types/structure';
 import type { CustomTaskType } from '@/types/taskType';
 import type { Baseline, ComparedBaselineIds } from '@/types/baseline';
 import type { CompanyPool } from '@/types/library';
-import type { RecordedFieldKey } from '@/services/ifc/ifcTaskSlots';
+import type { RecordedFieldKey } from '@/services/scheduleIo/recordedSlots';
 import type { RecordedSourceFormat, RecordedTime } from '@/engine/scheduler/recordedDates';
 import type { XerResourceCatalog } from './xer/xerResources';
 import type { XerResourceIssue, XerTaskResourceSource } from './xer/xerResourceTypes';
 import type { XerMetadataCatalog } from './xer/xerMetadataTypes';
 import type { XerSourceArchive } from './xerSourceArchive';
-import type { ForeignSourceRecord } from './ifc/foreign/foreignSourceMark';
-import type { IfcSource } from './ifc/foreign/ifcSource';
-
-export type IfcSourceSettlement =
-  | { readonly kind: 'ready'; readonly source: IfcSource | null }
-  | { readonly kind: 'refused'; readonly error: unknown }
-  | { readonly kind: 'reread'; readonly result: ImportResult; readonly error: unknown };
-
-export interface PendingIfcSource {
-  readonly bytes: Uint8Array;
-  settle(): Promise<IfcSourceSettlement>;
-  release(): void;
-}
 
 type XerSourceEncoding = 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252' | 'windows-1251' | 'windows-1253' | 'windows-1256';
-
-export interface CarriedOpsJson {
-  readonly owners: readonly string[];
-  readonly pset: string;
-  readonly name: string;
-  readonly args: readonly string[];
-  readonly followedBy: readonly string[];
-  readonly companionKeys?: readonly string[];
-  readonly regenerated?: readonly (string | null)[];
-  readonly superseded?: true;
-}
-
-export interface UnreadableOpsJson {
-  readonly label: string;
-  readonly ids: readonly string[];
-  readonly values: readonly CarriedOpsJson[];
-}
-
-export interface IfcTextReading {
-  readonly record: string;
-  readonly field: number;
-  readonly standard: string;
-  readonly literal: string;
-  readonly boundary?: true;
-}
 
 export interface XerTableReportMetadata {
   encoding: XerSourceEncoding;
@@ -234,7 +196,6 @@ export interface XerImportMetadata {
  * Engelse default (net als `'Imported Calendar'` in de MSPDI-reader).
  */
 export interface ImportLabels {
-  ifcxPlanSuffix?: string;
   /**
    * Projectnaam voor een bestand dat GEEN `IFCPROJECT` bevat — het noodgeval-pad voor een kapot of
    * vreemd bestand. Deze naam wordt bewust in de DATA gestempeld (anders zou de weergave terugvallen
@@ -249,9 +210,6 @@ export interface ImportLabels {
    * `i18n/importLabels.ts`.
    */
   unassignedResource?: string;
-  /** Uitleg bij tijdelijk geweigerde IFC-bouwmodellen (knownbug 110). */
-  ifcBuildingModelUnsupported?: string;
-  ifcAmbiguousTextBoundaries?: string;
 }
 
 /** Zie `ImportResult.recordedTimesOrigin`. */
@@ -260,7 +218,6 @@ export type RecordedTimesOrigin = 'xer' | 'xer-archive' | 'p6xml' | 'mspdi' | 'm
 export type { RecordedSourceFormat };
 
 export interface ImportResult {
-  ifcPlanningRepairs?: readonly import('@/services/ifc/planningRepairs').IfcPlanningRepair[];
   /** Markering van de opgeslagen rekenuitvoer; stuurt alleen de schemaovergang. */
   timeModel?: string;
   /** Tijdelijke leeshint D7, geen kalender- of taakdata in de store. */
@@ -345,22 +302,6 @@ export interface ImportResult {
    *  een gok), en irrelevant voor een verse import (die is per definitie ongewijzigd — zie
    *  `payloadFromImport`). Elke mutator wist de vlag via `markDocumentEdited`. */
   importPristine?: boolean;
-  /** `ifcObjectSeed(soort, id)` → GlobalId zoals het in het ingelezen IFC stond. Alleen gevuld door
-   *  `readIFC`, voor taken, resources, kalenders, relaties en het project: de writer geeft ze dat
-   *  GlobalId terug, zodat externe koppelingen niet breken. Objecten zonder vermelding (nieuw, of uit
-   *  een ander formaat) krijgen `ifcGuid128`.
-   *  Audit 2026-09-26. */
-  ifcGlobalIds?: Readonly<Record<string, string>>;
-  /** Per baselinerij zonder levende taak (de rij houdt haar oude id, een "weesrij"): de GlobalId die `readIFC` ervoor
-   *  aannam, gesleuteld op die id. Precies de waarde waarmee `extractBaselines` de rij probeerde te koppelen. Alleen de
-   *  merge-route leest dit (PR 12e van #804, was knownbug 1702): zo houdt een weesrij bij een merge-opslag de GlobalId
-   *  van de bron, zonder tweede afleiding. Bewust geen documentveld: `payloadFromImport` neemt het niet over, en het gaat
-   *  dus niet naar het document, undo, herstel of de gewone writer. */
-  baselineOrphanGuids?: Readonly<Record<string, string>>;
-  baselineRawOrphanTaskGuids?: Readonly<Record<string, unknown>>;
-  /** De kalenders die in het geopende IFC `LiteralTimes = .T.` hadden (`OPS_Calendar`, alleen `readIFC`). Knownbug 1026;
-   *  het waarom en de afwijking van T17 staan bij `DocumentPayload.ifcLiteralCalendarIds`. */
-  ifcLiteralCalendarIds?: string[];
   /** De OORSPRONKELIJKE bron van de vastlegging in een
    *  EIGEN IFC — alleen gevuld door `readIFC` uit `OPS_ImportProvenance.SourceFormat`. Een eigen IFC
    *  zonder deze uitspraak vergelijkt onze eigen oude solve met de nieuwe en krijgt geen modus. */
@@ -381,18 +322,6 @@ export interface ImportResult {
   xerOrigin?: 'xer-archive';
   /** Alleen XER: exact, gedeeld en immutable bronarchief; nooit solverinvoer. */
   xerSourceArchive?: XerSourceArchive;
-  /** Alleen de IFC-bytes-route (#804 fase 1a, flag `ifcForeignContent`): de bron met indeling (§4.8). Afwezig op de
-   *  route zonder flag, bij een ander formaat en als de bytes-route terugvalt op de huidige route (afwijking 7). */
-  ifcSource?: IfcSource;
-  pendingIfcSource?: PendingIfcSource;
-  /** IFC2X3 zonder model via de bytes-route: §4.11 staat alleen planning toe, met verliesmelding bij openen. */
-  ifcLegacySchemaLoss?: true;
-  ifcUnreadableJson?: readonly UnreadableOpsJson[];
-  ifcTextReadings?: readonly IfcTextReading[];
-  /** Alleen `readIFC` op een herstel-IFC of MCP-backup (#804 fase 1a, fixronde 1 en 3): de pset
-   *  `OPS_RecoveryForeignSource`, de vingerafdruk van een bron met een vreemd deel (in een backup met het doel). Alleen
-   *  crashherstel en de MCP-backup schrijven hem; een gewone opslag of export niet. Nooit schrijfinvoer. */
-  recoveryForeignSource?: ForeignSourceRecord;
   /** Selector uit OPS_XerDocument; bronproject binnen een self-contained IFC. */
   xerSourceProjectId?: string;
   /**
@@ -544,12 +473,7 @@ export interface MultiDocumentImport {
 
 /** Het resultaat van een reader op de centrale open-pijplijn. */
 export type ReadImportResult = ImportResult & {
-  readonly ifcxRead?: { readonly sha256: string; readonly byteLength: number };
   readonly opnRead?: true;
-  readonly ownIfcxPlanBytes?: Uint8Array;
-  readonly ifcxReferences?: import('./ifc/ifcx/modelReferences').IfcxModelReferences;
-  readonly ifcxModel?: import('./ifc/ifcxModelSession').ModelElements;
-  readonly ifcxImport?: Pick<import('./ifc/ifcx/foreignPlanning').ForeignIfcxPlanning, 'leftBehind' | 'convertedToManual' | 'origin' | 'planningContent'>;
 };
 
 export type OpenedImport = ReadImportResult | MultiDocumentImport;

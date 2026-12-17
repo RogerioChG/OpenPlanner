@@ -6,7 +6,6 @@
     "view": "Exibição",
     "settings": "Configurações",
     "table": "Tabela",
-    "ifc": "IFC",
     "report": "Relatório",
     "ai": "MCP",
     "aiServer": "Servidor",
@@ -108,7 +107,6 @@
     "projectSettings": "Configurações do\naplicativo",
     "language": "Idioma",
     "appearance": "Aparência",
-    "ifcInfo": "IFC - Industry Foundation Classes, no esquema do projeto (padrão: IFC 4.3 ADD2)",
     "reporting": "Relatório",
     "noRecentFiles": "Nenhum arquivo recente",
     "trace": "Rastreamento de caminho",
@@ -243,13 +241,6 @@
     "industrialTemplates": "Modelos industriais",
     "myTemplates": "Meus modelos"
   },
-  "ifc": {
-    "title": "Editor IFC",
-    "generate": "Gerar IFC",
-    "apply": "Aplicar",
-    "copy": "Copiar",
-    "lines": "linhas"
-  },
   "projectInfo": {
     "title": "Configurações do projeto",
     "name": "Nome do projeto",
@@ -296,13 +287,6 @@
       "maxPaths": "Máx. de caminhos",
       "tfAuto": "Automático (padrão)",
       "critThresholdHours": "Limite (horas, conforme o calendário da tarefa)"
-    },
-    "ifcSchema": {
-      "label": "Esquema IFC ao salvar",
-      "optionIfc4x3": "IFC 4.3",
-      "optionIfc4x3Add2": "IFC 4.3 ADD2 (padrão)",
-      "optionIfc4": "IFC4",
-      "foreignLocked": "O arquivo contém dados de outro aplicativo. Por isso, o esquema do cabeçalho original é mantido."
     }
   },
   "newProject": {
@@ -418,8 +402,6 @@
     "xerDesc": "Para o Oracle Primavera P6, como arquivo .xer.",
     "experimentalBadge": "Experimental",
     "profileHint": "Seu projeto usa atualmente o perfil {{name}}. Recomendamos o perfil {{target}} para obter a melhor compatibilidade com este formato de arquivo.",
-    "ifcLabel": "IFC",
-    "ifcDesc": "Padrão buildingSMART, no esquema IFC do projeto (padrão: IFC 4.3 ADD2). Vínculo 4D com modelos BIM.",
     "csvShort": "CSV"
   },
   "extensions": {
@@ -484,13 +466,6 @@
     "cut": "Recortar",
     "fullscreen": "Alternar tela cheia",
     "bringAllToFront": "Trazer tudo para a frente"
-  },
-  "ifcx": {
-    "projectInfo": {
-      "fileType": "Tipo de arquivo",
-      "fileTypeHint": "Para usar outro tipo de arquivo, escolha Arquivo → Salvar como no aplicativo para desktop.",
-      "schemaForIfcx": "O IFCX não tem esquema IFC. Este esquema se aplica quando você salvar o planejamento mais tarde como IFC."
-    }
   },
   "industrialTemplates": {
     "epc": {

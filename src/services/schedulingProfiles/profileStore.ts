@@ -1,5 +1,5 @@
 import type { BuiltInProfileId, SchedulingProfile } from '@/types/project';
-import { sanitizeStoredSchedulingProfile } from '@/services/ifc/schedulingOptionsRead';
+import { sanitizeStoredSchedulingProfile } from '@/services/scheduleIo/schedulingOptionsRead';
 import { builtInProfile as builtInProfileFromRegistry } from '@/engine/scheduler/conventions/registry';
 import { noteSiteHostSettingChanged } from '@/services/fileAccess/siteHostSettings';
 

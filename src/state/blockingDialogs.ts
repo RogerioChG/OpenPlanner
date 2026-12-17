@@ -26,9 +26,6 @@ export function isBlockingDialogOpen(ui: UIState): boolean {
     // Openen van/opslaan op de site wacht op een keuze; de opslaanroute houdt intussen de
     // schrijfvergrendeling vast.
     ui.pendingSiteOpen !== null || ui.pendingSiteSave !== null ||
-    // De schemavraag bij opslaan wacht op een keuze; de opslaanroute houdt intussen de
-    // schrijfvergrendeling vast.
-    ui.pendingIfcSchemaQuestion !== null || ui.pendingPlanOnlyQuestion !== null || ui.pendingForeignChangesQuestion !== null ||
     // De vraag over te krappe ankers van afhankelijke projecten (stap 1.11) wacht op een keuze; de
     // opslaanroute houdt intussen de schrijfvergrendeling vast.
     ui.pendingDependentAnchorWarning !== null ||
@@ -47,16 +44,6 @@ export function isBlockingDialogOpen(ui: UIState): boolean {
   );
 }
 
-/** Een vraag waarop een opslag onder het schrijfslot wacht (site, IFC-schema, alleen de planning, afhankelijke
- *  projecten). Zolang die openstaat start Ctrl+S geen nieuwe opslag, en staat "Wordt nog opgeslagen…" er niet overheen:
- *  het wachten hangt dan aan het antwoord van de planner (#804 stap 3). */
-export function saveQuestionOpen(ui: UIState, savingDocumentId?: string): boolean {
-  return ui.pendingSiteSave !== null || ui.pendingSiteOpen !== null || ui.pendingIfcSchemaQuestion !== null
-    || ui.pendingDependentAnchorWarning !== null || ui.pendingPlanOnlyQuestion !== null
-    || (ui.pendingForeignChangesQuestion !== null && !otherDocumentAutoSaveQuestion(ui, savingDocumentId));
-}
-
-export function otherDocumentAutoSaveQuestion(ui: UIState, documentId?: string): boolean {
-  const owner = ui.pendingForeignChangesQuestion?.autoSaveDocumentId;
-  return owner !== undefined && documentId !== undefined && owner !== documentId;
+export function saveQuestionOpen(ui: UIState): boolean {
+  return ui.pendingSiteSave !== null || ui.pendingSiteOpen !== null || ui.pendingDependentAnchorWarning !== null;
 }
