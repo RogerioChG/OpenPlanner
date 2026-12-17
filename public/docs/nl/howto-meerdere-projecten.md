@@ -14,7 +14,7 @@ Je werkt aan de woningbouw in de wijk, maar het bouwoverleg gaat ook over de ver
 2. Kies *Nieuw project* voor een lege planning, of *Bestaand project openen* om een bestand te kiezen. *Annuleren* sluit het venster.
 3. Bij *Nieuw project* vul je het venster *Nieuw project* in en klik je op *Aanmaken*.
 
-Het project verschijnt in een eigen tabblad en is meteen actief. Ook *Nieuw* en *Openen* in het lint, Ctrl+O en de voorbeelden in *Bestand › Voorbeelden* openen een project in een nieuw tabblad. Alleen een verse, lege planning die je nog niet hebt aangeraakt, wordt hergebruikt in plaats van dat er een tabblad bijkomt.
+Het project verschijnt in een eigen tabblad en is meteen actief. Ook *Nieuw* en *Openen* in het lint en Ctrl+O openen een project in een nieuw tabblad. Alleen een verse, lege planning die je nog niet hebt aangeraakt, wordt hergebruikt in plaats van dat er een tabblad bijkomt.
 
 ### Wisselen tussen projecten
 

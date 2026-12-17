@@ -27,8 +27,8 @@ function must(label, r) {
   return r;
 }
 
-const EXAMPLE = join(root, 'examples', '01-grachtenpand-amsterdam.ifc');
-const EXPECTED = { name: 'New-Build Canal House, Amsterdam', start: '2027-03-01', finish: '2028-01-12T16:00', tasks: 51 };
+const EXAMPLE = join(root, 'tests', 'fixtures', 'planningen', 'plan-01.ifc');
+const EXPECTED = { name: 'Plan 01', start: '2027-03-01', finish: '2028-01-12T16:00', tasks: 51 };
 const MODEL = join(root, 'tests', 'fixtures', 'ifc-foreign', 'eigen-plus-model.ifc');
 const MODEL_FOREIGN = { format: 'ifc', schema: 'IFC4X3_ADD2', objectCount: 90 };
 

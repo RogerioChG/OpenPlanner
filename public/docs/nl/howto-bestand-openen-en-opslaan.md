@@ -46,11 +46,9 @@ Staat er bij het starten een venster open, zoals het welkomstvenster, dan opent 
 
 Kies *Start › Bestand › Recent* en klik op een bestand in de lijst, of kies *Bestand › Recent*. De lijst bewaart maximaal tien bestanden die de app opnieuw kan openen. Downloads en geëxporteerde voortgangsbladen komen er niet bij. Ook hier verschijnt standaard bij CSV, MS Project XML, Primavera P6 XML, `.mpp` en `.xer` de uitleg over het formaat. De desktopapp toont bij elk bestand het pad, een browser alleen de naam.
 
+Wil je een bestand niet meer in de lijst zien, wijs het dan aan en klik op het kruisje rechts ervan. Met *Lijst wissen*, rechts boven de lijst, haal je alle bestanden er in één keer uit. Het bestand zelf blijft staan; alleen de verwijzing in *Recent* verdwijnt. Dat is niet ongedaan te maken.
+
 Kan de app een bestand uit de lijst niet meer lezen, bijvoorbeeld omdat je het verplaatste, dan verdwijnt het zonder melding uit de lijst. In browsers zonder bestandstoegang, zoals Firefox, blijft *Recent* leeg.
-
-### Een voorbeeld openen
-
-Kies *Bestand › Voorbeelden* en klik op een voorbeeldproject. Het opent in een tabblad, zonder bestand: *Opslaan* vraagt dus waar je het wilt bewaren.
 
 ### Opslaan
 

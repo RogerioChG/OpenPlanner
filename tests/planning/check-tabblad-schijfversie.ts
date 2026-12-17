@@ -32,14 +32,15 @@ import { InProcessWorker } from './inProcessSaveWorker';
 import { checkVoltooid } from './checkKit';
 import { settledAfterOpen, until } from './scanNaOpenen';
 import { STAMP_TICK_MS, writtenBytesOf } from '@/services/fileAccess/fileStamps';
+import { seedTestLibrary } from './proefBibliotheek';
 
 installDeterminism();
 await loadStore();
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const modelBytes = new Uint8Array(readFileSync(join(root, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
-const plainBytes = () => new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
-const otherPlainBytes = () => new Uint8Array(readFileSync(join(root, 'public/examples/10-villa-wassenaar.ifc')));
-const withoutLiteralBytes = () => new Uint8Array(readFileSync(join(root, 'public/examples/showcase-verbouwing-eengezinswoning.ifc')));
+const plainBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
+const otherPlainBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-10.ifc')));
+const withoutLiteralBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/showcase-klein.ifc')));
 const dir = mkdtempSync(join(tmpdir(), 'ops-schijfversie-'));
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');
 const print = (data: Uint8Array) => ({ sha256: sha(data), byteLength: data.byteLength });
@@ -259,7 +260,7 @@ await check('onbekend bij openen zonder eigen bestand, van de site, met de flag 
     assert.deepEqual(known(store, original), onDisk(own), 'het origineel houdt zijn hash');
     store.getState().switchDocument(original);
     assert.equal(origin(store), 'opened', 'een tabbladwissel houdt de herkomst');
-    const changedText = new TextDecoder().decode(plainBytes()).replace("'Zuidas Office Building'", "'Zuidas, gewijzigd'");
+    const changedText = new TextDecoder().decode(plainBytes()).replace("'Plan 03'", "'Zuidas, gewijzigd'");
     const changed = await readIfcFromText(changedText, undefined, { ifcBytes: true });
     assert(changed.ifcSource && changed.ifcSource.sha256 !== onDisk(own).sha256, 'een bron met andere bytes dan het eigen bestand');
     store.getState().applyProjectEdit(changed);
@@ -726,7 +727,7 @@ await check('A2, Exporteren → IFC en de export met de resourcebibliotheek over
     assert.equal(origin(store), 'written', 'Exporteren → IFC over het eigen bestand is een eigen schrijfactie');
     assert.equal(await ctrlS(store), true);
     assert.deepEqual(known(store), onDisk(own));
-    const companyId = store.getState().seedDemoLibrary();
+    const companyId = seedTestLibrary(store);
     store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
     edit(store);
     const library = join(dir, 'export-bibliotheek.ifc'), picks = ipc.picks();
@@ -785,7 +786,7 @@ await check('ronde 1: de resourcebibliotheek over de eigen handle in de browser 
   const text = (handle: FakeHandle) => new TextDecoder().decode(handleFiles.get(handle.name)!);
   try {
     const { store } = await openAt(handleRef(own), plainBytes());
-    const companyId = store.getState().seedDemoLibrary();
+    const companyId = seedTestLibrary(store);
     store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
     edit(store);
     assert.equal(await ctrlS(store), true);
@@ -966,7 +967,7 @@ for (const platform of ['linux', 'windows'] as const) {
             const elsewhere = join(dir, `tabel-${platform}-${flag}-${route}-${target}-elders.ifc`);
             const context = await openAt({ kind: 'path', path: own }, plainBytes(), undefined, flag);
             const store = context.store;
-            const companyId = store.getState().seedDemoLibrary();
+            const companyId = seedTestLibrary(store);
             store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
             edit(store);
             assert.equal(await ctrlS(store), true, `${label}: opslaan vooraf`);
@@ -1036,7 +1037,7 @@ await check('A2-tabel, browser: de eigen handle krijgt de vingerafdruk van de ge
       }
       try {
         const { store } = await openAt(handleRef(own), plainBytes());
-        const companyId = store.getState().seedDemoLibrary();
+        const companyId = seedTestLibrary(store);
         store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
         edit(store);
         assert.equal(await ctrlS(store), true, `${label}: opslaan vooraf`);
@@ -1263,7 +1264,7 @@ for (const flag of [false, true] as const) {
           const elsewhere = join(dir, `aanroepen-${flag}-${route}-${target}-elders.ifc`);
           const context = await openAt({ kind: 'path', path: own }, withoutLiteralBytes(), undefined, flag);
           const store = context.store;
-          const companyId = store.getState().seedDemoLibrary();
+          const companyId = seedTestLibrary(store);
           store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
           edit(store);
           assert.equal(await ctrlS(store), true);
@@ -1305,7 +1306,7 @@ await check('volgorde 1: de export met de resourcebibliotheek schrijft beide del
   onHandleWrite = name => { if (name === own.name) written.push(name); };
   try {
     const { store } = await openAt(handleRef(own), plainBytes());
-    const companyId = store.getState().seedDemoLibrary();
+    const companyId = seedTestLibrary(store);
     store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
     edit(store);
     assert.equal(await ctrlS(store), true);
@@ -1368,7 +1369,7 @@ await check('de schrijfrij: elke exportroute schrijft het eigen doel en legt de 
     onHandleWrite = name => { if (name === own.name) writes.push(isProjectFileWriteBusy()); };
     try {
       const { store } = await openAt(handleRef(own), plainBytes());
-      const companyId = store.getState().seedDemoLibrary();
+      const companyId = seedTestLibrary(store);
       store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
       edit(store);
       assert.equal(await ctrlS(store), true);

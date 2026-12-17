@@ -71,7 +71,7 @@ function sameAsClassicLoop(label: string, text: string, mustUseGrammar = false):
   if (read.outcome !== classicLoopOutcome(text)) failures.push(`${label}: andere entiteiten dan de lus van main`);
 }
 
-const showcase = readFileSync(resolve('public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+const showcase = readFileSync(resolve('tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
 const firstTask = showcase.indexOf('\n#52=IFCTASK(') + 1;
 const closing = showcase.lastIndexOf('ENDSEC;');
 const splitAt = (terminator: string, header = 'DATA;') =>
@@ -204,7 +204,7 @@ function ifcFiles(dir: string): string[] {
   }
   return out;
 }
-const corpus = [...ifcFiles(resolve('public/examples')), ...ifcFiles(resolve('tests'))].sort();
+const corpus = [...ifcFiles(resolve('tests/fixtures/planningen')), ...ifcFiles(resolve('tests'))].sort();
 for (const path of corpus) sameAsClassicLoop(`corpus ${path.slice(resolve('.').length + 1)}`, readFileSync(path, 'utf8'));
 eq('het corpus telt bestanden', corpus.length > 50, true);
 
@@ -216,7 +216,7 @@ const random = (n: number) => {
 const inserts = [' ', '\n', '\t', '\r\n', '\u0001', '\u007f', '/* c */', '/*\n*/', '\\N\\', 'ENDSEC;\nDATA;\n', 'ENDSEC ;\nDATA;\n',
   'endsec;\ndata;\n', 'ENDSEC/**/;\nDATA;\n', "ENDSEC;\nDATA('x',('IFC4'));\n", 'ENDSEC\n;\nDATA\n;\n', '#',
   'x', "'", '(', '\uFEFF', '"0F"', '<u>', '.T.', '1.5E3', '\\X2\\00E9\\X0\\', '\u0000'];
-const sources = [showcase, readFileSync(resolve('public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8')];
+const sources = [showcase, readFileSync(resolve('tests/fixtures/planningen/showcase-klein.ifc'), 'utf8')];
 const fuzzCount = 400;
 for (let k = 0; k < fuzzCount; k++) {
   let text = sources[k % sources.length];

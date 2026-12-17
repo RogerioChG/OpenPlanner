@@ -759,7 +759,7 @@ async function main(): Promise<void> {
   //     gedragen is (één baseline wissen: de kop beweegt dan mee, E1). Op de oude showcase is `OPS_Baselines` dat nooit, ook
   //     niet zonder weesrij: zijn JSON blijft in de vorm van de bron (een baseline vastleggen of wissen weigert daar al op het
   //     onbewerkte bestand, ook op de basis). Daar meet 7b alleen de weesrij na taak wissen, en dat het zo blijft.
-  const showcase = withWall(read('tests/planning/fixtures/oude-tags/v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc'));
+  const showcase = withWall(read('tests/planning/fixtures/oude-tags/v2026.7.12-data-showcase-klein.ifc'));
   /** Per weesrij (`baseline#plaats`): de taak-id en de GlobalId die de lezer van `bytes` ervoor aannam (zijn eigen lezing,
    *  `baselineOrphanGuids`); `guids`: eerst de GlobalIds van het domein (een domein dat nog niet geschreven is). */
   async function orphanRows(d: Domain, bytes: Uint8Array, guids?: Readonly<Record<string, string>>): Promise<Map<string, { id: string; guid: string }>> {

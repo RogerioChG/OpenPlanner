@@ -600,9 +600,6 @@
     "autoFitColumnsHint": "Elke kolom van de taaktabel past zijn breedte aan zijn inhoud aan; een kolom die je zelf versleept, houdt jouw breedte.",
     "autoCalcCPM": "Automatisch berekenen",
     "autoCalcCPMHint": "Herberekent de planning automatisch zodra deze verouderd raakt, in plaats van te wachten op F5.",
-    "constructionModeSection": "Bouwmodus",
-    "constructionMode": "Bouwmodus inschakelen",
-    "constructionModeHint": "Nieuwe projecten krijgen een bouwkalender met Nederlandse feestdagen, een bouwvak en fasesjablonen; bestaande projecten veranderen niet.",
     "scrollMode": "Scrollen en zoomen",
     "scrollModePosition": "Positie",
     "scrollModeModifier": "Toetsen",
@@ -716,7 +713,6 @@
       "documentChrome": "tabbladen, documenten, projecten, wisselen, tabs, pil",
       "ribbonWheel": "lint, muiswiel, tabblad, ribbon",
       "autoFitColumns": "kolom, kolombreedte, tabel, taaktabel, breedte",
-      "constructionMode": "bouw, bouwkalender, feestdagen, bouwvak, sjablonen, fasering",
       "autoCalc": "berekenen, herberekenen, F5, CPM, automatisch",
       "taskTypes": "taaktype, Task Type, Duration Type, werk, inzet, MS Project, P6",
       "mixedDayHour": "uren, dagen, duureenheid, urenplanning",
@@ -1268,15 +1264,7 @@
       "region": "Regio",
       "regionNone": "Landelijk",
       "regionFederal": "Federaal",
-      "bouwvakLabel": "Bouwvak",
-      "bouwvak": {
-        "none": "Geen",
-        "noord": "Noord",
-        "midden": "Midden",
-        "zuid": "Zuid"
-      },
       "preview": "{{n}} feestdagen, {{from}}–{{to}}",
-      "bouwvakHint": "Adviesdatums — controleer bij Bouwend Nederland",
       "apply": "Genereren",
       "cancel": "Annuleren"
     },
@@ -1368,7 +1356,6 @@
       "shiftPreset": "Ploeg",
       "breakHint": "Een gat tussen twee banden is een pauze — pas de tijden naar wens aan."
     },
-    "defaultConstructionName": "Bouwkalender NL",
     "defaultStandardName": "Standaardkalender",
     "countryCalendarName": "Kalender {{country}}"
   },
@@ -1566,8 +1553,6 @@
     "step4Body": "De histogramstrook toont de resourcebelasting onder de Gantt — handig om overallocatie te zien.",
     "step5Title": "Rapporten",
     "step5Body": "Op het tabblad Rapport maak je afdrukbare overzichten van je planning.",
-    "step6Title": "Voorbeeldprojecten",
-    "step6Body": "Bij Bestand → Voorbeelden vind je kant-en-klare planningen om mee te starten of van te leren.",
     "previous": "Vorige",
     "next": "Volgende",
     "skip": "Overslaan",

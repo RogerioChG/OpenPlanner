@@ -38,4 +38,3 @@ Exemplo: *Site cabin* recebe SS de *Groundwork* (segunda-feira, 7 de junho de 20
 
 - [Adicionando relações](docs://howto-relaties-leggen): os passos para adicionar uma relação do tipo SS ou FF.
 - [Opções de cálculo e convenções](docs://ref-rekenopties-en-conventies): o que significa crítico e como a folga funciona.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): contém o hammock *Structural works tower A (LOE)*.

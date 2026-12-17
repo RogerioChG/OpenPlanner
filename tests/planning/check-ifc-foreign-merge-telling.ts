@@ -64,7 +64,7 @@ const MAX_PER_SOORT_EXTRA = 5;
 const PLANNING_FIXTURES = '../../planning/fixtures';
 const OLD_OWN = `${PLANNING_FIXTURES}/oude-tags`;
 const H7 = `${PLANNING_FIXTURES}/h7-tijden-oude-writer.ifc`;
-const EXAMPLES = '../../../public/examples';
+const EXAMPLES = '../planningen';
 const files = [
   ...readdirSync(FOREIGN).filter(f => f.endsWith('.ifc')),
   ...readdirSync(join(FOREIGN, 'council')).filter(f => f.endsWith('.ifc')).map(f => `council/${f}`),
@@ -253,7 +253,7 @@ async function runEdits(shown: string, bytes: Uint8Array, opened: Opened, route:
 }
 
 // 1571: exact twaalf vaste reeksen, ieder op een werkelijk opgeslagen en heropende beginstand.
-for (const file of ['eigen-plus-model.ifc', `${EXAMPLES}/03-kantoorgebouw-zuidas.ifc`, 'oud-eigen-0.1-plus-model.ifc']) {
+for (const file of ['eigen-plus-model.ifc', `${EXAMPLES}/plan-03.ifc`, 'oud-eigen-0.1-plus-model.ifc']) {
   const shown = shownName(file) + (ownPath(file) ? ' + wand' : '');
   try {
     const bytes = await savedSequenceStart(bytesOf.get(shown)!);
@@ -268,7 +268,7 @@ for (const file of ['eigen-plus-model.ifc', `${EXAMPLES}/03-kantoorgebouw-zuidas
 }
 
 // 7d: vier aanvullende reeksen op dezelfde drie bronnen, elk met echte opgeslagen voorbereiding.
-for (const file of ['eigen-plus-model.ifc', `${EXAMPLES}/03-kantoorgebouw-zuidas.ifc`, 'oud-eigen-0.1-plus-model.ifc']) {
+for (const file of ['eigen-plus-model.ifc', `${EXAMPLES}/plan-03.ifc`, 'oud-eigen-0.1-plus-model.ifc']) {
   const shown = shownName(file) + (ownPath(file) ? ' + wand' : '');
   try {
     const raw = bytesOf.get(shown)!, saved = await savedCatalogStart(raw), single = await savedCatalogStart(raw, false);

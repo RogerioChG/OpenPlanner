@@ -214,7 +214,7 @@ again replaces the previous set. The text uses the same Markdown subset as the b
   opens one document.
 
 **Bundled project.** `openBundledProject('start.ifc')` opens an `.ifc` from your assets as a **new
-document**, exactly like an example from File → Examples: no save target or file handle, and the
+document**: no save target or file handle, and the
 active document is never overwritten — only an empty, unchanged tab is reused. The promise rejects
 when the asset is missing, is not an `.ifc`, or cannot be read.
 
@@ -254,7 +254,7 @@ when placing the guide panel so the panel can avoid it; it does not outline it. 
   `ribbon-tab:<tab>` instead. Buttons added by extensions have no anchor (yet);
 - fixed anchors for the main panels: `ribbon-tabs`, `gantt-panel`, `properties-panel`,
   `rail:properties`, `rail:resources`, `rail:warnings`, `histogram-strip`, `report-panel`,
-  `status-bar`, `backstage-examples`, `feedback-button`.
+  `status-bar`, `feedback-button`.
 
 See `docs/extensions.md` in the repository for a complete example.
 

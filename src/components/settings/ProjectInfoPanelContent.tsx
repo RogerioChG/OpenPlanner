@@ -8,7 +8,7 @@ import { Icon } from '@/components/icons';
 import { Select } from '@/components/common/Select';
 import { DateTextInput } from '@/components/common/DateTextInput';
 import { localTodayIso } from '@/utils/dateUtils';
-import { PROJECT_TEMPLATES, templatePhases, buildGeneratedCalendar, type TemplateKey } from '@/utils/projectTemplates';
+import { buildGeneratedCalendar } from '@/utils/projectTemplates';
 import {
   INDUSTRIAL_TEMPLATES, buildIndustrialWbsTemplate, industrialTemplateTitle, type IndustrialTemplateKey,
 } from '@/utils/industrialWbsTemplates';
@@ -92,15 +92,9 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
       isNew ? { profile: undefined, options: undefined }
         : { profile: project.schedulingProfile, options: project.schedulingOptions },
     );
-    const constructionMode = useAppStore(s => s.ui.constructionMode);
-    const [calState, setCalState] = useState<WizardCalendarState>(() =>
-      constructionMode
-        ? DEFAULT_WIZARD_CALENDAR
-        : { country: 'none', region: undefined, bouwvak: 'geen' },
-    );
-    const [template, setTemplate] = useState<TemplateKey | `industrial:${IndustrialTemplateKey}`>('empty');
+    const [calState, setCalState] = useState<WizardCalendarState>(DEFAULT_WIZARD_CALENDAR);
+    const [template, setTemplate] = useState<'empty' | `industrial:${IndustrialTemplateKey}`>('empty');
     const industrialKey = INDUSTRIAL_TEMPLATES.find(tpl => `industrial:${tpl.key}` === template)?.key;
-    const constructionTemplate = PROJECT_TEMPLATES.find(tpl => tpl.key === template)?.key ?? 'empty';
     const companies = useAppStore(s => s.companies);
     const defaultCompanyId = useAppStore(s => s.defaultCompanyId);
     const bindProjectToCompany = useAppStore(s => s.bindProjectToCompany);
@@ -244,9 +238,7 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
         const country = calState.country;
         const calendarName = country === 'none' || country === 'custom'
           ? tCommon('calendar.defaultStandardName')
-          : country === 'NL'
-            ? tCommon('calendar.defaultConstructionName')
-            : tCommon('calendar.countryCalendarName', { country: tCommon(`calendar.countryName.${country}`) });
+          : tCommon('calendar.countryCalendarName', { country: tCommon(`calendar.countryName.${country}`) });
         const calendar = isCustom
           ? buildGeneratedCalendar({ country: 'none', bouwvak: 'geen' }, calSpan, calendarName)
           : buildGeneratedCalendar(calState as HolidayGenParams, calSpan, calendarName);
@@ -262,7 +254,7 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
         createNewProject({
           name, description, author, company, startDate, endDate,
           calendar,
-          phaseNames: templatePhases(constructionTemplate, tMenu),
+          phaseNames: [],
           defaultTaskDurationUnit: defaultTaskDurationUnit,
           schedulingProfile: scheduling.profile,
           schedulingOptions: scheduling.options,
@@ -312,15 +304,8 @@ export const ProjectInfoPanelContent = forwardRef<ProjectInfoPanelContentHandle,
     const inputCls =
       'px-2 py-1.5 bg-surface border-[1.5px] border-[var(--theme-control-border)] rounded-[8px] text-text-primary focus:outline-none focus:border-accent focus:shadow-[0_0_0_3px_rgba(68,193,247,0.2)] transition-[border-color,box-shadow]';
 
-    const templateLabel: Record<TemplateKey, string> = {
-      empty: tMenu('newProject.tmplEmpty'),
-      woningbouw: tMenu('newProject.tmplWoningbouw'),
-      utiliteit: tMenu('newProject.tmplUtiliteit'),
-    };
     const templateOptions: { value: typeof template; label: string }[] = [
-      ...PROJECT_TEMPLATES
-        .filter(t => constructionMode || t.key === 'empty')
-        .map(t => ({ value: t.key, label: templateLabel[t.key] })),
+      { value: 'empty', label: tMenu('newProject.tmplEmpty') },
       ...INDUSTRIAL_TEMPLATES.map(t => ({ value: `industrial:${t.key}` as const, label: industrialTemplateTitle(t.key, tMenu) })),
     ];
 

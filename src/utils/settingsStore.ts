@@ -515,18 +515,6 @@ export async function saveAutoFitColumns(value: boolean): Promise<void> {
   await setSetting('autoFitColumns', value);
 }
 
-export function loadConstructionMode(): boolean {
-  if (!localStorageAvailable()) return true;
-  const raw = readLocal('ops-constructionMode');
-  if (raw === null) return true;
-  try { return JSON.parse(raw) !== false; } catch { return true; }
-}
-
-export function saveConstructionMode(value: boolean): void {
-  if (!localStorageAvailable()) return;
-  writeLocal('ops-constructionMode', JSON.stringify(value));
-}
-
 export async function saveDateNotation(value: DateNotation): Promise<void> {
   await setSetting('dateNotation', value);
 }

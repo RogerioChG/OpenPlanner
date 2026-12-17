@@ -151,3 +151,10 @@ export function removeRecent(id: string): Promise<RecentEntry[]> {
     return visibleRecents(await readRecents());
   });
 }
+
+export function removeRecents(ids: readonly string[]): Promise<RecentEntry[]> {
+  return inRecentOrder(async () => {
+    for (const id of ids) await idbDelete(DB, STORE, id);
+    return visibleRecents(await readRecents());
+  });
+}

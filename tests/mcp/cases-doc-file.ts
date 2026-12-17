@@ -1808,7 +1808,7 @@ test('export_ifc in de app met een gebouwmodel over een bestaande naam: alleen m
     const fs: McpFileFs = { ...(await realFs()), homeDir: async () => root, readFile: async p => new Uint8Array(readFileSync(p)) };
     fileToolDeps.getFs = async () => fs;
     const bytes = new Uint8Array(readFileSync(join(MCP_ROOT, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
-    const plain = new Uint8Array(readFileSync(join(MCP_ROOT, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+    const plain = new Uint8Array(readFileSync(join(MCP_ROOT, 'tests/fixtures/planningen/plan-03.ifc')));
     const otherModel = new Uint8Array(bytes); otherModel[Buffer.from(otherModel).indexOf("FILE_NAME('") + 11] ^= 1;
     const original = join(root, 'Kantoor Zuidas.ifc'); writeFileSync(original, bytes);
     const ctx = makeCtx(); await callOk('planner_import_schedule', { path: original }, ctx);
@@ -1906,7 +1906,7 @@ test('export_ifc in de app: de grenzen van de vervanging (fixronde 1 van #1179)'
     const fs: McpFileFs = { ...(await realFs()), homeDir: async () => root, readFile: async p => new Uint8Array(readFileSync(p)) };
     fileToolDeps.getFs = async () => fs;
     const bytes = new Uint8Array(readFileSync(join(MCP_ROOT, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
-    const plain = new Uint8Array(readFileSync(join(MCP_ROOT, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+    const plain = new Uint8Array(readFileSync(join(MCP_ROOT, 'tests/fixtures/planningen/plan-03.ifc')));
     const otherModel = new Uint8Array(bytes); otherModel[Buffer.from(otherModel).indexOf("FILE_NAME('") + 11] ^= 1;
     const pset = new Uint8Array(Buffer.from(Buffer.from(plain).toString('latin1').replace(/ENDSEC;\nEND-ISO-10303-21;\n?$/,
       "#99001=IFCPROPERTYSINGLEVALUE('ExternVeld',$,IFCTEXT('behouden'),$);\n"

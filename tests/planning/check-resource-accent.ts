@@ -56,7 +56,7 @@ function makeCtx(): { ctx: CanvasRenderingContext2D; fillRects: Rect[]; shapes: 
 }
 
 S().newProject();
-S().addTask({ name: 'Balktaak' });
+S().addTask({ name: 'Balktaak', taskType: 'CONSTRUCTION' });
 S().runCPM();
 const task = S().tasks[0] as Task;
 

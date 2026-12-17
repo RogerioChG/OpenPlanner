@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures/ops';
+import { openPlanningFixture } from './fixtures/planningen';
 
 const surface = (page: Page) => page.locator('[data-task-grid-surface-id="full-task-grid"]');
 
@@ -10,14 +11,6 @@ function taskCell(page: Page, taskId: string, columnId: string): Locator {
 }
 
 const dmy = (iso: string) => `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
-
-async function openExample(page: Page, name: RegExp): Promise<void> {
-  await page.locator('.ribbon-tab--file').first().click();
-  await page.locator('button.backstage-nav-item[data-tour-anchor="backstage-examples"]').click();
-  const card = page.locator('button.backstage-export-card').filter({ has: page.locator('h4', { hasText: name }) }).first();
-  await card.click();
-  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().tasks.length)).toBeGreaterThan(3);
-}
 
 interface ShownTask { id: string; start: string; finish: string; anchorStart: string; anchorFinish: string; manual: boolean; leaf: boolean; preds: number }
 
@@ -38,7 +31,7 @@ async function shownTasks(page: Page): Promise<ShownTask[]> {
 }
 
 test('tabel: Start/Einde tonen de datums van de Gantt-balk, Einde bewerken verzet de planning na F5', async ({ page, ops: _ops }) => {
-  await openExample(page, /Refurbishment/i);
+  await openPlanningFixture(page, 'showcase-klein.ifc', 4);
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ dateNotation: 'dmy' }));
   await page.getByRole('button', { name: /^(Table|Tabel)$/ }).click();
   await expect(surface(page).locator('[role="grid"]')).toBeVisible();
@@ -156,7 +149,7 @@ test('tabel: Start/Einde tonen de datums van de Gantt-balk, Einde bewerken verze
 });
 
 test('tabel: Gepland einde van een automatisch geplande taak weigert met een reden', async ({ page, ops: _ops }) => {
-  await openExample(page, /Refurbishment/i);
+  await openPlanningFixture(page, 'showcase-klein.ifc', 4);
   const target = (await shownTasks(page)).find(task => task.leaf && !task.manual && task.preds > 0)!;
   await page.evaluate(() => {
     const s = window.__OPS__!.store.getState();

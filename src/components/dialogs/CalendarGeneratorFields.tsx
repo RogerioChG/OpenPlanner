@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/icons';
-import { useAppStore } from '@/state/appStore';
 import { Select } from '@/components/common/Select';
 import { HOLIDAY_COUNTRIES, HOLIDAY_SETS, isHolidayCountry } from '@/engine/calendar/holidays';
 import {
@@ -9,11 +8,6 @@ import {
 } from '@/engine/calendar/generateCalendarHolidays';
 
 const PICKER_COUNTRIES = ['BR', ...HOLIDAY_COUNTRIES.filter(c => c !== 'BR')] as const;
-
-const BOUWVAK_CHOICES: BouwvakChoice[] = ['geen', 'noord', 'midden', 'zuid'];
-const BOUWVAK_I18N_KEY: Record<BouwvakChoice, 'none' | 'noord' | 'midden' | 'zuid'> = {
-  geen: 'none', noord: 'noord', midden: 'midden', zuid: 'zuid',
-};
 
 export function accentChipClass(active: boolean): string {
   return 'px-2.5 py-1.5 rounded-[8px] border-[1.5px] transition-colors ' + (active
@@ -40,12 +34,11 @@ export function CalendarGeneratorFields({
 }) {
   const { t: tCommon } = useTranslation('common');
   const [expanded, setExpanded] = useState(false);
-  const constructionMode = useAppStore(s => s.ui.constructionMode);
   useEffect(() => {
-    if (!constructionMode && value.bouwvak !== 'geen') {
+    if (value.bouwvak !== 'geen') {
       onChange({ bouwvak: 'geen' });
     }
-  }, [constructionMode, value.bouwvak, onChange]);
+  }, [value.bouwvak, onChange]);
 
   const isKnownCountry = value.country === 'none' || isHolidayCountry(value.country);
   const set = isHolidayCountry(value.country) ? HOLIDAY_SETS[value.country] : undefined;
@@ -93,32 +86,6 @@ export function CalendarGeneratorFields({
           </div>
         )}
       </div>
-
-      {constructionMode && value.country === 'NL' && (
-        <div className="flex flex-col gap-1">
-          <label className="text-text-secondary font-medium">{tCommon('calendar.generate.bouwvakLabel')}</label>
-          <div className="flex gap-1.5">
-            {BOUWVAK_CHOICES.map(choice => {
-              const active = value.bouwvak === choice;
-              return (
-                <button
-                  key={choice}
-                  type="button"
-                  onClick={() => onChange({ bouwvak: choice })}
-                  className={accentChipClass(active)}
-                >
-                  {tCommon(`calendar.generate.bouwvak.${BOUWVAK_I18N_KEY[choice]}`)}
-                </button>
-              );
-            })}
-          </div>
-          {value.bouwvak !== 'geen' && (
-            <span className="!text-body italic text-text-secondary">
-              {tCommon('calendar.generate.bouwvakHint')}
-            </span>
-          )}
-        </div>
-      )}
 
       {isKnownCountry && (
       <div className="flex flex-col gap-1 border-t border-border pt-2">

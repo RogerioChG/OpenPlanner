@@ -38,4 +38,3 @@ Voorbeeld: *Bouwplaats* krijgt SS vanaf *Grondwerk* (maandag 7 juni 2027) en FF 
 
 - [Relaties leggen](docs://howto-relaties-leggen): de stappen om een relatie met type SS of FF te leggen.
 - [Rekenopties en conventies](docs://ref-rekenopties-en-conventies): wat kritiek betekent en hoe speling werkt.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): bevat de hammock *Structural works tower A (LOE)*.

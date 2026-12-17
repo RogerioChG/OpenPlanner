@@ -86,9 +86,9 @@ async function saved(label: string, src: string, edit: (d: Domain) => Promise<Do
   const src = replace(council, "#560=IFCRELDEFINESBYPROPERTIES('0g$VWXuTfHyRWZTqguuCOL',#6,$,$,(#13),#559);", shared);
   await saved(label, src, (d) => storeEdit(d, s => {
     s.setProject({ name: 'Eigen projectnaam' });
-    s.deleteTask(d.tasks.find(t => t.name === 'Set up site')!.id);
+    s.deleteTask(d.tasks.find(t => t.name === 'Task 0002')!.id);
   }), ["#560=IFCRELDEFINESBYPROPERTIES('0g$VWXuTfHyRWZTqguuCOL',#6,$,$,(#13),#559);"], (reread) => {
-    eq(`${label}: heropend zonder de taak`, [reread.project.name, reread.tasks.some(t => t.name === 'Set up site')], ['Eigen projectnaam', false]);
+    eq(`${label}: heropend zonder de taak`, [reread.project.name, reread.tasks.some(t => t.name === 'Task 0002')], ['Eigen projectnaam', false]);
   });
 }
 
@@ -196,9 +196,9 @@ async function saved(label: string, src: string, edit: (d: Domain) => Promise<Do
     [shared(90091, g('0Tweede0gedeeld'), '#13,#52')]);
   await saved(label, src, (d) => storeEdit(d, s => {
     s.setProject({ name: 'Eigen projectnaam' });
-    s.deleteTask(d.tasks.find(t => t.name === 'Set up site')!.id);
+    s.deleteTask(d.tasks.find(t => t.name === 'Task 0002')!.id);
   }), [shared(560, '0g$VWXuTfHyRWZTqguuCOL', '#13'), shared(90091, g('0Tweede0gedeeld'), '#13')], (reread) => {
-    eq(`${label}: heropend zonder de taak`, [reread.project.name, reread.tasks.some(t => t.name === 'Set up site')], ['Eigen projectnaam', false]);
+    eq(`${label}: heropend zonder de taak`, [reread.project.name, reread.tasks.some(t => t.name === 'Task 0002')], ['Eigen projectnaam', false]);
   });
 }
 
@@ -208,9 +208,9 @@ async function saved(label: string, src: string, edit: (d: Domain) => Promise<Do
   const src = replace(council, "#560=IFCRELDEFINESBYPROPERTIES('0g$VWXuTfHyRWZTqguuCOL',#6,$,$,(#13),#559);", rel('#13,#52'));
   await saved(label, src, (d) => storeEdit(d, s => {
     s.setProject({ name: 'Eigen projectnaam' });
-    s.deleteTask(d.tasks.find(t => t.name === 'Set up site')!.id);
+    s.deleteTask(d.tasks.find(t => t.name === 'Task 0002')!.id);
   }), [rel('#13')], (reread) => {
-    eq(`${label}: heropend zonder de taak`, [reread.project.name, reread.tasks.some(t => t.name === 'Set up site')], ['Eigen projectnaam', false]);
+    eq(`${label}: heropend zonder de taak`, [reread.project.name, reread.tasks.some(t => t.name === 'Task 0002')], ['Eigen projectnaam', false]);
   });
 }
 
@@ -239,10 +239,10 @@ async function saved(label: string, src: string, edit: (d: Domain) => Promise<Do
   const rel = `#90121=IFCRELDEFINESBYPROPERTIES('${g('0Taak0baselines')}',#6,$,$,(#51),#322);`;
   await saved(label, atEnd(eigen, [rel]), (d) => storeEdit(d, s => {
     s.setProject({ name: 'Eigen projectnaam' });
-    s.deleteTask(d.tasks.find(t => t.name === 'Set up site')!.id);
+    s.deleteTask(d.tasks.find(t => t.name === 'Task 0002')!.id);
     for (const b of [...s.baselines]) s.deleteBaseline(b.id);
   }), [], (reread, _opened, out) => {
-    eq(`${label}: heropend zonder taak en baselines`, [reread.tasks.some(t => t.name === 'Set up site'), reread.baselines?.length ?? 0], [false, 0]);
+    eq(`${label}: heropend zonder taak en baselines`, [reread.tasks.some(t => t.name === 'Task 0002'), reread.baselines?.length ?? 0], [false, 0]);
     eq(`${label}: de baselinegegevens zijn weg`, out.split('\n').filter(l => /^#(319|320|321|322|90121)=/.test(l)), []);
   });
 }
@@ -257,7 +257,7 @@ async function saved(label: string, src: string, edit: (d: Domain) => Promise<Do
 }
 
 {
-  const input = readIFC(readFileSync(join(ROOT, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8'));
+  const input = readIFC(readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8'));
   const written = writeIfcProjection(input, new Date('2026-12-07T10:00:00Z'));
   const keyOf = new Map([...written.idMap].map(([key, id]) => [id, key]));
   const ownerId = (id: number) => {

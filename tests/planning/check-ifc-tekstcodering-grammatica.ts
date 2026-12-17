@@ -28,10 +28,10 @@ const ifcFiles = (dir: string): string[] => readdirSync(join(root, dir)).flatMap
   if (statSync(join(root, path)).isDirectory()) return ifcFiles(path);
   return name.endsWith('.ifc') ? [path] : [];
 });
-const CORPUS = [...ifcFiles('tests/planning/fixtures'), ...ifcFiles('public/examples')]
+const CORPUS = [...ifcFiles('tests/planning/fixtures'), ...ifcFiles('tests/fixtures/planningen')]
   .map(path => [path, readFileSync(join(root, path), 'utf8')] as const);
 
-const VILLA = CORPUS.find(([path]) => path.endsWith('oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc'))![1];
+const VILLA = CORPUS.find(([path]) => path.endsWith('oude-tags/v2026.7.7-urentaak-plan-10.ifc'))![1];
 const BOMEN = "#44=IFCTASK('$F5XyziXjNzN3PA$1zGNM9',#6,'Bomen beschermen','$'";
 const OPS_01_TAIL = "'Open Planner Studio 0.1','Open Planner Studio','');";
 const swap = (content: string, from: string, to: string) => {

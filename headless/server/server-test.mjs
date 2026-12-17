@@ -69,7 +69,7 @@ const rssKb = (pid) => {
 };
 const health = async (port) => (await fetch(`http://127.0.0.1:${port}/healthz`)).json();
 
-const example = readFileSync(join(here, '..', '..', 'examples', '01-grachtenpand-amsterdam.ifc'), 'utf8');
+const example = readFileSync(join(here, '..', '..', 'tests', 'fixtures', 'planningen', 'plan-01.ifc'), 'utf8');
 const markerIfc = readFileSync(join(here, 'fixtures', 'log-marker.ifc'), 'utf8');
 const pureOldOpsIfc = readFileSync(join(here, '..', '..', 'tests', 'planning', 'fixtures', 'h7-kalender-oude-writer.ifc'), 'utf8');
 const oldOpsIfc = pureOldOpsIfc.replace(/\nENDSEC;\s*END-ISO-10303-21;/,

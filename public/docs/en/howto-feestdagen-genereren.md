@@ -1,24 +1,21 @@
-# Generating holidays and the construction holiday
+# Generating holidays
 
-Goal: have the holidays of a country, and possibly the construction holiday, filled into a calendar, and add a day or period off of your own where needed.
+Goal: have the holidays of a country filled into a calendar, and add a day or period off of your own where needed.
 
 ## When you need this
 
-Without holidays the app simply plans work on Christmas or Tiradentes. A new project already gets the Brazilian national holidays, as long as *Construction mode* is on. You generate again if you need another country or region, if you want to include the construction holiday, or if your project falls outside the years for which holidays were created. Those years matter: to the app a day outside them is simply a work day. How the app takes a holiday into account when counting, you can read in [Calendar windows](docs://ref-kalenders).
-
-The **construction holiday** (*bouwvak*) is the collective holiday in the Dutch building industry, three weeks in summer. You only get it for a calendar whose holidays were generated for the Netherlands, for example in a file from Open Planner Studio. In the app it is off by default.
+Without holidays the app simply plans work on Christmas or Tiradentes. A new project already gets the Brazilian national holidays. You generate again if you need another country or region, or if your project falls outside the years for which holidays were created. Those years matter: to the app a day outside them is simply a work day. How the app takes a holiday into account when counting, you can read in [Calendar windows](docs://ref-kalenders).
 
 ## Steps
 
-### Generating holidays
+### Filling in a country's holidays
 
 1. Choose *Planning › Calendar › Calendar* and pick on the left the calendar the holidays must go into.
 2. Click *Generate holidays…*. Under the button a block with the choices opens.
 3. Choose the *Country*: Brazil (at the top), Germany, Belgium, France, United Kingdom, Austria, Switzerland, United States, Canada, Bolivia, Spain, Italy, Poland, Portugal, Czechia, Sweden, Denmark, Norway, Finland, or *No holidays*. The Netherlands is only in the list for a calendar whose holidays were generated for the Netherlands before. For a number of countries a *Region* list appears as well, for example a federal state in Germany. *National* leaves only the holidays that apply everywhere.
-4. For the Netherlands, choose the *Construction holiday*: *None* (default), *North*, *Central* or *South*. The construction holiday appears as one period in the list, for example *Bouwvak (Noord)*, three weeks from Monday to Friday. You only see this choice if *Construction mode* is on.
-5. Under the choices is a summary, such as *21 holidays, 2026–2028*. Click it to see the dates.
-6. Click *Generate*. The *Holidays* list is now filled.
-7. Click *Apply*. The app recalculates the schedule right away.
+4. Under the choices is a summary, such as *21 holidays, 2026–2028*. Click it to see the dates.
+5. Click *Generate*. The *Holidays* list is now filled.
+6. Click *Apply*. The app recalculates the schedule right away.
 
 For Brazil the app puts the national public holidays by law in the list each year: Confraternização Universal (1 January), Paixão de Cristo (Good Friday), Tiradentes (21 April), Dia Mundial do Trabalho (1 May), Independência do Brasil (7 September), Nossa Senhora Aparecida (12 October), Finados (2 November), Proclamação da República (15 November), Dia Nacional de Zumbi e da Consciência Negra (20 November, from 2024) and Natal (25 December). Optional days off, such as Carnival, Ash Wednesday and Corpus Christi, are not included, nor are state and municipal holidays. Add them yourself as a day off if your project takes them off.
 
@@ -41,7 +38,7 @@ The years follow the project period: from the year before the start date through
 
 ### Regenerating after a new project period
 
-If your project shifts, or gets a later end date, the holidays no longer cover the new years. The app says so in the *Calendars* window, for example *Holidays cover 2025–2028; regenerate through 2030?* Then click *Regenerate*. The app uses the same choices as last time (country, region, construction holiday) for the years of the project. If the list differs from the previously generated list, the app asks before replacing the days off. Choose *Cancel* to keep your edited list. Then click *Apply*. The message about the years only appears for a calendar whose holidays were generated earlier.
+If your project shifts, or gets a later end date, the holidays no longer cover the new years. The app says so in the *Calendars* window, for example *Holidays cover 2025–2028; regenerate through 2030?* Then click *Regenerate*. The app uses the same choices as last time (country and region) for the years of the project. If the list differs from the previously generated list, the app asks before replacing the days off. Choose *Cancel* to keep your edited list. Then click *Apply*. The message about the years only appears for a calendar whose holidays were generated earlier.
 
 ### Adding a day or period off of your own
 
@@ -62,8 +59,6 @@ Choose *No holidays* under *Country* and click *Generate*. The list is then empt
 
 **Good Friday is included.** If your company works on Paixão de Cristo (Good Friday), remove that row with the bin.
 
-**The construction holiday dates are advisory dates.** The app knows them for 2025 up to and including 2028; for other years it makes a rough estimate. With a construction holiday chosen it therefore says *Advisory dates — verify with Bouwend Nederland*. Adjust the period in the list if needed.
-
 **An invalid row.** A row without a valid *From*, an *Until* that lies before *From* or an unreadable date gets a red message, for example *The end date is before the start date.* *Apply* is disabled until you fix it.
 
 **With a new project.** The *New project* window has the same choices under *Holiday set*. With *Custom…* you start without holidays; after creating, the *Calendars* window opens so that you can fill them in yourself.
@@ -73,4 +68,3 @@ Choose *No holidays* under *Country* and click *Generate*. The list is then empt
 - [Creating and assigning a calendar](docs://howto-kalender-maken-en-toewijzen): making a calendar of your own to put holidays in.
 - [Calendar windows](docs://ref-kalenders): all fields of the calendar windows.
 - [New project and Project settings](docs://ref-projectinfo): the holiday set for a new project.
-- [6 New Terraced Houses, De Akkers](examples://showcase-rijwoningen-de-akkers.ifc): besides the holidays, the project calendar has a period off *Frost delay, foundations*.

@@ -20,7 +20,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FOREIGN = join(ROOT, 'tests/fixtures/ifc-foreign');
 const DIRS = [
   FOREIGN, join(FOREIGN, 'council'), join(ROOT, 'tests/planning/fixtures/oude-tags'),
-  join(ROOT, 'tests/planning/fixtures'), join(ROOT, 'public/examples'),
+  join(ROOT, 'tests/planning/fixtures'), join(ROOT, 'tests/fixtures/planningen'),
 ];
 const files = DIRS.flatMap(dir => readdirSync(dir).filter(f => f.endsWith('.ifc')).map(f => join(dir, f))).sort();
 const REFUSED_AT_OPEN = new Set(['model-ifc2x3.ifc']);

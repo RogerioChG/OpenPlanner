@@ -133,6 +133,25 @@ export function linkTasksInChain(taskIds: readonly string[]): (string | null)[] 
   })));
 }
 
+export function linkTasksTogether(taskIds: readonly string[], edge: 'start' | 'finish'): (string | null)[] {
+  const st = useAppStore.getState();
+  const ordered = chainOrder(st.viewRows, taskIds);
+  if (!ordered) {
+    st.notify(refusalNotice({
+      messageKey: 'notifications.relationChainOrderUnclear',
+      dedupeKey: 'relation-chain-order-unclear',
+    }));
+    return [];
+  }
+  const [anchor, ...others] = ordered;
+  return createRelationsWithFeedback(others.map(successorId => ({
+    predecessorId: anchor,
+    successorId,
+    type: edge === 'start' ? 'START_START' as const : 'FINISH_FINISH' as const,
+    lagDays: 0,
+  })));
+}
+
 export function requestRelationAssign(taskId: string, direction: RelationAssignDirection, rowKey?: string): void {
   const st = useAppStore.getState();
   if (!st.tasks.some(task => task.id === taskId)) return;

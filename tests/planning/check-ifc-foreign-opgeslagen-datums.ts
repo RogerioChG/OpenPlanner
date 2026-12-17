@@ -122,14 +122,14 @@ for (const { name: stand, make } of STANDS) {
 
 await check('2231 Set up site: de modus toont de opgeslagen vroege start, niet de berekening', async () => {
   const store = await opened(await recordedExample());
-  const s = store.getState(), task = s.tasks.find(t => t.name === 'Set up site')!;
+  const s = store.getState(), task = s.tasks.find(t => t.name === 'Task 0002')!;
   assert.equal(task.time.earlyStart, task.time.scheduleStart);
   assert.equal(s.recordedDates?.total, s.tasks.length, 'alle taken zijn vastgelegd');
 });
 
 await check('2231 een datumbewerking zonder herberekening (scheduleStale): Ctrl+S schrijft, en heropenen toont wat main toont voor hetzelfde bestand zonder gebouwmodel', async () => {
   const lengthen = (store: Store) => {
-    const task = store.getState().tasks.find(t => t.name === 'Set up site')!;
+    const task = store.getState().tasks.find(t => t.name === 'Task 0002')!;
     store.getState().updateTask(task.id, { time: { ...task.time, scheduleDuration: task.time.scheduleDuration + 1 } });
     assert.equal(store.getState().datesAsRecorded, false, 'een duurwijziging verlaat de modus');
     assert.equal(store.getState().scheduleStale, true, 'nog niet herberekend');
@@ -184,7 +184,7 @@ await check('2231 een nagebootste fout in de writer (een andere opgeslagen vroeg
   const state = store.getState(), input = buildWriteIFCInput(state, 'merge');
   const text = dec.decode(await merged(store));
   for (const wrong of ["'2027-05-05T07:00:00'", '$']) {
-    const faulty = withSlot(text, 'Set up site', TASKTIME_SLOT.earlyStart, wrong);
+    const faulty = withSlot(text, 'Task 0002', TASKTIME_SLOT.earlyStart, wrong);
     await assert.rejects(checkMergeOutput(faulty, input, state.ifcSource!), (error: unknown) => {
       assert(error instanceof MergeNeedsPhase2Error, String(error));
       assert.deepEqual([...new Set(error.cases.map(c => c.kind))], ['planning-na-openen'], refusal(error));
@@ -230,8 +230,8 @@ await check('2231 de gevallen van review ronde 2 binnen de modus: een leeg slot 
   const done = await renamedAndWritten(await recordedExample({ progress: 1 }), PROGRESS_TASK);
   const plain = await renamedAndWritten(await recordedExample());
   const completed = `${PROGRESS_TASK} (hernoemd)`;
-  const summary = plain.input.tasks.find(t => t.name === '1. Preparation')!;
-  const milestone = plain.input.tasks.find(t => t.name === 'Start of refurbishment')!;
+  const summary = plain.input.tasks.find(t => t.name === 'Task 0001')!;
+  const milestone = plain.input.tasks.find(t => t.name === 'Task 0385')!;
   assert.equal(summary.time.scheduleDuration, 8, 'de fase duurt acht dagen');
   assert(milestone.isMilestone && milestone.time.scheduleDuration === 0, 'de mijlpaal heeft een expliciete nulduur');
   const cases: [string, typeof done, string, ProbedSlot][] = [
@@ -279,24 +279,24 @@ await check('2231 de twee kandidaten van review ronde 3: een andere kloktijd van
 
 await check('2231 een opslag in de modus waarin de merge een koppeling naar het gebouwmodel laat vervallen (#1199): de geldige uitvoer slaagt, een ander tijdslot weigert', async () => {
   const source = dec.decode(await recordedExample());
-  const resourceLine = source.split('\n').find(l => /=IFCLABORRESOURCE\('[^']*',#\d+,'Tilers'/.test(l));
+  const resourceLine = source.split('\n').find(l => /=IFCLABORRESOURCE\('[^']*',#\d+,'Resource 035'/.test(l));
   assert(resourceLine, 'de resource Tilers');
   const at = source.lastIndexOf('ENDSEC;');
   const link = `#90007=IFCRELASSIGNSTOPRODUCT('${'2231Koppeling'.padEnd(22, '0')}',$,$,$,(#${/^#(\d+)=/.exec(resourceLine)![1]}),$,#90006);`;
   const store = await opened(enc.encode(`${source.slice(0, at)}${link}\n${source.slice(at)}`));
-  store.getState().removeResource(store.getState().resources.find(r => r.name === 'Tilers')!.id);
+  store.getState().removeResource(store.getState().resources.find(r => r.name === 'Resource 035')!.id);
   assert.equal(store.getState().datesAsRecorded, true, 'een resource wissen laat de modus staan');
   const written = await preparedWithOwn(store);
   assert.deepEqual(written.foreignChanges?.map(c => `${c.kind} #${c.id}`), ['vervallen #90007'], 'de merge laat de koppeling vervallen');
   assert(written.input.recordedSourceFormat, 'de slottoets draait');
-  const text = dec.decode(written.bytes), { args } = taskTimeArgs(text, 'Set up site');
+  const text = dec.decode(written.bytes), { args } = taskTimeArgs(text, 'Task 0002');
   assert(!text.includes('#90007='), 'de koppeling staat niet in de uitvoer');
   const verdictOf = (bytes: Uint8Array) => verdict(bytes, written.input, written.source, written.own, written.foreignChanges);
   assert.equal(await verdictOf(written.bytes), 'aanvaard', 'de geldige uitvoer');
   const earlyStart = args[TASKTIME_SLOT.earlyStart];
-  assert.equal(await verdictOf(withSlot(text, 'Set up site', TASKTIME_SLOT.earlyStart, earlyStart.replace(/T\d\d:\d\d/, 'T13:45'))),
+  assert.equal(await verdictOf(withSlot(text, 'Task 0002', TASKTIME_SLOT.earlyStart, earlyStart.replace(/T\d\d:\d\d/, 'T13:45'))),
     'planning-na-openen', 'een andere kloktijd van de vroege start');
-  assert.equal(await verdictOf(withSlot(text, 'Set up site', TASKTIME_SLOT.durationType, '.NOTDEFINED.')), 'planning-na-openen', 'een onbepaald duurtype');
+  assert.equal(await verdictOf(withSlot(text, 'Task 0002', TASKTIME_SLOT.durationType, '.NOTDEFINED.')), 'planning-na-openen', 'een onbepaald duurtype');
 });
 
 async function savedOrRefused(store: Store) {
@@ -409,14 +409,14 @@ await check('2231 de hulprecords van review ronde 4: een slot en zijn record die
 await check('2231 de vorm van review ronde 4: een onbestaande datum, een regel met een argument te weinig of te veel en een ander REAL-getal weigeren met planning-na-openen', async () => {
   const literal = await renamedAndWritten(await recordedExample({ progress: 0.5, statusClock: '10:30', edit: input => {
     input.ifcLiteralCalendarIds = [input.calendar.id];
-    input.tasks.find(t => t.name === 'Painting')!.time.earlyStart = '2027-07-01T11:00';
+    input.tasks.find(t => t.name === 'Task 0043')!.time.earlyStart = '2027-07-01T11:00';
   } }), PROGRESS_TASK);
-  const text = dec.decode(literal.bytes), { line, head, args } = taskTimeArgs(text, 'Painting');
+  const text = dec.decode(literal.bytes), { line, head, args } = taskTimeArgs(text, 'Task 0043');
   assert.equal(args[TASKTIME_SLOT.earlyStart], "'2027-07-01T11:00:00'", 'de merge schreef 1 juli om 11.00 uur');
   const verdictOf = (bytes: Uint8Array) => verdict(bytes, literal.input, literal.source, literal.own);
   const withLine = (changed: readonly string[]) => enc.encode(text.split(line).join(`${head}${changed.join(',')});`));
   assert.equal(await verdictOf(literal.bytes), 'aanvaard', 'de geldige uitvoer');
-  assert.equal(await verdictOf(withSlot(text, 'Painting', TASKTIME_SLOT.earlyStart, "'2027-06-31T11:00:00'")), 'planning-na-openen', '31 juni');
+  assert.equal(await verdictOf(withSlot(text, 'Task 0043', TASKTIME_SLOT.earlyStart, "'2027-06-31T11:00:00'")), 'planning-na-openen', '31 juni');
   assert.equal(await verdictOf(withLine(args.slice(0, -1))), 'planning-na-openen', 'zonder het laatste argument');
   assert.equal(await verdictOf(withLine([...args, '$'])), 'planning-na-openen', 'met een argument te veel');
   const running = `${PROGRESS_TASK} (hernoemd)`;
@@ -598,7 +598,7 @@ const PROPERTY_STANDS: readonly Stand[] = [
   { name: 'MSPDI-herkomst met een lopende taak op een kalender van vier uur', make: () => recordedExample({ progress: 0.5, halfDay: true }), task: PROGRESS_TASK },
   { name: 'MSPDI-herkomst met een lopende taak en een peildatum om 10.30 uur', make: () => recordedExample({ progress: 0.5, statusClock: '10:30' }), task: PROGRESS_TASK },
   { name: 'MSPDI-herkomst met een lopende fase en een voltooide mijlpaal', make: () => recordedPhaseExample(false), task: PROGRESS_TASK },
-  { name: 'MSPDI-herkomst met een voltooide fase en een voltooide mijlpaal', make: () => recordedPhaseExample(true), task: 'Pour ground floor slab' },
+  { name: 'MSPDI-herkomst met een voltooide fase en een voltooide mijlpaal', make: () => recordedPhaseExample(true), task: 'Task 0258' },
 ];
 interface Tally { copies: number; refused: number; byRule: Map<RuleId, number> }
 const probed = { copies: 0, kinds: new Set<string>(), empty: new Map<string, number>(), byDifference: new Map<string, Tally>() };
@@ -652,7 +652,7 @@ for (const { name: stand, make, task: named } of PROPERTY_STANDS) {
 }
 
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
-const VILLA = 'tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc';
+const VILLA = 'tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-plan-10.ifc';
 const R7 = 'tests/fixtures/ifc-foreign/council/r7sol-vreemd-lid-bij-notitie.ifc';
 const BONSAI = 'tests/fixtures/ifc-foreign/bonsai-4d.ifc';
 const STATE_KEYS = [...TIME_KEYS, 'scheduleDuration', 'durationUnit', 'durationMinutes'] as const;

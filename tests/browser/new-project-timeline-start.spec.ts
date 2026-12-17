@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, state, test, waitForOps, waitForWelcomeDialog } from './fixtures/ops';
 import { ORIGIN_PADDING_DAYS } from '@/utils/ganttViewport';
 
-const EXAMPLE = join(process.cwd(), 'public/examples/03-kantoorgebouw-zuidas.ifc');
+const EXAMPLE = join(process.cwd(), 'tests/fixtures/planningen/plan-03.ifc');
 const canvas = (page: Page) => page.getByTestId('gantt-primary-canvas');
 
 const dateX = (page: Page, isoDate: string) => page.evaluate(
@@ -27,7 +27,7 @@ async function openExample(page: Page): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.locator('button.ribbon-btn').filter({ hasText: /^(Open|Openen)$/ }).click();
   await (await chooser).setFiles({
-    name: '03-kantoorgebouw-zuidas.ifc',
+    name: 'plan-03.ifc',
     mimeType: 'application/octet-stream',
     buffer: readFileSync(EXAMPLE),
   });
@@ -74,27 +74,19 @@ test('nieuw project na een geopend bestand, met eigen startdatum: tijdlijn op de
 
 test('nieuw project zonder ander document: tijdlijn op de projectstart', async ({ page, ops: _ops }) => {
   for (const locale of ['en', 'nl']) {
-    for (const construction of [true, false]) {
-      await page.evaluate(({ locale, construction }) => {
-        localStorage.setItem('ops-locale', locale);
-        localStorage.setItem('ops-constructionMode', JSON.stringify(construction));
-      }, { locale, construction });
-      await page.reload();
-      await waitForOps(page);
-      await waitForWelcomeDialog(page);
-      await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showWelcomeDialog: false, showTourOverlay: false }));
-      await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(locale);
-      await createEmptyProject(page, '01-03-2027');
-      await expectProjectStartAtOrigin(page);
-      const calendar = await page.evaluate(() => window.__OPS__!.store.getState().calendar);
-      expect(calendar.name).toBe(locale === 'nl'
-        ? (construction ? 'Calendário Brasil' : 'Calendário padrão')
-        : (construction ? 'Brazil calendar' : 'Standard calendar'));
-      expect(calendar.workDays).toEqual([1, 2, 3, 4, 5]);
-      expect(calendar.hoursPerDay).toBe(8);
-      if (construction) expect(calendar.holidays.length).toBeGreaterThan(0);
-      else expect(calendar.holidays).toEqual([]);
-    }
+    await page.evaluate(locale => localStorage.setItem('ops-locale', locale), locale);
+    await page.reload();
+    await waitForOps(page);
+    await waitForWelcomeDialog(page);
+    await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showWelcomeDialog: false, showTourOverlay: false }));
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe(locale);
+    await createEmptyProject(page, '01-03-2027');
+    await expectProjectStartAtOrigin(page);
+    const calendar = await page.evaluate(() => window.__OPS__!.store.getState().calendar);
+    expect(calendar.name).toBe(locale === 'nl' ? 'Calendário Brasil' : 'Brazil calendar');
+    expect(calendar.workDays).toEqual([1, 2, 3, 4, 5]);
+    expect(calendar.hoursPerDay).toBe(8);
+    expect(calendar.holidays.length).toBeGreaterThan(0);
   }
 });
 
@@ -150,12 +142,12 @@ test('nieuw project: de eerste taak via de rij "Nieuwe taak" blijft in beeld', a
   expect(await dateX(page, start)).toBeLessThan(width);
 });
 
-test('sjabloon met fasen en latere start: zoom blijft gelijk, fasen in raster en Gantt, start in beeld', async ({ page, ops: _ops }) => {
+test('industrieel sjabloon en latere start: zoom blijft gelijk, fasen in raster en Gantt, start in beeld', async ({ page, ops: _ops }) => {
   await page.locator('[data-ops-ribbon-item="new"]').click();
   const dialog = page.locator('[data-ops-project-dialog="new"]');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: /^(Fasering-template|Phasing template|Template)/i }).first().click();
-  await page.getByRole('option', { name: /^(Woningbouw|Residential)/i }).click();
+  await page.getByRole('option', { name: /^(EPC-project|EPC project)/i }).click();
   const later = new Date();
   later.setFullYear(later.getFullYear() + 1, later.getMonth(), 1);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -169,7 +161,7 @@ test('sjabloon met fasen en latere start: zoom blijft gelijk, fasen in raster en
   const after = await state(page);
   expect(after.tasks.length).toBeGreaterThan(0);
   const lang = await page.evaluate(() => document.documentElement.lang);
-  expect(after.tasks[0]!.name).toBe(lang === 'nl' ? 'Bouwplaats & grondwerk' : 'Site setup & groundwork');
+  expect(after.tasks[0]!.name).toBe(lang === 'nl' ? 'Start project' : 'Project start');
   expect(after.view.zoom).toBe(30);
   expect(after.viewRows.map(row => row.kind === 'task' ? row.taskId : null)).toEqual(after.tasks.map(task => task.id));
   await expect(page.locator(

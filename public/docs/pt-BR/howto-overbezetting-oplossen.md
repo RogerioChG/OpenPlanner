@@ -82,5 +82,3 @@ Se você quiser decidir por si qual tarefa permanece, dê a ela uma prioridade m
 - [Gerenciar recursos](docs://howto-resources-beheren): ajustar a capacidade e o calendário de um recurso.
 - [Adicionar relações](docs://howto-relaties-leggen): colocar tarefas uma após a outra.
 - [Notificações e avisos](docs://ref-meldingen): o aviso de sobrealocação no painel de avisos.
-- [6 New Terraced Houses, De Akkers](examples://showcase-rijwoningen-de-akkers.ifc): os gesseiros estão sobrealocados em 5 dias. Com *Nivelar apenas dentro da folga (suavização) — a data de término do projeto permanece fixa* marcada, o término continua em 17 de agosto de 2027 e resta um conflito. Com a caixa desmarcada (o padrão), tudo é resolvido e o término passa para 24 de agosto de 2027.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): a grua-torre está sobrealocada em 65 dias e os gesseiros em 15 dias. Com o nivelamento e a caixa *Nivelar apenas dentro da folga (suavização) — a data de término do projeto permanece fixa* desmarcada empurra o término de 8 de maio para 12 de outubro de 2028.

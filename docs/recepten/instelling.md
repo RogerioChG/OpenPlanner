@@ -68,19 +68,16 @@ telkens erbij; loopt dit document ooit achter, dan heeft de code gelijk.
    mee voor die melding. Laadt een component de waarde één keer in zijn eigen state en schrijft het later de
    hele waarde terug, gebruik dan `useStoredSettingRefresh` (`src/hooks/`).
 
-## De drie bewuste afwijkers
+## De twee bewuste afwijkers
 
-Niet elke instelling past in het 1-op-1-patroon van `SETTINGS`. Drie bestaande afwijkers staan
-expliciet (met motivatie ter plekke, genummerd "Afwijker 1/2/3") in `loadAllSettings()` in
+Niet elke instelling past in het 1-op-1-patroon van `SETTINGS`. Twee bestaande afwijkers staan
+expliciet in `loadAllSettings()` in
 `settingsRegistry.ts`, niet in de lijst zelf:
 
 - **Afwijker 1 — thema** — `initTheme()` migreert legacy-thema's (7 → 3), persisteert die conversie
   terug, en levert ALTIJD een waarde (nooit "afwezig"). Dat past niet in het "ongeldig/afwezig ⇒ veld
   weglaten"-contract van een gewone descriptor.
-- **Afwijker 2 — bouwmodus** — `loadConstructionMode()` is bewust SYNCHROON (geen `Promise`), omdat
-  de kalenderfabriek de vlag direct moet kunnen uitlezen bij het opstarten, vóór er tijd is voor een
-  async round-trip.
-- **Afwijker 3 — balkkleurkeuze** (`barColorSelection`) — één objectkeuze met een migratie uit twee
+- **Afwijker 2 — balkkleurkeuze** (`barColorSelection`) — één objectkeuze met een migratie uit twee
   oude instellingen. Past niet in het 1-op-1-register: de loader leest de canonieke sleutel en pas bij
   ontbreken van die sleutel de twee oude bronnen.
 

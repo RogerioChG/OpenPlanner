@@ -87,7 +87,7 @@ Een nieuwe relatie verschuift nog geen balken; de statusbalk meldt *Verouderd �
 
 ## Valkuilen en wat de app dan doet
 
-**De keten volgt de lijst.** *Geselecteerde taken koppelen* koppelt van boven naar beneden zoals de lijst nu staat, ook als je hem sorteert of groepeert. Moet een latere taak juist voorganger worden, sorteer dan anders, of kies *Voorgangers toewijzen…* of *Opvolgers toewijzen…* in het rechtermuismenu. Bij groeperen op resource staat een taak in elke ploeg. Staat een gekozen taak zo zowel boven als onder een andere gekozen taak, dan ligt de volgorde niet vast en koppelt de app niets; je krijgt dan een melding. Hetzelfde geldt voor twee gekozen mijlpalen in één ingeklapte mijlpalenreeks: klap de reeks dan eerst uit.
+**De keten volgt de lijst.** *Geselecteerde taken koppelen* koppelt van boven naar beneden zoals de lijst nu staat, ook als je hem sorteert of groepeert. Moet een latere taak juist voorganger worden, sorteer dan anders, of kies *Voorgangers toewijzen…* of *Opvolgers toewijzen…* in het rechtermuismenu. Bij groeperen op resource staat een taak in elke ploeg. Staat een gekozen taak zo zowel boven als onder een andere gekozen taak, dan ligt de volgorde niet vast en koppelt de app niets; je krijgt dan een melding. Hetzelfde geldt voor twee gekozen mijlpalen in één ingeklapte mijlpalenreeks: klap de reeks dan eerst uit. Moeten de taken juist tegelijk beginnen, kies dan *Samen laten beginnen* in hetzelfde menu: de bovenste geselecteerde taak wordt het anker en elke andere krijgt een relatie Begin-Begin zonder lag. *Samen laten eindigen* doet hetzelfde met een relatie Eind-Eind, zodat ze tegelijk eindigen.
 
 **Typen in de kolom wist wat er stond.** Staat in de cel `3.4 FS; 3.2 FS` en typ je alleen `3.2 FS`, dan is de relatie met 3.4 weg, zonder melding. Typ alle voorgangers mee, gebruik Enter of F2 om aan te vullen, of zet het terug met Ctrl+Z.
 
@@ -107,4 +107,3 @@ Een nieuwe relatie verschuift nog geen balken; de statusbalk meldt *Verouderd �
 
 - [Een pad traceren](docs://howto-pad-traceren): de keten van voorgangers en opvolgers in beeld brengen.
 - [Taakdialoog en eigenschappenpaneel](docs://ref-taak-eigenschappen): de velden voor relaties en lag in het paneel en het venster.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): een keten van eind-start-relaties met één start-start (muren en dak, lag van 2 dagen) en één eind-eind (tegelwerk en schilderwerk, lag van 1 dag).

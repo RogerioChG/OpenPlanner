@@ -969,7 +969,7 @@ async function main(): Promise<void> {
     ok('en-bestand draagt Engelse taaknamen', p.tasks.some(t => t.name === 'Build outer cavity leaf'));
     ok('en-bestand draagt geen Nederlandse taaknamen', !p.tasks.some(t => t.name === 'Buitenspouwblad metselen'));
     eq('en-projectnaam', p.project.name, 'House extension');
-    eq('en-kalendernaam', p.calendar.name, 'Construction calendar NL');
+    eq('en-kalendernaam', p.calendar.name, 'Standard calendar NL');
   }
   {
     const p = readIFC(nl.stages.find(s => s.id === 'na-tut-1')!.ifc);
@@ -977,7 +977,7 @@ async function main(): Promise<void> {
     eq('na-tut-1 taaktype Start bouw', typeOf('msStart'), 'USERDEFINED');
     eq('na-tut-1 taaktype Inspectie wapening', typeOf('inspection'), 'ATTENDANCE');
     eq('na-tut-1 taaktype Oplevering', typeOf('msHandover'), 'USERDEFINED');
-    eq('na-tut-1 taaktype gewone taak', typeOf('site'), 'CONSTRUCTION');
+    eq('na-tut-1 taaktype gewone taak', typeOf('site'), 'USERDEFINED');
   }
 
   console.log('-- tutorial-project: openen via de voorbeeldroute en herberekenen --');

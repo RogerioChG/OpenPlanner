@@ -279,7 +279,7 @@ const replaceLine = (src: string, prefix: string, line: string | null) => {
   return lines.join('\n');
 };
 /** De showcase met een wand van Revit, zoals de writer haar schrijft. */
-const showcaseApp = await settledText(enc.encode(withLines(new TextDecoder().decode(read('public/examples/showcase-appartementencomplex.ifc')), REVIT_WALL)));
+const showcaseApp = await settledText(enc.encode(withLines(new TextDecoder().decode(read('tests/fixtures/planningen/showcase-groot.ifc')), REVIT_WALL)));
 
 // 2a. Een tweede live-schema van Revit (#907) met een eigen taak (#909) in zijn eigen IfcRelNests en
 // IfcRelAssignsToControl, onder het tweede werkplan (#906). Zoals het tweede schema in `bonsai-4d.ifc`.
@@ -626,7 +626,7 @@ await expectRefusal('de gedeelde kalender wijzigen', await settle(read('tests/fi
   const src = enc.encode(withLines(eigen, ["#9001=IFCRELASSIGNSTOPRODUCT('0vreemdNaarResource000',#331,$,$,(#110),$,#354);"]));
   await roundTrip('een wand wijst naar een resource', src);
   await expectRefusal('een resource met een verwijzing van buiten wordt materieel', src, 'entiteittype', (d) => {
-    d.resources.find(r => r.name === 'Bricklayers')!.type = 'EQUIPMENT';
+    d.resources.find(r => r.name === 'Resource 033')!.type = 'EQUIPMENT';
   });
 }
 {
@@ -667,7 +667,7 @@ await expectRefusal('de gedeelde kalender wijzigen', await settle(read('tests/fi
     ok('tweede relatie: de vreemde relatie staat er ongewijzigd', text(out).includes("\n#9004=IFCRELDEFINESBYPROPERTIES('0tweedeEigenaarRel0000',#6,$,$,(#60),#1588);"));
   });
   await expectRefusal('een vreemd lid in een pset die een tweede relatie deelt met een andere taak: de waarde van de eerste taak wijzigen', twoRels, 'gemengde-relatie', (d) => {
-    const task = d.tasks.find(t => t.name === 'Obtain building permit')!;
+    const task = d.tasks.find(t => t.name === 'Task 0655')!;
     task.customFields = Object.fromEntries(Object.keys(task.customFields ?? {}).map(k => [k, 'nieuw']));
   }, /#9004: de pset OPS_CustomFields van IFCTASK #60 veranderde/);
   await expectRefusal('een vreemd lid in een pset met twee eigen relaties, en een veld met zijn naam', twoRels, 'uitvoer-controle', (d) => {
@@ -877,14 +877,14 @@ for (const file of ['fix1-leeg-live', 'fix1-leeg-live-bl', 'r4-k2', 'r4-k3', 'r5
 const showcaseWithWall = (prefix: string, line: string) => enc.encode(replaceLine(showcaseApp, prefix, line));
 const SEARCH: readonly { label: string; bytes: Uint8Array; kind: string; detail: RegExp; only?: RegExp; keep?: string | RegExp }[] = [
   { label: 'IfcTask: ObjectType', keep: "'Type van Bonsai'",  kind: 'niet-gedragen', detail: /^IFCTASK #51, argument 4/,
-    bytes: enc.encode(replaceLine(eigen, '#51=', "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Set up site',$,'Type van Bonsai','2.1',$,$,$,.F.,$,#50,.LOGISTIC.);")) },
+    bytes: enc.encode(replaceLine(eigen, '#51=', "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Task 0002',$,'Type van Bonsai','2.1',$,$,$,.F.,$,#50,.LOGISTIC.);")) },
   { label: 'IfcRelSequence: Name', keep: "'Relatie van Bonsai'",  kind: 'niet-gedragen', detail: /^IFCRELSEQUENCE #91, argument 2/,
     bytes: enc.encode(replaceLine(eigen, '#91=', "#91=IFCRELSEQUENCE('3PojQSwT308F3rahVEzxwR',#6,'Relatie van Bonsai',$,#47,#51,$,.FINISH_START.,$);")) },
-  { label: 'resource: LongDescription', keep: "'Bricklayers',$,$,$,'Lange omschrijving',",  kind: 'niet-gedragen', detail: /^IFCLABORRESOURCE #110, argument 6/,
-    bytes: enc.encode(replaceLine(eigen, '#110=', "#110=IFCLABORRESOURCE('34SuBObt1dKPNSent0osWG',#6,'Bricklayers',$,$,$,'Lange omschrijving',$,$,$,.NOTDEFINED.);")) },
+  { label: 'resource: LongDescription', keep: "'Resource 033',$,$,$,'Lange omschrijving',",  kind: 'niet-gedragen', detail: /^IFCLABORRESOURCE #110, argument 6/,
+    bytes: enc.encode(replaceLine(eigen, '#110=', "#110=IFCLABORRESOURCE('34SuBObt1dKPNSent0osWG',#6,'Resource 033',$,$,$,'Lange omschrijving',$,$,$,.NOTDEFINED.);")) },
   { label: 'IfcWorkCalendar: ObjectType', keep: "'Kalender van Bonsai'",  kind: 'niet-gedragen', detail: /^IFCWORKCALENDAR #38, argument 4/,
-    bytes: enc.encode(eigen.replace("#38=IFCWORKCALENDAR('2GA09wPbkE$RrSwEmUNTsf',#6,'Construction calendar NL','Standard construction calendar: Mon-Fri 07:00-16:00',$,",
-      "#38=IFCWORKCALENDAR('2GA09wPbkE$RrSwEmUNTsf',#6,'Construction calendar NL','Standard construction calendar: Mon-Fri 07:00-16:00','Kalender van Bonsai',")) },
+    bytes: enc.encode(eigen.replace("#38=IFCWORKCALENDAR('2GA09wPbkE$RrSwEmUNTsf',#6,'Standard calendar NL','Standard calendar: Mon-Fri 07:00-16:00',$,",
+      "#38=IFCWORKCALENDAR('2GA09wPbkE$RrSwEmUNTsf',#6,'Standard calendar NL','Standard calendar: Mon-Fri 07:00-16:00','Kalender van Bonsai',")) },
   { label: 'IfcWorkTime: label van de werkweek', keep: "IFCWORKTIME('Werkweek van Bonsai',",  kind: 'niet-gedragen', detail: /^IFCWORKTIME #19, argument 0/,
     bytes: enc.encode(replaceLine(eigen, '#19=', "#19=IFCWORKTIME('Werkweek van Bonsai',.PREDICTED.,$,#18,$,$);")) },
   { label: 'IfcRecurrencePattern: Interval', keep: '(1,2,3,4,5),$,$,2,$,(',  kind: 'niet-gedragen', detail: /^IFCRECURRENCEPATTERN #18, argument 5/,
@@ -909,8 +909,8 @@ const SEARCH: readonly { label: string; bytes: Uint8Array; kind: string; detail:
   { label: 'IfcOwnerHistory: State', keep: '.READWRITE.,.NOCHANGE.',  kind: 'niet-gedragen', detail: /^IFCOWNERHISTORY #6, argument 2/,
     bytes: enc.encode(replaceLine(r4, '#6=', '#6=IFCOWNERHISTORY(#3,#5,.READWRITE.,.NOCHANGE.,$,$,$,1787775670);')) },
   // In r4-k1 is de persoon C (ook een vreemde IfcPersonAndOrganization wijst ernaar); in de showcase is hij P.
-  { label: 'IfcPerson: GivenName', keep: "'Project director','Jan'",  kind: 'niet-gedragen', detail: /^IFCPERSON #1, argument 2/,
-    bytes: showcaseWithWall('#1=', "#1=IFCPERSON($,'Project director','Jan',$,$,$,$,$);") },
+  { label: 'IfcPerson: GivenName', keep: "'Person 41','Jan'",  kind: 'niet-gedragen', detail: /^IFCPERSON #1, argument 2/,
+    bytes: showcaseWithWall('#1=', "#1=IFCPERSON($,'Person 41','Jan',$,$,$,$,$);") },
   { label: 'IfcPersonAndOrganization: Roles', keep: ',(#90007));',  kind: 'niet-gedragen', detail: /^IFCPERSONANDORGANIZATION #3, argument 2/,
     bytes: enc.encode(withLines(replaceLine(showcaseApp, '#3=', '#3=IFCPERSONANDORGANIZATION(#1,#2,(#90007));'), ['#90007=IFCACTORROLE(.ARCHITECT.,$,$);'])) },
   { label: 'IfcApplication: ApplicationFullName', keep: "'Open Planner Studio (bewerkt)'",  kind: 'niet-gedragen', detail: /^IFCAPPLICATION #5, argument 2/,
@@ -930,10 +930,10 @@ const SEARCH: readonly { label: string; bytes: Uint8Array; kind: string; detail:
     bytes: showcaseWithWall('#1569=', "#1569=IFCSIMPLEPROPERTYTEMPLATE('0aOuJjC800sy1ONQtwIfSB',#6,'Cost estimate','Uitleg van een ander',.P_SINGLEVALUE.,'IfcMonetaryMeasure',$,$,$,$,$,$);") },
   { label: 'IfcPropertySetTemplate: ApplicableEntity', keep: "'IfcTask,IfcProcedure'",  kind: 'niet-gedragen', detail: /^IFCPROPERTYSETTEMPLATE #1572, argument 5/,
     bytes: showcaseWithWall('#1572=', "#1572=IFCPROPERTYSETTEMPLATE('21BEfWwU0ulhEEz0WA5oeQ',#6,'OPS_CustomFields',$,.PSET_OCCURRENCEDRIVEN.,'IfcTask,IfcProcedure',(#1569,#1570,#1571));") },
-  { label: 'IfcPropertyEnumeration: Unit', keep: /IFCPROPERTYENUMERATION\('Tower',\(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\)\),#\d+\);/,  kind: 'niet-gedragen', detail: /^IFCPROPERTYENUMERATION #1573, argument 2/,
-    bytes: showcaseWithWall('#1573=', "#1573=IFCPROPERTYENUMERATION('Tower',(IFCLABEL('A'),IFCLABEL('B'),IFCLABEL('C'),IFCLABEL('GEN')),#7);") },
-  { label: 'IfcPropertyEnumeratedValue: Description', keep: "'Tower',IFCTEXT('Uitleg van een ander'),",  kind: 'niet-gedragen', detail: /^IFCPROPERTYENUMERATEDVALUE #1579, argument 1/,
-    bytes: showcaseWithWall('#1579=', "#1579=IFCPROPERTYENUMERATEDVALUE('Tower',IFCTEXT('Uitleg van een ander'),(IFCLABEL('GEN')),$);") },
+  { label: 'IfcPropertyEnumeration: Unit', keep: /IFCPROPERTYENUMERATION\('Unit',\(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\)\),#\d+\);/,  kind: 'niet-gedragen', detail: /^IFCPROPERTYENUMERATION #1573, argument 2/,
+    bytes: showcaseWithWall('#1573=', "#1573=IFCPROPERTYENUMERATION('Unit',(IFCLABEL('A'),IFCLABEL('B'),IFCLABEL('C'),IFCLABEL('GEN')),#7);") },
+  { label: 'IfcPropertyEnumeratedValue: Description', keep: "'Unit',IFCTEXT('Uitleg van een ander'),",  kind: 'niet-gedragen', detail: /^IFCPROPERTYENUMERATEDVALUE #1579, argument 1/,
+    bytes: showcaseWithWall('#1579=', "#1579=IFCPROPERTYENUMERATEDVALUE('Unit',IFCTEXT('Uitleg van een ander'),(IFCLABEL('GEN')),$);") },
   { label: 'IfcRelDeclares: Name', keep: "'Templates'",  kind: 'niet-gedragen', detail: /^IFCRELDECLARES #1578, argument 2/,
     bytes: showcaseWithWall('#1578=', "#1578=IFCRELDECLARES('0a64cPJBj3TA5$K6E0K85k',#6,'Templates',$,#13,(#1572,#1577));") },
   { label: 'IfcRelAssignsToControl: Name', keep: "'Schema'",  kind: 'niet-gedragen', detail: /^IFCRELASSIGNSTOCONTROL #174, argument 2/,
@@ -971,7 +971,7 @@ for (const t of SEARCH) {
 // Een eigen bestand zonder model met `ProjectName` in OPS_ProjectSettings (de proef van de reviewers). Met de flag aan is
 // het project P: de lezer leest de naam uit het IfcProject, zoals main, en Opslaan is de gewone writer. Met de flag uit
 // bewaakt `check-ifc-foreign-pariteit.ts` hetzelfde tegen de uitvoer van main zelf.
-for (const name of ['showcase-verbouwing-eengezinswoning.ifc', '03-kantoorgebouw-zuidas.ifc']) {
+for (const name of ['showcase-klein.ifc', 'plan-03.ifc']) {
   const bytes = read(`tests/planning/fixtures/projectnaam-in-settings/${name}`);
   const label = `${name} met ProjectName`;
   const opened = await openForeign(bytes);
@@ -1008,7 +1008,7 @@ const replaceIn = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`geen ${from.slice(0, 60)}`);
   return src.split(from).join(to); // `split`/`join`: geen vervangpatronen (`$'`) in de tekst
 };
-const TASK_51 = "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Set up site',$,$,'2.1',$,$,$,.F.,$,#50,.LOGISTIC.);";
+const TASK_51 = "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Task 0002',$,$,'2.1',$,$,$,.F.,$,#50,.LOGISTIC.);";
 const TIME_50 = "#50=IFCTASKTIME('Set up site Time',.PREDICTED.,$,.WORKTIME.,'P0Y0M2D',";
 const COUNTER: readonly { label: string; bytes: Uint8Array; detail: RegExp; only: RegExp; keep?: RegExp; kind?: string }[] = [
   { label: 'B1 (Terra): IfcTask.Status', keep: /#51=IFCTASK\([^;]*'2\.1',\$,'ON HOLD',/, detail: /^IFCTASK #51, argument 7: 'ON HOLD' → \$/, only: /^IFCTASK #51\b/,
@@ -1023,12 +1023,12 @@ const COUNTER: readonly { label: string; bytes: Uint8Array; detail: RegExp; only
     bytes: enc.encode(replaceIn(eigen, TIME_50, TIME_50.replace("'P0Y0M2D'", "'P2DT12H'"))) },
   { label: 'B1 (Sol): IfcWorkSchedule #43.PredefinedType', keep: /#43=IFCWORKSCHEDULE\([^;]*,\.ACTUAL\.\);/, detail: /^IFCWORKSCHEDULE #43, argument 13: \.ACTUAL\. → \.PLANNED\./, only: /^IFCWORKSCHEDULE #43\b/,
     bytes: enc.encode(replaceIn(eigen, "'2027-05-07T07:00:00','2027-07-07T07:00:00',.PLANNED.);\n#44=", "'2027-05-07T07:00:00','2027-07-07T07:00:00',.ACTUAL.);\n#44=")) },
-  { label: "B1 (Sol): IfcPropertyEnumeration #1573 met IFCLABEL('VENDOR')", keep: /IFCPROPERTYENUMERATION\('Tower',\(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\),IFCLABEL\('VENDOR'\)\),\$\);/, detail: /^IFCPROPERTYENUMERATION #1573, argument 1: \(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\),I → \(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\)\)$/,
+  { label: "B1 (Sol): IfcPropertyEnumeration #1573 met IFCLABEL('VENDOR')", keep: /IFCPROPERTYENUMERATION\('Unit',\(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\),IFCLABEL\('VENDOR'\)\),\$\);/, detail: /^IFCPROPERTYENUMERATION #1573, argument 1: \(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\),I → \(IFCLABEL\('A'\),IFCLABEL\('B'\),IFCLABEL\('C'\),IFCLABEL\('GEN'\)\)$/,
     only: /^IFCPROPERTYENUMERATION #1573\b/,
-    bytes: showcaseWithWall('#1573=', "#1573=IFCPROPERTYENUMERATION('Tower',(IFCLABEL('A'),IFCLABEL('B'),IFCLABEL('C'),IFCLABEL('GEN'),IFCLABEL('VENDOR')),$);") },
-  { label: 'B2 (Sol): IfcPropertyEnumeratedValue #1579 met twee waarden', keep: /IFCPROPERTYENUMERATEDVALUE\('Tower',\$,\(IFCLABEL\('GEN'\),IFCLABEL\('A'\)\),\$\);/,
+    bytes: showcaseWithWall('#1573=', "#1573=IFCPROPERTYENUMERATION('Unit',(IFCLABEL('A'),IFCLABEL('B'),IFCLABEL('C'),IFCLABEL('GEN'),IFCLABEL('VENDOR')),$);") },
+  { label: 'B2 (Sol): IfcPropertyEnumeratedValue #1579 met twee waarden', keep: /IFCPROPERTYENUMERATEDVALUE\('Unit',\$,\(IFCLABEL\('GEN'\),IFCLABEL\('A'\)\),\$\);/,
     detail: /^IFCPROPERTYENUMERATEDVALUE #1579, argument 2: \(IFCLABEL\('GEN'\),IFCLABEL\('A'\)\) → \(IFCLABEL\('GEN'\)\)/, only: /^IFCPROPERTYENUMERATEDVALUE #1579\b/,
-    bytes: showcaseWithWall('#1579=', "#1579=IFCPROPERTYENUMERATEDVALUE('Tower',$,(IFCLABEL('GEN'),IFCLABEL('A')),$);") },
+    bytes: showcaseWithWall('#1579=', "#1579=IFCPROPERTYENUMERATEDVALUE('Unit',$,(IFCLABEL('GEN'),IFCLABEL('A')),$);") },
   { label: 'B3 (Terra): ExactFloat [3,1440,"BEWAAR-DIT"]', keep: /"TotalFloat":\[3,1440,"BEWAAR-DIT"\]/, detail: /^IFCPROPERTYSINGLEVALUE #259\b/, only: /^IFC[A-Z]+ #(259|260|261)\b/,
     bytes: enc.encode(replaceIn(eigen, `IFCTEXT('{"TotalFloat":[3,1440],"FreeFloat":[0,0]}'),$);\n#260=`, `IFCTEXT('{"TotalFloat":[3,1440,"BEWAAR-DIT"],"FreeFloat":[0,0]}'),$);\n#260=`)) },
   { label: 'B3 (Sol): ExactFloat [2,null,867] op taak #51', detail: /^IFCPROPERTYSINGLEVALUE #265\b/, only: /^IFC[A-Z]+ #(265|266|267)\b/,
@@ -1060,7 +1060,7 @@ for (const t of COUNTER) {
 const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name)!;
 {
   const r = await roundTrip('bewerking: Status (een lopende taak op 100 %)', enc.encode(eigen), (d) => {
-    const t = taskNamed(d, 'Set up site');
+    const t = taskNamed(d, 'Task 0002');
     t.status = 'STARTED';
     t.time.completion = 1;
     delete t.time.actualFinish;
@@ -1071,12 +1071,12 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
   // Kalendertijd: na openen via de app heeft de taak tijdstippen die op kalendertijd niet op een daggrens vallen; de writer
   // schrijft de kalender dan letterlijk, met elke datum erop in de vorm van de writer (#886, besluit van Trias over de vroegere
   // knownbug 1102). De merge schrijft, en herlezen geeft de planning die de planner zag (`roundTrip`).
-  const r = await roundTrip('bewerking: DurationType', enc.encode(eigen), (d) => { taskNamed(d, 'Set up site').time.durationType = 'ELAPSEDTIME'; });
+  const r = await roundTrip('bewerking: DurationType', enc.encode(eigen), (d) => { taskNamed(d, 'Task 0002').time.durationType = 'ELAPSEDTIME'; });
   if (r) ok('bewerking: DurationType: kalendertijd in de uitvoer', /IFCTASKTIME\('Set up site Time',\.PREDICTED\.,\$,\.ELAPSEDTIME\.,/.test(text(r.out)));
 }
 {
   const r = await roundTrip('bewerking: ScheduleDuration', enc.encode(eigen), (d) => {
-    const time = taskNamed(d, 'Set up site').time;
+    const time = taskNamed(d, 'Task 0002').time;
     time.scheduleDuration += 1;
     if (time.durationMinutes !== undefined) time.durationMinutes += 480;
   });
@@ -1085,10 +1085,10 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // IfcWorkSchedule.PredefinedType en de projecteenheden (B4) hebben geen domeinveld: de planner kan ze niet bewerken.
 {
   const r = await roundTrip('bewerking: een waarde erbij in de enumeratie Tower', enc.encode(showcaseApp), (d) => {
-    const tower = d.activityCodeTypes!.find(t => t.name === 'Tower')!;
+    const tower = d.activityCodeTypes!.find(t => t.name === 'Unit')!;
     tower.values.push({ ...structuredClone(tower.values[0]), id: 'acv-1b', code: 'D' });
   });
-  if (r) ok("bewerking: enumeratie: Tower noemt IFCLABEL('D')", /IFCPROPERTYENUMERATION\('Tower',\([^;]*IFCLABEL\('D'\)\)/.test(text(r.out)));
+  if (r) ok("bewerking: enumeratie: Tower noemt IFCLABEL('D')", /IFCPROPERTYENUMERATION\('Unit',\([^;]*IFCLABEL\('D'\)\)/.test(text(r.out)));
 }
 // #885 / review Sol (#889): twee waarden met dezelfde codetekst, de tweede boven de eerste gezet. De merge schrijft dan
 // het waarde-id naast de enumeratie en moet de taak na herlezen op dezelfde waarde laten wijzen.
@@ -1096,7 +1096,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
   let taskId = '';
   let firstId = '';
   const r = await roundTrip('bewerking: dubbele codetekst in Tower, herordend', enc.encode(showcaseApp), (d) => {
-    const tower = d.activityCodeTypes!.find(t => t.name === 'Tower')!;
+    const tower = d.activityCodeTypes!.find(t => t.name === 'Unit')!;
     const a = tower.values.find(v => v.code === 'A')!;
     a.description = 'eerste A';
     firstId = a.id;
@@ -1105,7 +1105,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
     tower.values.unshift({ ...structuredClone(a), id: 'acv-dub', description: 'tweede A' });
   });
   if (r) {
-    const tower = r.reread.activityCodeTypes?.find(t => t.name === 'Tower');
+    const tower = r.reread.activityCodeTypes?.find(t => t.name === 'Unit');
     const value = tower?.values.find(v => v.id === r.reread.tasks.find(t => t.id === taskId)?.activityCodes?.[tower.id]);
     eq('bewerking: dubbele codetekst: de taak houdt na herlezen haar waarde', value?.description, 'eerste A');
     ok('bewerking: dubbele codetekst: de uitvoer noemt het waarde-id', text(r.out).includes('Tower #id'));
@@ -1114,19 +1114,19 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 }
 {
   const r = await roundTrip('bewerking: de waarde van Tower op een taak', enc.encode(showcaseApp), (d) => {
-    const tower = d.activityCodeTypes!.find(t => t.name === 'Tower')!;
+    const tower = d.activityCodeTypes!.find(t => t.name === 'Unit')!;
     const gen = tower.values.find(v => v.code === 'GEN')!;
     const a = tower.values.find(v => v.code === 'A')!;
     const task = d.tasks.find(t => t.activityCodes?.[tower.id] === gen.id)!;
     task.activityCodes![tower.id] = a.id;
   });
   const count = (s: string, x: string) => s.split(x).length - 1;
-  const a = "IFCPROPERTYENUMERATEDVALUE('Tower',$,(IFCLABEL('A')),$)";
+  const a = "IFCPROPERTYENUMERATEDVALUE('Unit',$,(IFCLABEL('A')),$)";
   if (r) eq("bewerking: enumeratiewaarde: één taak meer met IFCLABEL('A')", count(text(r.out), a), count(showcaseApp, a) + 1);
 }
 {
   const r = await roundTrip('bewerking: de speling van een taak', enc.encode(eigen), (d) => {
-    const time = taskNamed(d, 'Set up site').time;
+    const time = taskNamed(d, 'Task 0002').time;
     time.totalFloat = 4.5;
     time.totalFloatMinutes = 2160;
   });
@@ -1138,7 +1138,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // staan; (ii) bewerkt de planner dat veld, dan geldt zijn waarde; (iii) bewerkt hij een ander veld van hetzelfde stuk, dan
 // blijft de bronwaarde. "Het veld" is het slot zoals de writer het schrijft. Een mutatie die de soort uit `RESTORE_KINDS`
 // haalt, maakt (i) en (iii) van die soort rood (PR-body).
-const SET_UP = 'Set up site';
+const SET_UP = 'Task 0002';
 const renameTask = (from: string) => (d: Domain) => { taskNamed(d, from).name = 'Hernoemd'; };
 const T55 = "#55=IFCTASKTIME('CPT soundings & soil investigation Time',.PREDICTED.,$,.WORKTIME.,'P0Y0M3D'";
 const KINDS: readonly {
@@ -1170,10 +1170,10 @@ const KINDS: readonly {
     keep: /IFCTASKTIME\('CPT soundings & soil investigation Time',\.PREDICTED\.,\$,\.WORKTIME\.,'PT90M'/,
     field: {
       label: 'de duur',
-      edit: (d) => { const t = taskNamed(d, 'CPT soundings & soil investigation').time; t.durationMinutes = 1440; t.scheduleDuration = 3; },
+      edit: (d) => { const t = taskNamed(d, 'Task 0654').time; t.durationMinutes = 1440; t.scheduleDuration = 3; },
       want: /IFCTASKTIME\('CPT soundings & soil investigation Time',\.PREDICTED\.,\$,\.WORKTIME\.,'PT24H0M0S'/,
     },
-    other: { label: 'de naam (Name van de taaktijd)', edit: renameTask('CPT soundings & soil investigation'), want: /IFCTASKTIME\('Hernoemd Time',\.PREDICTED\.,\$,\.WORKTIME\.,'PT90M'/ },
+    other: { label: 'de naam (Name van de taaktijd)', edit: renameTask('Task 0654'), want: /IFCTASKTIME\('Hernoemd Time',\.PREDICTED\.,\$,\.WORKTIME\.,'PT90M'/ },
   },
   {
     kind: 'tekst', label: "IfcTask.Status 'ON HOLD'",
@@ -1223,14 +1223,14 @@ await expectRefusal('(b) verwijzing: de writer zet een eenheid in de projecteenh
 // lijst en json: de lezer draagt een deel van het veld. Zonder bewerking blijft de bron staan (5e); wijzigt de planner het
 // veld, dan weigert de merge, want per lid of per sleutel samenvoegen is fase 2 (`jsonExtras`, `unusedKeys`).
 {
-  const vendor = showcaseWithWall('#1573=', "#1573=IFCPROPERTYENUMERATION('Tower',(IFCLABEL('A'),IFCLABEL('B'),IFCLABEL('C'),IFCLABEL('GEN'),IFCLABEL('VENDOR')),$);");
+  const vendor = showcaseWithWall('#1573=', "#1573=IFCPROPERTYENUMERATION('Unit',(IFCLABEL('A'),IFCLABEL('B'),IFCLABEL('C'),IFCLABEL('GEN'),IFCLABEL('VENDOR')),$);");
   await expectRefusal("(b) lijst: een waarde erbij in Tower naast IFCLABEL('VENDOR')", vendor, 'niet-gedragen', (d) => {
-    const tower = d.activityCodeTypes!.find(t => t.name === 'Tower')!;
+    const tower = d.activityCodeTypes!.find(t => t.name === 'Unit')!;
     tower.values.push({ ...structuredClone(tower.values[0]), id: 'acv-1b', code: 'D' });
   }, /^IFCPROPERTYENUMERATION #1573, argument 1 na de bewerking: /);
   const keepJson = enc.encode(replaceIn(eigen, `IFCTEXT('{"TotalFloat":[3,1440],"FreeFloat":[0,0]}'),$);\n#260=`, `IFCTEXT('{"TotalFloat":[3,1440,"BEWAAR-DIT"],"FreeFloat":[0,0]}'),$);\n#260=`));
   await expectRefusal('(b) json: de speling van een taak met "BEWAAR-DIT"', keepJson, 'niet-gedragen', (d) => {
-    const t = taskNamed(d, 'Start of refurbishment').time;
+    const t = taskNamed(d, 'Task 0385').time;
     t.totalFloat = 4.5;
     t.totalFloatMinutes = 2160;
   }, /^IFCPROPERTYSINGLEVALUE #259, argument 2 na de bewerking: /);
@@ -1291,7 +1291,7 @@ eq('normalisatie duur, exact per onderdeel', [
 ], [false, true, true, false]);
 // tekst: dezelfde tekens na het decoderen; `\X2\00E9\X0\` en een rauw UTF-8-teken leest elk programma als 'é'.
 {
-  const cafe = enc.encode(replaceIn(replaceIn(eigen, "'Set up site',$,$,'2.1'", "'Bouwplaats café',$,$,'2.1'"), "'Set up site Time'", "'Bouwplaats café Time'"));
+  const cafe = enc.encode(replaceIn(replaceIn(eigen, "'Task 0002',$,$,'2.1'", "'Bouwplaats café',$,$,'2.1'"), "'Set up site Time'", "'Bouwplaats café Time'"));
   const r = await roundTrip('normalisatie tekst: een rauw UTF-8-teken in een taaknaam na bewerking', cafe, rewrite);
   if (r) ok('normalisatie tekst: de writer schrijft \\X2\\00E9\\X0\\', lineOf(r.out, '51').includes('caf\\X2\\00E9\\X0\\'));
 }
@@ -1541,9 +1541,9 @@ if (setupEigen) {
   const bytes = await settle(read('tests/fixtures/ifc-foreign/council/fix3-twee-data.ifc'));
   const opened = await openForeign(bytes);
   const edit = plannerEdits(opened, 40).find(e => e.label === 'task-mvp6ekzlhuk71306 wissen');
-  ok('1026: de taak 1. Preparation bestaat', edit !== undefined && opened.tasks.some(t => t.id === 'task-mvp6ekzlhuk71306' && t.name === '1. Preparation'));
-  const r = edit ? await roundTrip("1026: fix3, '1. Preparation' wissen", bytes, edit.apply) : undefined;
-  ok("1026: fix3, '1. Preparation' wissen schrijft", r !== undefined);
+  ok('1026: de taak 1. Preparation bestaat', edit !== undefined && opened.tasks.some(t => t.id === 'task-mvp6ekzlhuk71306' && t.name === 'Task 0001'));
+  const r = edit ? await roundTrip("1026: fix3, 'Task 0001' wissen", bytes, edit.apply) : undefined;
+  ok("1026: fix3, 'Task 0001' wissen schrijft", r !== undefined);
   if (r) {
     // De merge geeft de eigen stukken een nieuw `#id`: de taaktijden per taak (GlobalId), de kalender zonder `#id`'s.
     const taskTimes = (b: Uint8Array) => {
@@ -1601,7 +1601,7 @@ if (setupEigen) {
 // 1571: echte bytes → acties → voorbereiden → volledige bytes heropenen, met behoud van alle baselinerijen en typen.
 const kaartBronnen = [
   ['eigen', read('tests/fixtures/ifc-foreign/eigen-plus-model.ifc')],
-  ['kantoor', latin1(withLines(text(read('public/examples/03-kantoorgebouw-zuidas.ifc')), REVIT_WALL))],
+  ['kantoor', latin1(withLines(text(read('tests/fixtures/planningen/plan-03.ifc')), REVIT_WALL))],
   ['oud', read('tests/fixtures/ifc-foreign/oud-eigen-0.1-plus-model.ifc')],
 ] as const;
 async function kaartRonde(label: string, bytes: Uint8Array, edit: (d: Domain) => Promise<Domain>) {

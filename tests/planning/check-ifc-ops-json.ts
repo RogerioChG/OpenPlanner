@@ -17,7 +17,7 @@ const ifcFiles = (dir: string): string[] => readdirSync(dir).flatMap(name => {
   if (statSync(path).isDirectory()) return ifcFiles(path);
   return name.endsWith('.ifc') ? [path] : [];
 });
-const ALL_FILES = ['public/examples', 'examples', 'tests/fixtures', 'tests/planning/fixtures'].flatMap(ifcFiles);
+const ALL_FILES = ['tests/fixtures/planningen', 'tests/fixtures', 'tests/planning/fixtures'].flatMap(ifcFiles);
 const USER_TEXT_PSETS = new Set(['OPS_CustomFields', 'OPS_ActivityCodes']);
 const PSET_LINE = /^#(\d+)=IFCPROPERTYSET\('[^']*',[^,]*,'(OPS_\w+)',[^,]*,\(([^)]*)\)\);/gm;
 const JSON_PROP_LINE = /^#(\d+)=IFCPROPERTYSINGLEVALUE\('(\w+)',\$,IFCTEXT\('[[{]/gm;
@@ -37,11 +37,11 @@ for (const file of ALL_FILES) {
 }
 eq(`register: elke JSON-waarde in een OPS-pset van ${ALL_FILES.length} bestanden staat in OPS_JSON_PROPS`, [...unregistered].sort(), []);
 
-for (const file of ifcFiles('public/examples')) {
+for (const file of ifcFiles('tests/fixtures/planningen')) {
   eq(`${file}: een voorbeeld meldt geen onleesbare JSON`, readIFC(readFileSync(file, 'utf8')).ifcUnreadableJson, undefined);
 }
 
-const base = readFileSync('public/examples/showcase-verbouwing-eengezinswoning.ifc', 'utf8');
+const base = readFileSync('tests/fixtures/planningen/showcase-klein.ifc', 'utf8');
 const project = /^#(\d+)=IFCPROJECT\('[^']*',#\d+,'([^']*)'/m.exec(base)!;
 const end = base.lastIndexOf('ENDSEC;');
 const projectId = readIFC(base).project.id;

@@ -16,13 +16,14 @@ import { fakeScanWorker } from './fakeScanWorker';
 import { checkVoltooid } from './checkKit';
 import { settledAfterOpen } from './scanNaOpenen';
 import { placedOn, sameBytes, type FileStamp, type StampOut } from '@/services/fileAccess/fileStamps';
+import { seedTestLibrary } from './proefBibliotheek';
 
 installDeterminism();
 await loadStore();
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const plainBytes = () => new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+const plainBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
 const modelBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
-const otherPlainBytes = () => new Uint8Array(readFileSync(join(root, 'public/examples/10-villa-wassenaar.ifc')));
+const otherPlainBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-10.ifc')));
 const dir = mkdtempSync(join(tmpdir(), 'ops-bewaakte-opslag-'));
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');
 const print = (data: Uint8Array) => ({ sha256: sha(data), byteLength: data.byteLength });
@@ -69,7 +70,7 @@ const sameSizeChange = (data: Uint8Array): Uint8Array => {
 };
 const sameSizeOtherContent = (data: Uint8Array): Uint8Array => {
   const text = new TextDecoder().decode(data);
-  const changed = text.replace("'Zuidas Office Building'", "'Zuidas Office Buildinx'");
+  const changed = text.replace("'Plan 03'", "'Zuidas Office Buildinx'");
   assert.notEqual(changed, text, 'de proef vond de projectnaam');
   const bytes = new TextEncoder().encode(changed);
   assert.equal(bytes.byteLength, data.byteLength, 'even groot');
@@ -420,7 +421,7 @@ function ownHandlePicker(own: FakeHandle, count: number) {
   return { left: () => answers.length, dispose: () => { delete win.showOpenFilePicker; delete win.showSaveFilePicker; } };
 }
 const withLibrary = (store: Store) => {
-  const companyId = store.getState().seedDemoLibrary();
+  const companyId = seedTestLibrary(store);
   store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
 };
 
@@ -994,7 +995,7 @@ await check('2203 en knownbug 2065: schreef een ander tabblad via de browserkiez
   try {
     assert((await store.getState().exportAs('ifc')).ok, 'de browserkiezer vergelijkt de gekozen handle niet (knownbug 1899)');
   } finally { picker.dispose(); }
-  assert(new TextDecoder().decode(handleFiles.get(own.name)!).includes("'New-Build Villa, Wassenaar'"), 'de planning van het andere tabblad staat op de eigen handle');
+  assert(new TextDecoder().decode(handleFiles.get(own.name)!).includes("'Plan 10'"), 'de planning van het andere tabblad staat op de eigen handle');
   store.getState().switchDocument(plain);
   const fresh = newErrors(store), onOwn = onHandle(own);
   edit(store);

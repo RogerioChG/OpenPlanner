@@ -13,7 +13,7 @@ for (const name of ['localStorage', 'sessionStorage']) {
   Object.defineProperty(globalThis, name, { get: blocked, configurable: true });
 }
 const {
-  getSetting, setSetting, saveTheme, initTheme, saveLocale, loadConstructionMode, saveConstructionMode,
+  getSetting, setSetting, saveTheme, initTheme, saveLocale,
   loadMcpPort, saveMcpPort, MCP_DEFAULT_PORT, loadMcpToken, saveMcpToken, localStorageAvailable,
 } = await import('@/utils/settingsStore');
 const { loadAllSettings } = await import('@/utils/settingsRegistry');
@@ -21,8 +21,6 @@ let errA: unknown = null;
 try {
   const { createAppStoreContext } = await import('@/state/appStoreFactory');
   ok('A localStorageAvailable ⇒ false bij gooiende getter', localStorageAvailable() === false);
-  ok('A loadConstructionMode ⇒ true (standaard)', loadConstructionMode() === true);
-  saveConstructionMode(false);
   ok('A loadMcpPort ⇒ standaardpoort', loadMcpPort() === MCP_DEFAULT_PORT);
   saveMcpPort(4000);
   ok('A loadMcpToken ⇒ null', loadMcpToken() === null);

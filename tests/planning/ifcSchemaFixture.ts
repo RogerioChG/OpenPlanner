@@ -161,7 +161,7 @@ function addWriterBreadth(base: ImportResult): ImportResult {
 }
 
 export function buildRichSchemaProject(root: string): ImportResult {
-  const showcase = readIFC(readFileSync(join(root, 'examples', 'showcase-appartementencomplex.ifc'), 'utf8'));
+  const showcase = readIFC(readFileSync(join(root, 'tests', 'fixtures', 'planningen', 'showcase-groot.ifc'), 'utf8'));
   if (showcase.tasks.length < 10 || showcase.resources.length < 5 || showcase.assignments.length === 0 || (showcase.baselines ?? []).length < 2) {
     throw new Error('ifcSchemaFixture: de basis-showcase is verarmd (taken, resources, toewijzingen of baselines)');
   }

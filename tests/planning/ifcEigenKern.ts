@@ -115,7 +115,7 @@ export const withLines = (src: string, lines: readonly string[]) => { const at =
 export const withWall = (b: Uint8Array) => bytesOf(withLines(latin1(b), REVIT_WALL));
 export const SOURCES: Record<'eigen' | 'kantoor' | 'oud', Uint8Array> = {
   eigen: read('tests/fixtures/ifc-foreign/eigen-plus-model.ifc'),
-  kantoor: withWall(read('public/examples/03-kantoorgebouw-zuidas.ifc')),
+  kantoor: withWall(read('tests/fixtures/planningen/plan-03.ifc')),
   oud: read('tests/fixtures/ifc-foreign/oud-eigen-0.1-plus-model.ifc'),
 };
 

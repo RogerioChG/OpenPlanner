@@ -33,10 +33,9 @@ function checkFile(label: string, text: string, seen: Seen, expectSchema?: IfcSc
 
 const seen = newSeen();
 const ifcFiles = (dir: string) => readdirSync(join(ROOT, dir)).filter(f => f.endsWith('.ifc')).sort();
-const publicFiles = ifcFiles('public/examples');
-assert(publicFiles.length >= 8, `public/examples: verwacht minstens de 8 publieke voorbeelden, vond ${publicFiles.length}`);
-for (const f of publicFiles) checkFile(`public/examples/${f}`, readFileSync(join(ROOT, 'public/examples', f), 'utf8'), seen, DEFAULT_IFC_SCHEMA);
-for (const f of ifcFiles('examples')) checkFile(`examples/${f}`, readFileSync(join(ROOT, 'examples', f), 'utf8'), seen, DEFAULT_IFC_SCHEMA);
+const publicFiles = ifcFiles('tests/fixtures/planningen');
+assert(publicFiles.length >= 8, `tests/fixtures/planningen: verwacht minstens de 8 publieke voorbeelden, vond ${publicFiles.length}`);
+for (const f of publicFiles) checkFile(`tests/fixtures/planningen/${f}`, readFileSync(join(ROOT, 'tests/fixtures/planningen', f), 'utf8'), seen, DEFAULT_IFC_SCHEMA);
 
 const rich = buildRichSchemaProject(ROOT);
 const written: [string, string][] = [];

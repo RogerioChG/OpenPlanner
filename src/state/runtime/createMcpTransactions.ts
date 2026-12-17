@@ -124,7 +124,7 @@ function createMcpDraft(
       const time = mergeTaskTime(createDefaultTaskTime(now, partial.isMilestone ? 0 : 5, newTaskTimeUnit(s.project), newCalendar), partial.time);
       deriveScheduleDurationFromMinutes(time, effHoursPerDay(newCalendar));
       const task = buildNewTask(partial, {
-        id, parentId, parentTask, constructionMode: s.ui.constructionMode, time,
+        id, parentId, parentTask, time,
       });
       const madeHours = settleNewTaskMeasure(task, s.project, partial.time?.durationUnit !== undefined,
         taskCalendarHoursPerDay(task, s.calendars, s.calendar));

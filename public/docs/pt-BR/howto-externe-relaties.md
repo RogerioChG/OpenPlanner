@@ -68,4 +68,3 @@ O aplicativo lembra a pasta deste projeto. No aplicativo de desktop o caminho fi
 
 - [Adicionar relações](docs://howto-relaties-leggen): relações entre tarefas do mesmo projeto.
 - [Definir uma restrição ou um prazo](docs://howto-constraint-deadline-zetten): limites de data em uma tarefa, sem outro projeto.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): contém uma relação externa em *Car park paving* (uma predecessora externa).

@@ -32,7 +32,6 @@ import { useMacOSMenu } from '@/hooks/useMacOSMenu';
 import { useKeyboardShortcuts } from '@/hooks/keyboard/useKeyboardShortcuts';
 import { isGlobalShortcutFrozen } from '@/hooks/keyboard/shortcutRegistry';
 import { useSettingsBootstrap } from '@/hooks/useSettingsBootstrap';
-import { useDemoStartExample } from '@/hooks/useDemoStartExample';
 import { useSiteInitialFile } from '@/hooks/useSiteInitialFile';
 import { useLaunchFiles } from '@/hooks/useLaunchFiles';
 import { useAutoCalcCPM } from '@/hooks/useAutoCalcCPM';
@@ -203,8 +202,6 @@ function AppContent() {
   // Settings-bootstrap: hydrateert ~20 instellingen + extensies bij mount, en toont de
   // welkomstdialoog zodra de recovery-flow is afgehandeld.
   useSettingsBootstrap(recoveryResolved, recovery);
-  // Demo-start (issue #276): de live browserbouw opent met een voorbeeldplanning; zie de hook.
-  useDemoStartExample(recoveryResolved, recovery);
 
   // Toestemmingsvraag bij extensie-installatie bedraden. MOET eager en vroeg: de
   // faalstand van `askExtensionConsent` is WEIGEREN, dus zonder deze registratie zou een installatie

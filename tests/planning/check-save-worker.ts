@@ -131,10 +131,10 @@ async function compare(state: Parameters<typeof prepareIfcOutput>[0], input: Par
 }
 
 await check('pariteit: de voorbeelden (gewone writer)', async () => {
-  const files = readdirSync(join(root, 'public/examples')).filter(f => f.endsWith('.ifc')).sort();
+  const files = readdirSync(join(root, 'tests/fixtures/planningen')).filter(f => f.endsWith('.ifc')).sort();
   assert.ok(files.length >= 8);
   for (const file of files) {
-    const { store, snapshot } = await openInStore(read(`public/examples/${file}`), file);
+    const { store, snapshot } = await openInStore(read(`tests/fixtures/planningen/${file}`), file);
     await compare(store.getState(), snapshot(store), file);
   }
 });

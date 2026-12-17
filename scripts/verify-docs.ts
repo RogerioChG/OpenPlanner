@@ -17,7 +17,6 @@
 //      moet een kop in dat artikel zijn (zelfde taal, anders en; ankers volgen `headingSlug` in
 //      src/utils/helpManifest.ts). Een niet-draft artikel linkt niet naar een draft (in productie
 //      zou dat "artikel niet gevonden" geven).
-//   3. Elke examples://<file>-link wijst naar een bestand in public/examples/manifest.json.
 //   4. Manifest v2 (ontwerp gebruikersdocumentatie §6.1, bijgesteld 2026-09-28; fase 4):
 //      - `version` is 2; title.nl/title.en niet leeg, geen titels in andere talen;
 //      - elk artikel heeft een `kind` ∈ {howto, uitleg, referentie}; de oude `layer` en het oude
@@ -71,7 +70,6 @@ import { checkSkillFrontmatter, checkSkillSets, sharedClaudeSkills } from './lib
 const ROOT = process.cwd();
 const DOCS_DIR = join(ROOT, 'public', 'docs');
 const MANIFEST_PATH = join(DOCS_DIR, 'manifest.json');
-const EXAMPLES_MANIFEST_PATH = join(ROOT, 'public', 'examples', 'manifest.json');
 
 interface ManifestArticle {
   id: string;
@@ -114,12 +112,6 @@ function loadManifest(): Manifest {
   return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
 }
 
-function loadExampleFiles(): Set<string> {
-  const raw = JSON.parse(readFileSync(EXAMPLES_MANIFEST_PATH, 'utf8'));
-  const list = Array.isArray(raw) ? raw : raw.examples ?? [];
-  return new Set(list.map((e: any) => e.file));
-}
-
 const HEADER_RE = /^(#{1,3})\s+(.*)$/;
 
 function extractHeadings(source: string): string[] {
@@ -143,12 +135,9 @@ function extractHeadingLevels(source: string): number[] {
   return levels;
 }
 
-/** Alle interne link-targets (docs://, examples://, settings://) gesorteerd — voor de bron↔vertaling-pariteit:
- *  een vertaling mag geen link laten vallen, toevoegen of het target wijzigen (labels mogen wél
- *  vertaald zijn; die staan hier niet in). */
 function extractLinkTargets(source: string): string[] {
   // Het `#anker` telt niet mee: dat volgt de koptekst en verschilt dus per taal.
-  return [...source.matchAll(/(docs|examples|settings):\/\/([^\s)\]#]+)/g)]
+  return [...source.matchAll(/(docs|settings):\/\/([^\s)\]#]+)/g)]
     .map((m) => `${m[1]}://${m[2]}`)
     .sort();
 }
@@ -685,7 +674,6 @@ function main() {
   const globalDiffs: string[] = [];
 
   const manifest = loadManifest();
-  const exampleFiles = loadExampleFiles();
   const ids = manifest.articles.map((a) => a.id);
   const idSet = new Set(ids);
 
@@ -785,10 +773,8 @@ function main() {
         }
       }
 
-      // 3. examples://-links.
-      const exLinks = [...source.matchAll(/examples:\/\/([^\s)\]]+)/g)].map((m) => m[1]);
-      for (const file of exLinks) {
-        expect(diffs, exampleFiles.has(file), `${lang}: examples://${file} staat niet in public/examples/manifest.json`);
+      for (const m of source.matchAll(/examples:\/\/([^\s)\]]+)/g)) {
+        diffs.push(`${lang}: linkschema niet toegestaan (alleen docs:// en settings://): examples://${m[1]}`);
       }
 
       // 3b. settings://-links: een bestaande instelling (`SETTING_IDS`), anders opent de link niets.
@@ -843,8 +829,11 @@ function main() {
     const r = checkOptionalDocLang({
       docsDir: DOCS_DIR, sourcesDir: DOCS_SOURCES_DIR, lang, manifestIds: ids,
       isKnownDocTarget: (id) => idSet.has(id) || Object.prototype.hasOwnProperty.call(aliases, id),
-      exampleFiles, resolveImagePath: resolveHelpImagePath,
+      exampleFiles: new Set<string>(), resolveImagePath: resolveHelpImagePath,
     });
+    const exampleLinks = r.unknownLinks.filter((link) => link.includes(': examples://'));
+    r.unknownLinks = r.unknownLinks.filter((link) => !exampleLinks.includes(link));
+    for (const link of exampleLinks) r.errors.push(`linkschema niet toegestaan (alleen docs:// en settings://): ${link}`);
     if (r.errors.length) {
       anyFail = true;
       console.log(`  XX  ${lang}: ${r.errors.length} fout(en)`);

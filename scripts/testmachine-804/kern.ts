@@ -101,7 +101,7 @@ export function kiesStart(rng: () => number): StartSpec {
     return { soort: 'vreemd', bestand, label: bestand.slice(ROOT.length + 1), genSeed: 0, grootte: 0 };
   }
   if (r < 0.75) {
-    const bestanden = lijstIfc(join(ROOT, 'public/examples'));
+    const bestanden = lijstIfc(join(ROOT, 'tests/fixtures/planningen'));
     const bestand = kies(rng, bestanden);
     return { soort: 'voorbeeld', bestand, label: bestand.slice(ROOT.length + 1), genSeed: 0, grootte: 0 };
   }

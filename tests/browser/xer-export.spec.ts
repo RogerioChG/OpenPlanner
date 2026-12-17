@@ -7,6 +7,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/ops';
 import { readXER } from '@/services/xer/xerReader';
 import { isMultiDocumentImport } from '@/services/importTypes';
+import { openPlanningFixture } from './fixtures/planningen';
 
 async function downloadBytes(download: { createReadStream: () => Promise<NodeJS.ReadableStream | null> }): Promise<Buffer> {
   const stream = await download.createReadStream();
@@ -15,14 +16,9 @@ async function downloadBytes(download: { createReadStream: () => Promise<NodeJS.
   return Buffer.concat(chunks);
 }
 
-/** Voorbeeldproject De Akkers via Bestand › Voorbeelden (echte klikken). */
 async function openAkkers(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.locator('.ribbon-tab--file').first().click();
-  await page.locator('button.backstage-nav-item[data-tour-anchor="backstage-examples"]').click();
-  await page.locator('button.backstage-export-card')
-    .filter({ has: page.locator('h4', { hasText: /De Akkers/ }) }).first().click();
-  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().tasks.length)).toBeGreaterThan(20);
+  await openPlanningFixture(page, 'showcase-middel.ifc', 21);
 }
 
 test('XER-export: kaart Primavera P6 XER levert een leesbaar .xer en één verliesmelding', async ({ page, ops: _ops }) => {

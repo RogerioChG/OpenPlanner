@@ -7,6 +7,7 @@ import {
   createRelationWithFeedback,
   chainOrder,
   linkTasksInChain,
+  linkTasksTogether,
   requestRelationAssign,
   ribbonLinkSelectionOfStoreSnapshot,
   selectionInView,
@@ -378,6 +379,27 @@ function expectRefused(label: string, depth: number, cycle: string, parents: Rec
   S().undo();
   eq('12.6 één Ctrl+Z haalt de keten weg', pairs(), ['B→C']);
   eq('12.7 één taak koppelt niets', linkTasksInChain([a]), []);
+
+  const togetherDepth = undoDepth();
+  linkTasksTogether([d, c, a], 'start');
+  eq('12.7a samen beginnen: de eerste in de lijst is het anker', pairs(), ['B→C', 'A→C', 'A→D']);
+  eq('12.7b samen beginnen: Begin-Begin zonder lag', S().sequences.slice(1).map(q => [q.type, q.lagDays]), [['START_START', 0], ['START_START', 0]]);
+  eq('12.7c samen beginnen is één undo-stap', undoDepth(), togetherDepth + 1);
+  S().undo();
+  linkTasksTogether([d, c], 'start');
+  S().runCPM();
+  const startOf = (id: string) => S().tasks.find(task => task.id === id)!.time.earlyStart;
+  eq('12.7d na berekenen begint D tegelijk met C, na B', [startOf(d) === startOf(c), startOf(c) !== startOf(a)], [true, true]);
+  S().undo();
+  eq('12.7e Ctrl+Z haalt samen beginnen weer weg', pairs(), ['B→C']);
+  eq('12.7f één taak koppelt niets', linkTasksTogether([a], 'start'), []);
+  linkTasksTogether([d, c], 'finish');
+  eq('12.7g samen eindigen: Eind-Eind zonder lag vanaf het anker', [pairs().at(-1), S().sequences.at(-1)?.type, S().sequences.at(-1)?.lagDays], ['C→D', 'FINISH_FINISH', 0]);
+  S().runCPM();
+  const finishOf = (id: string) => S().tasks.find(task => task.id === id)!.time.earlyFinish;
+  eq('12.7h na berekenen eindigt D tegelijk met C', finishOf(d), finishOf(c));
+  S().undo();
+  eq('12.7i Ctrl+Z haalt samen eindigen weer weg', pairs(), ['B→C']);
 
   const shortcut = SHORTCUTS.find(entry => entry.id === 'edit.linkSelected');
   eq('12.8 Ctrl+F2 staat in het register', shortcut?.combo, { key: 'F2', mod: true });

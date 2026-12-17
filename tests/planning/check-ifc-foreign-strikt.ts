@@ -115,7 +115,7 @@ async function proof(plek: string, label: string, bytes: Uint8Array, want: strin
 // ── De bronnen ──
 const fix3 = await settle(read('tests/fixtures/ifc-foreign/council/fix3-twee-data.ifc'));
 const eigen = text(await settle(read('tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
-const showcase = text(await settle(latin1(withLines(text(read('public/examples/showcase-appartementencomplex.ifc')), REVIT_WALL))));
+const showcase = text(await settle(latin1(withLines(text(read('tests/fixtures/planningen/showcase-groot.ifc')), REVIT_WALL))));
 const r6sol = await settle(read('tests/fixtures/ifc-foreign/council/r6sol-twee-werkplannen.ifc'));
 const eigenOpened = await openForeign(latin1(eigen));
 const taskBy = (o: Opened, step: number) => o.tasks.find(t => o.ifcSource!.stepIds[`task:${t.id}`] === step)!;
@@ -174,7 +174,7 @@ const timesKept = (out: Uint8Array) => {
   const want = "'2027-03-05T16:00:00','2027-03-15T07:00:00','2027-09-09T16:00:00','2027-03-15T07:00:00','2028-05-04T16:00:00'";
   return earthworks.includes(want) ? undefined : `Earthworks: ${earthworks.slice(0, 160)}`;
 };
-await proof('plek 1–3', "fix3: '1. Preparation' wissen (knownbug 1026, opgelost met #872)", fix3, 'schrijft', wipe(PREP), timesKept);
+await proof('plek 1–3', "fix3: 'Task 0001' wissen (knownbug 1026, opgelost met #872)", fix3, 'schrijft', wipe(PREP), timesKept);
 await proof('plek 1', 'fix3: wissen + projectnaam', fix3, 'schrijft', (x) => { wipe(PREP)(x); x.project.name = 'Andere naam'; }, timesKept);
 await proof('plek 3', 'fix3: wissen + Earthworks hernoemen', fix3, 'schrijft', (x) => {
   wipe(PREP)(x); x.tasks.find(t => t.name.startsWith('2. Earthworks'))!.name = 'Earthworks hernoemd';
@@ -341,7 +341,7 @@ await proof('plek 1', 'fix3: projectnaam (zonder wissen)', fix3, 'schrijft', (x)
 // `PT0H0M0S`, net als bij `PT90M`; elk onderdeel is gelijk).
 const T55 = "#55=IFCTASKTIME('CPT soundings & soil investigation Time',.PREDICTED.,$,.WORKTIME.,'P0Y0M3D'";
 ok('B2: de taaktijd #55 staat in de showcase', showcase.includes(T55));
-const cpt = (o: Opened) => o.tasks.find(q => q.name === 'CPT soundings & soil investigation')!;
+const cpt = (o: Opened) => o.tasks.find(q => q.name === 'Task 0654')!;
 const p2dt12h = latin1(showcase.replace(T55, T55.replace("'P0Y0M3D'", "'P2DT12H'")));
 /** Elk argument van taaktijd #55 uit de bron staat byte-gelijk in de uitvoer, op de nulduur van een urentaak na (zie hierboven).
  *  #55 heeft geen komma binnen een waarde. */
@@ -455,7 +455,7 @@ const IN_PROGRESS = { 17: '$', 19: '0.5' };
   ok(`5b: 'P2DT12H' in kalendertijd is na herlezen 3600 minuten, als 'PT60H' (kreeg ${t4?.durationMinutes})`, t4?.durationMinutes === 3600);
   // Een mijlpaal: `P2DT0H` leest de lezer als `PT16H` (960 minuten), niet als `P2D` (0). Dat verschil tussen de dagvorm en
   // de urenvorm staat in knownbug 1042 (#871) en hangt niet af van de dagen vóór `T`.
-  const T56 = "#56=IFCTASK('3rXhB$Ss9iyKAT8OUYn2nh',#6,'CPT soundings & soil investigation',$,$,'2.1',$,$,$,.F.,";
+  const T56 = "#56=IFCTASK('3rXhB$Ss9iyKAT8OUYn2nh',#6,'Task 0654',$,$,'2.1',$,$,$,.F.,";
   ok('5b: de taak #56 staat in de showcase', showcase.includes(T56));
   const milestone = showcase.replace(T56, () => T56.replace('.F.,', '.T.,'));
   const r5 = await proof('5b', "mijlpaal: ScheduleDuration 'P2DT0H', de taak hernoemd: schrijft", slot55({ 4: "'P2DT0H'" }, milestone), 'schrijft', rename55);
@@ -929,7 +929,7 @@ await proof('B4', 'HoursPerDay 9007199254740993 (boven 2^53) blijft', latin1(set
 
 // ── Plek 5: een bronwaarde in een regel die van type wisselt ──
 {
-  const bytes = latin1(setLine(eigen, 110, "#110=IFCLABORRESOURCE('34SuBObt1dKPNSent0osWG',#6,'Bricklayers',$,$,'BEWAAR-R',$,$,$,$,.NOTDEFINED.);"));
+  const bytes = latin1(setLine(eigen, 110, "#110=IFCLABORRESOURCE('34SuBObt1dKPNSent0osWG',#6,'Resource 033',$,$,'BEWAAR-R',$,$,$,$,.NOTDEFINED.);"));
   await proof('plek 5', 'een resource met Identification, zonder bewerking', bytes, 'schrijft', undefined, has("'BEWAAR-R'"));
   // Een regel met een ander type paart niet (het paren eist hetzelfde type): O1 meldt het stuk als ontbrekend, en geen veld
   // verklaart dat (tot fixronde 4 verklaarde de vrijstelling per object het; alleen `entiteittype` weigerde).
@@ -941,7 +941,7 @@ await proof('B4', 'HoursPerDay 9007199254740993 (boven 2^53) blijft', latin1(set
 
 // ── Plek 19: een tekst met een ongeldige STEP-reeks ──
 {
-  const bytes = latin1(setLine(eigen, 63, "#63=IFCTASK('06AdBvh4v8lXgXlHO1$rfO',#6,'Build masonry walls','caf\\X2\\00E\\X0\\',$,'3.4',$,$,$,.F.,$,#62,.CONSTRUCTION.);"));
+  const bytes = latin1(setLine(eigen, 63, "#63=IFCTASK('06AdBvh4v8lXgXlHO1$rfO',#6,'Task 1000','caf\\X2\\00E\\X0\\',$,'3.4',$,$,$,.F.,$,#62,.CONSTRUCTION.);"));
   await proof('plek 19', 'een omschrijving met een ongeldige reeks, zonder bewerking', bytes, 'schrijft', undefined, has("'caf\\X2\\00E\\X0\\'"));
   await proof('plek 19', 'idem, de taak hernoemd (de omschrijving blijft byte-gelijk)', bytes, 'schrijft', (x) => { x.tasks.find(q => q.id === taskBy(eigenOpened, 63).id)!.name = 'X'; },
     has("'caf\\X2\\00E\\X0\\'"));
@@ -998,14 +998,14 @@ await proof('B4', 'HoursPerDay 9007199254740993 (boven 2^53) blijft', latin1(set
 // ── Fixronde 5, plek 6 (besluit van Trias): wijzigt de planner het domeinveld, dan vervalt de bronwaarde van dat slot ──
 {
   // De proef van de expert (`p2-eigen.ts`, d1): Status 'ON HOLD' op #63; de lezer leest alleen 'STARTED'.
-  ok("plek 6: #63 is 'Build masonry walls' zonder Status", lineOf(latin1(eigen), '63') === "#63=IFCTASK('06AdBvh4v8lXgXlHO1$rfO',#6,'Build masonry walls',$,$,'3.4',$,$,$,.F.,$,#62,.CONSTRUCTION.);");
-  const onHold = latin1(setLine(eigen, 63, "#63=IFCTASK('06AdBvh4v8lXgXlHO1$rfO',#6,'Build masonry walls',$,$,'3.4',$,'ON HOLD',$,.F.,$,#62,.CONSTRUCTION.);"));
+  ok("plek 6: #63 is 'Task 1000' zonder Status", lineOf(latin1(eigen), '63') === "#63=IFCTASK('06AdBvh4v8lXgXlHO1$rfO',#6,'Task 1000',$,$,'3.4',$,$,$,.F.,$,#62,.CONSTRUCTION.);");
+  const onHold = latin1(setLine(eigen, 63, "#63=IFCTASK('06AdBvh4v8lXgXlHO1$rfO',#6,'Task 1000',$,$,'3.4',$,'ON HOLD',$,.F.,$,#62,.CONSTRUCTION.);"));
   const t63 = (x: Domain, o: Opened) => x.tasks.find(q => q.id === taskBy(o, 63).id)!;
   const complete = async (x: Domain, o: Opened) => {
     const q = t63(x, o);
     await applyTaskProgress(x, q.id, [{ field: 'actualStart', value: q.time.scheduleStart }, { field: 'actualFinish', value: q.time.scheduleFinish }]);
   };
-  const statusOf = (s: string) => /^#\d+=IFCTASK\('06AdBvh4v8lXgXlHO1\$rfO',#\d+,'Build masonry walls',\$,\$,'[^']*',\$,('[^']*'|\$),/m.exec(s)?.[1];
+  const statusOf = (s: string) => /^#\d+=IFCTASK\('06AdBvh4v8lXgXlHO1\$rfO',#\d+,'Task 1000',\$,\$,'[^']*',\$,('[^']*'|\$),/m.exec(s)?.[1];
   await proof('plek 6', "'ON HOLD', zonder bewerking", onHold, 'schrijft', undefined, has("'ON HOLD'"));
   await proof('plek 6', "'ON HOLD', de taak hernoemd (de bronwaarde blijft)", onHold, 'schrijft', (x, o) => { t63(x, o).name = 'Hernoemd'; }, has("'ON HOLD'"));
   await proof('plek 6', "'ON HOLD', het geplande begin een dag later (geen veld van de Status: de bronwaarde blijft)", onHold, 'schrijft',
@@ -1092,7 +1092,7 @@ await proof('B4', 'HoursPerDay 9007199254740993 (boven 2^53) blijft', latin1(set
   await proof('verstopt stuk', 'idem, en een V-stuk wijst ernaar', latin1(before47(eigen, hidden).replace('(#397,#398));', '(#397,#398,#402));')), 'schrijft', rewrite, keptOnce);
   await proof('verstopt stuk', 'commentaar met #12 vóór een eigen taak', latin1(before47(eigen, '/* zie #12 */\n')), 'verstopt-stuk', rewrite);
   await proof('verstopt stuk', 'gewoon commentaar vóór een eigen taak', latin1(before47(eigen, '/* gewoon commentaar */\n')), 'schrijft');
-  const escaped = eigen.replace("'Start of refurbishment',$,", "'Start of refurbishment','a\\S\\'',");
+  const escaped = eigen.replace("'Task 0385',$,", "'Task 0385','a\\S\\'',");
   ok("1050: de bron heeft \\S\\' in de omschrijving van #47", escaped !== eigen);
   const escapedBytes = latin1(escaped);
   const opened = await openForeign(escapedBytes);

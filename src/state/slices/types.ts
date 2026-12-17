@@ -149,7 +149,6 @@ export type RibbonTab = 'file' | 'start' | 'planning' | 'resources' | 'beeld' | 
 // Backstage view (Office-style File tab full-screen) — sub-section selectie
 export type BackstageSection =
   | 'recent'
-  | 'examples'
   | 'export'
   | 'import'
   | 'print'
@@ -968,7 +967,6 @@ export interface UIState {
   layoutDialogTargetId: string | null;       // session — de layout die bewerkt wordt; null = nieuwe layout
   autoCalcCPM: boolean;                      // persisted — runCPM automatisch bij scheduleStale i.p.v. handmatig (F5)
   autoFitColumns: boolean;                   // persisted — taakrasterkolommen passen zich zelf aan de inhoud aan (behalve met de hand versleepte)
-  constructionMode: boolean;                 // persisted — bouwmodus (AAN=bouwgericht, default); UIT=bouw-agnostisch
 
   dateNotation: DateNotation;                // persisted — weergavenotatie voor datums; opslag blijft ISO
   currency: CurrencyCode;

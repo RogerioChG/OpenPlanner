@@ -47,7 +47,7 @@ for (const n of [NaN, Infinity, -Infinity]) {
 }
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
-const base = readIFC(readFileSync(join(root, 'examples', 'showcase-appartementencomplex.ifc'), 'utf8'));
+const base = readIFC(readFileSync(join(root, 'tests', 'fixtures', 'planningen', 'showcase-groot.ifc'), 'utf8'));
 const makeTask = (id: string, completion: number | undefined): Task => ({
   id, name: id, description: '', wbsCode: id, taskType: 'CONSTRUCTION', status: 'NOT_STARTED',
   isMilestone: false, priority: 500, parentId: null, childIds: [], resourceIds: [],

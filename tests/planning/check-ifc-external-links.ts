@@ -16,7 +16,7 @@ const eq = (label: string, actual: unknown, expected: unknown) => {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const original = readFileSync(resolve(root, 'examples/showcase-appartementencomplex.ifc'), 'utf8');
+const original = readFileSync(resolve(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
 const LINKS = /IFCTEXT\('\[\{"direction":"predecessor".*?\]'\)/;
 if (!LINKS.test(original)) {
   console.error('XX ifc-external-links: de koppeling van De Vaart staat niet meer in het voorbeeld');

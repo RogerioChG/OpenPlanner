@@ -14,7 +14,7 @@ Você trabalha no empreendimento habitacional do bairro, mas a reunião de obra 
 2. Escolha *Novo projeto* para um planejamento vazio, ou *Abrir projeto existente* para escolher um arquivo. *Cancelar* fecha a janela.
 3. Com *Novo projeto*, preencha a janela *Novo projeto* e clique em *Criar*.
 
-O projeto aparece na própria aba e fica ativo imediatamente. *Novo* e *Abrir* na faixa de opções, Ctrl+O e os exemplos em *Arquivo › Exemplos* também abrem um projeto em uma nova aba. Só um planejamento novo e vazio, que você ainda não tocou, é reaproveitado em vez de acrescentar uma aba.
+O projeto aparece na própria aba e fica ativo imediatamente. *Novo* e *Abrir* na faixa de opções e Ctrl+O também abrem um projeto em uma nova aba. Só um planejamento novo e vazio, que você ainda não tocou, é reaproveitado em vez de acrescentar uma aba.
 
 ### Alternando entre projetos
 

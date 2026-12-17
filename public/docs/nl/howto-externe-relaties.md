@@ -68,4 +68,3 @@ De app onthoudt de map bij dit project. In de desktop-app staat het pad als proj
 
 - [Relaties leggen](docs://howto-relaties-leggen): relaties tussen taken in hetzelfde project.
 - [Een constraint of deadline zetten](docs://howto-constraint-deadline-zetten): datumgrenzen op een taak, zonder ander project.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): bevat een externe koppeling op *Car park paving* (een externe voorganger).

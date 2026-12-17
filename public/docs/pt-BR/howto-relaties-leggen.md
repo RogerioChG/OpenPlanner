@@ -87,7 +87,7 @@ Uma nova relação ainda não move nenhuma barra; a barra de status diz *Desatua
 
 ## Armadilhas e o que o aplicativo faz
 
-**A cadeia segue a lista.** *Vincular tarefas selecionadas* vincula de cima para baixo, como a lista está agora, também quando você a ordena ou agrupa. Se uma tarefa posterior deve ser a predecessora, ordene de outra forma, ou escolha *Atribuir predecessoras…* ou *Atribuir sucessoras…* no menu do botão direito. Ao agrupar por recurso, uma tarefa aparece sob cada equipe. Se uma tarefa selecionada então aparecer tanto acima quanto abaixo de outra tarefa selecionada, a ordem não é fixa e nada é vinculado; em vez disso você recebe uma mensagem. O mesmo vale para dois marcos selecionados em uma série de marcos recolhida: expanda a série primeiro.
+**A cadeia segue a lista.** *Vincular tarefas selecionadas* vincula de cima para baixo, como a lista está agora, também quando você a ordena ou agrupa. Se uma tarefa posterior deve ser a predecessora, ordene de outra forma, ou escolha *Atribuir predecessoras…* ou *Atribuir sucessoras…* no menu do botão direito. Ao agrupar por recurso, uma tarefa aparece sob cada equipe. Se uma tarefa selecionada então aparecer tanto acima quanto abaixo de outra tarefa selecionada, a ordem não é fixa e nada é vinculado; em vez disso você recebe uma mensagem. O mesmo vale para dois marcos selecionados em uma série de marcos recolhida: expanda a série primeiro. Se as tarefas devem começar ao mesmo tempo, escolha *Iniciar juntas* no mesmo menu: a tarefa selecionada mais acima vira a referência e cada uma das outras recebe uma relação início-início sem latência. *Concluir juntas* faz o mesmo com uma relação término-término, para que terminem ao mesmo tempo.
 
 **Digitar na coluna apaga o que estava ali.** Se a célula contém `3.4 FS; 3.2 FS` e você digita apenas `3.2 FS`, a relação com 3.4 desaparece, sem aviso. Digite todas as predecessoras, use Enter ou F2 para acrescentar a elas, ou desfaça com Ctrl+Z.
 
@@ -107,4 +107,3 @@ Uma nova relação ainda não move nenhuma barra; a barra de status diz *Desatua
 
 - [Rastrear um caminho](docs://howto-pad-traceren): trazer para a vista a cadeia de predecessoras e sucessoras.
 - [Caixa de diálogo de tarefa e painel de propriedades](docs://ref-taak-eigenschappen): os campos de relações e latência no painel e na caixa de diálogo.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): uma cadeia de relações término-início com uma início-início (paredes e telhado, latência de 2 dias) e uma término-término (revestimento cerâmico e pintura, latência de 1 dia).

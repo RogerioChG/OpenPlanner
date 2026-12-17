@@ -73,5 +73,3 @@ Cada linha de base tem seis colunas na tabela de tarefas. Clique no **+** à dir
 - [Colunas da tabela](docs://ref-tabelkolommen): o que uma linha de base registra e como a variação é calculada.
 - [Mover um projeto](docs://howto-project-verplaatsen): a caixa de seleção *Deslocar também as linhas de base*.
 - [Atualizar o progresso](docs://howto-voortgang-bijwerken): informar o estado real com o qual você compara a linha de base.
-- [6 New Terraced Houses, De Akkers](examples://showcase-rijwoningen-de-akkers.ifc): duas linhas de base, mostradas juntas no Gantt: *Contrato* antes do início (ativa) e *Replanejamento após atraso por geada*, depois que a geada atrasou as fundações. Com progresso e data de status de 20 de maio de 2027.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): duas linhas de base, mostradas juntas no Gantt: *Contrato* (ativa) e *Nova linha de base (ordem de variação)*, depois de uma ordem de variação. Com progresso e data de status de sexta-feira, 2 de julho de 2027, no fim do expediente.

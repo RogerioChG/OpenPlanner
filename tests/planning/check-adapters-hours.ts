@@ -265,8 +265,8 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
 }
 
 {
-  const own = readFileSync('public/examples/showcase-appartementencomplex.ifc', 'utf8');
-  const cpt = (text: string) => readIFC(text).tasks.find(t => t.name === 'CPT soundings & soil investigation')!.time;
+  const own = readFileSync('tests/fixtures/planningen/showcase-groot.ifc', 'utf8');
+  const cpt = (text: string) => readIFC(text).tasks.find(t => t.name === 'Task 0654')!.time;
   const slot = "IFCTASKTIME('CPT soundings & soil investigation Time',.PREDICTED.,$,.WORKTIME.,'P0Y0M3D',";
   assert(own.includes(slot), 'setup: de taak heeft de duur P0Y0M3D');
   const withDuration = (iso: string) => own.replace(slot, slot.replace("'P0Y0M3D'", `'${iso}'`));
@@ -443,7 +443,7 @@ function roundTrip(label: string, tk: Task[], seq: Sequence[], cal: WorkCalendar
 }
 
 {
-  const src = readFileSync(join(HERE, 'fixtures', 'minute-model-examples-f0', '03-kantoorgebouw-zuidas.ifc'), 'utf8');
+  const src = readFileSync(join(HERE, 'fixtures', 'minute-model-examples-f0', 'plan-03.ifc'), 'utf8');
   const M = readIFC(src);
   const startOf = (t: Task) => (t.time.earlyStart || t.time.scheduleStart).substring(0, 10);
   const digest = (ts: Task[]) => ts.filter(t => t.childIds.length === 0)

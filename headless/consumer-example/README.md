@@ -7,8 +7,8 @@ die door zoals de app en toont de samenvatting.
 npm run build:core                 # in de root van de repo → dist-core/
 cd headless/consumer-example
 npm install                        # installeert dist-core als pakket
-node index.mjs ../../examples/01-grachtenpand-amsterdam.ifc
-node index.mjs ../../examples/01-grachtenpand-amsterdam.ifc --json --out /tmp/herberekend.ifc
+node index.mjs ../../tests/fixtures/planningen/plan-01.ifc
+node index.mjs ../../tests/fixtures/planningen/plan-01.ifc --json --out /tmp/herberekend.ifc
 node index.mjs ../../tests/fixtures/ifc-foreign/eigen-plus-model.ifc --bytes --out /tmp/met-model.ifc
 ```
 

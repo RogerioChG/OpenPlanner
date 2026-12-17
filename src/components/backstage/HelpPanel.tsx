@@ -14,8 +14,6 @@ import {
   getRegisteredHelpArticles, subscribeRegisteredHelpArticles, type RegisteredHelpArticle,
 } from '@/utils/helpArticleRegistry';
 import { fetchTextAsset } from '@/utils/textAsset';
-import { applyDemoLibraryToShowcaseProject } from '@/state/demoLibraryShowcase';
-import { buildImportLabels } from '@/i18n/importLabels';
 import './HelpPanel.css';
 import { readLocal, removeLocal, writeLocal } from '@/utils/settingsStore';
 import { useStoredSettingRefresh } from '@/hooks/useStoredSettingRefresh';
@@ -51,8 +49,7 @@ interface IndexState {
 
 export function HelpPanel() {
   const { t: tMenu } = useTranslation('menu');
-  const { t: tCommon, i18n } = useTranslation('common');
-  const openExampleFromString = useAppStore(s => s.openExampleFromString);
+  const { i18n } = useTranslation('common');
   const setUI = useAppStore(s => s.setUI);
   const startQuestionOpen = useAppStore(s => s.ui.pendingActualStartQuestion !== null);
   const pendingHelpArticleId = useAppStore(s => s.ui.pendingHelpArticleId);
@@ -208,19 +205,6 @@ export function HelpPanel() {
     return new Set(searchIndex.filter(entry => helpArticleMatches(entry, query)).map(entry => entry.id));
   }, [query, searchIndex]);
 
-  const handleOpenExample = useCallback(async (file: string) => {
-    try {
-      const res = await fetch(`${import.meta.env.BASE_URL}examples/${file}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const content = await res.text();
-      await openExampleFromString(content, file, buildImportLabels(tCommon));
-      if (file.startsWith('showcase-')) applyDemoLibraryToShowcaseProject();
-      setUI({ activeRibbonTab: 'start' });
-    } catch (err) {
-      console.error(`[Help] Voorbeeld "${file}" openen mislukt:`, err);
-    }
-  }, [openExampleFromString, setUI, tCommon]);
-
   const selectedMeta = manifest && selection.id
     ? resolveHelpArticle(manifest, selection.id, INCLUDE_DRAFTS, registeredArticles)
     : null;
@@ -251,13 +235,12 @@ export function HelpPanel() {
     return renderMiniMarkdown(selectedContent, {
       onNavigate: navigate,
       ...(!startQuestionOpen ? {
-        onOpenExample: (f: string) => { void handleOpenExample(f); },
         ...(openProject ? { onOpenProject: openProject } : {}),
         onOpenSetting: (id: string) => { if (isSettingId(id)) openSettingsAt(id); },
       } : {}),
       resolveImage,
     });
-  }, [selectedContent, navigate, handleOpenExample, resolveImage, openProject, startQuestionOpen]);
+  }, [selectedContent, navigate, resolveImage, openProject, startQuestionOpen]);
 
   useLayoutEffect(() => {
     const body = bodyRef.current;

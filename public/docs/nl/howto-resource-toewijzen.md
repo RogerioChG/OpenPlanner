@@ -68,4 +68,3 @@ De curve verandert alleen de verdeling. De duur, de datums en het totaal blijven
 - [Overbezetting oplossen](docs://howto-overbezetting-oplossen): wat je doet als een resource op een dag te veel moet doen.
 - [Taaktype kiezen](docs://howto-werkregel-kiezen): wat er gebeurt met de duur als je de inzet wijzigt.
 - [Resourcepaneel](docs://ref-resourcepaneel): alle velden en knoppen van het resourcepaneel.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): alle vijf de resourcetypes, zes van de acht curves en een torenkraan met een capaciteitsstap vanaf 30 augustus 2027.

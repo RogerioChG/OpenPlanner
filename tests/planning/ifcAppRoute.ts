@@ -129,12 +129,12 @@ export const TRIAS_MODEL_FILE = 'tests/fixtures/ifc-foreign/oud-eigen-0.1-plus-m
 export const TRIAS_FILES: readonly string[] = [
   'tests/planning/fixtures/oude-tags/main-df9eafc7d-woongebouw-nieuwbouw.ifc',
   'tests/planning/fixtures/oude-tags/v2026.7.2-woongebouw-nieuwbouw.ifc',
-  'tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc',
-  'tests/planning/fixtures/oude-tags/v2026.9.0-10-villa-wassenaar.ifc',
-  'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc',
-  'tests/planning/fixtures/oude-tags/v2026.43.0-10-villa-wassenaar.ifc',
-  'tests/planning/fixtures/oude-tags/v2026.43.0-halve-dag-10-villa-wassenaar.ifc',
-  'tests/planning/fixtures/oude-tags/v2026.43.0-urentaak-10-villa-wassenaar.ifc',
+  'tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-plan-10.ifc',
+  'tests/planning/fixtures/oude-tags/v2026.9.0-plan-10.ifc',
+  'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-plan-10.ifc',
+  'tests/planning/fixtures/oude-tags/v2026.43.0-plan-10.ifc',
+  'tests/planning/fixtures/oude-tags/v2026.43.0-halve-dag-plan-10.ifc',
+  'tests/planning/fixtures/oude-tags/v2026.43.0-urentaak-plan-10.ifc',
   'tests/planning/fixtures/h7-tijden-oude-writer.ifc',
   TRIAS_MODEL_FILE,
 ];

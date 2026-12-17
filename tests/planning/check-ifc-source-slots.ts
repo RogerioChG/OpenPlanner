@@ -32,11 +32,11 @@ const FOREIGN = join(root, 'tests/fixtures/ifc-foreign');
 const text = (name: string) => readFileSync(join(root, name), 'utf8');
 const bytesOf = (content: string) => new TextEncoder().encode(content);
 const BONSAI = text('tests/fixtures/ifc-foreign/bonsai-4d.ifc');
-const VILLA_ZONDER = text('tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc')
+const VILLA_ZONDER = text('tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-plan-10.ifc')
   .replace("#42=IFCTASK('I5nDRRZHxbD9DTFVHdijYD',#6,'Bouwplaats inrichten','$'", "#42=IFCTASK('I5nDRRZHxbD9DTFVHdijYD',$,'Bouwplaats inrichten','Hekken \\X2\\2014\\X0\\ poort'")
   .replace(/ENDSEC;(?![\s\S]*ENDSEC;)/, "#9001=IFCAPPLICATION(#4,'0.2','Open Planner Studio','OPS');\nENDSEC;");
 const OWN = text('tests/fixtures/ifc-foreign/eigen-plus-model.ifc');
-const PLAIN = text('public/examples/03-kantoorgebouw-zuidas.ifc');
+const PLAIN = text('tests/fixtures/planningen/plan-03.ifc');
 
 let passed = 0, failed = 0;
 async function check(label: string, run: () => Promise<void>) {

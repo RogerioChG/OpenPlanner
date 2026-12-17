@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test, waitForOps, waitForWelcomeCheck } from './fixtures/ops';
 
-const IFC = readFileSync(resolve(process.cwd(), 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+const IFC = readFileSync(resolve(process.cwd(), 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
 const FLOAT_BAND_FR = (JSON.parse(readFileSync(resolve(process.cwd(), 'src/i18n/locales/fr/menu.json'), 'utf8')) as {
   ribbon: { toggleFloatBand: string };
 }).ribbon.toggleFloatBand;

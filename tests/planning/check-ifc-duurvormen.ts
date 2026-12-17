@@ -46,10 +46,10 @@ const withLines = (src: string, lines: readonly string[]) => {
 };
 
 // ── De bron: de showcase met een vreemd deel, zoals de merge haar ziet ──
-const showcase = text(await settle(latin1(withLines(text(new Uint8Array(readFileSync(join(ROOT, 'public/examples/showcase-appartementencomplex.ifc')))), REVIT_WALL))));
+const showcase = text(await settle(latin1(withLines(text(new Uint8Array(readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-groot.ifc')))), REVIT_WALL))));
 const L55 = /^#55=IFCTASKTIME\((.*)\);$/m.exec(showcase);
 ok('de taaktijd #55 staat in de showcase', !!L55);
-const NAME = 'CPT soundings & soil investigation';
+const NAME = 'Task 0654';
 /** De showcase met slots van taaktijd #55 vervangen (#55 heeft geen komma binnen een waarde). */
 const slot55 = (set: Record<number, string>) => {
   const a = L55![1].split(',');
@@ -264,7 +264,7 @@ const NOT_SCANNED: Readonly<Record<string, StepScanReason>> = {
   // OPS v2026.2.0 tot en met v2026.7.12 schreef de naam rauw in FILE_NAME (`771db15cb`): de apostrof van `O'Hara` opent
   // een tekst die tot het einde van het bestand niet sluit. Het bestand kwam met #870 (`a026bed0f`); besluit van Trias
   // (review van #870, ronde 8; knownbug 1052): zo'n bestand opent zoals op main.
-  'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc': 'tekst-zonder-einde',
+  'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc': 'tekst-zonder-einde',
 };
 const notScanned = new Set<string>();
 /** De scan van een eigen bestand; `undefined` als het in `NOT_SCANNED` staat en de scanner om precies die reden weigert. */

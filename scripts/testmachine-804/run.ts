@@ -40,7 +40,7 @@ const vlaggenAan = flagsArg === 'on';
 const out = resolve(outArg);
 const invoer = startArg
   ? [resolve(startArg)]
-  : [...lijstIfc(join(ROOT, 'tests/fixtures/ifc-foreign')), ...lijstIfc(join(ROOT, 'public/examples'))];
+  : [...lijstIfc(join(ROOT, 'tests/fixtures/ifc-foreign')), ...lijstIfc(join(ROOT, 'tests/fixtures/planningen'))];
 
 interface Uitvoer {
   readonly runs: number;

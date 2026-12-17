@@ -399,7 +399,7 @@ async function visitActualStartHelp(page: Page, taskId: string, options: {
     await expect(article).toHaveAttribute('data-help-current', 'tut-startvraag-vertrek');
     await expect(article).toContainText('Voorbeeld openen');
     await expect(article).toContainText('Project openen');
-    await expect(article.locator('.help-link-example, .help-link-project')).toHaveCount(0);
+    await expect(article.locator('.help-link-project')).toHaveCount(0);
     await page.locator('[data-help-article="howto-voortgang-bijwerken"]').click();
     await expect(article).toHaveAttribute('data-help-current', 'howto-voortgang-bijwerken');
     expect(await pendingState()).toEqual(pendingBefore);
@@ -631,7 +631,7 @@ test('Regel 2, Taak bewerken: de vraag stapelt boven de dialoog; Enter bevestigt
     const s = window.__OPS__!.store.getState();
     window.__OPS__!.store.setState({ isDirty: false });
     s.setUI({ documentChromeStyle: 'switcher' });
-    const body = '# Vertrek vanuit Help\n\n[Voorbeeld openen](examples://showcase-appartementencomplex.ifc)\n\n[Project openen](project://start.ifc)';
+    const body = '# Vertrek vanuit Help\n\n[Project openen](project://start.ifc)';
     return window.__OPS__!.help.registerArticles('startvraag-vertrek', [{
       id: 'tut-startvraag-vertrek', kind: 'tutorial', order: 1,
       title: { nl: 'Vertrek vanuit Help', en: 'Vertrek vanuit Help' },
@@ -684,7 +684,6 @@ test('Regel 2, Taak bewerken: de vraag stapelt boven de dialoog; Enter bevestigt
   await page.locator('.backstage-sidebar').getByRole('button', { name: 'Help', exact: true }).click();
   await page.locator('[data-help-article="tut-startvraag-vertrek"]').click();
   const article = page.locator('.help-article-body');
-  await expect(article.locator('.help-link-example')).toHaveCount(1);
   await expect(article.locator('.help-link-project')).toHaveCount(1);
   await expect(page.locator('.backstage-sidebar').getByRole('button', { name: /^(Close project|Sluit project)$/ })).toBeEnabled();
 });

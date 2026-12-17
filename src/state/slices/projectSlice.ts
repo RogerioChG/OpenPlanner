@@ -397,7 +397,7 @@ export const createProjectSlice: AppSliceFactory<ProjectSlice> = (runtime) => (s
           name,
           description: '',
           wbsCode: String(i + 1),
-          taskType: s.ui.constructionMode ? 'CONSTRUCTION' : 'USERDEFINED',
+          taskType: 'USERDEFINED',
           status: 'NOT_STARTED' as const,
           isMilestone: false,
           priority: 500,

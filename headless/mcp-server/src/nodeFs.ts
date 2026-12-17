@@ -412,5 +412,6 @@ export async function createNodeFileFs(
     },
     writeTextFile: (p, content) => writeChecked(p, content),
     writeNewUserBytes: (p, bytes) => writeChecked(p, bytes, true),
+    writeUserBytes: (p, bytes) => writeChecked(p, bytes),
   };
 }

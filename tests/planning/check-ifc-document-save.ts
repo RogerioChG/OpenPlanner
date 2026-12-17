@@ -57,6 +57,7 @@ import { loadExtensionProject } from '@/extensions/retainActiveDocument';
 import { toExtAssignment, toExtCalendar, toExtProject, toExtResource, toExtSequence, toExtTask } from '@/extensions/extMappers';
 import { checkVoltooid } from './checkKit';
 import { settledAfterOpen } from './scanNaOpenen';
+import { seedTestLibrary } from './proefBibliotheek';
 
 const reseed = installDeterminism();
 await loadStore();
@@ -221,7 +222,7 @@ await check('Opslaan als over een bestaand bestand zonder herstelronde: niets ge
   const { store } = await openInStore(bytes); longer(store);
   const appData = mkdtempSync(join(tmpdir(), 'ops-document-save-appdata-'));
   const ipc = desktop(appData), target = join(dir, 'bestaand.ifc');
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   writeFileSync(target, plain); ipc.choose(target);
   const before = preserved(store);
   try {
@@ -505,7 +506,7 @@ await check('doorwerken tijdens schrijven: bron volgt schijf, bewerking blijft d
 });
 
 await check('zonder vreemd deel en flag aan: beide acties bytegelijk aan de gewone writer, bestaand doel vervangbaar', async () => {
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const ipc = desktop(), first = join(dir, 'gewoon-bron.ifc'), second = join(dir, 'gewoon-doel.ifc');
   writeFileSync(first, plain); writeFileSync(second, plain);
   try {
@@ -598,7 +599,7 @@ await check('IFC-export desktop: volledig bestand, document intact, daarna Opsla
 
 await check('IFC-export bestaand: de planning op die naam vervangen, het document intact', async () => {
   const target = join(dir, 'export-bestaand.ifc');
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   writeFileSync(target, plain);
   const appData = mkdtempSync(join(tmpdir(), 'ops-804-appdata-'));
   const { store } = await openInStore(bytes);
@@ -708,7 +709,7 @@ for (const format of ['csv', 'mspdi', 'p6', 'xer', 'progress-xlsx'] as const) aw
   store.setState(s => { s.ui.featureFlags = {}; });
   assert.deepEqual(await exportNotices(store, format), withoutSentence(withModel),
     'flag uit: dezelfde meldingen zonder de zin; de zin duwt geen melding weg');
-  const plain = (await openInStore(new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'))))).store;
+  const plain = (await openInStore(new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'))))).store;
   assert(!hasForeignContent(plain.getState().ifcSource));
   const ordinary = await exportNotices(plain, format);
   assert.deepEqual(ordinary, withoutSentence(ordinary), 'gewoon document: geen zin');
@@ -796,7 +797,7 @@ for (const cause of ['flag-uit-na-kiezer', 'sourceMissing-na-kiezer', 'nieuwe-br
 }
 
 for (const flag of [true, false]) await check(`gewone IFC-export, flag ${flag}: main-tekst en bestaande vervanging`, async () => {
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const { store } = await openInStore(plain);
   store.setState(s => { s.ui.featureFlags = flag ? { ifcForeignContent: true } : {}; }); longer(store);
   const before = preserved(store), ipc = desktop(), target = join(dir, `export-gewoon-${flag}.ifc`); writeFileSync(target, plain); ipc.choose(target);
@@ -903,7 +904,7 @@ await check('zonder gebouwmodel, browser: ja → download met alleen de planning
 
 for (const route of ['export', 'pool'] as const) await check(`${route}: nee op de vraag → nul schrijfacties, geen melding`, async () => {
   const { store } = await openInStore(bytes); longer(store);
-  if (route === 'pool') store.getState().setProject({ companyId: store.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+  if (route === 'pool') store.getState().setProject({ companyId: seedTestLibrary(store), companyName: 'Proefbedrijf' });
   asked.length = 0; answer(false); clearNotices(store);
   const before = preserved(store), ipc = desktop(), target = join(dir, `nee-${route}.ifc`); ipc.choose(target);
   try {
@@ -926,7 +927,7 @@ for (const kind of ['eigen-bron', 'andere-bron', 'bestaand-model'] as const) for
       await store.getState().openOpenedFile({ name: 'ander.ifc', content: '', bytes, ref: null });
       await settledAfterOpen(store);
     }
-    if (route === 'pool') store.getState().setProject({ companyId: store.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+    if (route === 'pool') store.getState().setProject({ companyId: seedTestLibrary(store), companyName: 'Proefbedrijf' });
     longer(store); asked.length = 0; answer(true); clearNotices(store);
     const before = preserved(store), ipc = desktop(), oldHash = hash(new Uint8Array(readFileSync(target))); ipc.choose(target);
     try {
@@ -944,7 +945,7 @@ for (const kind of ['eigen-bron', 'andere-bron', 'bestaand-model'] as const) for
 for (const change of ['documentwissel', 'bewerking', 'nieuwe-bron', 'ander-kenmerk', 'flag-uit'] as const) for (const route of ['export', 'pool'] as const) {
   await check(`${route}: ${change} tijdens de vraag → nul bytes`, async () => {
     const { store } = await openInStore(bytes); longer(store);
-    if (route === 'pool') store.getState().setProject({ companyId: store.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+    if (route === 'pool') store.getState().setProject({ companyId: seedTestLibrary(store), companyName: 'Proefbedrijf' });
     const id = store.getState().activeDocumentId, before = preserved(store);
     const other = change === 'nieuwe-bron' ? await prepareIfcWrite(buildWriteIFCInput(store.getState(), 'merge'), before.source!) : null;
     asked.length = 0; clearNotices(store);
@@ -970,7 +971,7 @@ for (const change of ['documentwissel', 'bewerking', 'nieuwe-bron', 'ander-kenme
 
 await check('export met bibliotheek: vraag, projectbestand met alleen de planning, bibliotheek gelijk aan main, document intact', async () => {
   const { store } = await openInStore(bytes); longer(store);
-  const companyId = store.getState().seedDemoLibrary();
+  const companyId = seedTestLibrary(store);
   store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
   asked.length = 0; answer(true); clearNotices(store);
   const before = preserved(store), ipc = desktop();
@@ -994,7 +995,7 @@ await check('export met bibliotheek: vraag, projectbestand met alleen de plannin
 
 for (const cause of ['sourceMissing', 'flag-uit'] as const) await check(`${cause}: beide routes zonder gebouwmodel geweigerd met de bestaande melding, geen vraag`, async () => {
   const { store } = await openInStore(bytes); longer(store);
-  store.getState().setProject({ companyId: store.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+  store.getState().setProject({ companyId: seedTestLibrary(store), companyName: 'Proefbedrijf' });
   store.setState(s => {
     if (cause === 'flag-uit') s.ui.featureFlags = {};
     else { s.foreignSourceMark = { ...s.foreignSourceMark!, sourceMissing: true }; s.ifcSource = null; }
@@ -1013,10 +1014,10 @@ for (const cause of ['sourceMissing', 'flag-uit'] as const) await check(`${cause
 });
 
 for (const flag of [true, false]) await check(`zonder vreemd deel, flag ${flag}: geen vraag, dezelfde bytes als de gewone export`, async () => {
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const { store } = await openInStore(plain);
   store.setState(s => { s.ui.featureFlags = flag ? { ifcForeignContent: true } : {}; }); longer(store);
-  const companyId = store.getState().seedDemoLibrary();
+  const companyId = seedTestLibrary(store);
   store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
   asked.length = 0; answer(false);
   const ipc = desktop();
@@ -1223,14 +1224,14 @@ await check('IFC Openen → Opslaan als → heropenen behoudt een schaars werkve
 });
 
 await check('een ongebruikte OPS 0.1-applicatie: open leest gewone STEP en Ctrl+S behoudt de baselines', async () => {
-  const valid = readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+  const valid = readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
   const property = "#4253=IFCPROPERTYSINGLEVALUE('ExactFloat',";
   const encoded = valid.replace(property + '$,', property + "'Section \\S\\' note',");
   const currentApp = "#5=IFCAPPLICATION(#4,'0.2','Open Planner Studio','OPS');";
   const mixedAuthors = encoded.replace(currentApp, currentApp + "\n#99999=IFCAPPLICATION(#4,'0.1','Open Planner Studio','OPS');");
   const competing = "'Path C:\\S\\''/* title suffix' /* trailing comment */";
   const hybrid = mixedAuthors.replace(
-    /(=IFCTASK\('[^']+',)#6,'CPT soundings & soil investigation'/,
+    /(=IFCTASK\('[^']+',)#6,'Task 0654'/,
     (_, prefix: string) => prefix + '$,' + competing,
   );
   assert.notEqual(encoded, valid);
@@ -1259,9 +1260,9 @@ await check('een ongebruikte OPS 0.1-applicatie: open leest gewone STEP en Ctrl+
 });
 
 for (const [label, fixture, stepId, before, after, taskName, taskDescription] of [
-  ["oude taak in gemengd IFC", "oud-eigen-0.1-plus-model.ifc", 42, "#42=IFCTASK('zpklV9ylzzkdG54HLvKjof',#6,'Set up site',$,",
+  ["oude taak in gemengd IFC", "oud-eigen-0.1-plus-model.ifc", 42, "#42=IFCTASK('zpklV9ylzzkdG54HLvKjof',#6,'Task 0002',$,",
     "#42=IFCTASK('zpklV9ylzzkdG54HLvKjof',#6,'Path C:\\S\\''/* original task title' /* trailing comment */,$,", "Path C:§", ""],
-  ["een pad gevolgd door een hekje in de omschrijving", "eigen-plus-model.ifc", 51, "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Set up site',$,",
+  ["een pad gevolgd door een hekje in de omschrijving", "eigen-plus-model.ifc", 51, "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Task 0002',$,",
     "#51=IFCTASK('2bl5huCqaJNQoiPDoJLdX4',#6,'Pad C:\\\\S\\\\','detail #987654',", "Pad C:\\S\\", "detail #987654"],
 ] as const) {
   await check(`handle Ctrl+S behoudt STEP-taakvelden bij ${label}`, async () => {
@@ -1295,9 +1296,9 @@ for (const [label, fixture, stepId, before, after, taskName, taskDescription] of
 }
 
 await check('gewone handle Ctrl+S bewaart baselines uit de eerste DATA-sectie met commentaar op ENDSEC', async () => {
-  const valid = readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+  const valid = readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
   const titleName = "Pad C:\\S\\";
-  const changedTitle = valid.replace("'CPT soundings & soil investigation'", () => "'Pad C:\\\\S\\\\'");
+  const changedTitle = valid.replace("'Task 0654'", () => "'Pad C:\\\\S\\\\'");
   assert.notEqual(changedTitle, valid);
   const change = changedTitle.replace('ENDSEC;\nEND-ISO-10303-21;', [
     'ENDSEC/* einde eerste sectie */;',
@@ -1348,7 +1349,7 @@ for (const [owner, maker] of [
   ...ownerVariants.map(owner => [owner, 'OPS 0.1'] as const),
 ]) {
   await check('gewone handle Ctrl+S leest elke tekst in een OPS 0.1-bestand volgens de codering van het bestand: ' + owner + ', maker ' + maker, async () => {
-    const valid = readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+    const valid = readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
     const pathTitle = "Pad \\X2\\0042\\X0\\";
     const shownPath = 'Pad B';
     const competingQuotes = owner.startsWith('dubbele quotegrens');
@@ -1358,8 +1359,8 @@ for (const [owner, maker] of [
     const ownerRef = owner === 'zonder eigenaar' ? '$' : '#99002';
     let input = valid
       .replace("'0.2','Open Planner Studio','OPS'", "'0.1','Open Planner Studio','OPS'")
-      .replace("#6,'CPT soundings & soil investigation'", "#6,'" + pathTitle + "'")
-      .replace("#6,'Obtain building permit'", ownerRef + ',' + titleToken);
+      .replace("#6,'Task 0654'", "#6,'" + pathTitle + "'")
+      .replace("#6,'Task 0655'", ownerRef + ',' + titleToken);
     if (ownerRef !== '$') {
       const app = maker === 'OPS 0.1' ? "#99001=IFCAPPLICATION(#4,'0.1','Open Planner Studio','OPS');"
         : "#99001=IFCAPPLICATION(#4,'1.0','Externe planner','EXTERN');";
@@ -1410,13 +1411,13 @@ for (const [owner, maker] of [
 }
 
 await check('gewone handle Ctrl+S bewaart alle taken voorbij ENDSEC met spatie', async () => {
-  const valid = readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+  const valid = readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
   const earlyTitle = "Path C:\\S\\'/* title suffix";
   const lateTitle = "Second C:\\S\\'/* another suffix";
   const token = (title: string) => "'" + title.replace(/'/g, "''") + "' /* trailing comment */";
   const input = valid.replace("'0.2','Open Planner Studio','OPS'", "'0.1','Open Planner Studio','OPS'")
-    .replace("'CPT soundings & soil investigation'", token(earlyTitle))
-    .replace("'Obtain building permit',$,", token(lateTitle) + ',$,')
+    .replace("'Task 0654'", token(earlyTitle))
+    .replace("'Task 0655',$,", token(lateTitle) + ',$,')
     .replace('\n#58=IFCTASK(', '\nENDSEC ;\nDATA;\n#58=IFCTASK(');
   assert(input.includes('ENDSEC ;\nDATA;\n#58=IFCTASK(') && input.includes(token(earlyTitle)) && input.includes(token(lateTitle)));
   const name = 'endsec-met-spatie.ifc';
@@ -1447,7 +1448,7 @@ await check('gewone handle Ctrl+S bewaart alle taken voorbij ENDSEC met spatie',
 });
 
 await check('IFC2X3 leest een taaktitel met externe eigenaar in een OPS 0.1-bestand standaard bij Opslaan als', async () => {
-  const valid = readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+  const valid = readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
   const title = "Path C:\\S\\'/* title suffix";
   const token = "'" + title.replace(/'/g, "''") + "' /* trailing comment */";
   const input = valid
@@ -1853,7 +1854,7 @@ for (const { target, legacy } of failedVariantSourceCases) {
       assert.equal(recoveredVariant?.ifcSource?.sourceHandle?.name, legacy ? undefined : name);
       assert.equal(recoveredVariant?.ifcSource?.handle?.name, legacy ? name : undefined);
       const changed = new TextEncoder().encode(new TextDecoder().decode(bytes)
-        .replace("'Set up site'", "'Extern gewijzigde taak na crash'"));
+        .replace("'Task 0002'", "'Extern gewijzigde taak na crash'"));
       assert.notEqual(hash(changed), hash(bytes));
       if (target === 'gelijke kopie') handleFaults.set(name, { unreadable: true });
       else handleFiles.set(name, changed);
@@ -1867,7 +1868,7 @@ for (const { target, legacy } of failedVariantSourceCases) {
       restored.getState().setUI({ foreignChangesQuestion: false });
       if (target === 'gelijke kopie') {
         const copyName = `${name}.kopie.ifc`;
-        const plain = readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'), 'utf8');
+        const plain = readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8');
         handleFiles.set(copyName, new TextEncoder().encode(plain));
         restored.setState(s => { s.ui.featureFlags = {}; });
         await restored.getState().openOpenedFile({ name: copyName, content: plain,
@@ -1960,7 +1961,7 @@ await check('handle zonder schrijftoestemming: download, het document blijft gew
 // De modelscan zegt 'no-model'; export en download doen precies wat main doet.
 await check('vreemde inhoud zonder gebouwmodel: export zonder zin, download telt als opgeslagen, zoals main', async () => {
   const { scanTargetBytes } = await import('@/services/ifc/foreign/targetModelVerdict');
-  const original = readFileSync(join(root, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const original = readFileSync(join(root, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
   const source = original.replace('ENDSEC;\nEND-ISO-10303-21;',
     "#99001=IFCPROPERTYSINGLEVALUE('ExternVeld',$,IFCTEXT('behouden'),$);\n" +
     "#99002=IFCPROPERTYSET('0abcdefghijkmnopqrstuv',$,'ExternPset',$,(#99001));\nENDSEC;\nEND-ISO-10303-21;");
@@ -2017,7 +2018,7 @@ for (const [variant, edit] of [
 
 // Review van #1002 ronde 3 (BLOKKEERT 1, keuze 1 van de orkestrator): een complexe instantie telt altijd als
 // gebouwmodel, zonder tekst te lezen. Commentaar of kleine letters tussen de deelnamen maken geen verschil meer.
-const plainExample = () => readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'), 'utf8');
+const plainExample = () => readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8');
 for (const variant of ['hoofdletters', 'commentaar', 'kleine-letters'] as const) {
   await check(`gebouwmodel in een complexe instantie (${variant}): blijft gewijzigd, sluit niet, CSV met de zin`, async () => {
     const gap = variant === 'commentaar' ? ' /* IFC STEP commentaar */ ' : '';
@@ -2158,7 +2159,7 @@ await check('drie kopieën, daarna CSV uit het derde document: de exportmeldinge
 await check('drie kopieën, daarna CSV uit een gewone planning: download- en verliesmelding zoals main', async () => {
   const { store, browser } = await threeCopies();
   try {
-    const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+    const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
     await store.getState().openOpenedFile({ name: 'gewone-planning.ifc', content: '', bytes: plain, ref: null });
     await settledAfterOpen(store);
     assert(!hasForeignContent(store.getState().ifcSource));
@@ -2173,7 +2174,7 @@ await check('drie kopieën, daarna CSV uit een gewone planning: download- en ver
 // Knownbug 1768, punt 5: een document zonder gebouwmodel houdt de gewone route. Eerst de opslaankiezer; zonder kiezer een
 // download die het document op opgeslagen zet. Geen melding over een kopie.
 await check('gewoon document, handle zonder schrijftoestemming: eerst de opslaankiezer, anders een download, zoals main', async () => {
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const win = window as unknown as Record<string, unknown>;
   for (const picker of [true, false]) {
     const { store, name } = await openHandle(plain), browser = browserDownload(), chosen: string[] = [];
@@ -2664,7 +2665,7 @@ for (const cause of ['flag-uit', 'sourceMissing', 'sourceMissing-flag-uit'] as c
 });
 
 await check('handle zonder gebouwmodel, flag aan: Ctrl+S schrijft de gewone tekst zoals main, zonder herstelronde', async () => {
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const { store, name } = await openHandle(plain);
   longer(store); writableLog.length = 0;
   const expected = writeIFC(buildWriteIFCInput(store.getState(), 'merge'));
@@ -2797,7 +2798,7 @@ await check('handle: drie keer Ctrl+S tijdens een lopende opslag geeft twee opsl
 });
 
 await check('AutoSave-ronde die na het begin van de laatste fase (afsluiten, updater) om het slot vraagt, schrijft niet', async () => {
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const { store, name } = await openHandle(plain);
   store.getState().setAutoSaveToFile(true); longer(store); writableLog.length = 0; clearNotices(store);
   // De ronde kiest haar kandidaten met een open poort; de laatste fase begint voordat ze om het schrijfslot vraagt.
@@ -2838,7 +2839,7 @@ const statusOf = (store: Store, id = store.getState().activeDocumentId) => {
   return saveStatusOf(entry.saveState, id === s.activeDocumentId ? s.isDirty : entry.payload!.isDirty)?.kind ?? null;
 };
 const saveStateOf = (store: Store, id = store.getState().activeDocumentId) => store.getState().documents.find(d => d.id === id)!.saveState;
-const plainBytes = () => new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+const plainBytes = () => new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
 
 await check('gebouwmodel via de opslagworker: Ctrl+S, Opslaan als en Exporteren → IFC rekenen de merge daar, met dezelfde bytes; de gewone writer ook (stap 6)', async () => {
   const sw = saveWorker(), { store, name } = await openHandle(bytes, sw.compute), unregister = recoveryRounds(store), browser = browserDownload();
@@ -3314,7 +3315,7 @@ const writeFileCallOf = (c: { command: string }) => c.command === 'plugin:fs|wri
 
 await check('pariteit over de echte routes: elk voorbeeld en elke opslagfixture, flag uit en aan, schrijft via de worker op elke route dezelfde bytes als de hoofdthread, zonder omweg via tekst', async () => {
   const files = [
-    ...readdirSync(join(root, 'public/examples')).filter(f => f.endsWith('.ifc')).sort().map(f => `public/examples/${f}`),
+    ...readdirSync(join(root, 'tests/fixtures/planningen')).filter(f => f.endsWith('.ifc')).sort().map(f => `tests/fixtures/planningen/${f}`),
     ...['tests/fixtures/ifc-foreign', 'tests/fixtures/ifc-project-owner'].flatMap(folder =>
       readdirSync(join(root, folder)).filter(f => f.endsWith('.ifc')).sort().map(f => `${folder}/${f}`)),
   ];
@@ -4038,7 +4039,7 @@ for (const withPool of [false, true]) {
       const second = store.getState().newDocument();
       store.getState().switchDocument(first);
       if (withPool) {
-        const companyId = store.getState().seedDemoLibrary();
+        const companyId = seedTestLibrary(store);
         store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
       }
       longer(store);
@@ -4126,7 +4127,7 @@ async function exportWithTabSwitch({ withPool, foreign, when, change }: {
     const first = store.getState().activeDocumentId;
     const second = store.getState().newDocument();
     store.getState().switchDocument(first);
-    if (withPool) store.getState().setProject({ companyId: store.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+    if (withPool) store.getState().setProject({ companyId: seedTestLibrary(store), companyName: 'Proefbedrijf' });
     longer(store);
     clearNotices(store);
     const snapshot = store.getState();
@@ -4252,7 +4253,7 @@ for (const { withPool, change } of browserCases) {
       await store.getState().openOpenedFile({ name: 'gewoon.ifc', content: plainText(plainBytes()), ref: null });
       await settledAfterOpen(store);
       const first = store.getState().activeDocumentId;
-      const companyId = store.getState().seedDemoLibrary();
+      const companyId = seedTestLibrary(store);
       store.getState().setProject({ companyId, companyName: 'Bedrijf van A' });
       const second = store.getState().newDocument();
       store.getState().switchDocument(first);
@@ -5031,7 +5032,7 @@ for (const exporter of ['Exporteren → IFC', 'IFC zonder gebouwmodel', 'Exporte
       store.getState().switchDocument(original);
       // Zoals in de proef van de reviewer: het eigen document heeft een gekoppelde bibliotheek, het andere niet.
       if (other && exporter === 'Exporteren met bibliotheek') {
-        const companyId = store.getState().seedDemoLibrary();
+        const companyId = seedTestLibrary(store);
         store.getState().setProject({ companyId, companyName: 'Proefbedrijf' });
       }
       longer(store); clearNotices(store);
@@ -5536,7 +5537,7 @@ await check('fixronde 3 van #1199: elke schrijfroute meldt per geslaagde schrijf
       clearNotices(route.store);
       const lines: string[] = [], calls = recordCounts(route.store), download = name.includes('download');
       for (const remove of [false, true]) {
-        if (remove) route.store.getState().deleteTask(taskNamed(route.store, 'Set up site')); else longer(route.store);
+        if (remove) route.store.getState().deleteTask(taskNamed(route.store, 'Task 0002')); else longer(route.store);
         const expected = await (route.prepare ?? (() => preparedWrite(route.store)))();
         const count = expected.foreignChanges?.length ?? 0;
         assert.equal(count > 0, remove, `${name}: alleen het wissen laat iets vervallen`);
@@ -5559,11 +5560,11 @@ await check('fixronde 3 van #1199: elke schrijfroute meldt per geslaagde schrijf
 });
 
 const DISAPPEARANCES: readonly [string, (store: Store) => void][] = [
-  ['taak wissen', store => store.getState().deleteTask(taskNamed(store, 'Set up site'))],
-  ['meer taken wissen', store => store.getState().deleteTasksBulk([taskNamed(store, 'Set up site'), taskNamed(store, 'Demolish existing extension')])],
-  ['taak opheffen', store => store.getState().dissolveTasksBulk([taskNamed(store, 'Set up site')])],
-  ['resource wissen', store => store.getState().removeResource(store.getState().resources.find(r => r.name === 'Bricklayers')!.id)],
-  ['Opnieuw na Ctrl+Z', store => { store.getState().deleteTask(taskNamed(store, 'Set up site')); store.getState().undo(); store.getState().redo(); }],
+  ['taak wissen', store => store.getState().deleteTask(taskNamed(store, 'Task 0002'))],
+  ['meer taken wissen', store => store.getState().deleteTasksBulk([taskNamed(store, 'Task 0002'), taskNamed(store, 'Task 0996')])],
+  ['taak opheffen', store => store.getState().dissolveTasksBulk([taskNamed(store, 'Task 0002')])],
+  ['resource wissen', store => store.getState().removeResource(store.getState().resources.find(r => r.name === 'Resource 033')!.id)],
+  ['Opnieuw na Ctrl+Z', store => { store.getState().deleteTask(taskNamed(store, 'Task 0002')); store.getState().undo(); store.getState().redo(); }],
   ['relatie wissen', store => store.getState().removeSequence(Object.entries(store.getState().ifcSource!.stepIds).find(([, id]) => id === 92)![0].slice('seq:'.length))],
   ['kalenderdialoog', store => {
     store.getState().commitCalendarLibrary(store.getState().calendars.filter(c => c.name !== 'Tweede kalender'), store.getState().project.calendarId);
@@ -5586,7 +5587,7 @@ await check('fixronde 1 van #1199: elke manier van verdwijnen geeft na Ctrl+S de
   const { store } = await openHandle(LINKED), unregister = recoveryRounds(store);
   try {
     const id = store.getState().activeDocumentId;
-    store.getState().deleteTask(taskNamed(store, 'Set up site'));
+    store.getState().deleteTask(taskNamed(store, 'Task 0002'));
     await flushRecoveryNow();
     const restored = askNot(await restoreFrom(await loadRecovery()));
     unregister();
@@ -5606,7 +5607,7 @@ await check('fixronde 1 van #1199: Automatisch opslaan meldt één keer', async 
   const auto = await onHandle(async () => undefined);
   try {
     const rounds = modelAutoSave(auto.store);
-    auto.store.getState().deleteTask(taskNamed(auto.store, 'Set up site'));
+    auto.store.getState().deleteTask(taskNamed(auto.store, 'Task 0002'));
     const expected = await writtenCount(auto.store);
     assert(expected > 0);
     clearNotices(auto.store); await rounds.round();
@@ -5646,9 +5647,9 @@ async function linkedDocuments(count: number, flag = true) {
 }
 const deleteLinked = (store: Store) => {
   const s = store.getState();
-  const task = ['Set up site', 'Demolish existing extension'].find(name => s.tasks.some(t => t.name === name));
+  const task = ['Task 0002', 'Task 0996'].find(name => s.tasks.some(t => t.name === name));
   if (task) { s.deleteTask(taskNamed(store, task)); return true; }
-  const resource = s.resources.find(r => r.name === 'Bricklayers');
+  const resource = s.resources.find(r => r.name === 'Resource 033');
   if (resource) { s.removeResource(resource.id); return true; }
   const sequence = Object.entries(s.ifcSource?.stepIds ?? {}).find(([key, id]) => id === 92 && key.startsWith('seq:'))?.[0].slice('seq:'.length);
   if (sequence && s.sequences.some(q => q.id === sequence)) { s.removeSequence(sequence); return true; }
@@ -5766,7 +5767,7 @@ await check('fixronde 3 van #1199, afsluiten: met een openstaande telling sluit 
   const { context, store, docs, unregister } = await linkedDocuments(2);
   const quit = await quitting(context), calls = recordCounts(store);
   try {
-    for (const doc of docs) { store.getState().switchDocument(doc.id); store.getState().deleteTask(taskNamed(store, 'Set up site')); }
+    for (const doc of docs) { store.getState().switchDocument(doc.id); store.getState().deleteTask(taskNamed(store, 'Task 0002')); }
     clearNotices(store);
     quit.controller.requestQuit();
     await quit.answerSave();
@@ -5808,7 +5809,7 @@ await check('fixronde 3 van #1199, afsluiten: een lege lijst, de flag uit of een
 await check('fixronde 2 van #1199: de extensieroute laadt dezelfde taak met een nieuw id terug; Ctrl+S weigert en het bestand blijft gelijk, zoals op main', async () => {
   const { store, name } = await openHandle(LINKED), unregister = recoveryRounds(store);
   try {
-    const state = store.getState(), oldId = taskNamed(store, 'Set up site');
+    const state = store.getState(), oldId = taskNamed(store, 'Task 0002');
     const ext = { project: toExtProject(state.project), calendar: toExtCalendar(state.calendar), tasks: state.tasks.map(t => toExtTask(t)),
       sequences: state.sequences.map(toExtSequence), resources: state.resources.map(toExtResource), assignments: state.assignments.map(toExtAssignment) };
     loadExtensionProject(store, JSON.parse(JSON.stringify(ext).split(`"${oldId}"`).join('"taak-met-nieuw-id"')));
@@ -5872,12 +5873,12 @@ await check('PR 7: wissen meldt één melding met het aantal van die wisstap en 
   const { store } = await openHandle(LINKED), unregister = recoveryRounds(store);
   try {
     const calls = recordDeletes(store);
-    store.getState().deleteTask(taskNamed(store, 'Set up site'));
+    store.getState().deleteTask(taskNamed(store, 'Task 0002'));
     const first = await writtenCount(store), firstStep = undoStep(store);
     assert(first > 0);
     const one = [deleteNotice(first, firstStep)];
     assert.deepEqual(calls, one, 'één aanroep, het aantal van die wisstap, de knop voor die stap');
-    store.getState().deleteTask(taskNamed(store, 'Demolish existing extension'));
+    store.getState().deleteTask(taskNamed(store, 'Task 0996'));
     const second = await writtenCount(store) - first, secondStep = undoStep(store);
     assert(second > 0);
     const two = [...one, deleteNotice(second, secondStep)];
@@ -5889,26 +5890,26 @@ await check('PR 7: wissen meldt één melding met het aantal van die wisstap en 
     store.getState().redo();
     const three = [...two, deleteNotice(second, secondStep)];
     assert.deepEqual(calls, three, 'Ctrl+Y meldt de wisstap opnieuw, met de knop voor dezelfde stap');
-    store.getState().removeResource(store.getState().resources.find(r => r.name === 'Bricklayers')!.id);
+    store.getState().removeResource(store.getState().resources.find(r => r.name === 'Resource 033')!.id);
     const third = await writtenCount(store) - first - second;
     assert(third > 0);
     const four = [...three, deleteNotice(third, undoStep(store))];
     assert.deepEqual(calls, four, 'een resource wissen');
-    store.getState().deleteTask(taskNamed(store, 'Apply roofing'));
+    store.getState().deleteTask(taskNamed(store, 'Task 1003'));
     assert.deepEqual(calls, four, 'een taak zonder koppeling: geen melding');
   } finally { unregister(); await clearRecovery(); }
   for (const [label, source, flag] of [['flag uit', LINKED, false], ['zonder vreemd deel', plainBytes(), true]] as const) {
     const { store } = await openInStore(source);
     if (!flag) store.setState(s => { s.ui.featureFlags = { ...s.ui.featureFlags, ifcForeignContent: false }; });
     const calls = recordDeletes(store);
-    const task = store.getState().tasks.find(t => t.name === 'Set up site') ?? store.getState().tasks.find(t => !t.childIds.length)!;
+    const task = store.getState().tasks.find(t => t.name === 'Task 0002') ?? store.getState().tasks.find(t => !t.childIds.length)!;
     store.getState().deleteTask(task.id);
     assert.deepEqual(calls, [], `${label}: geen melding`);
   }
   const flagged = await openHandle(LINKED), stopRounds = recoveryRounds(flagged.store);
   try {
     const { store } = flagged, flag = (on: boolean) => store.getState().setUI({ featureFlags: { ...store.getState().ui.featureFlags, ifcForeignContent: on } });
-    store.getState().deleteTask(taskNamed(store, 'Set up site'));
+    store.getState().deleteTask(taskNamed(store, 'Task 0002'));
     assert.equal(deleteNotices(store).length, 1);
     flag(false);
     assert.deepEqual(deleteNotices(store), [], 'de flag uit haalt de melding met haar knop weg');
@@ -5923,7 +5924,7 @@ for (const [label, existing] of MAIN_STACKS) {
     try {
       clearNotices(store);
       for (const n of existing) store.getState().notify(n);
-      store.getState().deleteTask(taskNamed(store, 'Set up site'));
+      store.getState().deleteTask(taskNamed(store, 'Task 0002'));
       const { createAppStoreContext } = await loadStore(), reference = createAppStoreContext().store;
       for (const n of existing) reference.getState().notify(n);
       reference.getState().notify({ severity: 'info', messageKey: 'notifications.reportLayoutGone' });
@@ -6144,7 +6145,7 @@ await check('Automatisch opslaan onthoudt Opslaan voor dit bestand, Ctrl+S vraag
   const asked = askerOn(store, () => SAVE_ANSWER), counts = recordCounts(store);
   const id = store.getState().activeDocumentId;
   try {
-    store.getState().deleteTask(taskNamed(store, 'Set up site'));
+    store.getState().deleteTask(taskNamed(store, 'Task 0002'));
     const first = await preparedWrite(store);
     assert(first.foreignChanges?.length);
     await auto.round();
@@ -6152,7 +6153,7 @@ await check('Automatisch opslaan onthoudt Opslaan voor dit bestand, Ctrl+S vraag
     assert.equal(hash(readFileSync(original)), first.sha256);
     assert.deepEqual(counts, []);
 
-    store.getState().deleteTask(taskNamed(store, 'Demolish existing extension'));
+    store.getState().deleteTask(taskNamed(store, 'Task 0996'));
     const second = await preparedWrite(store);
     assert(second.foreignChanges?.length);
     await auto.round();
@@ -6160,7 +6161,7 @@ await check('Automatisch opslaan onthoudt Opslaan voor dit bestand, Ctrl+S vraag
     assert.equal(hash(readFileSync(original)), second.sha256);
     assert.deepEqual(counts, [`${original}:${second.foreignChanges.length}`]);
 
-    const resource = store.getState().resources.find(r => r.name === 'Bricklayers')!;
+    const resource = store.getState().resources.find(r => r.name === 'Resource 033')!;
     store.getState().removeResource(resource.id);
     const manual = await preparedWrite(store);
     assert(manual.foreignChanges?.length);
@@ -6269,7 +6270,7 @@ await check('Annuleren pauzeert automatische bestandsopslag tot Ctrl+S en laat c
     assert.equal(store.getState().isDirty, true);
     await flushRecoveryNow();
     const recovered = await restoreFrom(await loadRecovery());
-    assert.equal(recovered.getState().tasks.some(t => t.name === 'Set up site'), false);
+    assert.equal(recovered.getState().tasks.some(t => t.name === 'Task 0002'), false);
     assert.equal(recovered.getState().activeDocumentId, doc.id);
     const expected = await expectedFor(store, doc.id);
     const manual = askerOn(store, () => SAVE_ANSWER);
@@ -6337,7 +6338,7 @@ await check('vraag vóór opslaan, proef 1 en 3: elke opslag van het document vr
     try {
       askOn(route.store);
       const calls = recordCounts(route.store);
-      route.store.getState().deleteTask(taskNamed(route.store, 'Set up site'));
+      route.store.getState().deleteTask(taskNamed(route.store, 'Task 0002'));
       const expected = await preparedWrite(route.store);
       const count = expected.foreignChanges?.length ?? 0;
       assert(count > 0, `${name}: er vervalt iets`);
@@ -6357,7 +6358,7 @@ await check('vraag vóór opslaan, proef 2: Annuleren schrijft niets, het docume
     const route = await open();
     try {
       askOn(route.store);
-      route.store.getState().deleteTask(taskNamed(route.store, 'Set up site'));
+      route.store.getState().deleteTask(taskNamed(route.store, 'Task 0002'));
       clearNotices(route.store);
       const asked = askerOn(route.store, () => CANCEL_FOREIGN_CHANGES);
       const outcome = await route.write();
@@ -6377,7 +6378,7 @@ await check('vraag vóór opslaan, proef 4: Niet meer vragen met Annuleren laat 
   try {
     askOn(route.store);
     const calls = recordCounts(route.store);
-    route.store.getState().deleteTask(taskNamed(route.store, 'Set up site'));
+    route.store.getState().deleteTask(taskNamed(route.store, 'Task 0002'));
     askerOn(route.store, () => ({ save: false, dontAskAgain: true }));
     assert.equal(await route.write(), false);
     assert.equal(route.store.getState().ui.foreignChangesQuestion, true, 'met Annuleren blijft de vraag aan');
@@ -6388,7 +6389,7 @@ await check('vraag vóór opslaan, proef 4: Niet meer vragen met Annuleren laat 
     await someTurns();
     assert.equal(localStorage.getItem('ops-foreignChangesQuestion'), 'false', 'en de keuze is bewaard');
     assert.deepEqual(calls, [], 'na de beantwoorde vraag geen telling');
-    route.store.getState().deleteTask(taskNamed(route.store, 'Demolish existing extension'));
+    route.store.getState().deleteTask(taskNamed(route.store, 'Task 0996'));
     const expected = await preparedWrite(route.store);
     assert(expected.foreignChanges?.length, 'ook de tweede wissing laat iets vervallen');
     asked = askerOn(route.store, () => SAVE_ANSWER);
@@ -6407,7 +6408,7 @@ await check('vraag vóór opslaan, proef 5: geen vraag met de flag uit, zonder v
     if (!flag) store.setState(s => { s.ui.featureFlags = { ...s.ui.featureFlags, ifcForeignContent: false }; });
     try {
       askOn(store);
-      if (change === 'wis') store.getState().deleteTask((store.getState().tasks.find(t => t.name === 'Set up site') ?? leaf(store)).id);
+      if (change === 'wis') store.getState().deleteTask((store.getState().tasks.find(t => t.name === 'Task 0002') ?? leaf(store)).id);
       else longer(store);
       const asked = askerOn(store, () => CANCEL_FOREIGN_CHANGES);
       await ctrlS(store);
@@ -6427,7 +6428,7 @@ await check('vraag vóór opslaan, proef 6: verandert het doel terwijl de vraag 
     const route = await open();
     try {
       askOn(route.store);
-      route.store.getState().deleteTask(taskNamed(route.store, 'Set up site'));
+      route.store.getState().deleteTask(taskNamed(route.store, 'Task 0002'));
       clearNotices(route.store);
       askerOn(route.store, () => { change(route); return SAVE_ANSWER; });
       assert.equal(await route.write(), false, `${name}: niet opgeslagen`);
@@ -6487,7 +6488,7 @@ await check('PR 7 en de vraag vóór opslaan: wissen, Ctrl+S, de vraag, Opslaan,
       const { store } = route;
       askOn(store);
       const asked = askerOn(store, () => cancel ? CANCEL_FOREIGN_CHANGES : SAVE_ANSWER);
-      store.getState().deleteTask(taskNamed(store, 'Set up site'));
+      store.getState().deleteTask(taskNamed(store, 'Task 0002'));
       const notice = deleteNotices(store)[0], action = notice?.action;
       assert(action?.kind === 'undoHistoryEvent', 'de wismelding met de knop');
       assert.equal(await route.write(), !cancel);
@@ -6503,7 +6504,7 @@ await check('PR 7 en de vraag vóór opslaan: wissen, Ctrl+S, de vraag, Opslaan,
         assert.notDeepEqual(routeGuids(first), routeGuids(LINKED), 'Opslaan liet stukken van het andere programma vervallen');
         store.getState().undo();
       }
-      assert(store.getState().tasks.some(t => t.name === 'Set up site'), 'de taak is terug');
+      assert(store.getState().tasks.some(t => t.name === 'Task 0002'), 'de taak is terug');
       assert.notEqual(await route.write(), false);
       assert.equal(asked.length, 1, 'geen tweede vraag: er vervalt niets');
       assert.deepEqual(routeGuids(await route.written()), routeGuids(LINKED), 'de stukken van het andere programma staan er weer');
@@ -6512,7 +6513,7 @@ await check('PR 7 en de vraag vóór opslaan: wissen, Ctrl+S, de vraag, Opslaan,
 });
 
 await check('1996: in een gepauzeerde browser blijft handmatige opslag beschikbaar en weigert modelvervanging', async () => {
-  const pure = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const pure = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const ordinary = await openHandle(pure), model = await openHandle();
   const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
   const unregister = recoveryRounds(model.store), browser = browserDownload();

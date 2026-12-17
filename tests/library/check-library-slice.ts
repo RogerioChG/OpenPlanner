@@ -9,7 +9,6 @@ import { normalizeLoadedLibrary, persistLibrary } from '@/state/slices/librarySl
 import { computeCalendarHash, computeResourceHash, diffCalendarVsPool, isResourceFieldLocked, resolveUniqueCompanyName } from '@/services/library/libraryOps';
 import { PoolImportDialog } from '@/components/dialogs/PoolImportDialog';
 import { DEFAULT_COMPANY_ID, createDefaultLibrary } from '@/types/library';
-import { DEMO_COMPANY_ID } from '@/services/library/demoLibrary';
 import { createSnapshot } from '@/state/snapshot';
 import { capturePayload, hydratePayload } from '@/state/documentContract';
 import { materializeLibraryBoundary } from '@/state/documentActivation';
@@ -1778,20 +1777,6 @@ for (const size of [1000, 5000]) {
   assert(useAppStore.getState().pools[defaultId] === defaultPoolBefore, 'F1(a): de bestaande standaardbibliotheek blijft byte-voor-byte intact (referentiegelijk)');
   assert(useAppStore.getState().pools[kapingId]?.resources[0]?.id === 'kaping-res-1', 'F1(a): de nieuwe bibliotheek staat onder het VERSE id, met de bestandsinhoud');
 
-  assert(!useAppStore.getState().companies.some(c => c.id === DEMO_COMPANY_ID), 'setup F1(b): de echte demo-bibliotheek bestaat nog niet');
-  const poolWithDemoId = {
-    companyId: DEMO_COMPANY_ID, companyName: 'Kaping via demo-id',
-    poolVersion: 3, modifiedAt: '2026-06-07T00:00:00.000Z', calendars: [],
-    resources: [{ id: 'kaping-demo-res-1', name: 'Kaper Demo', type: 'LABOR' as const, description: '', maxUnits: 1 }],
-  };
-  const kapingDemoId = useAppStore.getState().importPoolAsNewCompany(poolWithDemoId);
-  assert(kapingDemoId !== DEMO_COMPANY_ID, 'F1(b): importPoolAsNewCompany mint een VERS id voor een bestand met DEMO_COMPANY_ID, behoudt het nooit');
-  assert(!useAppStore.getState().companies.some(c => c.id === DEMO_COMPANY_ID), 'F1(b): DEMO_COMPANY_ID blijft VRIJ na de import (nog niet gekaapt)');
-
-  const realDemoId = useAppStore.getState().seedDemoLibrary();
-  assert(realDemoId === DEMO_COMPANY_ID, 'F1(b) [DE FIX]: seedDemoLibrary() kan de ECHTE demo-bibliotheek nog steeds aanmaken (niet permanent gekaapt door de eerdere import)');
-  assert(useAppStore.getState().companies.find(c => c.id === DEMO_COMPANY_ID)?.name !== 'Kaping via demo-id', 'F1(b): de ECHTE demo-bibliotheek draagt de echte demo-naam, niet de gekaapte naam');
-  assert(useAppStore.getState().pools[kapingDemoId]?.resources[0]?.id === 'kaping-demo-res-1', 'F1(b): de eerder geïmporteerde bibliotheek (vers id) blijft naast de echte demo-bibliotheek gewoon bestaan');
 }
 
 {

@@ -316,8 +316,7 @@ export async function runParity(inputs: readonly ParityInput[]): Promise<ParityR
 /** De invoer: de eigen voorbeelden en de bestanden met een gebouwmodel uit het corpus. Paden vanaf de repo-root; een map
  *  telt met al haar `.ifc`-bestanden (niet recursief). */
 export const PARITY_FILES: readonly string[] = [
-  'public/examples',
-  'examples',
+  'tests/fixtures/planningen',
   'tests/fixtures/ifc-foreign/bonsai-4d.ifc',
   'tests/fixtures/ifc-foreign/eigen-plus-model.ifc',
   'tests/fixtures/ifc-foreign/oud-eigen-0.1-plus-model.ifc',

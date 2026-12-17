@@ -41,5 +41,5 @@ Na coluna *Calendário*, escolha um calendário da lista. *Calendário do projet
 ## Veja também
 
 - [Criar e atribuir um calendário](docs://howto-kalender-maken-en-toewijzen): os campos do formulário de calendário.
-- [Gerar feriados e as férias da construção](docs://howto-feestdagen-genereren): colocar feriados e paradas no calendário.
+- [Gerar feriados](docs://howto-feestdagen-genereren): colocar feriados e paradas no calendário.
 - [Janelas de calendário](docs://ref-kalenders): todos os campos das janelas de calendário.

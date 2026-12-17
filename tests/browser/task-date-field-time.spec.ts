@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, state, test } from './fixtures/ops';
+import { openPlanningFixture } from './fixtures/planningen';
 
-const TASK = 'Rebar fixing, basement floor — Tower A';
+const TASK = 'Task 0665 —';
 
 interface TaskFacts {
   id: string;
@@ -33,12 +34,7 @@ async function cpmError(page: Page): Promise<string | null> {
 }
 
 async function openShowcaseTask(page: Page, opts: { notStarted?: boolean } = {}): Promise<string> {
-  await page.locator('.ribbon-tab--file').first().click();
-  await page.locator('button.backstage-nav-item[data-tour-anchor="backstage-examples"]').click();
-  const card = page.locator('button.backstage-export-card')
-    .filter({ has: page.locator('h4', { hasText: 'De Vaart Apartment Complex' }) })
-    .first();
-  await card.click();
+  await openPlanningFixture(page, 'showcase-groot.ifc');
   await expect.poll(
     () => page.evaluate(name => window.__OPS__!.store.getState().tasks.some(task => task.name === name), TASK),
     { timeout: 20_000 },

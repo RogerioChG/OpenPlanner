@@ -51,6 +51,7 @@ import type { FileRef } from '@/services/fileAccess';
 import type { Task } from '@/types/task';
 import { checkVoltooid } from './checkKit';
 import { settledAfterOpen } from './scanNaOpenen';
+import { seedTestLibrary } from './proefBibliotheek';
 
 installDeterminism();
 await loadStore();
@@ -649,13 +650,13 @@ await check('modelkoppelingen bij het heropenen met een gelijk, gewijzigd of ont
         assert(exportedPlain.ok && !exportedPlain.cancelled);
         assert(isStep(bytesAt(copy)));
         const pooledCopy = join(folder, 'kopie-met-bibliotheek.ifc'), plainLibrary = join(folder, 'kopie-bibliotheek.ifc');
-        plain.getState().setProject({ companyId: plain.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+        plain.getState().setProject({ companyId: seedTestLibrary(plain), companyName: 'Proefbedrijf' });
         ipc.choose(pooledCopy, plainLibrary);
         const pooledPlain = await plain.getState().exportProjectWithPool();
         assert(pooledPlain.ok && !pooledPlain.cancelled);
         assert(isStep(bytesAt(pooledCopy)) && existsSync(plainLibrary));
         assert.equal(lossNotices(plain), 0);
-        reopened.getState().setProject({ companyId: reopened.getState().seedDemoLibrary(), companyName: 'Proefbedrijf' });
+        reopened.getState().setProject({ companyId: seedTestLibrary(reopened), companyName: 'Proefbedrijf' });
         const libraryFile = join(folder, 'bibliotheek.ifc');
         for (const [name, library] of [['bibliotheek-geannuleerd.ifc', null], ['met-bibliotheek.ifc', libraryFile]] as const) {
           clearNotices(reopened);
@@ -898,9 +899,9 @@ const sameFields = (a: Record<string, unknown>, b: Record<string, unknown>, labe
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) assert.deepEqual(a[key], b[key], `${label}: het veld ${key}`);
 };
 
-for (const example of ['showcase-verbouwing-eengezinswoning.ifc', '03-kantoorgebouw-zuidas.ifc']) {
+for (const example of ['showcase-klein.ifc', 'plan-03.ifc']) {
   await check(`IFCX en STEP uit dezelfde planning (${example}): dezelfde planning vlak vóór de activering en na doorrekenen; de laadgrens verandert niets aan readIfcx`, async () => {
-    const kern = kernPlanning(readIFC(readFileSync(join(root, 'public/examples', example), 'utf8')));
+    const kern = kernPlanning(readIFC(readFileSync(join(root, 'tests/fixtures/planningen', example), 'utf8')));
     const stepText = writeIFC(kern);
     const ifcxBytes = new TextEncoder().encode(writeIfcx(kern, new Date('2026-11-24T08:00:00.000Z')));
     const options = readOptionsFor(IFCX_ON);
@@ -986,7 +987,7 @@ const ipcSteps = (ipc: ReturnType<typeof desktop>, from: number) => ipc.calls.sl
   .filter(c => !c.path || !c.path.includes('ops-ifcx-appdata-'))
   .map(c => `${c.command} ${c.path ? basename(c.path).replace(/(save|vorige)-[a-z0-9]+/g, '$1-*').replace(/^.*-(gelijk|zelfde)-/, '') : ''}`);
 
-const examplePath = join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc');
+const examplePath = join(root, 'tests/fixtures/planningen/plan-03.ifc');
 const maximalPath = join(dir, 'maximale-fixture.ifc');
 writeFileSync(maximalPath, writeIFC(maximalFixture));
 

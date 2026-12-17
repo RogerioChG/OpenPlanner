@@ -19,7 +19,7 @@ test('document-plus kiest eerst nieuw of bestaand; annuleren verandert geen docu
   await page.locator('[data-ops-project-cancel]').click();
 
   // Dezelfde route: een bestaand bestand openen mag bij weigering geen document veranderen.
-  const planning = readFileSync(resolve('public/examples/10-villa-wassenaar.ifc'), 'utf8');
+  const planning = readFileSync(resolve('tests/fixtures/planningen/plan-10.ifc'), 'utf8');
   const combined = planning.replace('DATA;', "DATA;\n#900001=IFCWALL('0YvctVUKr0kugbFTf53O9L',$,'Muur',$,$,$,$,$,.NOTDEFINED.);");
   ops.acceptError(/Failed to open file:.*building model objects/);
   const open = async (text: string, name = 'planning.ifc') => {
@@ -262,10 +262,10 @@ test('Taak toevoegen selecteert, onthult en richt de nieuwe taak zonder zoomwijz
   const milestone = await page.evaluate(() => {
     const s = window.__OPS__!.store.getState();
     const task = s.tasks.find(task => task.isMilestone)!;
-    return { id: task.id, type: task.taskType, kind: task.milestoneKind, mandatory: task.mandatory ?? false,
+    return { id: task.id, type: task.taskType, kind: task.milestoneKind ?? null, mandatory: task.mandatory ?? false,
       position: s.tasks.indexOf(task), selected: s.selectedTaskIds, zoom: s.view.zoom };
   });
-  expect(milestone).toMatchObject({ type: 'USERDEFINED', kind: 'FINISH', mandatory: false, position: 1,
+  expect(milestone).toMatchObject({ type: 'USERDEFINED', kind: null, mandatory: false, position: 1,
     selected: [milestone.id], zoom: before.view.zoom });
   await expect(name).toBeFocused();
 

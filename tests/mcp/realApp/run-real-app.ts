@@ -178,7 +178,7 @@ test('echte app: de Claude Desktop-bundel gaat via de bridge, en na stoppen erva
   // De dev-build schrijft `runtime.<slug>.json`; de bundel zoekt dat bestand met dezelfde slug.
   const slug = basename(runtimePath!).slice('runtime.'.length, -'.json'.length);
   const root = mkdtempSync(join(tmpdir(), 'ops-mcpb-root-'));
-  copyFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), join(root, 'plan.ifc'));
+  copyFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), join(root, 'plan.ifc'));
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [server!],
@@ -272,7 +272,7 @@ test('echte app: planner_export_ifc met een gebouwmodel naar een nieuwe naam (pl
     const refused = await call('planner_export_ifc', { path: target, overwrite: false });
     assert(!refused.ok, 'zonder overwrite weigert een bestaande naam');
     const previous = join(dir, 'vorige-week.ifc');
-    copyFileSync(join(ROOT, 'public/examples/03-kantoorgebouw-zuidas.ifc'), previous);
+    copyFileSync(join(ROOT, 'tests/fixtures/planningen/plan-03.ifc'), previous);
     const replaced = await call('planner_export_ifc', { path: previous, overwrite: true });
     assert(replaced.ok, `met overwrite vervangen: ${replaced.error}`);
     assertEq(replaced.data?.overwritten, true, 'het antwoord meldt het vervangen');

@@ -600,9 +600,6 @@
     "autoFitColumnsHint": "Each task grid column fits its width to its content; a column you drag yourself keeps your width.",
     "autoCalcCPM": "Calculate automatically",
     "autoCalcCPMHint": "Automatically recalculates the schedule as soon as it becomes out of date, instead of waiting for F5.",
-    "constructionModeSection": "Construction mode",
-    "constructionMode": "Enable construction mode",
-    "constructionModeHint": "New projects get a construction calendar with Dutch public holidays, a builders' holiday and phasing templates; existing projects don't change.",
     "scrollMode": "Scroll and zoom",
     "scrollModePosition": "Position",
     "scrollModeModifier": "Keys",
@@ -716,7 +713,6 @@
       "documentChrome": "tabs, documents, projects, switch, pill",
       "ribbonWheel": "ribbon, mouse wheel, tab",
       "autoFitColumns": "column, column width, table, task grid, width",
-      "constructionMode": "construction, calendar, public holidays, builders' holiday, templates, phasing",
       "autoCalc": "calculate, recalculate, schedule, F5, CPM, automatic",
       "taskTypes": "task type, Task Type, Duration Type, work, units, MS Project, P6",
       "mixedDayHour": "hours, days, duration unit, hourly scheduling",
@@ -1268,15 +1264,7 @@
       "region": "Region",
       "regionNone": "National",
       "regionFederal": "Federal",
-      "bouwvakLabel": "Construction holiday",
-      "bouwvak": {
-        "none": "None",
-        "noord": "North",
-        "midden": "Central",
-        "zuid": "South"
-      },
       "preview": "{{n}} holidays, {{from}}–{{to}}",
-      "bouwvakHint": "Advisory dates — verify with Bouwend Nederland",
       "apply": "Generate",
       "cancel": "Cancel"
     },
@@ -1368,7 +1356,6 @@
       "shiftPreset": "Shift",
       "breakHint": "A gap between two bands is a break — adjust the times as needed."
     },
-    "defaultConstructionName": "Construction calendar NL",
     "defaultStandardName": "Standard calendar",
     "countryCalendarName": "{{country}} calendar"
   },
@@ -1566,8 +1553,6 @@
     "step4Body": "The histogram strip shows resource load below the Gantt chart — useful for spotting overallocation.",
     "step5Title": "Reports",
     "step5Body": "The Report tab lets you create printable overviews of your schedule.",
-    "step6Title": "Example projects",
-    "step6Body": "Under File → Examples you'll find ready-made schedules to start from or learn from.",
     "previous": "Previous",
     "next": "Next",
     "skip": "Skip",

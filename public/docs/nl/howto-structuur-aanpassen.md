@@ -74,4 +74,3 @@ Zolang het venster open is, werkt geen enkele sneltoets buiten het venster, ook 
 - [WBS-sjablonen bewaren en invoegen](docs://howto-wbs-sjablonen): een hele fase hergebruiken.
 - [Relaties leggen](docs://howto-relaties-leggen): taken aan elkaar koppelen.
 - [Taken selecteren, verwijderen en ongedaan maken](docs://howto-taken-selecteren-verwijderen): een verplaatsing terugdraaien.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): vier fasen met hun subtaken, zoals je ze met inspringen opbouwt.

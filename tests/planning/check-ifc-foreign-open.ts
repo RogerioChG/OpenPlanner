@@ -137,7 +137,7 @@ async function main(): Promise<void> {
 
   // #916 fixronde 1: de echte route Openen → Ctrl+S → volledig heropenen, met beide flagstanden.
   {
-    const original = dec(fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'));
+    const original = dec(fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'));
     const body = original.slice(original.indexOf('\nDATA;\n') + 7);
     for (const fields of oudeKopVelden) for (const wall of [false, true]) for (const flagOn of [false, true]) {
       const [name, author, company] = fields;
@@ -201,7 +201,7 @@ async function main(): Promise<void> {
   // 1137: exact hetzelfde gemaakte bestand als de review van #916 (Sol, ronde 3), zonder grote fixture.
   // Bron: review-916-sol/lange-auteur-wand-tweede-sectie-bron.ifc; de SHA-256 bindt deze reconstructie aan die bytes.
   {
-    const original = dec(fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'));
+    const original = dec(fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'));
     const body = original.slice(original.indexOf('\nDATA;\n') + 7);
     const text = oudeKop('Eigen planning', "O'Hara " + 'x'.repeat(70 << 10))
       + body.replace('\nENDSEC;\nEND-ISO', '\nENDSEC;\nDATA;\n' + oudeWand + 'ENDSEC;\nEND-ISO');
@@ -336,7 +336,7 @@ async function main(): Promise<void> {
     line => `${line}/* a *\n/ #999999=IFCWALL('3vB2YO$MX4xv5uCqZZG05x',$,$,$,$,$,$,$,$); /* b */\n`));
   for (const [name, bytes] of [
     ['bonsai-4d.ifc', bonsai], ['eigen-plus-model.ifc', eigenPlus], ['fix3-twee-data.ifc', twoData],
-    ['showcase-1151.ifc', hidden(readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8'))],
+    ['showcase-1151.ifc', hidden(readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8'))],
     ['eigen-plus-1151.ifc', hidden(dec(eigenPlus))],
     ...kopVormen.filter(([name, bytes]) => mainVindtData(name, bytes)),
   ] as const) {
@@ -389,7 +389,7 @@ async function main(): Promise<void> {
   {
     // `eigen-plus-model` is `showcase-verbouwing-eengezinswoning.ifc` plus een model: dezelfde planning als de bron alleen.
     const on = await open(true, 'eigen-plus-model.ifc', eigenPlus);
-    const showcase = await open(false, 'showcase.ifc', fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc'));
+    const showcase = await open(false, 'showcase.ifc', fileBytes('tests/fixtures/planningen/showcase-klein.ifc'));
     eq('eigen-plus-model met flag: dezelfde planning als het eigen bestand zonder model',
       sha(planningOf(buildWriteIFCInput(on.getState(), 'merge'))), sha(planningOf(buildWriteIFCInput(showcase.getState(), 'planOnly'))));
     eq('eigen-plus-model met flag: aantal objecten in het vreemde deel (C + A + V)', on.getState().ifcSource?.foreignObjectCount, 13 + 0 + 77);
@@ -406,7 +406,7 @@ async function main(): Promise<void> {
     // De lezer volgt de taakkeuze van `selectPlanning` (`planningTaskStepIds`, §4.2 stap 1), ook waar hij zelf anders zou
     // kiezen. Op het corpus is een taak buiten de keuze altijd V, dus het weglaten van V geeft daar al dezelfde taken;
     // deze proef laat één taak buiten de keuze en eist dat de lezer hem niet leest.
-    const text = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+    const text = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
     const stepIdsOut: StepIdsOut = {};
     const all = readIFC(text, {}, { stepIdsOut });
     const stepIds = stepIdsOut.read?.() ?? {};
@@ -421,7 +421,7 @@ async function main(): Promise<void> {
 
   // Oude ruwe OPS-kop: de bytes-route krijgt nu een bron, zonder terugval, met dezelfde planning/opslag als main.
   {
-    const bytes = fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc');
+    const bytes = fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc');
     const detail = await readIfcBytesDetailed(bytes, {}, { createWorker: () => null });
     eq('oude kop: geen scannerterugval meer', detail.fallback, undefined);
     ok('oude kop: oorspronkelijke bytes in ifcSource', detail.result.ifcSource?.bytes === bytes);
@@ -450,7 +450,7 @@ async function main(): Promise<void> {
     if (statSync(join(ROOT, pad)).isDirectory()) return recursive ? listIfc(pad, true) : [];
     return n.endsWith('.ifc') ? [pad] : [];
   });
-  const ownFiles = [...listIfc('public/examples'), ...listIfc('examples'), ...listIfc('tests/planning/fixtures', true)];
+  const ownFiles = [...listIfc('tests/fixtures/planningen'), ...listIfc('tests/planning/fixtures', true)];
   let ownEqual = 0;
   let ownForeign = 0;
   for (const pad of ownFiles) {
@@ -516,7 +516,7 @@ async function main(): Promise<void> {
     eq('opslaan: CSV-export komt tot de opslagdialoog, zonder nieuwe melding', [pickerCalls, blockedNotices().length], [1, 0]);
     pickerCalls = 0;
     // Zonder vreemd deel wordt niets geweigerd: Opslaan als komt tot de dialoog.
-    const own = await open(true, 'showcase.ifc', fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc'));
+    const own = await open(true, 'showcase.ifc', fileBytes('tests/fixtures/planningen/showcase-klein.ifc'));
     await own.getState().saveFileAs();
     eq('opslaan: een eigen bestand met flag komt tot de opslagdialoog, zonder melding',
       [pickerCalls, own.getState().ui.notifications.filter(n => n.messageKey === SAVE_BLOCKED_KEY).length], [1, 0]);
@@ -583,13 +583,13 @@ async function main(): Promise<void> {
     ok('documentwissel: de bron komt terug', S().ifcSource === source);
     ok('documentpayload: de bron reist per referentie', capturePayload(S()).ifcSource === source);
     // Een ander bestand openen op een eigen doel vervangt de bron.
-    await open(true, 'showcase.ifc', fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc'), store);
+    await open(true, 'showcase.ifc', fileBytes('tests/fixtures/planningen/showcase-klein.ifc'), store);
     ok('openen: een ander gewoon bestand vervangt de bron en houdt geen bronbytes vast', S().ifcSource === null);
   }
 
   // ── 7a. Fase 1c: een onbekende kop mag vreemde gegevens niet onbeveiligd openen ────────────────────────────
   {
-    const plain = dec(fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc'));
+    const plain = dec(fileBytes('tests/fixtures/planningen/showcase-klein.ifc'));
     const withPset = (text: string) => text.replace(/ENDSEC;\s*END-ISO-10303-21;/,
       "#999997=IFCPROPERTYSINGLEVALUE('ExternKenmerk',$,IFCLABEL('moet blijven'),$);\n"
       + "#999998=IFCPROPERTYSET('0123456789012345678901',$,'ExternPakket',$,(#999997));\nENDSEC;\nEND-ISO-10303-21;");
@@ -633,7 +633,7 @@ async function main(): Promise<void> {
     }
     // Dezelfde hele DATA-staart met een kapotte oude kop: zonder vreemd deel bruikbaar, met vreemd deel geweigerd.
     for (const foreign of [false, true]) {
-      const oldHeader = dec(fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'));
+      const oldHeader = dec(fileBytes('tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'));
       const malformed = foreign ? withPset(oldHeader) : oldHeader;
       const bytes = enc.encode(malformed);
       const off = await open(false, 'scanner-uit.ifc', bytes);
@@ -729,7 +729,7 @@ async function main(): Promise<void> {
 
   // ── 7. Grenzen van de scanner: geen onbeveiligde terugval ───────────────────────────────────────────────────
   {
-    const showcase = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+    const showcase = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
     /** Een losse persoon vlak vóór `ENDSEC;` van de DATA-sectie. */
     const withPerson = (text: string, id: string) => {
       const at = text.lastIndexOf('ENDSEC;');
@@ -791,7 +791,7 @@ async function main(): Promise<void> {
   }
 
   {
-    const own = fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc');
+    const own = fileBytes('tests/fixtures/planningen/showcase-klein.ifc');
     const RealDecoder = globalThis.TextDecoder;
     const decodes: Array<{ size: number; answered: boolean }> = [];
     let answered = false;
@@ -867,7 +867,7 @@ async function main(): Promise<void> {
     });
     let proven = 0;
     let unproven = 0;
-    for (const pad of [...every('public'), ...every('examples'), ...every('tests')]) {
+    for (const pad of [...every('public'), ...every('tests')]) {
       const bytes = fileBytes(pad);
       const read = await readIfcBytesDetailed(bytes, {}, { createWorker: () => null }).catch(() => null);
       const source = read?.result.ifcSource;
@@ -878,14 +878,14 @@ async function main(): Promise<void> {
       } else unproven++;
     }
     ok(`bewijs van openen: ${proven} bestanden bewezen, ${unproven} niet`, proven > 50 && unproven > 0);
-    const showcase = dec(fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc'));
+    const showcase = dec(fileBytes('tests/fixtures/planningen/showcase-klein.ifc'));
     const middle = showcase.indexOf('\n#', Math.floor(showcase.length / 2)) + 1;
     const sections = enc.encode(`${showcase.slice(0, middle)}ENDSEC;\nDATA;\n${showcase.slice(middle)}`);
     const split = await readIfcBytesDetailed(sections, {}, { createWorker: () => null }).catch(() => null);
     eq('bewijs van openen: twee datasecties openen, zonder bewijs, en de doelscan weigert',
       [!!split?.result.ifcSource && !split.result.ifcSource.foreign, split?.result.ifcSource?.singleValidStep, await scanTargetBytes(sections)],
       [true, undefined, 'unreadable']);
-    const broken = new Uint8Array(fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc'));
+    const broken = new Uint8Array(fileBytes('tests/fixtures/planningen/showcase-klein.ifc'));
     const at = new TextDecoder().decode(broken).indexOf("IFCTASK('") + 9;
     broken[at] = 0xff;
     const invalid = await readIfcBytesDetailed(broken, {}, { createWorker: () => null }).catch(() => null);

@@ -10,7 +10,7 @@ import { applyFindings } from './findings';
 import { checkDocs, checkDocsArticle, checkPackage, formatResult } from './gates';
 import {
   articleState, buildDocsPackages, buildEnLabelIndex, docsReleaseGaps, docsStatus, mergeArticle, orderDocsSources,
-  ifcNames, literalCandidates, literalNames, normLabel, parseDocsIndex, tutorialNames, renameDocLinks, renameInEntry, sectionLabels, serializeDocsIndex, titleOf, DOCS_MAX_WORDS,
+  literalCandidates, literalNames, normLabel, parseDocsIndex, tutorialNames, renameDocLinks, renameInEntry, sectionLabels, serializeDocsIndex, titleOf, DOCS_MAX_WORDS,
   type ArticleState, type DocsArticleInput, type DocsLiteral, type DocsMode, type DocsPackage, type DocsSources,
 } from './docs';
 import {
@@ -650,12 +650,9 @@ function docsLiteral(): void {
   const sources: Record<string, string[]> = {};
   const tut = 'scripts/tutorial-project.ts';
   sources[tut] = literalCandidates(tutorialNames(readFileSync(join(ROOT, tut), 'utf8')), ui);
-  const exDir = join(ROOT, 'public/examples');
-  for (const f of readdirSync(exDir).filter(x => x.endsWith('.ifc')).sort()) {
-    const rel = `public/examples/${f}`;
-    sources[rel] = literalCandidates(ifcNames(readFileSync(join(exDir, f), 'utf8')), ui);
+  for (const [file, names] of Object.entries(lit.sources)) {
+    if (!(file in sources) && !file.startsWith('public/examples/')) sources[file] = names;
   }
-  for (const [file, names] of Object.entries(lit.sources)) if (!(file in sources)) sources[file] = names;
   const next: DocsLiteral = { ...lit, sources };
   writeJson(DOCS_LITERAL, next);
   const after = new Set(literalNames(next));

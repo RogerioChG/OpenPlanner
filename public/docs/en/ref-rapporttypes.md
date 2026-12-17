@@ -259,4 +259,3 @@ Four table reports work with a *Reporting period:*: *Look-ahead*, *Progress repo
 - [Updating progress](docs://howto-voortgang-bijwerken): the status date and the baseline the reports work with.
 - [Resolving overallocation](docs://howto-overbezetting-oplossen): what to do with the overloaded weeks from Resource loading.
 - [Import and export formats](docs://ref-import-exportformaten): PDF next to the other formats.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): two baselines with progress and a status date, to look at the variance report.

@@ -8,7 +8,7 @@ const at = (...parts) => join(root, ...parts);
 const END = 'END-ISO-10303-21;';
 const UTF8_BOM = Buffer.from([0xef, 0xbb, 0xbf]);
 
-const EXAMPLE = at('examples', '01-grachtenpand-amsterdam.ifc');
+const EXAMPLE = at('tests', 'fixtures', 'planningen', 'plan-01.ifc');
 export const REQUESTS = [['/v1/schedule', 'summary'], ['/v1/schedule?output=summary', 'summary'], ['/v1/schedule?output=ifc', 'ifc']];
 export const TEXT_TYPES = ['application/x-step', 'application/ifc', 'model/ifc', 'text/plain'];
 export const BYTES_TYPE = 'application/octet-stream';
@@ -45,7 +45,7 @@ function projectPset(source) {
 }
 
 function describedInSettings(source) {
-  return projectPset(source.replace("IFCTEXT('Naam van een ander programma')", "IFCTEXT('Refurbishment & Extension of a Family Home')")
+  return projectPset(source.replace("IFCTEXT('Naam van een ander programma')", "IFCTEXT('Showcase small')")
     .replace('#90001=IFCPROPERTYSINGLEVALUE(',
       "#90002=IFCPROPERTYSINGLEVALUE('ProjectDescription',$,IFCTEXT('Beschrijving van een ander programma'),$);\n#90001=IFCPROPERTYSINGLEVALUE(")
     .replace(',#90001));', ',#90001,#90002));'));
@@ -80,13 +80,12 @@ export function corpusCases() {
   const example = readFileSync(EXAMPLE, 'utf8');
   const exampleBytes = Buffer.from(example);
   const model = readFileSync(at('tests', 'fixtures', 'ifc-foreign', 'eigen-plus-model.ifc'), 'utf8');
-  const woning = readFileSync(at('tests', 'planning', 'fixtures', 'projectnaam-in-settings', 'showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const woning = readFileSync(at('tests', 'planning', 'fixtures', 'projectnaam-in-settings', 'showcase-klein.ifc'), 'utf8');
   const bonsai = readFileSync(at('tests', 'fixtures', 'ifc-foreign', 'bonsai-4d.ifc'), 'utf8');
   const legacyPlanning = example.replace(/FILE_SCHEMA\(.*?\);/, "FILE_SCHEMA(('IFC2X3'));");
   const readOtherwise = emptyOwnSchedule(example, true);
   const sources = [
-    ...ifcFiles(at('examples'), ''),
-    ...ifcFiles(at('public', 'examples'), 'public/'),
+    ...ifcFiles(at('tests', 'fixtures', 'planningen'), 'public/'),
     ...ifcFiles(at('tests', 'planning', 'fixtures', 'oude-tags'), 'oude-tags/'),
     ['een IFC2X3-planning', Buffer.from(legacyPlanning)],
     ['een IFC2X3-planning met een externe pset', Buffer.from(legacyPlanning.replace(`ENDSEC;\n${END}`, EXTERN_PSET))],
@@ -118,7 +117,7 @@ export function corpusCases() {
     ['leesfout: een compacte XER-envelop die de lezer zonder reconstructor bereikt',
       Buffer.from(compactXerEnvelope(readFileSync(at('tests', 'planning', 'fixtures', 'xer-archief-herschreven.ifc'), 'utf8')))],
     ['de Bonsai-planning met een vroege start die de berekening niet geeft', Buffer.from(bonsai.replace(BONSAI_WALL_A_TIME, BONSAI_WALL_A_STALE))],
-    ['het voorbeeld 01-grachtenpand-amsterdam.ifc in elk mediatype', exampleBytes, TEXT_TYPES],
+    ['het voorbeeld plan-01.ifc in elk mediatype', exampleBytes, TEXT_TYPES],
     ['ifc-foreign/eigen-plus-model.ifc in elk mediatype', Buffer.from(model), TEXT_TYPES],
   ];
   return [

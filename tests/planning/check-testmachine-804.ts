@@ -760,7 +760,7 @@ async function main(): Promise<void> {
 
   await check('R3.5 een levende tweede kalender #984 houdt haar vreemde verwijzingen', () => metMap(async map => {
     const pad = join(map, 'kalender.ifc');
-    metWand(join(root, 'public/examples/showcase-appartementencomplex.ifc'), pad);
+    metWand(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), pad);
     const host = await maakHost(map, true);
     assert.ok((await callTool(host, 'planner_import_schedule', { path: pad })).ok);
     const st = host.app.store.getState();
@@ -787,7 +787,7 @@ async function main(): Promise<void> {
 
   await check("R3.7 historische O'Hara-kop overleeft hernoemen, exporteren en heropenen bytegelijk", () => metMap(async map => {
     const pad = join(map, 'oud.ifc');
-    metWand(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'), pad);
+    metWand(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'), pad);
     const host = await maakHost(map, true);
     assert.ok((await callTool(host, 'planner_import_schedule', { path: pad })).ok);
     const st = host.app.store.getState();
@@ -1965,9 +1965,9 @@ async function main(): Promise<void> {
     const terugval = await ronde('tests/fixtures/ifc-foreign/bonsai-4d.ifc', 'r15-bonsai');
     assert.ok(!latin1(readFileSync(join(terugval.rondeMap, 'uit.ifc'))).includes("'CreatedAt'"), 'de merge schrijft hier geen OPS_ProjectSettings: de lezer valt bij heropenen terug');
     assert.ok(terugval.heropenIfcOk && terugval.oraakel1Ifc?.ok, `een terugval van de lezer is geen verschil: ${terugval.oraakel1Ifc?.diffs.join(' | ')}`);
-    const echt = await ronde('public/examples/10-villa-wassenaar.ifc', 'r15-villa');
+    const echt = await ronde('tests/fixtures/planningen/plan-10.ifc', 'r15-villa');
     assert.ok(echt.heropenIfcOk && echt.oraakel1Ifc?.ok, `de bewaarde CreatedAt komt letterlijk terug: ${echt.oraakel1Ifc?.diffs.join(' | ')}`);
-    const verschoven = await ronde('public/examples/10-villa-wassenaar.ifc', 'r15-villa-anders',
+    const verschoven = await ronde('tests/fixtures/planningen/plan-10.ifc', 'r15-villa-anders',
       t => vervangEens(t, "IFCPROPERTYSINGLEVALUE('CreatedAt',$,IFCTEXT('2026-10-26T11:31:17.184Z'),$)", "IFCPROPERTYSINGLEVALUE('CreatedAt',$,IFCTEXT('2026-10-27T11:31:17.184Z'),$)"));
     assert.ok(verschoven.heropenIfcOk && verschoven.oraakel1Ifc && !verschoven.oraakel1Ifc.ok
       && verschoven.oraakel1Ifc.diffs.some(d => d.includes("IFCTEXT('2026-10-27T11:31:17.184Z')")), `een andere bewaarde CreatedAt is een verschil: ${verschoven.oraakel1Ifc?.diffs.join(' | ')}`);

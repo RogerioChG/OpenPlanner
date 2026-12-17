@@ -112,7 +112,7 @@ eq('ander pakket met OPS_-psets: projectnaam gedecodeerd', foreignOpsPsetBack.pr
 
 {
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const villa = readFileSync(join(ROOT, 'tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc'), 'latin1');
+  const villa = readFileSync(join(ROOT, 'tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-plan-10.ifc'), 'latin1');
   const zonderHistory = villa.replace("#42=IFCTASK('I5nDRRZHxbD9DTFVHdijYD',#6,'Bouwplaats inrichten','$'",
     "#42=IFCTASK('I5nDRRZHxbD9DTFVHdijYD',$,'Bouwplaats inrichten','Hekken \\X2\\2014\\X0\\ poort'");
   const losseApp = zonderHistory.replace('ENDSEC;\nEND-ISO', "#9001=IFCAPPLICATION(#4,'0.2','Open Planner Studio','OPS');\nENDSEC;\nEND-ISO");

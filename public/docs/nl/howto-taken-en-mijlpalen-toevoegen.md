@@ -45,11 +45,12 @@ Klik met de rechtermuisknop op de taak en kies *Subtaak toevoegen*. De nieuwe ta
 
 ### Een mijlpaal toevoegen
 
-1. Kies *Start › Taken › Mijlpaal ▾* en dan *Startmijlpaal*, *Eindmijlpaal* of *Inspectiemoment (verplicht)*.
+1. Kies *Start › Taken › Mijlpaal ▾* en dan *Mijlpaal*, *Startmijlpaal*, *Eindmijlpaal* of *Inspectiemoment (verplicht)*.
 2. Typ de naam en druk op Enter. De plaatsing volgt dezelfde regel als bij *Taak*.
 
-De drie soorten verschillen zo:
+De vier keuzes verschillen zo:
 
+- Een gewone *Mijlpaal* heeft de soort *Automatisch*: de app leidt uit de relaties af of hij bij het begin of het einde van de dag hoort, zoals MS Project dat doet. Met een voorganger staat hij waar die voorganger eindigt. Kies deze als je niet weet welke soort je nodig hebt.
 - Een *Startmijlpaal* hoort bij het begin van de dag, een *Eindmijlpaal* bij het einde van de dag. In de Gantt staat de ruit links respectievelijk rechts in de dagkolom. Dat maakt ook verschil voor de opvolger. Staat een mijlpaal op dinsdag 29 september 2026 en volgt er een taak op met een Eind-Start-relatie, dan begint die taak na een startmijlpaal op diezelfde dinsdag en na een eindmijlpaal op woensdag 30 september.
 - Een *Inspectiemoment (verplicht)* is een eindmijlpaal met de werksoort *Keuring/Inspectie* en het vinkje *Verplicht (contractueel)*.
 
@@ -61,8 +62,8 @@ Zet je het weer uit, dan blijft het een gewone taak met duur 0: vul zelf een duu
 
 ### Andere manieren
 
-- Ctrl+M (op een Mac ⌘+M) maakt een gewone eindmijlpaal via dezelfde invoegroute als het lint: onder de selectie in de boomweergave, anders onderaan. De nieuwe mijlpaal wordt geselecteerd en het paneel *Eigenschappen* opent met de naam klaar om te typen.
-- Gewone mijlpalen uit het lint, Ctrl+M of het rechtermuismenu krijgen de werksoort *Overig*. Ctrl+M en het rechtermuismenu maken een eindmijlpaal. Alleen de expliciete keuze voor een inspectiemoment maakt een verplichte mijlpaal met werksoort *Keuring/Inspectie*.
+- Ctrl+M (op een Mac ⌘+M) maakt een gewone mijlpaal (soort *Automatisch*) via dezelfde invoegroute als het lint: onder de selectie in de boomweergave, anders onderaan. De nieuwe mijlpaal wordt geselecteerd en het paneel *Eigenschappen* opent met de naam klaar om te typen.
+- Gewone mijlpalen uit het lint, Ctrl+M of het rechtermuismenu krijgen de werksoort *Overig*. Ctrl+M en het rechtermuismenu maken een mijlpaal met de soort *Automatisch*. Alleen de expliciete keuze voor een inspectiemoment maakt een verplichte mijlpaal met werksoort *Keuring/Inspectie*.
 - *Mijlpaal toevoegen* in het rechtermuismenu van een taak maakt de mijlpaal een subtaak van die taak, niet een zustertaak.
 
 ### Een taak of hele tak kopiëren
@@ -101,4 +102,3 @@ Een nieuwe taak verandert nog niets aan de andere datums. De statusbalk meldt *V
 - [Taakdialoog en eigenschappenpaneel](docs://ref-taak-eigenschappen): alle velden van een taak.
 - [Nieuw project en Projectinstellingen](docs://ref-projectinfo): beginnen met een fasering-template.
 - [Rechtermuismenu's](docs://ref-contextmenus): alle items van het menu op een taak.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): een klein voorbeeldproject (*Bestand › Voorbeelden*) met vier fasen, een startmijlpaal en een verplichte opleveringsmijlpaal.

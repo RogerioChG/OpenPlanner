@@ -133,7 +133,7 @@ async function main(): Promise<void> {
       };
       return { handle: handle as unknown as FileSystemFileHandle, text: () => data };
     };
-    const showcase = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+    const showcase = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
     const openOwn = async () => {
       reseed(0x1026);
       const file = fakeHandle('eigen.ifc', showcase);
@@ -434,7 +434,7 @@ async function main(): Promise<void> {
   {
     let withLiteral = 0;
     let without = 0;
-    for (const dir of ['public/examples', 'examples']) {
+    for (const dir of ['tests/fixtures/planningen']) {
       for (const file of readdirSync(join(ROOT, dir)).filter(f => f.endsWith('.ifc')).sort()) {
         const text = readFileSync(join(ROOT, dir, file), 'utf8');
         const store = await open(file, text);

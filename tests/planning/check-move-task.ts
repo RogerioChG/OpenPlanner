@@ -110,7 +110,7 @@ const idKindMetType = S().addTask({ name: 'KindMetType', parentId: idOuderLogist
 eq('31 addTask met ouder: expliciete taskType op het kind wint van de ouder', task(idKindMetType)?.taskType, 'DEMOLITION');
 
 const idRootZonderType = S().addTask({ name: 'RootZonderType' });
-eq('32 addTask zonder ouder: root valt terug op de bouwmodus-default (CONSTRUCTION)', task(idRootZonderType)?.taskType, 'CONSTRUCTION');
+eq('32 addTask zonder ouder: root valt terug op USERDEFINED', task(idRootZonderType)?.taskType, 'USERDEFINED');
 
 const idOuderCustom = S().addTask({ name: 'OuderCustom', taskType: 'USERDEFINED', customTaskTypeId: 'ops-engineering' });
 const idKindCustomErft = S().addTask({ name: 'KindCustomErft', parentId: idOuderCustom });

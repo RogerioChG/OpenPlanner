@@ -51,7 +51,7 @@ function check(name: string, ok: boolean, detail = '') {
 
 const FOREIGN = new Uint8Array(readFileSync(join(repo, 'tests/fixtures/ifc-project-owner/vreemde-eerste-eigenaar.ifc')));
 const FOREIGN_MARK = 'Auteur van ander programma';
-const PLAIN = new Uint8Array(readFileSync(join(repo, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+const PLAIN = new Uint8Array(readFileSync(join(repo, 'tests/fixtures/planningen/plan-03.ifc')));
 const text = (bytes: Uint8Array | null) => (bytes ? new TextDecoder().decode(bytes) : '');
 
 interface Box { bytes: Uint8Array | null }
@@ -661,7 +661,7 @@ END-ISO-10303-21;
     `${untimedHandle.writes} keer, ${untimedSaved.join(', ')}; ${notices(untimedStore).join(', ')}`);
 
   const lengthen = (store: Store) => {
-    const task = store.getState().tasks.find(item => item.name === 'Set up site')!;
+    const task = store.getState().tasks.find(item => item.name === 'Task 0002')!;
     store.getState().updateTask(task.id, { time: { ...task.time, durationUnit: 'days', scheduleDuration: task.time.scheduleDuration + 5 } });
   };
   const finishes = (store: Store) => JSON.stringify(store.getState().tasks.map(task => [task.time.scheduleStart, task.time.scheduleFinish]));
@@ -717,13 +717,13 @@ END-ISO-10303-21;
     return {
       calls, published: JSON.stringify(s.resourceLoadResult?.hours ?? null), direct: directHours(store),
       source: hasForeignContent(s.ifcSource), conflict: notices(store).includes('notifications.ifcForeignRereadConflict'),
-      duration: s.tasks.find(task => task.name === 'Set up site')?.time.scheduleDuration,
+      duration: s.tasks.find(task => task.name === 'Task 0002')?.time.scheduleDuration,
     };
   };
   const untouchedLoad = await settledCounting('onaangeroerd', () => {});
   const renamedLoad = await settledCounting('hernoemd', store => rename(store, 'Hernoemd vóór de scan'));
   const lengthenedLoad = await settledCounting('verlengd', (store) => {
-    const task = store.getState().tasks.find(item => item.name === 'Set up site')!;
+    const task = store.getState().tasks.find(item => item.name === 'Task 0002')!;
     store.getState().updateTask(task.id, { time: { ...task.time, durationUnit: 'days', scheduleDuration: 33 } });
   });
   check('Set up site vóór de scan van 8 naar 33 dagen: na de scan staan de resource-uren van een directe berekening op het document zoals het dan is',
@@ -959,7 +959,7 @@ END-ISO-10303-21;
   const COUNCIL = new Uint8Array(readFileSync(join(repo, 'tests/fixtures/ifc-foreign/council/r7sol-vreemd-lid-bij-notitie.ifc')));
   const legacy = new TextEncoder().encode(text(COUNCIL).replace("IFCLABEL('MINUTES-1')", "IFCLABEL('MINUTES-0')")
     .replace("'2027-03-11T07:00:00','2027-03-17T16:00:00'", "'2027-03-12T07:00:00','2027-03-18T16:00:00'"));
-  const stakeholder = (store: Store) => JSON.stringify(store.getState().tasks.find(task => task.name === 'Stakeholder management')?.time ?? null);
+  const stakeholder = (store: Store) => JSON.stringify(store.getState().tasks.find(task => task.name === 'Task 0078')?.time ?? null);
   for (const steps of [['undo'], ['undo', 'redo']] as const) {
     const { store, handle } = await opened(legacy, `oud-${steps.join('-')}.ifc`);
     const converted = stakeholder(store);
@@ -1173,7 +1173,7 @@ END-ISO-10303-21;
     const { store } = await opened(COUNCIL, `autosave-${asleep ? 'slaap' : 'actief'}.ifc`);
     const id = store.getState().activeDocumentId;
     store.getState().setAutoSaveToFile(true);
-    const chosen = store.getState().tasks.find(task => task.name === 'Stakeholder management')!.id;
+    const chosen = store.getState().tasks.find(task => task.name === 'Task 0078')!.id;
     store.getState().selectTask(chosen);
     if (asleep) store.getState().newDocument();
     await releaseScans(() => untilAllSourcesSettled(store.getState));

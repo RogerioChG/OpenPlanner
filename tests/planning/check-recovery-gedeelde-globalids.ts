@@ -322,7 +322,7 @@ async function main(): Promise<void> {
     ['flag uit met een koppeling in het manifest', { ...offLoaded.docs[0], snapshotIdentities: envelope(offLoaded.docs[0].ifc, rows) }, false],
   ] as const) assert.equal(await snapshotReads(doc, offLoaded.archives, enabled), 1, `${label}: het herstel schrijft niets opnieuw`);
   await clearRecovery();
-  const plain = await openAt(new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'))), join(dir, 'gewoon.ifc'));
+  const plain = await openAt(new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'))), join(dir, 'gewoon.ifc'));
   assert.equal(plain.getState().ifcSource, null, 'het voorbeeld heeft geen vreemd deel en de app houdt geen bron vast');
   const [firstSeed, secondSeed] = Object.keys(plain.getState().ifcGlobalIds ?? {}).filter(seed => seed.startsWith('res:'));
   assert(firstSeed && secondSeed, 'het voorbeeld heeft twee resources met een GlobalId');

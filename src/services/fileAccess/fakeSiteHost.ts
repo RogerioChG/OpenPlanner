@@ -158,23 +158,20 @@ const superCloudFunctions = {
   },
 };
 
-interface ExampleEntry { file: string; name: string; category?: string }
+const SEED_FILES = ['showcase-klein.ifc', 'showcase-middel.ifc'];
 
 async function seedIfEmpty(): Promise<void> {
   if ((await allFiles()).length > 0) return;
-  const base = import.meta.env.BASE_URL;
-  const manifest = await fetch(`${base}examples/manifest.json`).then((r) => r.json()) as { examples?: ExampleEntry[] };
-  const examples = (manifest.examples ?? []).slice(0, 2);
   const now = Date.now();
-  for (const [index, example] of examples.entries()) {
-    const data = await fetch(`${base}examples/${example.file}`).then((r) => r.text());
+  for (const [index, file] of SEED_FILES.entries()) {
+    const data = await fetch(`/tests/fixtures/planningen/${file}`).then((r) => r.text());
     const versions: FakeVersion[] = index === 0
       ? [
         { version: '1', modified: new Date(now - 2 * 86_400_000).toISOString(), author: AUTHOR, data },
         { version: '2', modified: new Date(now - 86_400_000).toISOString(), author: AUTHOR, data },
       ]
       : [{ version: '1', modified: new Date(now - 3 * 86_400_000).toISOString(), author: AUTHOR, data }];
-    await putFile({ id: newId(), name: example.file, versions });
+    await putFile({ id: newId(), name: file, versions });
   }
 }
 

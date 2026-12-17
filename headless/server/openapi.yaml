@@ -49,7 +49,7 @@ paths:
   /v1/schedule:
     post:
       operationId: scheduleIfc
-      summary: Calculate an IFC schedule
+      summary: Calculate a schedule
       description: |
         There is no queue. One calculation runs at a time. When a calculation runs, or when
         `limits.maxUploads` request bodies are being received already, the API answers 503 `BUSY` at

@@ -15,7 +15,7 @@ import { settledAfterOpen } from './scanNaOpenen';
 type Fields = [string, string, string];
 export interface OldHeaderCase { name: string; text: string; }
 export function oldHeaderCases(root: string): OldHeaderCase[] {
-  const original = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const original = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'), 'utf8');
   const body = original.slice(original.indexOf('\nDATA;\n') + 7);
   const pset = "#99001=IFCPROPERTYSINGLEVALUE('ExternVeld',$,IFCTEXT('bewaren'),$);\n"
     + "#99002=IFCPROPERTYSET('0abcdefghijkmnopqrstuv',$,'ExternPset',$,(#99001));\n";
@@ -123,7 +123,7 @@ export async function oldHeaderTable(root: string): Promise<OldHeaderRow[]> {
   setDefaultHolidayCountry('NL');
   try {
   const win = window as unknown as Record<string, unknown>;
-  const baseline = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const baseline = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'), 'utf8');
   // Bron/vingerafdruk/handle horen bij de concrete invoerbytes, niet bij de planning onder de controlekop.
   // Opslagblokkade en volledige bronintegriteit worden hieronder apart via writes en intact vergeleken.
   const payload = (store: ReturnType<typeof createAppStoreContext>['store']) => {

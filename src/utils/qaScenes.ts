@@ -76,7 +76,7 @@ async function openOldFileAndSave(schema: 'IFC4' | 'IFC4X3'): Promise<string> {
 }
 
 async function openExample(file: string): Promise<void> {
-  const text = await (await fetch(`/examples/${file}`)).text();
+  const text = await (await fetch(`/tests/fixtures/planningen/${file}`)).text();
   await useAppStore.getState().openExampleFromString(text, file);
   await sleep(800);
 }
@@ -248,17 +248,17 @@ const SKETCH_ROWS = {
 type SketchRow = keyof typeof SKETCH_ROWS;
 
 const SKETCH_LITERAL: Record<string, SketchRow> = {
-  'Construct site road': 'korter',
-  'Excavation, building pit': 'gelijk',
-  'Pour foundation beams': 'twee',
-  'Pour ground floor slab': 'stap',
-  'Ground floor masonry \u2014 House 1': 'gat',
-  'Roof structure \u2014 House 1': 'dak',
+  'Task 0657': 'korter',
+  'Task 0662': 'gelijk',
+  'Task 0918': 'twee',
+  'Task 0258': 'stap',
+  'Task 0921 —': 'gat',
+  'Task 0924 —': 'dak',
 };
 const SKETCH_REPEAT: readonly SketchRow[] = ['dak', 'gat', 'twee', 'dak', 'korter', 'gat', 'dak', 'twee'];
 
 async function openBaselinesDoorElkaar(): Promise<void> {
-  await openExample('showcase-rijwoningen-de-akkers.ifc');
+  await openExample('showcase-middel.ifc');
   const { addCalendarDays, dayOf: isoDay, formatDate, MS_PER_DAY, parseDate } = await import('@/utils/dateUtils');
   useAppStore.setState(s => { s.baselines = []; s.activeBaselineId = null; });
   const contractId = useAppStore.getState().saveBaseline('Contract');
@@ -372,7 +372,7 @@ const SCENES: Record<string, Scene> = {
 
   'geel-bibliotheek-balk': {
     run: async () => {
-      await openExample('showcase-verbouwing-eengezinswoning.ifc');
+      await openExample('showcase-klein.ifc');
       seedLibraryBooking();
       await clickRibbon('resources', 'openResourcePanel');
       await clickText('[data-ops-resources-view-toggle]', ['Bibliotheek', 'Library']);
@@ -381,7 +381,7 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-baseline-verouderd': {
     run: async () => {
-      await openExample('showcase-verbouwing-eengezinswoning.ifc');
+      await openExample('showcase-klein.ifc');
       await markStale();
       (await waitFor('[data-ops-ribbon-tab="planning"]')).click();
       await clickText('body', ['Baselines beheren…', 'Manage baselines…']);
@@ -390,7 +390,7 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-project-verplaatsen': {
     run: async () => {
-      await openExample('showcase-verbouwing-eengezinswoning.ifc');
+      await openExample('showcase-klein.ifc');
       await clickRibbon('planning', 'moveProject');
       const input = await waitFor('[data-ops-move-project-new-start] input') as HTMLInputElement;
       const data = new DataTransfer();
@@ -401,14 +401,14 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-vrije-periode': {
     run: async () => {
-      await openExample('showcase-rijwoningen-de-akkers.ifc');
+      await openExample('showcase-middel.ifc');
       await clickTaskRow(await taskOverFreePeriod());
       return tagWhere('[data-ops-free-period-warning]', () => true);
     },
   },
   'geel-waarschuwingen-paneel': {
     run: async () => {
-      await openExample('showcase-rijwoningen-de-akkers.ifc');
+      await openExample('showcase-middel.ifc');
       (await waitFor('[data-ops-status-warning="missedDeadlines"]')).click();
       await waitFor('[data-ops-warnings-panel]');
       await waitFor('[data-ops-warnings-panel] [data-ops-warning-id]');
@@ -418,14 +418,14 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-statusbalk': {
     run: async () => {
-      await openExample('showcase-rijwoningen-de-akkers.ifc');
+      await openExample('showcase-middel.ifc');
       await waitFor('[data-ops-status-warning]');
       return '[data-ops-status-warning]';
     },
   },
   'geel-bezetting': {
     run: async () => {
-      await openExample('showcase-verbouwing-eengezinswoning.ifc');
+      await openExample('showcase-klein.ifc');
       const { companyId } = seedLibraryBooking();
       const { markDateMutation } = await import('@/state/transaction');
       useAppStore.setState(s => {
@@ -436,7 +436,7 @@ const SCENES: Record<string, Scene> = {
         );
         markDateMutation(s);
       });
-      await openExample('showcase-rijwoningen-de-akkers.ifc');
+      await openExample('showcase-middel.ifc');
       seedLibraryBooking(companyId);
       await clickRibbon('resources', 'openResourcePanel');
       (await waitFor('[data-ops-occupancy-view-button]')).click();
@@ -446,7 +446,7 @@ const SCENES: Record<string, Scene> = {
   },
   'geel-toewijzing-werk': {
     run: async () => {
-      await openExample('showcase-verbouwing-eengezinswoning.ifc');
+      await openExample('showcase-klein.ifc');
       const s = useAppStore.getState();
       s.setUI({ showTaskTypes: true });
       const a = s.assignments.find(x => {
@@ -464,7 +464,7 @@ const SCENES: Record<string, Scene> = {
   },
   'meerdere-baselines': {
     run: async () => {
-      await openExample('showcase-verbouwing-eengezinswoning.ifc');
+      await openExample('showcase-klein.ifc');
       const { addCalendarDays, formatDate, parseDate } = await import('@/utils/dateUtils');
       useAppStore.setState(s => { s.baselines = []; s.activeBaselineId = null; });
       const contractId = useAppStore.getState().saveBaseline('Contract');

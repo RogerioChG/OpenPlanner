@@ -52,7 +52,7 @@ import {
 import { checkVoltooid } from './checkKit';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const examplesDir = join(root, 'public/examples');
+const examplesDir = join(root, 'tests/fixtures/planningen');
 const fixturesDir = join(root, 'tests/fixtures/ifcx/eigen');
 const linkedFixture = () => readFileSync(join(fixturesDir, 'planning-met-model.ifcx'), 'utf8');
 
@@ -150,7 +150,7 @@ for (const [name, full] of fullExamples) {
 
 }
 
-const kern03 = kernOf(fullExamples.get('03-kantoorgebouw-zuidas.ifc')!);
+const kern03 = kernOf(fullExamples.get('plan-03.ifc')!);
 
 test('de kop heeft de vorm van §5.1 en geen imports of klasse', () => {
   const text = writeIfcx(kern03, CLOCK);
@@ -198,7 +198,7 @@ function dateCaseTask(id: string, start: string, finish: string, extra: Partial<
 }
 
 function datePlan(): ImportResult {
-  const base = kernOf(fullExamples.get('10-villa-wassenaar.ifc')!);
+  const base = kernOf(fullExamples.get('plan-10.ifc')!);
   const tasks: Task[] = [
     dateCaseTask('binnen-een-dag', moment(1, '07:00'), moment(1, '16:00')),
     dateCaseTask('einde-middernacht', moment(1, '08:00'), moment(3, '00:00')),
@@ -2212,7 +2212,7 @@ test('elk precies veld draagt iets: zonder dat veld weigert writeIfcx, in de zel
 
 const FIXTURES: readonly { file: string; input: () => ImportResult }[] = [
   { file: 'datumgevallen.ifcx', input: datePlan },
-  { file: 'verbouwing-eengezinswoning-kern.ifcx', input: () => kernOf(fullExamples.get('showcase-verbouwing-eengezinswoning.ifc')!) },
+  { file: 'verbouwing-eengezinswoning-kern.ifcx', input: () => kernOf(fullExamples.get('showcase-klein.ifc')!) },
 ];
 
 test('Canada verruimt het IFCX-schema alleen wanneer een kalender Canadese generatieherkomst heeft', () => {

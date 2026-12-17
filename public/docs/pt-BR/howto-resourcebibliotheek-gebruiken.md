@@ -84,8 +84,6 @@ Para uma divergência você tem duas opções:
 
 ## Armadilhas e o que o aplicativo faz nesse caso
 
-**Os projetos de exemplo têm uma biblioteca própria.** Se você abrir um dos três exemplos de demonstração (*Arquivo › Exemplos*, ou por um link na Ajuda), o aplicativo cria uma vez a biblioteca *Biblioteca de recursos de demonstração* e vincula o projeto a ela. Os recursos do projeto com o mesmo nome de um item da biblioteca são vinculados imediatamente; os calendários não são. Suas bibliotecas próprias ficam intactas. Se você abrir dois exemplos de demonstração lado a lado, juntos eles mostram conflitos em [Usando a visão geral de ocupação](docs://howto-bezettingsoverzicht-gebruiken), por exemplo na equipe de pedreiros (*Masonry crew*) entre *Refurbishment & Extension of a Family Home* e *6 New Terraced Houses, De Akkers*.
-
 **Você não vê a alternância.** O projeto não está vinculado a uma biblioteca. Faça o passo 1.
 
 **Você edita a biblioteca por engano.** O painel sempre abre em *Projeto* para evitar isso. Alterações na visualização *Biblioteca* valem para todos os projetos e ficam fora do *Desfazer*.

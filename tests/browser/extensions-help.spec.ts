@@ -79,7 +79,7 @@ async function installTestExtension(
   images: Record<string, string> = { 'img/en/stap.png': PNG_1X1, 'img/nl/stap.png': PNG_1X1 },
 ): Promise<void> {
   await page.evaluate(async ({ id, code, pngs }) => {
-    const res = await fetch('/examples/showcase-verbouwing-eengezinswoning.ifc');
+    const res = await fetch('/tests/fixtures/planningen/showcase-klein.ifc');
     const ifc = new Uint8Array(await res.arrayBuffer());
     const assets: Record<string, Uint8Array> = { 'start.ifc': ifc };
     for (const [name, b64] of Object.entries(pngs)) assets[name] = Uint8Array.from(atob(b64), c => c.charCodeAt(0));

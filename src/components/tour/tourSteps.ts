@@ -45,14 +45,6 @@ const ALL_TOUR_STEPS: TourStep[] = [
     prepare: () => { useAppStore.getState().setUI({ activeRibbonTab: 'report' }); },
   },
   {
-    anchor: 'backstage-examples',
-    titleKey: 'tour.step6Title',
-    bodyKey: 'tour.step6Body',
-    prepare: () => {
-      useAppStore.getState().setUI({ activeRibbonTab: 'file', backstageSection: 'examples' });
-    },
-  },
-  {
     anchor: 'feedback-button',
     titleKey: 'tour.step7Title',
     bodyKey: 'tour.step7Body',

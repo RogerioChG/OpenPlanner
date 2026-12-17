@@ -86,7 +86,7 @@ const showEverything = (page: Page) => page.evaluate(names => {
 test('statusbalk: altijd één rij, en wat niet past blijft te vinden', async ({ page, ops: _ops }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1920, height: 900 });
-  await page.goto('/?open=examples/showcase-rijwoningen-de-akkers.ifc');
+  await page.goto('/?open=tests/fixtures/planningen/showcase-middel.ifc');
   await expect.poll(() => page.evaluate(() => window.__OPS__?.store.getState().cpmResult?.projectEnd ?? ''), { timeout: 30_000 }).not.toBe('');
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showWelcomeDialog: false, showTourOverlay: false }));
   const bar = page.locator(BAR);

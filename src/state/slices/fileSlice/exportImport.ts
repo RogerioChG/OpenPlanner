@@ -89,7 +89,7 @@ import { rereadRebase } from '../../openingReread';
 import { scheduleFailedNotice } from '../../scheduleErrorNotice';
 import { ensureExtension } from '@/utils/filePath';
 import { IFC_FILE_FILTERS, ifcxImportNotice } from '../../ifcxGuard';
-import { loadRecents, removeRecent, type RecentEntry } from '@/services/fileAccess/recentFiles';
+import { loadRecents, removeRecent, removeRecents, type RecentEntry } from '@/services/fileAccess/recentFiles';
 import { HOST_EVENTS, type HostEventName } from '@/services/extensionEvents';
 import { largeForeignSourceNotice, withLargeForeignOpenNotice } from '@/state/largeForeignOpenNotice';
 import { withSchedulingProfileNotice } from '../../schedulingProfileNotice';
@@ -398,7 +398,7 @@ export interface OpenOpenedFileOptions {
 }
 
 export type FileExportImport = Pick<FileSlice,
-  'exportAs' | 'exportProjectWithPool' | 'exportLibrary' | 'hydrateRecentFiles' | 'openFile' | 'openOpenedFile' | 'openRecentFile' | 'openFromSite'
+  'exportAs' | 'exportProjectWithPool' | 'exportLibrary' | 'hydrateRecentFiles' | 'removeRecentFiles' | 'openFile' | 'openOpenedFile' | 'openRecentFile' | 'openFromSite'
   | 'openExampleFromString' | 'applyLoadedProject' | 'applyProjectEdit' | 'applyOpenedImport' | 'openAsDocument' | 'ifcSourceOf'
 > & {
   readonly recentFiles: RecentEntry[];
@@ -1517,6 +1517,12 @@ export function createFileExportImport(shared: FileSliceShared, subscribe: (list
       } finally {
         set((s) => { s.recentFilesLoaded = true; });
       }
+    },
+
+    removeRecentFiles: async (ids) => {
+      if (ids.length === 0) return;
+      const list = await removeRecents(ids);
+      set((s) => { s.recentFiles = list; });
     },
 
     openRecentFile: async (id: string, labels) => {

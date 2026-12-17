@@ -9,7 +9,7 @@ import { generateId } from '@/utils/id';
 import { clearCostResourceFields, isCostResource } from '@/types/resource';
 import { sameValue } from '@/utils/sameValue';
 import { nextFreePaletteColor } from '@/engine/renderer/resourcePalette';
-import { loadLibrary, saveLibrary, stripLibraryOrigins, bumpPool, makeOrigin, copyCalendarToProject, copyResourceToProject, diffCalendarVsPool, diffResourceVsPool, applyCalendarUpdate, applyResourceUpdate, resourceUpdateBlocked, writePoolIFC, isPoolNewer, computeCalendarHash, computeResourceHash, classifyCalendarOnOpen, classifyResourceOnOpen, matchByName, normalizePoolShape, resolveUniqueCompanyName, isReservedCompanyId, isSafeFileCompanyId, buildDemoLibrarySeed, buildIndustrialLibrary, migrateDemoLibrarySeed, DEMO_COMPANY_ID, DEMO_LIBRARY_SEED_VERSION, RESOURCE_DIFF_FIELDS as RESOURCE_DIFF_FIELDS_LOCAL } from '@/services/library';
+import { loadLibrary, saveLibrary, stripLibraryOrigins, bumpPool, makeOrigin, copyCalendarToProject, copyResourceToProject, diffCalendarVsPool, diffResourceVsPool, applyCalendarUpdate, applyResourceUpdate, resourceUpdateBlocked, writePoolIFC, isPoolNewer, computeCalendarHash, computeResourceHash, classifyCalendarOnOpen, classifyResourceOnOpen, matchByName, normalizePoolShape, resolveUniqueCompanyName, isReservedCompanyId, isSafeFileCompanyId, buildIndustrialLibrary, RESOURCE_DIFF_FIELDS as RESOURCE_DIFF_FIELDS_LOCAL } from '@/services/library';
 import { markScheduleStale } from '../transaction';
 import { refreshProjectCalendarCache, resetProjectCalendarCache, syncProjectCalendar } from '../syncProjectCalendar';
 import { appLog } from '@/services/debug/appLog';
@@ -94,7 +94,6 @@ export interface LibrarySlice {
 
   initLibrary: () => Promise<void>;
   addCompany: (name: string) => string;
-  seedDemoLibrary: () => string;
   addIndustrialLibrary: (t: TFunction<'common'>) => string;
   renameCompany: (id: string, name: string) => void;
   removeCompany: (id: string) => void;
@@ -261,25 +260,6 @@ export const createLibrarySlice: AppSliceFactory<LibrarySlice> = (runtime) => (s
     });
     persist(get);
     return id;
-  },
-
-  seedDemoLibrary: () => {
-    if (get().companies.some((c) => c.id === DEMO_COMPANY_ID)) {
-      const existing = get().pools[DEMO_COMPANY_ID];
-      if (existing && (existing.seedVersion ?? 0) < DEMO_LIBRARY_SEED_VERSION) {
-        const { pool: migrated, changed } = migrateDemoLibrarySeed(existing);
-        set((s) => { s.pools[DEMO_COMPANY_ID] = changed ? bumpPool(migrated) : migrated; });
-        persist(get);
-      }
-      return DEMO_COMPANY_ID;
-    }
-    set((s) => {
-      const { company, pool } = buildDemoLibrarySeed();
-      s.companies.push(company);
-      s.pools[company.id] = pool;
-    });
-    persist(get);
-    return DEMO_COMPANY_ID;
   },
 
   addIndustrialLibrary: (t) => {

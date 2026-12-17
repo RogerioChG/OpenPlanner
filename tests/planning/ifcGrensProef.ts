@@ -81,7 +81,7 @@ for (const bad of [Number.NaN, Infinity]) {
 const enc = new TextEncoder(), dec = new TextDecoder();
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const model = readFileSync('tests/fixtures/ifc-foreign/eigen-plus-model.ifc', 'utf8');
-const plan = readFileSync('public/examples/showcase-verbouwing-eengezinswoning.ifc', 'utf8');
+const plan = readFileSync('tests/fixtures/planningen/showcase-klein.ifc', 'utf8');
 /** Precies `bytes` lang: een commentaar direct na `DATA;`. */
 const pad = (text: string, bytes: number) => {
   const out = enc.encode(text.replace('\nDATA;\n', `\nDATA;\n/*${' '.repeat(bytes - enc.encode(text).length - 4)}*/`));
@@ -130,7 +130,7 @@ if (mode === 'web') {
 
   const encoded = String.raw`Planning \X2\00E9\X0\ deel`;
   const decoded = 'Planning é deel';
-  const mixedText = plan.replace("'Start of refurbishment'", `'${encoded}'`)
+  const mixedText = plan.replace("'Task 0385'", `'${encoded}'`)
     .replace(/(#47=IFCTASK\('[^']+',)#6,/, '$1#9002,')
     .replace(/\nENDSEC;\s*END-ISO-10303-21;/,
       "\n#9001=IFCAPPLICATION(#4,'0.1','Open Planner Studio','OPS');\n#9002=IFCOWNERHISTORY(#3,#9001,$,.NOCHANGE.,$,$,$,1793014266);\nENDSEC;\nEND-ISO-10303-21;");

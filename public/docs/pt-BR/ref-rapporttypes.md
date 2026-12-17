@@ -259,4 +259,3 @@ Quatro relatórios de tabela trabalham com um *Período do relatório:*: *Previs
 - [Atualizar o progresso](docs://howto-voortgang-bijwerken): a data de status e a linha de base com que os relatórios trabalham.
 - [Resolver a sobrealocação](docs://howto-overbezetting-oplossen): o que fazer com as semanas superalocadas da Carga de recursos.
 - [Formatos de importação e exportação](docs://ref-import-exportformaten): o PDF ao lado dos outros formatos.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): duas linhas de base com progresso e uma data de status, para analisar o relatório de variação.

@@ -54,7 +54,7 @@ import { findIfcxModel } from '@/services/ifc/ifcxModelSession';
 import { bindExpectedDoc, buildEnvelope, guardNonTransactional, postAwaitGuards, toolError } from './runtime';
 import { guardBridgeFlags } from './documentTools';
 import type { McpContext, McpToolAnnotations, McpToolDef, McpToolResult } from '../contracts';
-import { writeUserTextFileTauri, writeNewUserBytesTauri } from '@/services/fileAccess/atomicWrite';
+import { writeUserFileTauri, writeUserTextFileTauri, writeNewUserBytesTauri } from '@/services/fileAccess/atomicWrite';
 import { ByteWriteError } from '@/services/fileAccess/byteWrite';
 import { compareFilePaths, type FileIdentityFs } from '@/services/fileAccess/fileIdentity';
 import { saveTargetRef, type FileRef, type PickedSaveTarget, type RefuseBeforePlace } from '@/services/fileAccess';
@@ -188,6 +188,7 @@ export interface McpFileFs extends FileIdentityFs {
   exists(path: string): Promise<boolean>;
   writeTextFile(path: string, content: string): Promise<void>;
   writeNewUserBytes?(path: string, bytes: Uint8Array): Promise<void>;
+  writeUserBytes?(path: string, bytes: Uint8Array): Promise<void>;
   readTextFile(path: string): Promise<string>;
   readFile(path: string): Promise<Uint8Array>;
   /**
@@ -243,6 +244,11 @@ export async function realFs(): Promise<McpFileFs> {
       const dir = dirnameOf(p).replace(/\\/g, '/');
       if (dir) await mkdir(dir, { recursive: true });
       await writeNewUserBytesTauri(p, bytes);
+    },
+    writeUserBytes: async (p, bytes) => {
+      const dir = dirnameOf(p).replace(/\\/g, '/');
+      if (dir) await mkdir(dir, { recursive: true });
+      await writeUserFileTauri(p, bytes);
     },
     writeTextFile: async (p, content) => {
       const dir = dirnameOf(p).replace(/\\/g, '/');
@@ -730,7 +736,8 @@ export const fileTools: McpToolDef[] = [
       // opslagdoel-waardig gelezen worden.
       let input: FormatInput;
       let readOptions: FormatReadOptions = {};
-      const keepsForeignOnly = fileToolDeps.mainRouteUnlessForeign && readFormatForFile(path).id === 'ifc';
+      const keepsForeignOnly = fileToolDeps.mainRouteUnlessForeign
+        && readFormatForFile(path, readOptionsFor(ctx.app.store.getState().ui.featureFlags)).id === 'ifc';
       try {
         // Gedeelde isBinary?readFile:readTextFile-tak,
         // óók hier — `fs` (McpFileFs) is structureel compatibel met `readFormatInput`'s `FormatIO`.

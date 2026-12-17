@@ -259,4 +259,3 @@ Vier tabelrapporten werken met een *Rapportageperiode:*: *Look-ahead*, *Voortgan
 - [Voortgang bijwerken](docs://howto-voortgang-bijwerken): de statusdatum en de baseline waar de rapporten mee rekenen.
 - [Overbezetting oplossen](docs://howto-overbezetting-oplossen): wat je doet met de overbelaste weken uit de Resourcebelasting.
 - [Import- en exportformaten](docs://ref-import-exportformaten): PDF naast de andere formaten.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): twee baselines met voortgang en statusdatum, om het variance-rapport mee te bekijken.

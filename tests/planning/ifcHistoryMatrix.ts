@@ -68,7 +68,7 @@ export function matrixSource(root: string, c: MatrixCase): string {
     sure(content.replace(/^(#\d+=IFC\w+\('[^']*',)#90010,/gm, '$1#6,').replace(/^#90010=IFCOWNERHISTORY\(.*\n/m, ''));
   }
   const value = `'${encodeStepText(c.text.before)}'`;
-  sure(content.replace(new RegExp(`^(#${MATRIX_TASK}=IFCTASK\\('[^']*',)#${family.task},'Build masonry walls',\\$,`, 'm'),
+  sure(content.replace(new RegExp(`^(#${MATRIX_TASK}=IFCTASK\\('[^']*',)#${family.task},'Task 1000',\\$,`, 'm'),
     (_, head: string) => `${head}#${matrixHistoryOf(c)},${value},${value},`));
   return content;
 }

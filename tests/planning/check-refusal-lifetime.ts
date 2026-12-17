@@ -99,7 +99,7 @@ function opzet(): string {
   clearAll();
   weiger();
   const HERE = fileURLToPath(new URL('.', import.meta.url));
-  const ifc = readFileSync(join(HERE, '..', '..', 'public', 'examples', 'showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const ifc = readFileSync(join(HERE, '..', '..', 'tests', 'fixtures', 'planningen', 'showcase-klein.ifc'), 'utf8');
   const docVoor = S().activeDocumentId;
   await S().openExampleFromString(ifc, 'voorbeeld.ifc');
   eq('6a opzet: het voorbeeld hergebruikt het lege tabblad', S().activeDocumentId, docVoor);

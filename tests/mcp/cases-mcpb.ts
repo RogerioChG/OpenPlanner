@@ -32,8 +32,8 @@ const work = mkdtempSync(join(tmpdir(), 'ops-mcpb-'));
 const outDir = join(work, 'out');
 const serverFile = join(work, 'extracted', 'server', 'index.mjs');
 const dataDir = join(work, 'data');
-const EXAMPLE = join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc');
-const EXAMPLE_NAME = 'Refurbishment & Extension of a Family Home';
+const EXAMPLE = join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc');
+const EXAMPLE_NAME = 'Showcase small';
 
 type Json = Record<string, any>;
 let manifest: Json = {};

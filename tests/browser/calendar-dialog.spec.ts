@@ -617,7 +617,7 @@ test('generatiehint noemt het doeljaar inclusief buffer, niet een verzonnen proj
     const calendar = { ...s.calendar, holidays, generation };
     const imported = readIFC(writeIFC({ ...buildWriteIFCInput(s, 'planOnly'), calendar }));
     s.setCalendar(imported.calendar);
-    s.setUI({ showCalendarDialog: true, constructionMode: true });
+    s.setUI({ showCalendarDialog: true });
   }, { holidays: importedHolidays, generation: importedGeneration });
   await expect(unknownCalendar).toBeVisible();
   expect(await page.evaluate(() => window.__OPS__!.store.getState().calendar.generation)).toMatchObject(importedGeneration);

@@ -640,9 +640,9 @@ async function main(): Promise<void> {
     const undoBefore = historyDepthsForActiveScope(S()).undoDepth;
     SHORTCUTS.find(entry => entry.id === 'structure.addMilestone')!.run(S());
     const created = S().tasks.find(t => !beforeIds.has(t.id))!;
-    eq('Ctrl+M maakt een gewone eindmijlpaal, geen keuring',
-      [created.isMilestone, created.taskType, created.milestoneKind, created.mandatory ?? false],
-      [true, 'USERDEFINED', 'FINISH', false]);
+    eq('Ctrl+M maakt een gewone mijlpaal met soort Automatisch, geen keuring',
+      [created.isMilestone, created.taskType, created.milestoneKind ?? null, created.mandatory ?? false],
+      [true, 'USERDEFINED', null, false]);
     eq('Ctrl+M voegt direct onder de selectie in', S().tasks.map(t => t.id), [a, b, created.id, c, d]);
     eq('Ctrl+M selecteert de nieuwe mijlpaal', S().selectedTaskIds, [created.id]);
     eq('Ctrl+M opent het paneel en zet naamfocus klaar',

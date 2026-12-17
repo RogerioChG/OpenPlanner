@@ -20,8 +20,8 @@ import { fakeScanWorker } from './fakeScanWorker';
 import { checkVoltooid } from './checkKit';
 
 // Het vaste voorbeeld is een volledig IFC-bestand. Alleen de onderzochte naam/commentaar verandert.
-const source = readFileSync('public/examples/showcase-appartementencomplex.ifc', 'utf8');
-const original = 'CPT soundings & soil investigation';
+const source = readFileSync('tests/fixtures/planningen/showcase-groot.ifc', 'utf8');
+const original = 'Task 0654';
 const baseline = readIFC(source).tasks.map(t => t.name);
 const enc = new TextEncoder();
 const withOldHeader = (text: string) => oudeKop('Eigen planning') + text.slice(text.indexOf('\nDATA;\n') + 7);
@@ -82,7 +82,7 @@ for (const [raw, expected] of [
 }
 const mixedLegacy = readFileSync('tests/fixtures/ifc-foreign/oud-eigen-0.1-plus-model.ifc', 'utf8');
 const competing = "'Path C:\\S\\''/* title suffix' /* trailing comment */";
-const withMixedQuotes = mixedLegacy.replace("'Set up site',$,$,'1.1'", competing + ",$,$,'1.1'")
+const withMixedQuotes = mixedLegacy.replace("'Task 0002',$,$,'1.1'", competing + ",$,$,'1.1'")
   .replace("'Wand B',$,$,#472", competing + ',$,$,#472');
 await check('gemengde STEP-bron met OPS 0.1 leest elke entiteit als gewone STEP', async () => {
   const bytes = enc.encode(withMixedQuotes);
@@ -96,7 +96,7 @@ await check('gemengde STEP-bron met OPS 0.1 leest elke entiteit als gewone STEP'
 });
 await check('structurele STEP-controle telt een hekje binnen taaktekst van OPS 0.1 niet als verwijzing', () => {
   const title = "'Path C:\\S\\' #999999'";
-  const input = mixedLegacy.replace("'Set up site',$,$,'1.1'", title + ",$,$,'1.1'");
+  const input = mixedLegacy.replace("'Task 0002',$,$,'1.1'", title + ",$,$,'1.1'");
   assert.notEqual(input, mixedLegacy);
   const index = scanStep(enc.encode(input));
   const task = index.chunkOf('42');
@@ -108,7 +108,7 @@ await check('structurele STEP-controle telt een hekje binnen taaktekst van OPS 0
 
 await check('een OPS 0.1-applicatie zonder bezit verandert de quotegrenzen niet', async () => {
   const text = insert("#99999=IFCAPPLICATION($,'0.1','Open Planner Studio','OPS');")
-    .replace(/(=IFCTASK\('[^']+',)#\d+(,'CPT soundings & soil investigation')/, '$1$$$2')
+    .replace(/(=IFCTASK\('[^']+',)#\d+(,'Task 0654')/, '$1$$$2')
     .replace("'" + original + "'", competing);
   const bytes = enc.encode(text);
   const want = baseline.map(n => n === original ? 'Path C:§' : n);
@@ -143,7 +143,7 @@ assert.notEqual(legacySource, source);
 const legacyBaseline = readIFC(legacySource).tasks.map(t => t.name);
 for (const laterData of [false, true]) await check('een OPS 0.1-bestand met een andere maker is gemengd en leest gewone STEP, maker in latere DATA: ' + laterData, () => {
   const withExternalOwner = legacySource
-    .replace("#6,'Obtain building permit'", '#99002,' + competing)
+    .replace("#6,'Task 0655'", '#99002,' + competing)
     .replace('ENDSEC;\nEND-ISO-10303-21;', [
       ...(laterData ? ['ENDSEC;', 'DATA;'] : []),
       "#99001=IFCAPPLICATION(#4,'1.0','Externe planner','EXTERN');",
@@ -154,14 +154,14 @@ for (const laterData of [false, true]) await check('een OPS 0.1-bestand met een 
   const fullIndex = scanStep(enc.encode(withExternalOwner));
   const task = fullIndex.chunkOf('58');
   assert.equal(stepText(fullIndex.argTokens(task)?.[2]), 'Path C:§');
-  const want = baseline.map(name => name === 'Obtain building permit' ? 'Path C:§' : name);
+  const want = baseline.map(name => name === 'Task 0655' ? 'Path C:§' : name);
   const read = readIFC(withExternalOwner);
   assert.deepEqual(read.tasks.map(t => t.name), want);
   assert.ok(read.ifcTextReadings?.some(r => r.record === '#58' && r.standard === 'Path C:§' && r.literal === "Path C:\\S\\'/* title suffix"));
 });
 for (const boundary of ['ENDSEC ;', 'ENDSEC/* einde */;']) await check('quotegrens volgt de klassieke DATA-afsluiting: ' + boundary, () => {
   const input = legacySource.replace(`'${original}'`, competing)
-    .replace("'Obtain building permit',$,", competing + ',$,')
+    .replace("'Task 0655',$,", competing + ',$,')
     .replace('\n#58=IFCTASK(', '\n' + boundary + '\nDATA;\n#58=IFCTASK(');
   assert(input.includes(boundary + '\nDATA;\n#58=IFCTASK('));
   const names = readIFC(input).tasks.map(task => task.name);
@@ -283,7 +283,7 @@ await check('gedeelde fixture: string- en bytescan gebruiken dezelfde STEP-quote
   assert.equal(skipBytesQuotedOrComment(enc.encode(quoted), 0), quoted.length);
   assert.equal(stripScannerComments("'a\\S\\',/* tekst */b'/* commentaar */"), "'a\\S\\',/* tekst */b'");
 });
-const oud01 = readFileSync('public/examples/03-kantoorgebouw-zuidas.ifc', 'utf8')
+const oud01 = readFileSync('tests/fixtures/planningen/plan-03.ifc', 'utf8')
   .replace("'0.2','Open Planner Studio','OPS'", "'0.1','Open Planner Studio','OPS'");
 const oudTaak = /(=IFCTASK\('[^']*',#\d+,')([^']*)'/.exec(oud01)!;
 const oudNaam = (name: string) => oud01.replace(oudTaak[0], `${oudTaak[1]}${name}'`);

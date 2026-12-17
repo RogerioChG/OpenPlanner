@@ -23,7 +23,7 @@ import { checkVoltooid } from './checkKit';
 installDeterminism();
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path: string) => new Uint8Array(readFileSync(join(root, path)));
-const office = read('public/examples/03-kantoorgebouw-zuidas.ifc');
+const office = read('tests/fixtures/planningen/plan-03.ifc');
 const officeSource = (await openForeignRaw(office)).ifcSource!;
 const sources = [
   ['eigen-plus-model', read('tests/fixtures/ifc-foreign/eigen-plus-model.ifc')],

@@ -68,4 +68,3 @@ The app remembers the folder with this project. In the desktop app the path is s
 
 - [Adding relations](docs://howto-relaties-leggen): relations between tasks in the same project.
 - [Setting a constraint or deadline](docs://howto-constraint-deadline-zetten): date limits on a task, without another project.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): contains an external link on *Car park paving* (an external predecessor).

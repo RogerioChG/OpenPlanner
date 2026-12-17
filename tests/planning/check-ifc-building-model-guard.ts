@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   eq('weigert een wand in de enige DATA-sectie met sectiekop', rejected(firstParam(add("#900001=IFCWALL('x',$);"))), true);
   eq('een enige DATA-sectie met sectiekop zonder model: geen datasectie (zoals main)', readReason(firstParam(planning)), 'no-data-section');
   {
-    const showcase = readFileSync(resolve('public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+    const showcase = readFileSync(resolve('tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
     const eigenPlus = readFileSync(resolve('tests/fixtures/ifc-foreign/eigen-plus-model.ifc'), 'utf8');
     for (const vorm of DATA_KOP_VORMEN) {
       eq(`kopvorm ${vorm.id}: een wand in de enige sectie wordt geweigerd`, rejected(metDataKop(add("#900001=IFCWALL('x',$);"), vorm)), true);
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     }
   }
   {
-    const showcase = readFileSync(resolve('public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+    const showcase = readFileSync(resolve('tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
     const model = readFileSync(resolve('tests/fixtures/ifc-foreign/model-ifc4.ifc'), 'utf8');
     for (const [[name, text], [, modelText]] of brokenNameFiles(showcase).map((f, i) => [f, brokenNameFiles(model)[i]] as const)) {
       const parsed = await readIFCWithXerReconstruction(text);
@@ -90,8 +90,8 @@ async function main(): Promise<void> {
       eq(`${name}: model-ifc4 wordt geweigerd`, ['building-model', 'no-data-section'].includes(reason), true);
     }
   }
-  for (const file of readdirSync(resolve('public/examples')).filter(f => f.endsWith('.ifc'))) {
-    const content = readFileSync(resolve('public/examples', file), 'utf8');
+  for (const file of readdirSync(resolve('tests/fixtures/planningen')).filter(f => f.endsWith('.ifc'))) {
+    const content = readFileSync(resolve('tests/fixtures/planningen', file), 'utf8');
     const parsed = await readIFCWithXerReconstruction(content);
     eq(`voorbeeld ${file} opent`, typeof parsed.project.name, 'string');
   }

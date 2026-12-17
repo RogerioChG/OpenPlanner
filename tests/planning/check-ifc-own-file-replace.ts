@@ -1463,7 +1463,7 @@ await check('Ctrl+S met de flag uit (na het openen uitgezet): dezelfde weigering
   } finally { await tidy(c); }
 });
 
-const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
 const PLAIN_SAVE_CALLS: Record<'aan, onbekend' | 'aan, zelf geschreven' | 'uit', string[]> = {
   'aan, onbekend': ['plugin:fs|open <map>/model.ifc', 'plugin:fs|read ', 'plugin:fs|read ', 'plugin:fs|seek ', 'plugin:fs|read ',
     'plugin:fs|read ', 'plugin:resources|close ',

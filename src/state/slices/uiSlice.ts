@@ -177,9 +177,6 @@ export function createDefaultUI(): UIState {
     showClassicViewControls: false,
     autoCalcCPM: false,
     autoFitColumns: false,
-    // Bouwmodus: default AAN = bouwgerichte defaults/framing.
-    // App.tsx hydrateert bij opstart uit localStorage (loadConstructionMode).
-    constructionMode: true,
     dateNotation: 'dmySlash',
     currency: DEFAULT_CURRENCY,
     timeNotation: '24h',

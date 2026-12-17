@@ -54,7 +54,7 @@ import {
 } from './ribbonPrimitives';
 import { useRibbonDensity } from './ribbonDensity';
 import { ZOOM_STEP, DEFAULT_ZOOM } from '@/utils/ganttViewport';
-import { linkTasksInChain, requestRelationAssign, ribbonLinkSelectionOfStoreSnapshot } from '@/state/relationActions';
+import { linkTasksInChain, linkTasksTogether, requestRelationAssign, ribbonLinkSelectionOfStoreSnapshot } from '@/state/relationActions';
 import { isGanttWorkspaceVisible, isTaskListInView } from '@/state/ganttVisibility';
 import { ExternalLinkDialog } from '@/components/dialogs/ExternalLinkDialog';
 import { searchDependentProjectsManually } from '@/state/dependentProjectsSearch';
@@ -253,11 +253,11 @@ export function MilestoneDropdown() {
   const { t: tTask } = useTranslation('task');
   const [open, { close, toggle }] = useDisclosure();
 
-  const add = (kind: 'START' | 'FINISH', inspection: boolean) => {
+  const add = (kind: 'START' | 'FINISH' | undefined, inspection: boolean) => {
     addTaskNearSelection({
       name: tTask(inspection ? 'defaultInspection' : 'defaultMilestone'),
       isMilestone: true,
-      milestoneKind: kind,
+      ...(kind ? { milestoneKind: kind } : {}),
       taskType: inspection ? 'ATTENDANCE' : 'USERDEFINED',
       ...(inspection ? { mandatory: true } : {}),
     });
@@ -265,6 +265,7 @@ export function MilestoneDropdown() {
   };
 
   const items: { key: string; label: string; onClick: () => void }[] = [
+    { key: 'milestone', label: tMenu('ribbon.milestone'), onClick: () => add(undefined, false) },
     { key: 'start', label: tMenu('ribbon.startMilestone'), onClick: () => add('START', false) },
     { key: 'finish', label: tMenu('ribbon.finishMilestone'), onClick: () => add('FINISH', false) },
     { key: 'inspection', label: tMenu('ribbon.inspectionMilestone'), onClick: () => add('FINISH', true) },
@@ -436,7 +437,7 @@ function RelationMenu({ dependencyMode, refreshReport, close, onAddExternal, onR
   );
 
   const items: Array<{
-    key: 'draw' | 'linkSelected' | 'assignPredecessors' | 'assignSuccessors' | 'addExternal' | 'refreshExternal' | 'findDependents';
+    key: 'draw' | 'linkSelected' | 'startTogether' | 'finishTogether' | 'assignPredecessors' | 'assignSuccessors' | 'addExternal' | 'refreshExternal' | 'findDependents';
     label: string;
     disabled: boolean;
     title: string;
@@ -469,6 +470,21 @@ function RelationMenu({ dependencyMode, refreshReport, close, onAddExternal, onR
         close();
       },
     },
+    ...(['start', 'finish'] as const).map(edge => ({
+      key: edge === 'start' ? 'startTogether' as const : 'finishTogether' as const,
+      label: tMenu(edge === 'start' ? 'ribbon.relationStartTogether' : 'ribbon.relationFinishTogether'),
+      disabled: !availability.linkSelected,
+      title: availability.linkSelected
+        ? tMenu(edge === 'start' ? 'ribbon.relationStartTogetherHint' : 'ribbon.relationFinishTogetherHint')
+        : !taskListInView ? tMenu('ribbon.taskListOnlyHint')
+        : selectedTaskIds.length < 2 ? tMenu('ribbon.relationSelectAtLeastTwo')
+        : !linkSelection.inView ? tMenu('ribbon.relationSelectionHidden')
+        : tMenu('ribbon.relationChainOrderUnclear'),
+      onClick: () => {
+        linkTasksTogether(selectedTaskIds, edge);
+        close();
+      },
+    })),
     ...(['predecessor', 'successor'] as const).map(direction => ({
       key: direction === 'predecessor' ? 'assignPredecessors' as const : 'assignSuccessors' as const,
       label: tCommon(direction === 'predecessor' ? 'context.assignPredecessors' : 'context.assignSuccessors'),

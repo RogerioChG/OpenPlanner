@@ -132,8 +132,8 @@
     {
       "id": "howto-feestdagen-genereren",
       "title": {
-        "nl": "Feestdagen en bouwvak genereren",
-        "en": "Generating holidays and the construction holiday"
+        "nl": "Feestdagen genereren",
+        "en": "Generating holidays"
       },
       "kind": "howto"
     },

@@ -68,4 +68,3 @@ A curva altera apenas a distribuição. A duração, as datas e o total permanec
 - [Resolver a sobrealocação](docs://howto-overbezetting-oplossen): o que fazer quando um recurso tem trabalho demais em um dia.
 - [Escolher um tipo de tarefa](docs://howto-werkregel-kiezen): o que acontece com a duração quando você altera as unidades.
 - [Painel de recursos](docs://ref-resourcepaneel): todos os campos e botões do painel de recursos.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): todos os cinco tipos de recurso, seis das oito curvas e um guindaste de torre com um degrau de capacidade a partir de 30 de agosto de 2027.

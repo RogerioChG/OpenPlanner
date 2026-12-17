@@ -220,6 +220,7 @@ export const test = base.extend<{ ops: OpsHarness }>({
       }
       if (localStorage.getItem('ops-dateNotation') === null) localStorage.setItem('ops-dateNotation', 'dmy');
       if (localStorage.getItem('ops-weekStartDay') === null) localStorage.setItem('ops-weekStartDay', 'monday');
+      if (localStorage.getItem('ops-autoCalcCPM') === null) localStorage.setItem('ops-autoCalcCPM', 'false');
     }, [...FORMAT_NOTICE_KINDS]);
     await page.goto('/');
     await waitForOps(page);

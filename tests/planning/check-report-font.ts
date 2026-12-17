@@ -50,7 +50,7 @@ function allOnStack(fonts: string[], stack: string): string | undefined {
   return fonts.find(f => !re.test(f) || f.replace(re, '') !== stack);
 }
 
-const project = readIFC(readFileSync(join(ROOT, 'public/examples/03-kantoorgebouw-zuidas.ifc'), 'utf8'));
+const project = readIFC(readFileSync(join(ROOT, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
 const baseOptions = (over: Partial<PrintOptions> = {}): PrintOptions => ({
   showCritical: true, showFloat: true, showDeps: true, showWeekends: true, showLegend: true,
   showTaskNames: true, showCompletion: true, autoFit: true, customZoom: 22,

@@ -346,12 +346,12 @@ export function GanttCanvas({
     const date = pointer.contextMenu?.clickDate;
     const partial = {
       name: milestone ? defaultMilestoneName : defaultTaskName,
-      ...(milestone ? { isMilestone: true, milestoneKind: 'FINISH' as const, taskType: 'USERDEFINED' as const } : {}),
+      ...(milestone ? { isMilestone: true, taskType: 'USERDEFINED' as const } : {}),
     };
     if (!date) { addTaskAtEnd(partial); return; }
     if (milestone) { addTaskAtEnd({ ...partial, time: createDefaultTaskTime(date, 0, 'days', calendar) }); return; }
     const state = useAppStore.getState();
-    const task = buildNewTask(partial, { id: '', parentId: null, parentTask: undefined, constructionMode: state.ui.constructionMode,
+    const task = buildNewTask(partial, { id: '', parentId: null, parentTask: undefined,
       time: createDefaultTaskTime(date, milestone ? 0 : 5, newTaskTimeUnit(state.project), calendar) });
     const hoursPerDay = effHoursPerDay(calendar);
     deriveScheduleDurationFromMinutes(task.time, hoursPerDay);
@@ -982,7 +982,6 @@ export function GanttCanvas({
             addTask({
               name: defaultMilestoneName,
               isMilestone: true,
-              milestoneKind: 'FINISH',
               taskType: 'USERDEFINED',
               parentId: contextMenu.task?.id || null,
             });

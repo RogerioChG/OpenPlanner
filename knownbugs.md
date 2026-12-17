@@ -6417,6 +6417,21 @@ en noem het in je rapport of PR-tekst.
    CI próprio rodar a suíte, trocar a terceira língua por pt-BR, escolher o nl pelo `window.__OPS__` e decidir se os
    casos da direita para a esquerda (ar/fa) ficam. — S
 
+9002. **Testes com nomes de tarefas trocados sem a fixture correspondente.** Ao tirar o conteúdo de construção (2026-12-15)
+   os nomes de tarefas de vários testes viraram `Task NNNN`, como nas fixtures reescritas de `tests/fixtures/planningen/`.
+   Em `check-ifc-literaltimes-behoud.ts` a fixture era outra (`tests/planning/fixtures/1026-voor.ifc`, que manteve
+   `1. Preparation`), e o teste ficou vermelho; corrigido em 2026-12-17. Cerca de 40 testes alterados ainda usam
+   `Task NNNN` (planejamento, MCP e navegador); a maioria deve apontar para as fixtures reescritas, mas a suíte completa
+   não rodou. Em 2026-12-17 mais três foram corrigidos: `tests/mcp/cases-doc-file.ts` (a fixture
+   `ifc-foreign/eigen-plus-model.ifc` manteve `Set up site`), `tests/mcp/headlessCorpus.ts` (o projeto da villa agora se
+   chama `Plan 10`) e `tests/mcp/cases-headless-server.ts`, cujo tamanho esperado da cópia da "fonte própria antiga"
+   (59171, medido no `main` do original) foi refixado para 57922 a partir da saída atual do fork, não do original.
+   Na F5b (2026-12-17) a API HTTP e o núcleo também: `headless/server/main-reference.json` guardava os digests dos
+   exemplos de construção do original (já apagados, com os casos renomeados) e foi refixado a partir do servidor do fork
+   (187 casos), e o piso do corpus em `check-headless-core.ts` (seção 18) caiu de 130 para 100 casos fixados, porque o
+   corpus agora tem 37 casos × 3 formas = 111.
+   Proposta: rodar a suíte completa no CI do fork e corrigir os que leem outra fixture. — S
+
 ## Wensen en open taken (geen bug)
 
 45. **Extensie-API**: extensies kunnen geen relatie of kalender gericht wijzigen.

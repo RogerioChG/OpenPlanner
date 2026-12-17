@@ -153,14 +153,14 @@ test('tabel: rechtsklik op lege ruimte → Nieuwe taak, naam meteen typen', asyn
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => {
     const t = window.__OPS__!.store.getState().tasks.find(t => t.isMilestone);
-    return t && [t.taskType, t.milestoneKind, t.parentId, t.mandatory ?? false];
-  })).toEqual(['USERDEFINED', 'FINISH', null, false]);
+    return t && [t.taskType, t.milestoneKind ?? null, t.parentId, t.mandatory ?? false];
+  })).toEqual(['USERDEFINED', null, null, false]);
   await page.locator(ganttGrid + ' [data-grid-row-key="' + first + '"][data-grid-column-id="task.name"]').click({ button: 'right' });
   await page.getByRole('button', { name: 'Add milestone', exact: true }).click();
   await expect.poll(() => page.evaluate(parentId => {
     const t = window.__OPS__!.store.getState().tasks.find(t => t.isMilestone && t.parentId === parentId);
-    return t && [t.taskType, t.milestoneKind, t.mandatory ?? false];
-  }, first)).toEqual(['USERDEFINED', 'FINISH', false]);
+    return t && [t.taskType, t.milestoneKind ?? null, t.mandatory ?? false];
+  }, first)).toEqual(['USERDEFINED', null, false]);
 
 });
 
@@ -205,14 +205,18 @@ test('Gantt: rechtsklik op lege ruimte → Nieuwe taak begint op de aangeklikte 
   await page.getByRole('button', { name: 'Add milestone', exact: true }).click();
   await expect.poll(() => page.evaluate(() => {
     const t = window.__OPS__!.store.getState().tasks.find(t => t.isMilestone);
-    return t && [t.taskType, t.milestoneKind, t.parentId, t.mandatory ?? false];
-  })).toEqual(['USERDEFINED', 'FINISH', null, false]);
+    return t && [t.taskType, t.milestoneKind ?? null, t.parentId, t.mandatory ?? false];
+  })).toEqual(['USERDEFINED', null, null, false]);
   const milestoneId = await page.evaluate(() => window.__OPS__!.store.getState().tasks.find(t => t.isMilestone)!.id);
   const [newBar, pastedBar] = [await barPoint(page, afterPaste.tasks[1].id), await barPoint(page, afterPaste.tasks[2].id)];
   const canvasBox = (await page.getByTestId('gantt-primary-canvas').boundingBox())!;
   const dayX = (await page.evaluate(() => window.__OPS__!.gantt.dateX('2026-09-09')))!;
   await page.evaluate(() => window.__OPS__!.store.getState().deselectAll());
-  await page.mouse.click(canvasBox.x + dayX + 15, pastedBar.y + (pastedBar.y - newBar.y));
+  const diamond = (await page.evaluate(id => window.__OPS__!.gantt.taskBarPoint(id), milestoneId))!;
+  expect(diamond.x - canvasBox.x).toBeGreaterThanOrEqual(dayX);
+  expect(diamond.x - canvasBox.x).toBeLessThan(dayX + 30);
+  expect(diamond.y).toBeCloseTo(pastedBar.y + (pastedBar.y - newBar.y), 0);
+  await page.mouse.click(diamond.x, diamond.y);
   await expect.poll(() => state(page).then(s => s.selectedTaskIds)).toEqual([milestoneId]);
   const milestone = await page.evaluate(() => {
     const t = window.__OPS__!.store.getState().tasks.find(t => t.isMilestone)!.time;
@@ -226,8 +230,8 @@ test('Gantt: rechtsklik op lege ruimte → Nieuwe taak begint op de aangeklikte 
   await page.getByRole('button', { name: 'Add milestone', exact: true }).click();
   await expect.poll(() => page.evaluate(parentId => {
     const t = window.__OPS__!.store.getState().tasks.find(t => t.isMilestone && t.parentId === parentId);
-    return t && [t.taskType, t.milestoneKind, t.mandatory ?? false];
-  }, first)).toEqual(['USERDEFINED', 'FINISH', false]);
+    return t && [t.taskType, t.milestoneKind ?? null, t.mandatory ?? false];
+  }, first)).toEqual(['USERDEFINED', null, false]);
 
   for (const [profile, fixedWork] of [['p6', false], ['msproject', false], ['ops', true]] as const) {
     await page.evaluate(() => window.__OPS__!.store.getState().newProject());

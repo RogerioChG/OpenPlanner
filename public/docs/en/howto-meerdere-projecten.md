@@ -14,7 +14,7 @@ You are working on the housing development in the neighbourhood, but the site me
 2. Choose *New project* for an empty schedule, or *Open existing project* to pick a file. *Cancel* closes the window.
 3. With *New project* you fill in the *New project* window and click *Create*.
 
-The project appears in its own tab and is active straight away. *New* and *Open* in the ribbon, Ctrl+O and the examples in *File › Examples* also open a project in a new tab. Only a fresh, empty schedule that you have not touched yet is reused instead of adding a tab.
+The project appears in its own tab and is active straight away. *New* and *Open* in the ribbon and Ctrl+O also open a project in a new tab. Only a fresh, empty schedule that you have not touched yet is reused instead of adding a tab.
 
 ### Switching between projects
 

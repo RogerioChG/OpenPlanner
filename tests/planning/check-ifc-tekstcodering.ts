@@ -66,9 +66,9 @@ const texts = (o: Opened) => {
 };
 
 const OPS_01_TAIL = "'Open Planner Studio 0.1','Open Planner Studio','');";
-const VILLA = text('tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc');
-const VOORBEELD = text('tests/planning/fixtures/tekstcodering/v2026.9.0-voorbeeld-10-villa-wassenaar.ifc');
-const NIEUW = text('tests/planning/fixtures/oude-tags/v2026.43.0-10-villa-wassenaar.ifc');
+const VILLA = text('tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-plan-10.ifc');
+const VOORBEELD = text('tests/planning/fixtures/tekstcodering/v2026.9.0-voorbeeld-plan-10.ifc');
+const NIEUW = text('tests/planning/fixtures/oude-tags/v2026.43.0-plan-10.ifc');
 const SHARE = String.raw`\\server\share\tekening.pdf`;
 const SHARE_STANDARD = String.raw`\server\share\tekening.pdf`;
 const PAD_S = String.raw`C:\S\ `;
@@ -113,12 +113,12 @@ await check('classificatie: de IFCAPPLICATION na een letterlijk afgesloten C:\\S
 });
 
 await check('classificatie: alle oude-tags-fixtures volgen hun IFCAPPLICATION-versie', async () => {
-  for (const name of ['v2026.7.2-woongebouw-nieuwbouw', 'v2026.7.7-urentaak-10-villa-wassenaar', 'v2026.7.12-data-showcase-verbouwing-eengezinswoning',
-    'v2026.7.12-ohara-showcase-verbouwing-eengezinswoning', 'v2026.9.0-10-villa-wassenaar', 'v2026.9.0-17-cijfers-10-villa-wassenaar',
-    'v2026.9.0-urentaak-10-villa-wassenaar', 'main-df9eafc7d-woongebouw-nieuwbouw']) {
+  for (const name of ['v2026.7.2-woongebouw-nieuwbouw', 'v2026.7.7-urentaak-plan-10', 'v2026.7.12-data-showcase-klein',
+    'v2026.7.12-ohara-showcase-klein', 'v2026.9.0-plan-10', 'v2026.9.0-17-cijfers-plan-10',
+    'v2026.9.0-urentaak-plan-10', 'main-df9eafc7d-woongebouw-nieuwbouw']) {
     assert.equal(stepTextCoding(text(`tests/planning/fixtures/oude-tags/${name}.ifc`)), 'ops-0.1', name);
   }
-  for (const name of ['v2026.43.0-10-villa-wassenaar', 'v2026.43.0-halve-dag-10-villa-wassenaar', 'v2026.43.0-urentaak-10-villa-wassenaar']) {
+  for (const name of ['v2026.43.0-plan-10', 'v2026.43.0-halve-dag-plan-10', 'v2026.43.0-urentaak-plan-10']) {
     assert.equal(stepTextCoding(text(`tests/planning/fixtures/oude-tags/${name}.ifc`)), 'standaard', name);
   }
 });
@@ -212,13 +212,13 @@ await check('gemengd met C:\\S\\ : de lezer leest standaard en noemt ook die afw
 
 for (const foreign of FLAGS) {
   await check(`0.2: v2026.43.0 met een backslash, flag ${flagName(foreign)}: standaard, geen melding, gelijk aan de lezer zonder classificatie`, async () => {
-    const content = swap(NIEUW, "'Protect trees',$,", `'Protect trees','${SHARE}',`);
+    const content = swap(NIEUW, "'Task 0304',$,", `'Task 0304','${SHARE}',`);
     assert.equal(stepTextCoding(content), 'standaard');
     const parsed = readIFC(content);
     assert.equal(parsed.ifcTextReadings, undefined);
-    assert.equal(parsed.tasks.find(t => t.name === 'Protect trees')?.description, SHARE_STANDARD);
+    assert.equal(parsed.tasks.find(t => t.name === 'Task 0304')?.description, SHARE_STANDARD);
     const opened = await open(encode(content), foreign);
-    assert.equal(descriptionOf(opened, 'Protect trees'), SHARE_STANDARD);
+    assert.equal(descriptionOf(opened, 'Task 0304'), SHARE_STANDARD);
     assert.deepEqual(readingNotices(opened), []);
   });
 }
@@ -898,11 +898,11 @@ for (const foreign of FLAGS) {
   });
 }
 
-const VOORBEELD_PAD = swap(VOORBEELD, "'Protect trees',$", String.raw`'Protect trees','C:\S\'`);
+const VOORBEELD_PAD = swap(VOORBEELD, "'Task 0304',$", String.raw`'Task 0304','C:\S\'`);
 const crlf = (content: string) => content.replace(/\n/g, '\r\n');
 const halfCrlf = (content: string) => content.split('\n').map((line, at) => (at % 2 === 0 ? `${line}\r` : line)).join('\n').replace(/\r$/, '');
 const REGELEINDEN = [['LF', VOORBEELD_PAD], ['CRLF', crlf(VOORBEELD_PAD)], ['gemengde regeleinden', halfCrlf(VOORBEELD_PAD)]] as const;
-const descriptionIn = (content: string) => readIFC(content).tasks.find(t => t.name === 'Protect trees')?.description;
+const descriptionIn = (content: string) => readIFC(content).tasks.find(t => t.name === 'Task 0304')?.description;
 async function targetScans(content: string) {
   const bytes = encode(content);
   const check = await textWriteCheck(content);
@@ -946,7 +946,7 @@ for (const [eol, content] of REGELEINDEN) {
         const back = await open(encode(saved), flag);
         assert.equal(back.store.getState().tasks.length, 47, `heropend met de flag ${flagName(flag)}`);
         assert.equal(back.store.getState().project.description, 'Nieuwe omschrijving');
-        assert.equal(descriptionOf(back, 'Protect trees'), PAD_GRENS, `heropend met de flag ${flagName(flag)}: het pad`);
+        assert.equal(descriptionOf(back, 'Task 0304'), PAD_GRENS, `heropend met de flag ${flagName(flag)}: het pad`);
       }
     });
   }

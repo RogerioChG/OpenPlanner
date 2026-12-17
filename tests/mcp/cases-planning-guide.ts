@@ -330,7 +330,7 @@ test('poort 11: de agentgids is groen, en een docs://- of examples://-link wordt
   assertEq(checkAgentGuideLinks(agent), [], 'geen helpviewer-links in de agentgids');
   assert(!agent.includes('gids-goed-plannen'), 'de agentgids wijst nog naar het verwijderde Help-artikel gids-goed-plannen');
   assertEq(checkAgentGuideLinks('See [Relations](docs://howto-relaties-leggen).').length, 1, 'docs://-link niet gemeld');
-  assertEq(checkAgentGuideLinks('Open [the example](examples://03-kantoorgebouw-zuidas.ifc).').length, 1, 'examples://-link niet gemeld');
+  assertEq(checkAgentGuideLinks('Open [the example](examples://plan-03.ifc).').length, 1, 'examples://-link niet gemeld');
 });
 
 // --- (d) poort 9: frontmatter en skill-verzamelingen -------------------------------------------------

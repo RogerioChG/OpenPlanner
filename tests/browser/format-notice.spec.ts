@@ -14,7 +14,7 @@ const XER = [
   '%R\tT1\tP1\tC1\tA1\tNiet gestart\tTT_Task\tDT_FixedDUR\tTK_NotStart\t40\t40\t2026-01-05\t2026-01-09',
   '%E',
 ].join('\n');
-const IFC = readFileSync(join(process.cwd(), 'public/examples/10-villa-wassenaar.ifc'));
+const IFC = readFileSync(join(process.cwd(), 'tests/fixtures/planningen/plan-10.ifc'));
 
 const notice = (page: Page) => page.locator('[data-ops-format-notice]');
 const documentCount = (page: Page) => page.evaluate(() => window.__OPS__!.store.getState().documents.length);

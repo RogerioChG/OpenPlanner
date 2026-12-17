@@ -252,7 +252,7 @@ export async function checkUpdaterFinalPhase(): Promise<void> {
   const ipc = installNodeFileIpc();
   const dir = mkdtempSync(join(tmpdir(), 'ops-update-phase-'));
   const target = join(dir, 'update.ifc');
-  writeFileSync(target, readFileSync('public/examples/03-kantoorgebouw-zuidas.ifc'));
+  writeFileSync(target, readFileSync('tests/fixtures/planningen/plan-03.ifc'));
   const fileHash = () => createHash('sha256').update(readFileSync(target)).digest('hex');
   const mutating = (from: number) => ipc.calls.slice(from).map(c => c.command)
     .filter(c => /write|rename|place|remove|truncate|copy/.test(c));

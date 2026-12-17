@@ -510,7 +510,7 @@ function synthetic(): Doc {
 }
 
 {
-  const dir = join(ROOT, 'public/examples');
+  const dir = join(ROOT, 'tests/fixtures/planningen');
   const files = readdirSync(dir).filter(f => f.endsWith('.ifc')).sort();
   ok('E0 voorbeeldprojecten gevonden', files.length >= 5);
   for (const file of files) {

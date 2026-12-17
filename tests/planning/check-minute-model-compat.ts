@@ -17,7 +17,7 @@ async function main() {
   const fixtures = process.env.OPS_MINUTE_MODEL_COMPAT_OUT;
   if (!reader || !fixtures) { console.log('Oude IFC-lezer: niet gemeten (OPS_MINUTE_MODEL_OLD_READER en OPS_MINUTE_MODEL_COMPAT_OUT ontbreken).'); checkVoltooid(); return; }
   const old = await import(pathToFileURL(reader).href) as { readIFC: (text: string) => ImportResult };
-  const files = readdirSync('examples').filter(f => f.endsWith('.ifc')).map(name => ({ name, text: readFileSync(join('examples', name), 'utf8'), rewrite: true }));
+  const files = readdirSync('tests/fixtures/planningen').filter(f => f.endsWith('.ifc')).map(name => ({ name, text: readFileSync(join('tests/fixtures/planningen', name), 'utf8'), rewrite: true }));
   files.push(...['W0', 'W1', 'W2'].map(name => ({ name, text: readFileSync(join(fixtures, `${name}.ifc`), 'utf8'), rewrite: false })));
   const dayMeasure = ['D0', 'D1'].filter(name => existsSync(join(fixtures, `${name}.ifc`)));
   if (dayMeasure.length < 2) console.log('Dagenmaat-bestanden D0/D1: niet gemeten (draai eerst check-ifc-dagenmaat.ts met OPS_MINUTE_MODEL_COMPAT_OUT).');

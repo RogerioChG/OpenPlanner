@@ -72,12 +72,12 @@ the CI push run on the tagged commit and the last browser run on `main` since Fr
 decision 2026-10-31; what reaches `main` after that gets no browser test). The deploy (live.yml)
 runs no verify of its own: it starts after a green ci.yml run on `main` (`workflow_run`) and only for the commit CI
 tested (a serial verify there took 31–45 min and hit the 45-minute job limit on 2026-10-13). The
-steps, in order: `typecheck` → `lint` → `test` (all five suites) → `verify:examples` → `verify:docs` →
+steps, in order: `typecheck` → `lint` → `test` (all five suites) → `verify:docs` →
 `verify:i18n` → `verify:release-highlights-json` → `verify:store-boundaries` → `verify:conventions` →
 `verify:gantt-boundaries` → `verify:cycles` → `verify:text-roles` → `verify:icons` → `verify:core-package` →
 `verify:comments`.
 
-Separate gates (most are in `verify`): `npm run verify:examples` (examples load/compute),
+Separate gates (most are in `verify`):
 `npm run verify:docs` (in-app guides + the mechanical claims in this file), `npm run verify:i18n` (keys + CLDR
 plural forms + no cast on a key + fixed formatting), `npm run verify:store-boundaries` and
 `npm run verify:gantt-boundaries` (AST gates: store, renderer, viewport, pointer and table boundaries),
@@ -111,7 +111,7 @@ Translations: `npm run i18n:add` puts one string in `nl` + `en` (required) and a
 overview `scripts/README.md`). `i18n:add` also updates the source hashes in `i18n/ui-sources/` (and drops them
 for locales it did not write, so `prepare ui <locale> --missing`/`--stale` picks them up).
 
-Generators/helpers: `npm run gen:examples` (regenerates `public/examples`), `npm run gen:tutorial-project`
+Generators/helpers: `npm run gen:tutorial-project`
 (tutorial project nl/en to `build/tutorial-project/`, see `scripts/README.md`), `npm run gen:readme-screenshots` (README images and demo to `docs/images/readme/`, `-- --demo` adds `demo.gif`/`demo.mp4`; `-- --url URL` uses an existing Vite service; otherwise starts Vite itself; light theme, 1600x900), `npm run gen:docs-screenshots -- --out <dir>`
 (tutorial screenshots as WebP from the step scripts in `tests/browser/tutorials/`, which `test:browser` runs without
 capturing), `npm run gen:release-highlights-json`,
@@ -212,7 +212,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   render (`src/startup/initialSettings.ts`), so anything you add to start-up before `render` delays the window.
 - **Platform build.** `npm run build:platform -- --base /pad/` builds the bundle the OpenAEC app on Frappe serves
   under a sub-path (Vite mode `platform`, `.env.platform`, `build.manifest`, `dist-platform/`); `npm run build` gets
-  none of the platform switches. Differences go only through the constants in `src/utils/buildFlags.ts` (extensions, demo start,
+  none of the platform switches. Differences go only through the constants in `src/utils/buildFlags.ts` (extensions,
   AI mode and download stats are off there) — never read `VITE_OPS_PLATFORM` directly. Own assets always via `import.meta.env.BASE_URL`.
   Detail: `docs/platformbouw.md`.
 - **Claude Desktop bundle = a switch plus the headless server.** `integrations/claude-desktop/` is an MCP Bundle
@@ -423,8 +423,10 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
   token. Test `tests/mcp/cases-headless-oauth.ts`; Docker wiring in `deploy/web/`.
   Detail: `docs/headless-mcp.md`.
 - **Scheduling is manual, not reactive.** `runCPM` → `solveProject()`; call it after mutating tasks,
-  relations or the calendar (store actions do not do it themselves; only the opt-in setting Automatisch berekenen,
-  `ui.autoCalcCPM`, runs it via `useAutoCalcCPM`). Always set `scheduleStale` via `markScheduleStale`
+  relations or the calendar (store actions do not do it themselves; only the setting Automatisch berekenen,
+  `ui.autoCalcCPM`, runs it via `useAutoCalcCPM`). The store default stays off (headless core, MCP server, tests);
+  the fork's app turns it on when no choice is saved (`AUTO_CALC_CPM_DEFAULT` in `settingsRegistry.ts`), and the
+  browser fixture saves it off. Always set `scheduleStale` via `markScheduleStale`
   (`state/transaction.ts`), never directly. `CPMSolver.ts` (~4k lines): grep the method, do not read it whole.
   Write-back: `applyCpmResult.ts`; relations/lag: `relationMath.ts`.
 - **Minute model.** Scheduling engines use effective work blocks for scalar and explicit calendars.
@@ -554,7 +556,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 - **Document content identity** (#1020 fix round 1): a save belongs to the content it was requested for
   (`DocumentContentRef`: document id plus `DocumentEntry.content`), not to the tab. Only `replaceDocumentContent`
   changes it: another project in the same tab (`applyLoadedProject` without edit and with another project id, which
-  includes `api.data.loadProject`, opening into the empty tab and examples), `newProject` and `createNewProject`; a
+  includes `api.data.loadProject`, opening into the empty tab), `newProject` and `createNewProject`; a
   read-modify-load of the same project keeps it. `refuseChangedDocumentWrite` checks it right before every write (also
   for the plain writer and in `stopBeforeWrite`) and again at the last safe point of the write layer
   (`RefuseBeforePlace`: before `close()` of an existing browser handle, directly next to `close()` for the merge
@@ -627,7 +629,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 
 - Ribbon tabs (`RibbonTab`): `file`, `start`, `planning`, `resources`, `beeld`, `instellingen`, `table`,
   `ifc`, `report`, `ai` (only with `ui.aiMode`). Source: `slices/types.ts`.
-- Backstage sections (`BackstageSection`): `recent`, `examples`, `export`, `import`, `print`, `project-info`,
+- Backstage sections (`BackstageSection`): `recent`, `export`, `import`, `print`, `project-info`,
   `settings`, `extensions`, `library`, `help`.
 - 3 locales (`nl, en, pt-BR`), each with four namespaces. The fork offers only `en` and `pt-BR` to the user
   (`USER_LOCALES` in `src/i18n/locales.ts`); `nl` stays as the hidden source language of the translation pipeline.
@@ -644,7 +646,7 @@ Windows for `place_file_exclusive`; runs when `src-tauri/` changes, or by hand).
 - `.mcp.json` wires up a Playwright MCP server (headless Chromium) to drive the browser dev build.
   `window.__OPS__` (`src/utils/devBridge.ts`) exposes store, log bus, `extensions.*` and observer-only geometry;
   prefer asserting on store state over canvas pixels.
-- For a manual check, hand the owner a dev-server link that opens a file: `?open=examples/03-kantoorgebouw-zuidas.ifc&theme=dark`
+- For a manual check, hand the owner a dev-server link that opens a file: `?open=tests/fixtures/planningen/plan-03.ifc&theme=dark`
   opens that repo file through the normal open route (browser dev server only, never in a build). Detail: `docs/dev-link.md`. The app's own MCP bridge (`planner_*`) is the AI-assistant
   surface, not a test hook. Detail: `docs/self-test-harness.md`.
 

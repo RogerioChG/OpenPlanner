@@ -44,7 +44,7 @@ const eq = (label: string, got: unknown, want: unknown) => {
 const value = (pset: string, name: string, owners: string[]): CarriedOpsJson => ({ owners, pset, name, args: [], followedBy: [] });
 
 const BASES = ['tests/planning/fixtures/h7-kalender-oude-writer.ifc', 'tests/planning/fixtures/werkdag-einde-main-bibliotheek.ifc',
-  'tests/planning/fixtures/ifc-arity-oude-writer.ifc', 'public/examples/showcase-verbouwing-eengezinswoning.ifc'];
+  'tests/planning/fixtures/ifc-arity-oude-writer.ifc', 'tests/fixtures/planningen/showcase-klein.ifc'];
 let targeted = 0;
 for (const file of BASES) {
   const base = readIFC(readFileSync(join(root, file), 'utf8')) as unknown as WriteIFCInput;
@@ -317,7 +317,7 @@ const RECORDS = ["#99100=IFCPROPERTYSINGLEVALUE('Notes',$,IFCTEXT('[{\"text\":\"
   "#99101=IFCPROPERTYSINGLEVALUE('a',$,IFCTEXT('Pad C:\\S\\''/* x */'),$);", "#99102=IFCLABEL('x\\');",
   "#99103=IFCPROPERTYSINGLEVALUE('b',$,IFCTEXT('\\X2\\00E9\\X0\\'),$);", "#99104=IFCLABEL('a\\S\\');\n#99105=IFCLABEL('b');"];
 let readings = 0;
-for (const file of ['public/examples', 'tests/fixtures/ifc-foreign', 'tests/planning/fixtures'].flatMap(dir => ifcFiles(join(root, dir)))) {
+for (const file of ['tests/fixtures/planningen', 'tests/fixtures/ifc-foreign', 'tests/planning/fixtures'].flatMap(dir => ifcFiles(join(root, dir)))) {
   const content = readFileSync(file, 'utf8');
   for (const variant of [content, withLines(content, RECORDS.filter(() => random() < 0.6))]) {
     readings++;

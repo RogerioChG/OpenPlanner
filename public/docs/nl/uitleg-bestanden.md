@@ -80,18 +80,18 @@ In een browser die bestanden kan bewaren waar jij wilt (zoals Chrome en Edge) kr
 
 In een browser zonder die mogelijkheid (zoals Firefox) opent de app een bestand via de bestandskiezer en bewaart ze via een download. Bij *Opslaan* legt de melding *Opgeslagen als download: 'naam.ifc' staat in je downloadmap. …* dat één keer per sessie uit; bij *Opslaan als* en exporteren zie je *Opgeslagen als download: 'naam.ifc' staat nu in je downloadmap. Deze omgeving staat de app niet toe rechtstreeks naar de gekozen locatie te schrijven.* Kan de browser wel een opslaanvenster tonen maar niet terugschrijven naar het bestand van het project, dan vraagt *Opslaan* elke keer opnieuw om een plek. Ook dat legt een melding één keer per sessie uit. *Bestand › Recent* staat er dan wel, maar opent een lege pagina, en automatisch opslaan is niet beschikbaar. Dezelfde melding krijg je in elke omgeving die de app het schrijven naar je gekozen plek niet toestaat.
 
-## Voorbeeld: het voorbeeldproject exporteren
+## Voorbeeld: een project exporteren
 
-Neem het voorbeeld *Refurbishment & Extension of a Family Home* (*Bestand › Voorbeelden*). Het heeft 20 taken, waarvan 4 fasen en 2 mijlpalen, en 16 relaties. Er zijn 6 resources met 8 toewijzingen, 1 baseline en een koppeling met de *Demo resource library*. De taak *Demolish existing extension* heeft de constraint *Start niet eerder dan (SNET)* op 14 mei 2027 en *Handover inspection* heeft een deadline op 29 juli 2027. De planning eindigt op 7 juli 2027.
+Neem een klein project voor de stilstand van een productielijn. Het heeft 20 taken, waarvan 4 fasen en 2 mijlpalen, en 16 relaties. Er zijn 6 resources met 8 toewijzingen, 1 baseline en een koppeling met een resourcebibliotheek. De taak *Oude transportband demonteren* heeft de constraint *Start niet eerder dan (SNET)*, omdat de lijn pas op die dag stilgaat, en de mijlpaal *Proefdraaien* heeft een deadline. Door die constraint eindigt de planning later dan de logica alleen zou geven.
 
-Zo komt het project terug uit elk formaat, gemeten nadat het exportbestand weer is geopend:
+Zo komt het project terug uit elk formaat, nadat je het exportbestand weer opent:
 
-- Het IFC-bestand geeft alles terug: 20 taken, 16 relaties, 6 resources, 8 toewijzingen, de baseline, de constraint, de deadline en de bibliotheekkoppeling. De planning eindigt weer op 7 juli 2027.
-- Het MS Project XML-bestand geeft ook alles terug, op de bibliotheekkoppeling na. De planning eindigt op 7 juli 2027.
-- Het P6 XML-bestand geeft de taken, relaties, resources, toewijzingen en de constraint terug. De baseline en de deadline ontbreken. De planning eindigt nog op 7 juli 2027, want de constraint zit er nog in.
-- Het CSV-bestand geeft 20 taken en 16 relaties terug. Resources, toewijzingen, baseline, constraint en deadline ontbreken, en het project heet *CSV Import*. Zonder de constraint schuift het werk naar voren: de planning eindigt op 2 juli 2027, vijf kalenderdagen eerder.
+- Het IFC-bestand geeft alles terug: taken, relaties, resources, toewijzingen, de baseline, de constraint, de deadline en de bibliotheekkoppeling. De einddatum blijft gelijk.
+- Het MS Project XML-bestand geeft ook alles terug, op de bibliotheekkoppeling na. De einddatum blijft gelijk.
+- Het P6 XML-bestand geeft de taken, relaties, resources, toewijzingen en de constraint terug. De baseline en de deadline ontbreken. De einddatum blijft gelijk, want de constraint zit er nog in.
+- Het CSV-bestand geeft alleen de taken en relaties terug. Resources, toewijzingen, baseline, constraint en deadline ontbreken, en het project heet *CSV Import*. Zonder de constraint schuift het werk naar voren en eindigt de planning eerder.
 
-Zonder die constraint komt ook het voorbeeld zelf uit op 2 juli 2027. Het verschil komt dus door de constraint die het CSV-bestand niet meeneemt.
+Haal je in het oorspronkelijke project de constraint weg, dan komt het op dezelfde einddatum uit als het CSV-bestand. Het verschil komt dus door de constraint die het CSV-bestand niet meeneemt.
 
 ## Gevolgen en misverstanden
 

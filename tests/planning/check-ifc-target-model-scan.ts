@@ -141,7 +141,7 @@ const every = async (label: string, bytes: Uint8Array, want: TargetModelScan, de
 };
 
 // ── 1 en 2. Dezelfde herkenning als de modelweigering bij openen ──────────────────────────────────────────────────
-const files = ['tests/fixtures/ifc-foreign', 'public/examples', 'examples', 'tests/planning/fixtures']
+const files = ['tests/fixtures/ifc-foreign', 'tests/fixtures/planningen', 'tests/planning/fixtures']
   .flatMap(dir => readdirSync(join(ROOT, dir)).filter(f => f.endsWith('.ifc')).map(f => `${dir}/${f}`));
 let models = 0;
 const corpusUnreadable: string[] = [];
@@ -166,13 +166,13 @@ eq('elk bestand in het corpus past in de grammatica', corpusUnreadable, []);
       if (entry.isDirectory()) { if (entry.name !== 'node_modules') walk(path); } else if (/\.ifc$/i.test(entry.name)) all.push(path);
     }
   };
-  for (const dir of ['tests', 'public', 'examples', 'docs', 'headless']) walk(dir);
+  for (const dir of ['tests', 'tests', 'fixtures', 'planningen', 'docs', 'headless']) walk(dir);
   // Behalve de oude eigen bestanden die de kapotte kop bewust hebben (de writer van v2026.7.12 met `O'Hara Tower`):
   // die vallen onder de regel van main (`ownFile`).
   const outside = all.filter(f => !fileValid(new Uint8Array(readFileSync(join(ROOT, f)))));
   const outsideOther = outside.filter(f => !ownFile(new Uint8Array(readFileSync(join(ROOT, f)))));
   eq(`alle ${all.length} IFC-bestanden in de repo passen in de grammatica, behalve oude eigen bestanden`,
-    [all.length >= 120, outsideOther, outside], [true, [], ['tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc']]);
+    [all.length >= 120, outsideOther, outside], [true, [], ['tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc']]);
   console.log(`..  ${all.length} IFC-bestanden in de repo; buiten de grammatica: ${outside.length === 0 ? 'geen' : outside.join(', ')}`);
 }
 
@@ -218,7 +218,7 @@ await allWays('kort, model vóór de beslissing over de kop, twee BOMs', new Uin
 
 // ── 6. Fixronde 3: geen uitkomst zonder het hele bestand ───────────────────────────────────────────────────────────
 const MODEL = readFileSync(join(ROOT, 'tests/fixtures/ifc-foreign/model-ifc4.ifc'), 'utf8');
-const OWN = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+const OWN = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
 /** De kop van een eigen bestand, tot en met `DATA;`: een gebroken datasectie volgt dan de regel van main (de lus van
  *  `parseSTEP`, met terugspoelen). */
 const OWN_HEAD = oudeKop('Eigen planning');
@@ -265,12 +265,12 @@ const own = (data: string) => enc.encode(OWN_HEAD + data + TAIL);
   await every('ongebalanceerde apostrof in de kop van een eigen bestand, met een wand', unbalancedOwnModel, 'model');
   // Ronde 8 (Trias): echte uitvoer van de writer van v2026.7.12, de laatste tag vóór 771db15cb.
   for (const naam of ['ohara', 'data']) {
-    const bytes = new Uint8Array(readFileSync(join(ROOT, `tests/planning/fixtures/oude-tags/v2026.7.12-${naam}-showcase-verbouwing-eengezinswoning.ifc`)));
+    const bytes = new Uint8Array(readFileSync(join(ROOT, `tests/planning/fixtures/oude-tags/v2026.7.12-${naam}-showcase-klein.ifc`)));
     eq(`v2026.7.12 (${naam}): readIFC opent het (zoals main), herkend als eigen bestand`, [readOutcome(bytes), ownFile(bytes)], ['ok', true]);
     await every(`v2026.7.12 (${naam}): de doelcontrole`, bytes, 'no-model');
   }
   eq("v2026.7.12 met O'Hara Tower: de kop is kapot",
-    fileValid(new Uint8Array(readFileSync(join(ROOT, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc')))), false);
+    fileValid(new Uint8Array(readFileSync(join(ROOT, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc')))), false);
   // Fixronde 4 (Terra, VERVOLG 2): een regel `#n=MODELTYPE(` binnen een string van meer regels telt niet meer.
   await every('een modelregel binnen een string van meer regels', ifc("#1=IFCTASK('regel 1\n#9=IFCWALL(\n',$);\n"), 'no-model');
 }
@@ -817,7 +817,7 @@ sameDataSection('E2 80 A8 midden in ongeldige UTF-8', new Uint8Array([0x27, 0xe2
   // in de tweede sectie (fix3), op de planning met een model in de enige sectie (eigen-plus-model) en op de planning
   // zonder model (showcase). De grens is een vaste verwachting uit de tabel, niet alleen gelijk aan de referentie.
   const eigenPlus = readFileSync(join(ROOT, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc'), 'utf8');
-  const showcase = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const showcase = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
   for (const vorm of DATA_KOP_VORMEN) {
     for (const [file, text, outcome, scan] of [
       ['fix3', twoData, 'building-model', 'model'], ['eigen-plus-model', eigenPlus, 'building-model', 'model'],
@@ -879,7 +879,7 @@ sameDataSection('E2 80 A8 midden in ongeldige UTF-8', new Uint8Array([0x27, 0xe2
 //     is, staat in knownbug 1061 (en 1050). Een tweede datasectie leest `readIFC` zoals main niet; de doelcontrole weigert
 //     dan, behalve over een eigen bestand.
 {
-  const showcase = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const showcase = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
   const tasks = (text: string) => { try { return readIFC(text).tasks.length; } catch { return -1; } };
   const allTasks = tasks(showcase);
   const firstData = showcase.indexOf('\nDATA;\n') + 1;
@@ -989,19 +989,19 @@ sameDataSection('E2 80 A8 midden in ongeldige UTF-8', new Uint8Array([0x27, 0xe2
     eq('ronde 9, Terra: #4⏎8 in de tweede sectie: geldig, geen datasectie (zoals main)', [fileValid(enc.encode(gesplitst)), readOutcome(enc.encode(gesplitst))], [true, 'no-data-section']);
     const een = showcase.replace(task[0], task[0].replace(`,${ref},`, `,${ref.slice(0, 2)}\n${ref.slice(2)},`));
     eq('ronde 9: #4⏎8 in één sectie: geldig, opent zoals main (knownbug 1061)', [fileValid(enc.encode(een)), readOutcome(enc.encode(een))], [true, 'ok']);
-    const naam = (from: string, to: string) => showcase.replace("'1. Preparation'", () => to.replace('X', from));
+    const naam = (from: string, to: string) => showcase.replace("'Task 0001'", () => to.replace('X', from));
     eq('ronde 9: de proef met een getal verandert de tekst', showcase.replace(/([(,])(\d)(\.)([,)])/, '$1$2\n$3$4') !== showcase, true);
     for (const [label, text, want] of [
       ["'' met een regeleinde ertussen in een naam", naam('', "'it'\n's'"), 'ok'],
       ['een getal met een regeleinde', showcase.replace(/([(,])(\d)(\.)([,)])/, '$1$2\n$3$4'), 'ok'],
-      ['U+0001 tussen twee tokens', showcase.replace("'1. Preparation',", "'1. Preparation',\u0001"), 'ok'],
-      ['\\N\\ als scheiding', showcase.replace("'1. Preparation',", "'1. Preparation',\\N\\"), 'ok'],
+      ['U+0001 tussen twee tokens', showcase.replace("'Task 0001',", "'Task 0001',\u0001"), 'ok'],
+      ['\\N\\ als scheiding', showcase.replace("'Task 0001',", "'Task 0001',\\N\\"), 'ok'],
       ['/⏎* commentaar in de sectie', showcase.replace(/\nENDSEC;\nEND-ISO/, "\n/\n* x */\nENDSEC;\nEND-ISO"), 'ok'],
       // Ook op main open: regeleindes en tabs tussen tokens, CRLF, en een regeleinde in een string (de tekst).
-      ['regeleinde en tab tussen tokens', showcase.replace("'1. Preparation',", "'1. Preparation',\n\t"), 'ok'],
+      ['regeleinde en tab tussen tokens', showcase.replace("'Task 0001',", "'Task 0001',\n\t"), 'ok'],
       ['CRLF overal', showcase.replace(/\n/g, '\r\n'), 'ok'],
       ['een regeleinde in een naam', naam('', "'1.\r\nPreparation'"), 'ok'],
-      ['een regeleinde na een sluitende apostrof', showcase.replace("'1. Preparation',", "'1. Preparation'\n,"), 'ok'],
+      ['een regeleinde na een sluitende apostrof', showcase.replace("'Task 0001',", "'Task 0001'\n,"), 'ok'],
       ['een regeleinde na een woord', showcase.replace('IFCTASK(', 'IFCTASK\n('), 'ok'],
     ] as const) {
       eq(`ronde 9: ${label}: geldig`, fileValid(enc.encode(text)), true);
@@ -1041,7 +1041,7 @@ sameDataSection('E2 80 A8 midden in ongeldige UTF-8', new Uint8Array([0x27, 0xe2
     if (hit[g & 0xffff]) lang = base + String.fromCharCode(a, b);
   }
   eq('ronde 11: een lang woord met de hash van een modeltype gevonden', lang.length > 0, true);
-  const vreemdeShowcase = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8')
+  const vreemdeShowcase = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8')
     .replace("'Open Planner Studio','');", "'Ander programma','');");
   const e = vreemdeShowcase.indexOf('\nENDSEC;', vreemdeShowcase.indexOf('\nDATA;\n')) + 1;
   const zonderWand = vreemdeShowcase.slice(0, e) + `#999990=${lang}($);\n` + vreemdeShowcase.slice(e);

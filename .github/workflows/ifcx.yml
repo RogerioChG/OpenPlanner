@@ -6,14 +6,14 @@ on:
       - main
     paths:
       - 'src/services/ifc/**'
-      - 'public/examples/**'
+      - 'tests/fixtures/planningen/**'
       - 'tests/fixtures/ifcx/**'
       - 'scripts/ifcx/**'
       - '.github/workflows/ifcx.yml'
   pull_request:
     paths:
       - 'src/services/ifc/**'
-      - 'public/examples/**'
+      - 'tests/fixtures/planningen/**'
       - 'tests/fixtures/ifcx/**'
       - 'scripts/ifcx/**'
       - '.github/workflows/ifcx.yml'

@@ -67,7 +67,8 @@ function installDevSources(raws: string[]): void {
         if (!res.ok || (res.headers.get('content-type') ?? '').includes('text/html')) throw new Error(`?source=${source.raw}: niet gevonden`);
         const bytes = new Uint8Array(await res.arrayBuffer());
         const text = new TextDecoder().decode(bytes);
-        const read = await readExternalSource(filePath, { readTextFile: async () => text, readFile: async () => bytes }, labels);
+        const read = await readExternalSource(filePath, { readTextFile: async () => text, readFile: async () => bytes }, labels,
+          readOptionsFor(useAppStore.getState().ui.featureFlags));
         const version = modified(res);
         return { ...read, ...(version ? { version } : {}), readAt: new Date().toISOString() };
       } catch (err) {

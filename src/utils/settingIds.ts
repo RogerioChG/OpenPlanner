@@ -31,7 +31,6 @@ export const SETTING_IDS = [
   'documentChrome',
   'ribbonWheel',
   'autoFitColumns',
-  'constructionMode',
   'autoCalc',
   'taskTypes',
   'mixedDayHour',

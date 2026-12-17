@@ -59,14 +59,14 @@ if (mode === 'genereren') {
 `;
 try {
   const src = join(work, 'entry.ts'), bundle = join(work, 'entry.mjs');
-  writeFileSync(join(work, 'basis.ifc'), readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc')));
+  writeFileSync(join(work, 'basis.ifc'), readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc')));
   writeFileSync(src, entry);
   execFileSync(join(root, 'node_modules/.bin/esbuild'), [src, '--bundle', '--platform=node', '--format=esm',
     `--alias:@=${root}/src`, '--external:react-dom/server', '--define:import.meta.env.DEV=false',
     '--define:import.meta.env.PROD=true', '--define:import.meta.env.MODE="production"',
     '--define:__OPS_DEV_INSTANCE__="test"', '--log-level=error', `--outfile=${bundle}`], {stdio:'inherit'});
   execFileSync(process.execPath, [bundle, 'zetten', join(work, 'basis.ifc')], {stdio:'inherit'});
-  const example = readFileSync(join(root, 'public/examples/showcase-appartementencomplex.ifc'), 'utf8');
+  const example = readFileSync(join(root, 'tests/fixtures/planningen/showcase-groot.ifc'), 'utf8');
   const maxId = Math.max(...[...example.matchAll(/^#(\d+)=/gm)].map(m => Number(m[1])));
   const base = readFileSync(join(work, 'basis.ifc'), 'utf8').split('\n')
     .filter(line => { const m = /^#(\d+)=/.exec(line); return !m || Number(m[1]) <= maxId; }).join('\n');

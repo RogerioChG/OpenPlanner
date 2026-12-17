@@ -80,18 +80,18 @@ In a browser that can keep files wherever you want (such as Chrome and Edge) you
 
 In a browser without that ability (such as Firefox) the app opens a file through the file picker and saves through a download. With *Save*, the message *Saved as a download: 'name.ifc' is in your downloads folder. …* explains this once per session; with *Save As* and exports you see *Saved as a download: 'name.ifc' is now in your downloads folder. This environment does not let the app write directly to the location you picked.* If the browser can show a save window but cannot write back to the project's file, *Save* asks for a place again every time. A message explains that once per session as well. *File › Recent* is there, but opens an empty page, and AutoSave is not available. You get the same message in any environment that does not let the app write to the place you picked.
 
-## Example: exporting the example project
+## Example: exporting a project
 
-Take the example *Refurbishment & Extension of a Family Home* (*File › Examples*). It has 20 tasks, of which 4 phases and 2 milestones, and 16 relations. There are 6 resources with 8 assignments, 1 baseline and a link to the *Demo resource library*. The task *Demolish existing extension* has the constraint *Start no earlier than (SNET)* on 14 May 2027, and *Handover inspection* has a deadline on 29 July 2027. The schedule ends on 7 July 2027.
+Take a small project for the shutdown of a production line. It has 20 tasks, of which 4 phases and 2 milestones, and 16 relations. There are 6 resources with 8 assignments, 1 baseline and a link to a resource library. The task *Dismantle old conveyor* has the constraint *Start no earlier than (SNET)*, because the line only stops on that day, and the milestone *Test run* has a deadline. Because of that constraint the schedule ends later than the logic alone would give.
 
-This is how the project comes back from each format, measured after the export file is opened again:
+This is how the project comes back from each format, after you open the export file again:
 
-- The IFC file gives everything back: 20 tasks, 16 relations, 6 resources, 8 assignments, the baseline, the constraint, the deadline and the library link. The schedule ends on 7 July 2027 again.
-- The MS Project XML file also gives everything back, except the library link. The schedule ends on 7 July 2027.
-- The P6 XML file gives back the tasks, relations, resources, assignments and the constraint. The baseline and the deadline are missing. The schedule still ends on 7 July 2027, because the constraint is still in it.
-- The CSV file gives back 20 tasks and 16 relations. Resources, assignments, baseline, constraint and deadline are missing, and the project is called *CSV Import*. Without the constraint the work moves forward: the schedule ends on 2 July 2027, five calendar days earlier.
+- The IFC file gives everything back: tasks, relations, resources, assignments, the baseline, the constraint, the deadline and the library link. The finish date stays the same.
+- The MS Project XML file also gives everything back, except the library link. The finish date stays the same.
+- The P6 XML file gives back the tasks, relations, resources, assignments and the constraint. The baseline and the deadline are missing. The finish date stays the same, because the constraint is still in it.
+- The CSV file gives back only the tasks and relations. Resources, assignments, baseline, constraint and deadline are missing, and the project is called *CSV Import*. Without the constraint the work moves forward and the schedule ends earlier.
 
-Without that constraint the example itself also ends on 2 July 2027. So the difference comes from the constraint that the CSV file does not carry.
+If you remove the constraint in the original project, it ends on the same date as the CSV file. So the difference comes from the constraint that the CSV file does not carry.
 
 ## Consequences and misunderstandings
 

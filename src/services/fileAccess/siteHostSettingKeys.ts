@@ -1,7 +1,6 @@
 export const HOST_PERSISTED_KEYS: readonly string[] = [
   'ops-theme',
   'ops-locale',
-  'ops-constructionMode',
   'ops-barColorSelection',
   'ops-reportSettings',
   'ops-taskGridPreferences',

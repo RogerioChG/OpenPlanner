@@ -158,7 +158,7 @@ async function main(): Promise<void> {
   const navigated: string[] = [];
   const blocks = renderMiniMarkdown(
     '# Titel\n\n## Stap 1: kalender\n\nTekst met ![inline](img/x.webp) beeld.\n\n![De kalenderdialoog](img/{lang}/kal.webp)\n\nZie [stap](docs://howto-kalender#stap-1-kalender).\n',
-    { onNavigate: t => navigated.push(t), onOpenExample: () => {}, resolveImage: resolver },
+    { onNavigate: t => navigated.push(t), resolveImage: resolver },
   );
   eq('60 blokken: h1, h2, p, figure, p', blocks.map(b => el(b)?.type), ['h1', 'h2', 'p', 'figure', 'p']);
   eq('61 kop draagt een stabiel anker', [el(blocks[1])?.props.id, el(blocks[1])?.props['data-help-anchor']], ['help-stap-1-kalender', 'stap-1-kalender']);

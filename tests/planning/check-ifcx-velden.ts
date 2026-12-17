@@ -32,7 +32,7 @@ const openedInApp = async (bytes: Uint8Array, name: string): Promise<Store> => (
 interface Planning { readonly name: string; readonly file: string; readonly bytes: Uint8Array }
 const filesIn = (folder: string): Planning[] => readdirSync(join(root, folder)).filter(name => name.endsWith('.ifc')).sort()
   .map(name => ({ name, file: name, bytes: new Uint8Array(readFileSync(join(root, folder, name))) }));
-const examples = filesIn('public/examples');
+const examples = filesIn('tests/fixtures/planningen');
 const oldTags = filesIn('tests/planning/fixtures/oude-tags');
 const plannings: readonly Planning[] = [
   ...examples, ...oldTags,
@@ -87,8 +87,8 @@ async function reopenedPair(stepInput: WriteIFCInput, ifcxInput: WriteIFCInput):
 }
 
 const EDITED: readonly Planning[] = [
-  oldTags.find(planning => planning.name === 'v2026.9.0-urentaak-10-villa-wassenaar.ifc')!,
-  examples.find(planning => planning.name === 'showcase-rijwoningen-de-akkers.ifc')!,
+  oldTags.find(planning => planning.name === 'v2026.9.0-urentaak-plan-10.ifc')!,
+  examples.find(planning => planning.name === 'showcase-middel.ifc')!,
 ];
 
 for (const planning of EDITED) {

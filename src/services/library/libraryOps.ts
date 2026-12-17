@@ -3,11 +3,10 @@ import type { WorkCalendar } from '@/types/calendar';
 import { clearCostResourceFields, isCostResource, type Resource, type ResourceAssignment } from '@/types/resource';
 import type { Company, CompanyPool, LibraryOrigin } from '@/types/library';
 import { DEFAULT_COMPANY_ID } from '@/types/library';
-import { DEMO_COMPANY_ID } from './demoLibrary';
 import { firstBlockScalarVariant, withRepairedFirstBlockScalar } from '@/services/subdayIo';
 import { ifcCalendarBandLayout, invalidBoundedIfcClock, matchesIfcCalendarBaseBandLayout, parseIfcClock } from '@/services/ifc/ifcClock';
 
-export const RESERVED_COMPANY_IDS: ReadonlySet<string> = new Set([DEFAULT_COMPANY_ID, DEMO_COMPANY_ID]);
+export const RESERVED_COMPANY_IDS: ReadonlySet<string> = new Set([DEFAULT_COMPANY_ID]);
 
 export function isReservedCompanyId(id: string): boolean {
   return RESERVED_COMPANY_IDS.has(id);

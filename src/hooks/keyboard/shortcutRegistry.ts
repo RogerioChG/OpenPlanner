@@ -415,7 +415,6 @@ export const SHORTCUTS: ShortcutDef[] = [
       addTaskNearSelection({
         name: i18n.t('defaultMilestone', { ns: 'task' }),
         isMilestone: true,
-        milestoneKind: 'FINISH',
         taskType: 'USERDEFINED',
       });
     },

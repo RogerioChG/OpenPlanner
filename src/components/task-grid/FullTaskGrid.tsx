@@ -363,7 +363,6 @@ export function TaskGridSurface({
   const autoFitColumns = useAppStore(state => state.ui.autoFitColumns && state.taskGridAutoWriteAllowed);
   const setTaskGridScrollX = useAppStore(state => state.setTaskGridScrollX);
   const recordRecentTaskColumn = useAppStore(state => state.recordRecentTaskColumn);
-  const constructionMode = useAppStore(state => state.ui.constructionMode);
   // De spookregel onderaan (review 2026-10-06, punt 1; zie `engine/taskGrid/ghostRow.ts`). Alleen
   // in de boomweergave: daar is "onderaan" ook de plek waar de nieuwe taak landt.
   const showGhostRow = hasGhostRow(view);
@@ -374,7 +373,6 @@ export function TaskGridSurface({
       id: GHOST_TASK_ID,
       parentId,
       parentTask: parentId ? tasks.find(task => task.id === parentId) : undefined,
-      constructionMode,
       time: createDefaultTaskTime(project.startDate || localTodayIso(), 5, newTaskTimeUnit(project), calendar),
     });
     // Ook het editorsjabloon volgt profiel, eigen maatkeuze en vast werk, zoals de echte aanmaak.
@@ -383,7 +381,7 @@ export function TaskGridSurface({
     settleNewTaskMeasure(task, project, false, hoursPerDay);
     seedNewHourTaskFinish(task, undefined, calendar);
     return task;
-  }, [calendar, constructionMode, project, tasks, viewRows]);
+  }, [calendar, project, tasks, viewRows]);
   const gridRows = useMemo(
     () => (showGhostRow ? appendGhostRow(viewRows, ghostTask) : viewRows),
     [ghostTask, showGhostRow, viewRows],
@@ -895,7 +893,7 @@ export function TaskGridSurface({
       name: milestone
         ? tTask('defaultMilestone', { defaultValue: 'Nieuwe mijlpaal' })
         : tTask('defaultTask', { defaultValue: 'Nieuwe taak' }),
-      ...(milestone ? { isMilestone: true, milestoneKind: 'FINISH' as const, taskType: 'USERDEFINED' as const } : {}),
+      ...(milestone ? { isMilestone: true, taskType: 'USERDEFINED' as const } : {}),
       ...endOfListPosition(),
     });
     if (!id) return;
@@ -1483,7 +1481,6 @@ export function TaskGridSurface({
             addTask({
               name: tTask('defaultMilestone', { defaultValue: 'Nieuwe mijlpaal' }),
               isMilestone: true,
-              milestoneKind: 'FINISH',
               taskType: 'USERDEFINED',
               parentId: contextMenu.task.id,
             });

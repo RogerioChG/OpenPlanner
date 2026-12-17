@@ -146,8 +146,8 @@ async function showcaseReady(page, { zoom, wide = false } = {}) {
     await ops(page, () => window.__OPS__.store.getState().setUI({ leftPanelWidth: 400, showPropertiesPanel: false }));
     await page.waitForTimeout(500);
   }
-  await focusTask(page, 'Slab, floor 1 — Tower A', zoom);
-  if (zoom != null) await focusTask(page, 'Slab, floor 1 — Tower A'); // opnieuw centreren op de gekozen schaal
+  await focusTask(page, 'Task 0689 —', zoom);
+  if (zoom != null) await focusTask(page, 'Task 0689 —'); // opnieuw centreren op de gekozen schaal
 }
 
 // ---------------------------------------------------------------- de beelden
@@ -160,8 +160,8 @@ const SHOTS = {
     const floatOn = await ops(page, () => window.__OPS__.store.getState().ui.showFloatBand);
     if (!floatOn) await page.getByRole('button', { name: /^Float band/ }).first().click();
     await ops(page, () => window.__OPS__.store.getState().setUI({ leftPanelWidth: 400, showPropertiesPanel: false }));
-    await focusTask(page, 'Slab, floor 1 — Tower A', 12);
-    await focusTask(page, 'Slab, floor 1 — Tower A');
+    await focusTask(page, 'Task 0689 —', 12);
+    await focusTask(page, 'Task 0689 —');
   },
 
   async 'table-editing'(page) {
@@ -173,14 +173,14 @@ const SHOTS = {
     await grid.locator('[role="grid"]').waitFor();
     await ops(page, () => {
       const s = window.__OPS__.store.getState();
-      const t = s.tasks.find(x => x.name === 'Slab, floor 1 — Tower A');
+      const t = s.tasks.find(x => x.name === 'Task 0689 —');
       s.focusOnTask(t.id, { preserveZoom: true });
     });
     await page.waitForTimeout(800);
     await grid.hover();
     await page.mouse.wheel(0, 500);
     await page.waitForTimeout(800);
-    const row = grid.locator('[data-grid-data-row="true"]').filter({ hasText: 'Slab, floor 1 — Tower A' }).first();
+    const row = grid.locator('[data-grid-data-row="true"]').filter({ hasText: 'Task 0689 —' }).first();
     const cell = row.locator('[data-grid-data-cell="true"][data-grid-column-id="task.time.scheduleDuration"]').first();
     await cell.click();
     await page.keyboard.press('Enter');
@@ -307,10 +307,10 @@ async function demoScript(page, recordingStarted) {
 async function demoLinkAndRecalc(page, pause) {
   const row = name => page.getByText(name, { exact: true }).first();
   // 1. Twee taken kiezen en een relatie leggen via Link, Link selected tasks.
-  await row('Set up site').click();
+  await row('Task 0002').click();
   await pause(900);
   await page.keyboard.down('Control');
-  await row('Pour ground floor slab').click();
+  await row('Task 0258').click();
   await page.keyboard.up('Control');
   await pause(1200);
   await page.getByRole('button', { name: /^Link/ }).first().click();
@@ -318,7 +318,7 @@ async function demoLinkAndRecalc(page, pause) {
   await page.getByText('Link selected tasks', { exact: true }).click();
   await pause(2000);
   // 2. De eerste taak langer maken: dan loopt zijn nieuwe relatie het kritieke pad in.
-  await row('Set up site').click();
+  await row('Task 0002').click();
   await pause(900);
   const duration = page.getByText('Duration', { exact: true }).last().locator('xpath=following::input[1]');
   await duration.click();

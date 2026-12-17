@@ -56,5 +56,3 @@ Em *Restrição*, escolha de novo *O mais cedo possível (ASAP)*. Isso também r
 - [Opções de cálculo e convenções](docs://ref-rekenopties-en-conventies): o que a folga negativa faz com o caminho crítico.
 - [Adicionar relações](docs://howto-relaties-leggen): as relações ao lado das quais uma restrição fica.
 - [Notificações e avisos](docs://ref-meldingen): os avisos para uma restrição violada ou um prazo perdido.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): uma restrição de licença *Não iniciar antes de* em *Demolish existing extension* (14 de maio de 2027) e um prazo cumprido com bastante folga.
-- [6 New Terraced Houses, De Akkers](examples://showcase-rijwoningen-de-akkers.ifc): um prazo propositalmente apertado em *Contractual project handover* (15 de julho de 2027): depois de calcular, o término fica em 17 de agosto e muitas tarefas têm folga negativa.

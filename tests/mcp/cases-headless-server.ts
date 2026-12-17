@@ -55,7 +55,8 @@ function test(name: string, fn: () => void | Promise<void>): void {
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PUBLIC = join(ROOT, 'public');
-const EXAMPLE = join(PUBLIC, 'examples', '10-villa-wassenaar.ifc');
+const ROOT_FIXTURES = join(ROOT, 'tests', 'fixtures', 'planningen');
+const EXAMPLE = join(ROOT_FIXTURES, 'plan-10.ifc');
 const appVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version as string;
 const tmp = mkdtempSync(join(tmpdir(), 'ops-headless-mcp-'));
 const TOKEN = 'b'.repeat(64);
@@ -679,7 +680,7 @@ test('A knownbug 1907: export_ifc over het bestand van een ander open document w
   const { client } = await connectClient(httpA.url, { Authorization: `Bearer ${TOKEN}` });
   try {
     const fileA = join(rootA, 'open-a.ifc'), fileB = join(rootA, 'open-b.ifc');
-    copyFileSync(join(PUBLIC, 'examples', '05-brugvervanging-n279.ifc'), fileA);
+    copyFileSync(join(ROOT_FIXTURES, 'plan-05.ifc'), fileA);
     copyFileSync(EXAMPLE, fileB);
     for (const path of [fileA, fileB]) await ok(client, 'planner_import_schedule', { path });
     const open = app.store.getState().getOpenDocumentPayloads().map(d => d.payload.filePath);
@@ -1173,7 +1174,7 @@ test('B stdio: initialize, tools/list gelijk aan de registry (namen, beschrijvin
   const instructions = stdio.getInstructions() ?? '';
   assert(instructions.startsWith(MCP_INSTRUCTIONS) && instructions.includes('Headless mode'), 'instructions = app + headless uitleg');
   const { tools } = await stdio.listTools();
-  assertEq(tools.length, 42, 'aantal tools');
+  assertEq(tools.length, 43, 'aantal tools');
   assertEq(canonical(tools), canonical(registryList()), 'tools/list = registry van de app (geen uitzonderingen)');
   assertEq(tools.map((t) => t.name), registryList().map((t) => t.name), 'dezelfde volgorde van tools');
 });
@@ -1307,7 +1308,7 @@ test('B stdio knownbug 1136: de losse server neemt een externe pset en een gebou
   const oldTasks = (await ok(stdio, 'planner_list_tasks', { limit: 1000 })).tasks as Array<{ name: string }>;
   assertEq(oldTasks.find(t => t.name.startsWith('Set up '))?.name, OLD_TASK_NAME, 'oude eigen bron (puur 0.1): de taaknaam letterlijk, zoals main (eigenaarsbesluit 5, 2026-12-05)');
   const oldExport = await ok(stdio, 'planner_export_ifc', { path: '~/oude-bron-kopie.ifc' });
-  assertEq([oldExport.characters, oldExport.byteLength, readFileSync(join(work, 'oude-bron-kopie.ifc')).byteLength], [59171, undefined, 59171],
+  assertEq([oldExport.characters, oldExport.byteLength, readFileSync(join(work, 'oude-bron-kopie.ifc')).byteLength], [57922, undefined, 57922],
     'oude eigen bron: de tekstroute, zoals main 51b9cac22, dat de naam letterlijk las en de backslashes verdubbelde');
   assertEq(readFileSync(join(work, 'oude-bron-kopie.ifc'), 'utf8').includes(`'${OLD_TASK_NAME.replace(/\\/g, '\\\\')}'`), true,
     'oude eigen bron: de letterlijke naam staat als gewone STEP in de kopie');

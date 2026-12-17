@@ -4,7 +4,7 @@ import type { Frame, Page } from '@playwright/test';
 import { expect, test, waitForOps, waitForWelcomeCheck } from './fixtures/ops';
 
 const HOST_KEY = 'ops-test-site-host';
-const IFC = readFileSync(resolve(process.cwd(), 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+const IFC = readFileSync(resolve(process.cwd(), 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
 
 interface HostFile { id: string; name: string; versions: { version: string; data: string; author: string }[] }
 interface HostCall {

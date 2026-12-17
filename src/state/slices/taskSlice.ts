@@ -677,7 +677,7 @@ export const createTaskSlice: AppSliceFactory<TaskSlice> = (runtime) => (set, ge
       deriveScheduleDurationFromMinutes(initialTime, effHoursPerDay(effectiveNewTaskCalendar));
 
       const task = buildNewTask(partial, {
-        id, parentId, parentTask, constructionMode: s.ui.constructionMode, time: initialTime,
+        id, parentId, parentTask, time: initialTime,
       });
       const madeHours = settleNewTaskMeasure(task, s.project, partial.time?.durationUnit !== undefined, effHoursPerDay(effectiveNewTaskCalendar));
       seedNewHourTaskFinish(task, madeHours ? undefined : partial.time, effectiveNewTaskCalendar);

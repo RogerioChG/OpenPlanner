@@ -82,7 +82,7 @@ await check('een doel dat niet in het bestand staat: bij ToProduct niet gevonden
 });
 
 await check('een planning zonder gebouwmodel met een ontbrekend proceslid: geen koppeling', async () => {
-  const plain = text('public/examples/03-kantoorgebouw-zuidas.ifc');
+  const plain = text('tests/fixtures/planningen/plan-03.ifc');
   const end = plain.lastIndexOf('ENDSEC;');
   const content = plain.slice(0, end) + "#99990=IFCRELASSIGNSTOPROCESS('1OntbrekendeResource001',$,$,$,(#99991),$,#52,$);\n" + plain.slice(end);
   const { store, links } = await openedLinks(content);
@@ -125,7 +125,7 @@ const LINKED_OWN = (() => {
 
 await check('eigen planning met model: de bron na opslaan komt van de writer en is gelijk aan heropenen', async () => {
   const { store, snapshot, idOf, links } = await openedLinks(LINKED_OWN);
-  const id = idOf('Set up site');
+  const id = idOf('Task 0002');
   const expected = [output(OWN_WALL_A), input(OWN_WALL_B)];
   assert.deepEqual(links.get(id), expected);
   const source = store.getState().ifcSource!;
@@ -156,7 +156,7 @@ await check('alleen met de flag: zonder flag ziet paneel en MCP geen koppeling',
 });
 
 await check('een planning zonder vreemd deel: een bron zonder koppelingen', async () => {
-  const content = text('public/examples/03-kantoorgebouw-zuidas.ifc');
+  const content = text('tests/fixtures/planningen/plan-03.ifc');
   const { store } = await openInStore(bytesOf(content));
   assert.equal(store.getState().ifcSource, null, 'de app houdt van een gewone planning geen bron vast');
   assert.equal((await openForeignRaw(bytesOf(content))).ifcSource!.elementLinks.size, 0);

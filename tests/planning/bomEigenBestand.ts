@@ -771,11 +771,11 @@ export async function ownPlanning(source: Uint8Array): Promise<Uint8Array> {
 
 export async function loadFiles(repo: string): Promise<Files> {
   const read = (rel: string) => new Uint8Array(readFileSync(join(repo, rel)));
-  const example = read('public/examples/03-kantoorgebouw-zuidas.ifc');
+  const example = read('tests/fixtures/planningen/plan-03.ifc');
   const lf = await ownPlanning(example);
   return {
     lf, crlf: new TextEncoder().encode(new TextDecoder().decode(lf).split('\n').join('\r\n')), example,
-    other: read('public/examples/10-villa-wassenaar.ifc'),
+    other: read('tests/fixtures/planningen/plan-10.ifc'),
     model: read('tests/fixtures/ifc-foreign/eigen-plus-model.ifc'),
     foreign: read('tests/fixtures/ifc-foreign/twee-werkplannen.ifc'),
   };

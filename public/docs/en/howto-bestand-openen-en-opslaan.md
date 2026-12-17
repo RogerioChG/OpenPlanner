@@ -46,11 +46,9 @@ If a dialog is open when the app starts, such as the welcome dialog, the file op
 
 Choose *Home › File › Recent* and click a file in the list, or choose *File › Recent*. The list keeps up to ten files that the app can reopen. Downloads and exported progress sheets do not appear in it. Here too, an explanation appears by default for CSV, MS Project XML, Primavera P6 XML, `.mpp` and `.xer`. The desktop app shows the path for each file, a browser only the name.
 
+To take a file out of the list, point at it and click the cross on its right. *Clear list*, at the top right of the list, takes all files out at once. The file itself stays where it is; only its entry in *Recent* goes. You cannot undo this.
+
 If the app can no longer read a file in the list, for example because you moved it, it disappears from the list without a message. In browsers without file access, such as Firefox, *Recent* stays empty.
-
-### Opening an example
-
-Choose *File › Examples* and click an example project. It opens in a tab, without a file: *Save* therefore asks where you want to keep it.
 
 ### Saving
 

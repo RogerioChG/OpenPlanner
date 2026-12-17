@@ -104,6 +104,16 @@ test('lint: een keuzemenu-item (Mijlpaal → Startmijlpaal) voegt precies die mi
     return { isMilestone: task.isMilestone, milestoneKind: task.milestoneKind };
   });
   expect(added).toEqual({ isMilestone: true, milestoneKind: 'START' });
+
+  await page.getByRole('button', { name: /^(Milestone|Mijlpaal)( ▾)?$/ }).click();
+  await page.getByRole('button', { name: /^(Milestone|Mijlpaal)$/ }).and(page.locator(':not(.ribbon-btn)')).click();
+  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().tasks.length)).toBe(before + 2);
+  const generic = await page.evaluate(() => {
+    const tasks = window.__OPS__!.store.getState().tasks;
+    const task = tasks[tasks.length - 1];
+    return { isMilestone: task.isMilestone, milestoneKind: task.milestoneKind ?? null };
+  });
+  expect(generic).toEqual({ isMilestone: true, milestoneKind: null });
 });
 
 async function expectBarColorsMenuInView(page: Page): Promise<void> {

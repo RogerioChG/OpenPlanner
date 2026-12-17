@@ -98,7 +98,7 @@ async function fixture(page, size, documents) {
         const time = createDefaultTaskTime(date.toISOString().slice(0, 10), i === 7 ? 0 : 5 + i % 6);
         time.isCritical = i % 7 === 2;
         return normalizeTaskDates(buildNewTask({ name: `Document ${d} taak ${i}`, manuallyScheduled: true, isMilestone: i === 7 }, {
-          id: `task-${i}`, parentId: null, parentTask: undefined, constructionMode: false, time,
+          id: `task-${i}`, parentId: null, parentTask: undefined, time,
         }), p);
       });
       return p;

@@ -46,11 +46,9 @@ Se uma caixa de diálogo estiver aberta quando o aplicativo inicia, como a caixa
 
 Escolha *Página Inicial › Arquivo › Recentes* e clique em um arquivo da lista, ou escolha *Arquivo › Recentes*. A lista guarda até dez arquivos que o aplicativo consegue reabrir. Downloads e planilhas de progresso exportadas não aparecem nela. Também aqui, por padrão, aparece uma explicação para CSV, XML do MS Project, XML do Primavera P6, `.mpp` e `.xer`. O aplicativo desktop mostra o caminho de cada arquivo; um navegador mostra apenas o nome.
 
+Para tirar um arquivo da lista, passe o mouse sobre ele e clique no X à direita. *Limpar lista*, no canto superior direito da lista, tira todos os arquivos de uma vez. O arquivo em si continua onde está; só a entrada em *Recentes* some. Isso não pode ser desfeito.
+
 Se o aplicativo não conseguir mais ler um arquivo da lista, por exemplo porque você o moveu, ele desaparece da lista sem mensagem. Em navegadores sem acesso a arquivos, como o Firefox, *Recentes* permanece vazia.
-
-### Abrir um exemplo
-
-Escolha *Arquivo › Exemplos* e clique em um projeto de exemplo. Ele abre em uma aba, sem arquivo: por isso *Salvar* pergunta onde você quer guardá-lo.
 
 ### Salvar
 

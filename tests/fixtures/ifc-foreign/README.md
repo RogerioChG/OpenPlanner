@@ -33,7 +33,7 @@ python3 scripts/proef/maak-corpus.py --controleer tests/fixtures/ifc-foreign  # 
 | `model-ifc4.ifc`, `model-ifc4x3.ifc`, `model-ifc2x3.ifc` | model zonder planning: 100 % V | ja |
 | `bonsai-4d.ifc` | 4D zoals Bonsai: twee werkschema's, baseline, taken aan wanden, toewijzing met `QuantityInProcess`, gemengde `IfcRelAssignsToProcess`, kalender via `IfcRelAssignsToControl`, vreemde pset, owner history van een wand gedeeld met een taak | ja |
 | `twee-werkplannen.ifc` | twee werkplannen: alleen het eerste is D | ja |
-| `eigen-plus-model.ifc` | eigen bestand (`showcase-verbouwing-eengezinswoning.ifc`) plus een model onder hetzelfde project | ja |
+| `eigen-plus-model.ifc` | eigen bestand (`showcase-klein.ifc`) plus een model onder hetzelfde project | ja |
 | `oud-eigen-0.1-plus-model.ifc` | eigen bestand van v2026.9.0 (`'0.1'`, letterlijke tekst) plus een model | nee: oude eigen lay-out |
 | `crlf-commentaar.ifc` | `bonsai-4d.ifc` met CRLF en commentaar tussen de delen van een entiteit | nee: tekstbewerking |
 | `latin1.ifc` | `bonsai-4d.ifc` met een rauw Latin-1-byte in een tekst | nee: geen geldige UTF-8 |

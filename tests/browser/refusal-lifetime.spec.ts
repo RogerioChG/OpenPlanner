@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, seedProject, test } from './fixtures/ops';
 import { LOCALE_CASES, chooseLocale } from './fixtures/locale';
+import { openPlanningFixture } from './fixtures/planningen';
 
 const SHOTS = process.env.OPS_REFUSAL_SHOTS;
 const RESOURCE_DIAGRAM = '[data-ops-layout-button="builtin:resource-diagram"] button';
@@ -51,21 +52,16 @@ async function shoot(page: Page, target: Locator, name: string): Promise<void> {
   await page.evaluate(t => window.__OPS__!.store.getState().setUI({ uiTheme: t }), before);
 }
 
-async function openExample(page: Page, title: RegExp): Promise<void> {
-  await page.locator('.ribbon-tab--file').first().click();
-  await page.locator('button.backstage-nav-item[data-tour-anchor="backstage-examples"]').click();
-  await page.locator('button.backstage-export-card').filter({ has: page.locator('h4', { hasText: title }) }).first().click();
-  await expect.poll(() => page.evaluate(() => {
-    const s = window.__OPS__!.store.getState();
-    return { name: s.project.name, tasks: s.tasks.length };
-  }).then(({ name, tasks }) => title.test(name) && tasks > 5)).toBe(true);
+async function openExample(page: Page, file: string, title: RegExp): Promise<void> {
+  await openPlanningFixture(page, file, 6);
+  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().project.name)).toMatch(title);
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showPropertiesPanel: true, rightPanelCollapsed: false }));
 }
 
 async function refuseDuration(page: Page): Promise<{ id: string; toast: Locator }> {
   const id = await page.evaluate(() => {
     const s = window.__OPS__!.store.getState();
-    const task = s.tasks.find(t => t.name === 'Upper floor slab — House 4')!;
+    const task = s.tasks.find(t => t.name === 'Task 0934 —')!;
     s.selectTask(task.id);
     return task.id;
   });
@@ -127,7 +123,7 @@ test('5a: Taak onder Resourcediagram ⇒ taak achteraan, rode toast (nl) zonder 
 
 test('5b: duurweigering ⇒ geslaagde bewerking + Ctrl+Z ⇒ toast weg; nieuwe weigering + Ctrl+Y ⇒ toast weg', async ({ page, ops: _ops }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await openExample(page, /De Akkers/);
+  await openExample(page, 'showcase-middel.ifc', /Showcase medium/);
   const { id, toast } = await refuseDuration(page);
   expect(await duration(page, id)).toBe(4);
 
@@ -135,13 +131,13 @@ test('5b: duurweigering ⇒ geslaagde bewerking + Ctrl+Z ⇒ toast weg; nieuwe w
   await expect.poll(() => duration(page, id)).toBe(6);
   await expect(toast).toHaveCount(1);
 
-  await nameCell(page, 'Upper floor slab — House 4').click();
+  await nameCell(page, 'Task 0934 —').click();
   await page.keyboard.press('Control+z');
   await expect.poll(() => duration(page, id)).toBe(4);
   await expect(toast).toHaveCount(0);
 
   await refuseDuration(page);
-  await nameCell(page, 'Upper floor slab — House 4').click();
+  await nameCell(page, 'Task 0934 —').click();
   await page.keyboard.press('Control+y');
   await expect.poll(() => duration(page, id)).toBe(6);
   await expect(toast).toHaveCount(0);
@@ -149,11 +145,11 @@ test('5b: duurweigering ⇒ geslaagde bewerking + Ctrl+Z ⇒ toast weg; nieuwe w
 
 test('5b: weigering ⇒ ander document openen ⇒ toast weg, en terug naar het eerste tabblad brengt hem niet terug', async ({ page, ops: _ops }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await openExample(page, /De Akkers/);
+  await openExample(page, 'showcase-middel.ifc', /Showcase medium/);
   const akkers = await page.evaluate(() => window.__OPS__!.store.getState().activeDocumentId);
   const { toast } = await refuseDuration(page);
 
-  await openExample(page, /Refurbishment/);
+  await openExample(page, 'showcase-klein.ifc', /Showcase small/);
   const other = await page.evaluate(() => window.__OPS__!.store.getState().activeDocumentId);
   expect(other).not.toBe(akkers);
   await expect(toast).toHaveCount(0);

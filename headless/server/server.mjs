@@ -229,7 +229,7 @@ export function createApiServer(config) {
           if (size > config.maxBodyBytes) return done({ error: 'PAYLOAD_TOO_LARGE' });
           parts.push(chunk);
         };
-        const onEnd = () => done({ text: Buffer.concat(parts).toString('utf8') });
+        const onEnd = () => done({ bytes: Buffer.concat(parts) });
         const onClose = () => done({ error: 'ABORTED' });
         const timer = setTimeout(() => done({ error: 'UPLOAD_TIMEOUT' }), config.uploadTimeoutMs);
         req.on('data', onData);
@@ -247,7 +247,7 @@ export function createApiServer(config) {
     }
     if (calculator.busy) return fail('BUSY', 'The server is busy; try again later', {}, { 'Retry-After': '5' });
 
-    const result = await calculator.run({ text: body.text, output });
+    const result = await calculator.run({ bytes: body.bytes, output });
     if (res.destroyed) return;
     if (!result.ok) {
       return fail(result.code in STATUS_OF ? result.code : 'INTERNAL', result.message,

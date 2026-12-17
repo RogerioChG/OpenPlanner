@@ -1,14 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/ops';
+import { openPlanningFixture } from './fixtures/planningen';
 
 async function openAkkers(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.locator('.ribbon-tab--file').first().click();
-  await page.locator('button.backstage-nav-item[data-tour-anchor="backstage-examples"]').click();
-  const card = page.locator('button.backstage-export-card')
-    .filter({ has: page.locator('h4', { hasText: /De Akkers/ }) }).first();
-  await card.click();
-  await expect.poll(() => page.evaluate(() => window.__OPS__!.store.getState().tasks.length)).toBeGreaterThan(20);
+  await openPlanningFixture(page, 'showcase-middel.ifc', 21);
   await page.evaluate(() => window.__OPS__!.store.getState().setUI({ showPropertiesPanel: true, rightPanelCollapsed: false }));
 }
 

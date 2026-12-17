@@ -50,4 +50,3 @@ Para a cor das barras, escolha *Exibição › Barras › Cores das barras*, dep
 - [Mover um projeto](docs://howto-project-verplaatsen): o que acontece com as datas quando você move o projeto.
 - [Criar e usar um layout](docs://howto-layouts-gebruiken): agrupar e filtrar por um código ou campo personalizado.
 - [Ajustar colunas da tabela](docs://howto-tabelkolommen-aanpassen): mostrar um código ou campo personalizado como coluna.
-- [6 New Terraced Houses, De Akkers](examples://showcase-rijwoningen-de-akkers.ifc): os códigos de atividade *Casa* e *Disciplina*, o campo personalizado *Estimativa de custo* e as anotações (abertas e concluídas).

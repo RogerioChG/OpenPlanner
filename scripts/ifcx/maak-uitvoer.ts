@@ -4,7 +4,7 @@ import { readIFC } from '@/services/ifc/ifcReader';
 import { writeIfcx } from '@/services/ifc/ifcx';
 import { CLOCK } from '../../tests/planning/ifcxProof';
 
-const VOORBEELDEN = 'public/examples';
+const VOORBEELDEN = 'tests/fixtures/planningen';
 
 function main(): number {
   const [uitmap] = process.argv.slice(2);

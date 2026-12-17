@@ -485,7 +485,7 @@ const ROUTE_REFUSED: Record<string, string> = {
 /** Eigen bestanden die de scanner bewust weigert (knownbug 1049: de gewone route opent ze dan, zoals main). */
 const SCANNER_REFUSED: Record<string, string> = {
   // #870, ronde 8: de echte uitvoer van de writer van v2026.7.12 met `O'Hara Tower` (een kapotte kop).
-  'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc': 'tekst-zonder-einde',
+  'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc': 'tekst-zonder-einde',
 };
 
 interface Scanned { bytes: Uint8Array; index: StepIndex; cls: Classification }
@@ -541,8 +541,7 @@ function tryRead(text: string): ImportResult | undefined {
 
 // 4. De 100 %-P-poort en 5. oude formaten.
 const ownFiles = [
-  ...listIfc(join(ROOT, 'public/examples')),
-  ...listIfc(join(ROOT, 'examples')),
+  ...listIfc(join(ROOT, 'tests/fixtures/planningen')),
   ...listIfc(join(ROOT, 'tests/planning/fixtures'), true),
 ];
 let ownCount = 0;
@@ -631,7 +630,7 @@ eq('uitzonderingen: elke uitzondering bestaat nog', Object.keys(OWN_EXCEPTIONS).
   eq('oud formaat df9eafc7d: IfcTask met 12 argumenten', taskArgs(bare), [12]);
   const v72 = old('v2026.7.2-woongebouw-nieuwbouw.ifc');
   eq('oud formaat v2026.7.2: IfcTask met 12 argumenten', taskArgs(v72), [12]);
-  const v90 = old('v2026.9.0-10-villa-wassenaar.ifc');
+  const v90 = old('v2026.9.0-plan-10.ifc');
   eq("oud formaat v2026.9.0: versie '0.1' (letterlijke tekst)", appVersion(v90), '0.1');
   ok('oud formaat v2026.9.0: #n-sleutels', assignmentKeys(v90).some(k => /#\d+$/.test(k)));
   eq('oud formaat v2026.9.0: IfcTask met 13 argumenten', taskArgs(v90), [13]);
@@ -793,7 +792,7 @@ if (WITH_PYTHON) {
 // 9. De ene gemeten oude kopvorm (v2026.2.0 t/m v2026.7.12) vóór de gedeelde indeling.
 {
   const oldBytes = new Uint8Array(readFileSync(join(ROOT,
-    'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc')));
+    'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc')));
   // Node-fs kan een Buffer leveren: Buffer.slice() is een gedeelde view, geen zelfstandige scankopie.
   const nodeBytes = Buffer.from(oldBytes);
   const nodeBefore = Buffer.from(nodeBytes);

@@ -42,7 +42,7 @@ export async function checkPublishedSelection(page: Page, info: TestInfo): Promi
   ]) {
     const tasks = Array.from({ length: count }, (_, i) => buildNewTask(
       { name: `Taak ${String(i).padStart(5, '0')}`, manuallyScheduled: true },
-      { id: `selectie-${i}`, parentId: null, parentTask: undefined, constructionMode: true,
+      { id: `selectie-${i}`, parentId: null, parentTask: undefined,
         time: createDefaultTaskTime('2026-09-07', 10) },
     ));
     const ids = tasks.map(task => task.id);

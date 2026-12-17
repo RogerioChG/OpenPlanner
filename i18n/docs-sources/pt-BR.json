@@ -1,6 +1,6 @@
 {
   "howto-relaties-leggen": {
-    "structure": "f105d1ec30703ab0",
+    "structure": "5c39f5fd0459a67b",
     "sections": [
       {
         "hash": "4eab3ad0dc35bb7a",
@@ -99,7 +99,7 @@
         }
       },
       {
-        "hash": "2c1e72914a50576b",
+        "hash": "90c6fa3781d1b597",
         "labels": {
           "common:context.assignPredecessors": "7884ff6d864e80b5",
           "common:context.assignSuccessors": "7cbbf8d799d98b80",
@@ -116,13 +116,13 @@
         }
       },
       {
-        "hash": "3dfe61ee469459b0",
+        "hash": "b678da32e706988d",
         "labels": {}
       }
     ]
   },
   "howto-taken-en-mijlpalen-toevoegen": {
-    "structure": "7fd3e4a8348afed9",
+    "structure": "529af03eee6a2065",
     "sections": [
       {
         "hash": "af02f7c752980d33",
@@ -133,7 +133,7 @@
         "labels": {}
       },
       {
-        "hash": "6cc3c042c3afec54",
+        "hash": "02cd6b2f341c09b8",
         "labels": {
           "common:baseline.dialog.name": "5086900635fec3ef",
           "common:benchmark.summaryTasks": "4b2b8ace4d3742f1",
@@ -235,7 +235,7 @@
         }
       },
       {
-        "hash": "e6eba9e68d7beb15",
+        "hash": "4c06f10f91f05b83",
         "labels": {
           "common:shortcuts.category.file": "ba8a452f2f839371",
           "menu:backstage.examples": "484ee97aa611655d",
@@ -246,7 +246,7 @@
     ]
   },
   "howto-structuur-aanpassen": {
-    "structure": "fe37dc0daab1e3fe",
+    "structure": "60820cae414b1b28",
     "sections": [
       {
         "hash": "64469dc72d92199d",
@@ -333,7 +333,7 @@
         }
       },
       {
-        "hash": "9ed61bbe35c827cf",
+        "hash": "7b6a80ee64498253",
         "labels": {}
       }
     ]
@@ -401,7 +401,7 @@
     ]
   },
   "howto-codes-en-velden": {
-    "structure": "bb5639dde6077f32",
+    "structure": "b2d6b1b36e140fa0",
     "sections": [
       {
         "hash": "f075891e6bc79496",
@@ -492,7 +492,7 @@
         }
       },
       {
-        "hash": "e1712344bab9e429",
+        "hash": "3c46f63b3de5a6cd",
         "labels": {}
       }
     ]
@@ -1029,7 +1029,7 @@
     ]
   },
   "howto-externe-relaties": {
-    "structure": "b23f08d61b66b0ba",
+    "structure": "a4d1262b5c6eecff",
     "sections": [
       {
         "hash": "881ec971f66e174f",
@@ -1227,13 +1227,13 @@
         }
       },
       {
-        "hash": "03609ccb83af0b74",
+        "hash": "5762ea77ffdc90f1",
         "labels": {}
       }
     ]
   },
   "howto-constraint-deadline-zetten": {
-    "structure": "424ce406ca0f04c1",
+    "structure": "2640831b77728026",
     "sections": [
       {
         "hash": "9062df3331d5e42c",
@@ -1325,13 +1325,13 @@
         }
       },
       {
-        "hash": "f3fa56cc8cb62468",
+        "hash": "7a6e98fb00705f5f",
         "labels": {}
       }
     ]
   },
   "howto-hammock": {
-    "structure": "3640dbfa4d5c9aab",
+    "structure": "966d84eb96c4cbd5",
     "sections": [
       {
         "hash": "b74c9c0e67a94d7d",
@@ -1404,7 +1404,7 @@
         }
       },
       {
-        "hash": "c8885e25056f4cfb",
+        "hash": "0cc1f3bc9ed48cab",
         "labels": {}
       }
     ]
@@ -1478,7 +1478,7 @@
         "labels": {}
       },
       {
-        "hash": "b23e483726bcf75c",
+        "hash": "ed482e9063947161",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:baseline.dialog.delete": "8b19518ff49b2e29",
@@ -1595,20 +1595,20 @@
     ]
   },
   "howto-feestdagen-genereren": {
-    "structure": "f46f8229e4e46104",
+    "structure": "31b259847c1198a0",
     "sections": [
       {
-        "hash": "1594a8b639f621e3",
+        "hash": "cb6aa784b40dd43e",
         "labels": {}
       },
       {
-        "hash": "303231a8de456bbf",
+        "hash": "1e4bdc029dd30e82",
         "labels": {
           "common:settings.constructionModeSection": "35842c8cf64a2718"
         }
       },
       {
-        "hash": "3d8e0ef7544abc31",
+        "hash": "d2f131c8f303a9e5",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:benchmark.phase.generate": "ef661f97e1cfb30c",
@@ -1684,7 +1684,7 @@
         }
       },
       {
-        "hash": "0cc14ec80da4c493",
+        "hash": "35ff137d67952d56",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:calendar.generate.bouwvakHint": "000c641793dc2b3e",
@@ -1712,7 +1712,7 @@
         }
       },
       {
-        "hash": "b7dfbc8004adaf00",
+        "hash": "43af0474348bbe45",
         "labels": {}
       }
     ]
@@ -1840,7 +1840,7 @@
         }
       },
       {
-        "hash": "b7f7393202ae18be",
+        "hash": "b8ce8e4c049e1f60",
         "labels": {}
       }
     ]
@@ -2076,7 +2076,7 @@
     ]
   },
   "howto-resource-toewijzen": {
-    "structure": "29b2cc5de514ddd6",
+    "structure": "daa24e47ea3db9f5",
     "sections": [
       {
         "hash": "61124d1276760696",
@@ -2175,7 +2175,7 @@
         }
       },
       {
-        "hash": "530eb8afc9745355",
+        "hash": "b16d4a05c6502a33",
         "labels": {}
       }
     ]
@@ -2469,7 +2469,7 @@
     ]
   },
   "howto-overbezetting-oplossen": {
-    "structure": "b482c61dd5261529",
+    "structure": "8681490bb9e9a4b2",
     "sections": [
       {
         "hash": "c003b3be38a3f7f3",
@@ -2614,7 +2614,7 @@
         }
       },
       {
-        "hash": "98f8ce12d0e530d5",
+        "hash": "7497b2c65adf1a15",
         "labels": {
           "common:resource.leveling.constrainToFloat": "75c6c5ac914b1fd9"
         }
@@ -2864,7 +2864,7 @@
     ]
   },
   "howto-baseline-opslaan-en-beheren": {
-    "structure": "b4bf1fb46b2deacc",
+    "structure": "08c98282ab255ba6",
     "sections": [
       {
         "hash": "756df0f33f96beb3",
@@ -2947,7 +2947,7 @@
         }
       },
       {
-        "hash": "0f9f6d70f45a3853",
+        "hash": "58e1ce0c9f9b4c74",
         "labels": {
           "common:moveProject.shiftBaselines": "95bfda40b7282b99"
         }
@@ -4327,7 +4327,7 @@
         "labels": {}
       },
       {
-        "hash": "dba60e2b747131a9",
+        "hash": "2febe8605f4cceee",
         "labels": {
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
           "common:cancel": "bb9dbb406dcbd524",
@@ -4461,7 +4461,7 @@
         }
       },
       {
-        "hash": "e5076ee3551039b0",
+        "hash": "a067b65b9c785975",
         "labels": {
           "common:shortcuts.category.file": "ba8a452f2f839371",
           "menu:backstage.examples": "484ee97aa611655d",
@@ -4590,7 +4590,7 @@
     ]
   },
   "howto-bestand-openen-en-opslaan": {
-    "structure": "cf3d69764f0d8b14",
+    "structure": "1a6d7ed57e392ef7",
     "sections": [
       {
         "hash": "2e04d658681d07c5",
@@ -4601,7 +4601,7 @@
         "labels": {}
       },
       {
-        "hash": "846a0ef1749f6913",
+        "hash": "2dabf3e09901abd8",
         "labels": {
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
           "common:cancel": "bb9dbb406dcbd524",
@@ -5097,7 +5097,7 @@
     ]
   },
   "howto-resourcebibliotheek-gebruiken": {
-    "structure": "116e4d725f5cc7b4",
+    "structure": "07143612768f818c",
     "sections": [
       {
         "hash": "d62bb5933c01748f",
@@ -5200,7 +5200,7 @@
         }
       },
       {
-        "hash": "ad4adf4cbc8d4ebb",
+        "hash": "e2c7397161be8a4e",
         "labels": {
           "common:companyLibrary.companyView": "c9169c12cba9cf64",
           "common:companyLibrary.confirmRemoveResource": "d4fc15072a51b697",
@@ -5867,7 +5867,7 @@
     ]
   },
   "ref-lint": {
-    "structure": "e6ea8e485e290580",
+    "structure": "374374a2af74a87e",
     "sections": [
       {
         "hash": "e906bfdb25eed560",
@@ -5916,7 +5916,7 @@
         }
       },
       {
-        "hash": "51ad070f079d11a2",
+        "hash": "33b488ad4fd2421c",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:calendar.generate.cancel": "bb9dbb406dcbd524",
@@ -5995,7 +5995,7 @@
         }
       },
       {
-        "hash": "115dccc5ca3cd82a",
+        "hash": "87f1bc929556d94c",
         "labels": {
           "common:aiActivity.clear": "5585ca453806844e",
           "common:context.newTask": "98df98ad7e73194b",
@@ -6060,7 +6060,7 @@
         }
       },
       {
-        "hash": "35e105d4d5774f64",
+        "hash": "c24c4d3d12eb1277",
         "labels": {
           "common:calendar.library.title": "5dba6b39c1427563",
           "common:companyLibrary.calendars": "5dba6b39c1427563",
@@ -6879,7 +6879,7 @@
         }
       },
       {
-        "hash": "0a0b5a778e648413",
+        "hash": "d2bd5810e074aa9b",
         "labels": {
           "common:calendar.countryName.none": "b55b095e4c94167c",
           "common:calendar.generate.button": "cbc076111e902369",
@@ -6907,7 +6907,7 @@
         }
       },
       {
-        "hash": "7ff4dbc39581defe",
+        "hash": "a3c85f6cea256268",
         "labels": {
           "common:apply": "3a04898a6b8b6e0f",
           "common:benchmark.phase.generate": "ef661f97e1cfb30c",
@@ -8436,7 +8436,7 @@
     ]
   },
   "ref-instellingen": {
-    "structure": "3d6ab77f928c9e39",
+    "structure": "c7b79d945c39b37d",
     "sections": [
       {
         "hash": "051bc307ed7b3899",
@@ -8560,7 +8560,7 @@
         }
       },
       {
-        "hash": "f9b1c8aba4283964",
+        "hash": "2d5660b10dbe9458",
         "labels": {
           "common:context.fitToProject": "d66f16477c0fd7ba",
           "common:settings.barSplitAlways": "c44513f41324dbd3",
@@ -8594,7 +8594,7 @@
         }
       },
       {
-        "hash": "fe2421752d213f1f",
+        "hash": "0bb44e946fecdf42",
         "labels": {
           "common:baseline.dialog.delete": "8b19518ff49b2e29",
           "common:context.delete": "8b19518ff49b2e29",
@@ -8758,7 +8758,7 @@
     ]
   },
   "ref-projectinfo": {
-    "structure": "b37ff12b8e678032",
+    "structure": "619548ec91a2b83c",
     "sections": [
       {
         "hash": "50361a64aea6b959",
@@ -8886,7 +8886,7 @@
         }
       },
       {
-        "hash": "d60c7b9bd1c1a4ec",
+        "hash": "97fcef3ea15c781c",
         "labels": {
           "common:calendar.countryName.AT": "54e4e194d906d0bd",
           "common:calendar.countryName.BE": "c9d48615f2ca3591",
@@ -8958,7 +8958,7 @@
         }
       },
       {
-        "hash": "c2d801143735683a",
+        "hash": "6c0f088c9297c9f3",
         "labels": {
           "common:schedulingProfile.title": "9fd9f249bab82d50"
         }
@@ -9259,7 +9259,7 @@
         }
       },
       {
-        "hash": "8bae7bd1a28aabb1",
+        "hash": "1ebb09f9c89b31b4",
         "labels": {
           "common:app.title": "165f04ca0baba208",
           "common:conventions.resumeFromActualElapsed.label": "bb22af86fb68b86b",
@@ -9387,7 +9387,7 @@
     ]
   },
   "ref-rapporttypes": {
-    "structure": "65449d9475e4e6bf",
+    "structure": "31123419591f05ad",
     "sections": [
       {
         "hash": "f5620320336c6a46",
@@ -10308,7 +10308,7 @@
         }
       },
       {
-        "hash": "513038b25870d07c",
+        "hash": "499595171a305f0c",
         "labels": {}
       }
     ]

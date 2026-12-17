@@ -124,7 +124,7 @@ assert.deepEqual(mergeProblems(withModel, rewritten.bytes), [], 'E16 voorbereide
 
 // De meting van 1023: het repo-voorbeeld is met verse resource-ids geschreven; de lezer
 // leidt die bij openen uit hun GlobalId af. Vóór PR 7 verloor de merge hier 36 hulp-GlobalIds.
-const office = model(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'), 'utf8'));
+const office = model(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
 const officeDomain = await openForeign(office), officeSave = await tryMerge(await rewrite(cloneDomain(officeDomain)), officeDomain.ifcSource!);
 assert(officeSave.ok, officeSave.ok ? '' : JSON.stringify(officeSave.error.cases));
 const before = rootGuids(office), after = rootGuids(officeSave.bytes);
@@ -192,8 +192,8 @@ for (const [label, bytes] of [['eigen', basis], ['kantoor', office]] as const) {
 
 // 1552: dezelfde identiteit in de bronvormcontrole, met alle kalenderwaarden nog exact.
 for (const file of [
-  'b5-lopend-oude-writer.ifc', 'oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc',
-  'oude-tags/v2026.9.0-urentaak-10-villa-wassenaar.ifc', 'urenperdag-oude-writer.ifc',
+  'b5-lopend-oude-writer.ifc', 'oude-tags/v2026.7.7-urentaak-plan-10.ifc',
+  'oude-tags/v2026.9.0-urentaak-plan-10.ifc', 'urenperdag-oude-writer.ifc',
   'vast-werk-oude-writer.ifc', 'werkdag-einde-main-bibliotheek.ifc',
 ]) {
   const bytes = model(readFileSync(join(root, 'tests/planning/fixtures', file), 'utf8'));

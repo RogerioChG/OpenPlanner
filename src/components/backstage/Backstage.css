@@ -120,6 +120,60 @@
   color: inherit;
   width: 100%;
 }
+.backstage-recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.backstage-recent-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+  color: var(--theme-text-muted);
+  font-family: inherit;
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.backstage-recent-clear:hover {
+  color: var(--theme-text);
+  border-color: var(--theme-accent);
+}
+.backstage-recent-row {
+  position: relative;
+}
+.backstage-recent-row .backstage-recent-item {
+  padding-right: calc(var(--sp-4) + 32px);
+}
+.backstage-recent-remove {
+  position: absolute;
+  top: 50%;
+  right: var(--sp-3);
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--theme-text-dim);
+  cursor: pointer;
+  opacity: 0;
+}
+.backstage-recent-row:hover .backstage-recent-remove,
+.backstage-recent-remove:focus-visible {
+  opacity: 1;
+}
+.backstage-recent-remove:hover {
+  background: var(--theme-surface-alt);
+  color: var(--theme-text);
+}
 .backstage-recent-item:hover {
   background: var(--theme-surface-alt);
   border-color: var(--theme-accent);
@@ -216,58 +270,11 @@
   color: var(--theme-text-dim);
 }
 
-/* Voorbeeld-tags */
-.backstage-example-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-}
-.backstage-example-tag {
-  font-size: var(--text-caption);
-  line-height: 1;
-  padding: 3px 7px;
-  border-radius: var(--radius-sm);
-  background: var(--theme-surface-alt);
-  border: 1px solid var(--theme-border);
-  color: var(--theme-text-dim);
-}
 .backstage-export-card:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Voorbeelden: showcase- vs. eenvoudig-groep */
-.backstage-example-heading {
-  margin: var(--sp-6) 0 var(--sp-3) 0;
-  font-family: var(--font-heading);
-  font-size: var(--text-body);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--theme-text-dim);
-}
-.backstage-example-heading:first-child { margin-top: 0; }
-.backstage-example-grid-showcase { max-width: 640px; }
-.backstage-example-card-showcase {
-  border-color: var(--theme-accent);
-  border-left-width: 3px;
-  background: var(--theme-surface-alt);
-}
-.backstage-example-badge {
-  display: inline-block;
-  margin-left: var(--sp-2);
-  font-family: var(--font-heading);
-  font-size: var(--text-caption);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  vertical-align: middle;
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
-  background: var(--theme-accent);
-  color: var(--theme-accent-contrast, #fff);
-}
 
 /* Form sections (project info) — de veld-styling zelf zit nu in het gedeelde
    ProjectInfoPanelContent (issue #19); dit is alleen nog de buitencontainer + actieknoppen. */

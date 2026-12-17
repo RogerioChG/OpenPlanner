@@ -393,8 +393,8 @@ async function main(): Promise<void> {
 
   {
     eq('G1 FEEDBACK_AVAILABLE en UPDATES_AVAILABLE uit in OpenPlanner', [FEEDBACK_AVAILABLE, UPDATES_AVAILABLE], [false, false]);
-    eq('G2 zonder feedbackknop heeft de rondleiding zes stappen (OpenPlanner)',
-      [TOUR_STEPS.length, TOUR_STEPS[TOUR_STEPS.length - 1]?.anchor], [6, 'backstage-examples']);
+    eq('G2 zonder feedbackknop heeft de rondleiding vijf stappen (OpenPlanner)',
+      [TOUR_STEPS.length, TOUR_STEPS[TOUR_STEPS.length - 1]?.anchor], [5, 'report-panel']);
   }
 
   if (diffs.length === 0) {

@@ -21,7 +21,7 @@ export const withWall = (text: string) => {
   return enc.encode(`${text.slice(0, at)}${WALL}\n${text.slice(at)}`);
 };
 
-export const PROGRESS_TASK = 'Demolish existing extension';
+export const PROGRESS_TASK = 'Task 0996';
 
 export interface RecordedExampleOptions {
   edit?: (input: WriteIFCInput) => void;
@@ -33,7 +33,7 @@ export interface RecordedExampleOptions {
 
 export async function recordedExample({ edit = () => {}, wall = true, progress, halfDay = false, statusClock }: RecordedExampleOptions = {}): Promise<Uint8Array<ArrayBuffer>> {
   const { buildWriteIFCInput } = await loadStore();
-  const example = new Uint8Array(readFileSync(join(root, 'public/examples/showcase-verbouwing-eengezinswoning.ifc')));
+  const example = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/showcase-klein.ifc')));
   const { store } = await openInStore(example, 'voorbeeld.ifc');
   if (halfDay) {
     const task = store.getState().tasks.find(t => t.name === PROGRESS_TASK)!;
@@ -54,7 +54,7 @@ export async function recordedExample({ edit = () => {}, wall = true, progress, 
     assert(progress < 1 || (done.actualStart && done.actualFinish && done.actualStart < done.actualFinish), 'werkelijke start vóór werkelijk einde');
   }
   const input = structuredClone(buildWriteIFCInput(store.getState(), 'merge'));
-  const task = input.tasks.find(t => t.name === 'Set up site')!;
+  const task = input.tasks.find(t => t.name === 'Task 0002')!;
   assert.notEqual(task.time.earlyStart, task.time.scheduleStart, 'de berekening wijkt af van de planstart');
   task.time = { ...task.time, earlyStart: task.time.scheduleStart };
   input.recordedSourceFormat = 'mspdi';
@@ -64,18 +64,18 @@ export async function recordedExample({ edit = () => {}, wall = true, progress, 
 
 export async function recordedPhaseExample(phaseDone: boolean): Promise<Uint8Array<ArrayBuffer>> {
   const { buildWriteIFCInput } = await loadStore();
-  const example = new Uint8Array(readFileSync(join(root, 'public/examples/showcase-verbouwing-eengezinswoning.ifc')));
+  const example = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/showcase-klein.ifc')));
   const { store } = await openInStore(example, 'voorbeeld.ifc');
   const byName = (name: string) => store.getState().tasks.find(t => t.name === name)!;
   store.getState().setStatusDate(byName(PROGRESS_TASK).time.earlyFinish.slice(0, 10));
-  for (const [name, progress] of [['Start of refurbishment', 1], ['Set up site', 1], [PROGRESS_TASK, phaseDone ? 1 : 0.5]] as const) {
+  for (const [name, progress] of [['Task 0385', 1], ['Task 0002', 1], [PROGRESS_TASK, phaseDone ? 1 : 0.5]] as const) {
     for (const step of progress === 1 ? [0.5, 1] : [progress]) {
       assert(store.getState().setTaskProgress(byName(name).id, step), `de voortgang van ${name} is gezet`);
       store.getState().runCPM();
     }
   }
   const input = structuredClone(buildWriteIFCInput(store.getState(), 'merge'));
-  const phase = input.tasks.find(t => t.name === '1. Preparation')!, milestone = input.tasks.find(t => t.name === 'Start of refurbishment')!;
+  const phase = input.tasks.find(t => t.name === 'Task 0001')!, milestone = input.tasks.find(t => t.name === 'Task 0385')!;
   assert(milestone.time.actualFinish && (phaseDone ? phase.time.actualFinish : phase.time.actualStart && !phase.time.actualFinish), 'de fase en de mijlpaal hebben hun voortgang');
   const shifted = input.tasks.find(t => !t.childIds.length && !t.isMilestone && !t.time.actualStart && t.time.earlyStart !== t.time.scheduleStart)!;
   shifted.time = { ...shifted.time, earlyStart: shifted.time.scheduleStart };

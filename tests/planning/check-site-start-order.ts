@@ -78,7 +78,7 @@ const storage = new MemoryStorage();
 storage.setItem('ops-defaultHolidayCountry', 'NL');
 const listeners: Record<string, ((event: unknown) => void)[]> = {};
 const held: (() => void)[] = [];
-const hostValues: Record<string, string> = { 'ops-constructionMode': 'false' };
+const hostValues: Record<string, string> = { 'ops-autoCalcCPM': 'false' };
 const hostCalls: string[] = [];
 const win: AnyRecord = {
   location: { search: '', hash: '', href: 'http://localhost/tools/planner/', origin: 'http://localhost', pathname: '/tools/planner/' },
@@ -140,9 +140,9 @@ check('2a de app start na het antwoord van de host', await waitFor(() => store()
 check('2b window.__OPDS_APP__ staat er na de hostlezing', siteApp() !== undefined);
 const names = siteApp() ? (await siteApp()!.definitions()).map((definition) => definition.name) : [];
 check('2c definitions() geeft de planner-tools', names.includes('planner_list_tasks'));
-eq('2d de bouwmodus van de host staat in localStorage', storage.getItem('ops-constructionMode'), 'false');
+eq('2d Automatisch berekenen van de host staat in localStorage', storage.getItem('ops-autoCalcCPM'), 'false');
 const calendar = store()?.getState().calendar;
-eq('2e de startkalender volgt de bouwmodus van de host', [calendar?.name, calendar?.holidays.length], ['Standaardkalender', 0]);
+eq('2e de startkalender volgt het land van de feestdagen', [calendar?.name, (calendar?.holidays.length ?? 0) > 0], ['Kalender NL', true]);
 check('2f de start schreef niets naar de host', !hostCalls.some((call) => !call.startsWith('get ')));
 
 if (failures === 0) console.log('OK: startvolgorde van de platformbouw met een host — alles groen');

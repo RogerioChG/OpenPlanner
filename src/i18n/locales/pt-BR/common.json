@@ -714,9 +714,6 @@
     "autoFitColumnsHint": "Cada coluna da grade de tarefas ajusta a largura ao seu conteúdo; uma coluna que você arrastar manualmente mantém a largura definida.",
     "autoCalcCPM": "Calcular automaticamente",
     "autoCalcCPMHint": "Recalcula o planejamento automaticamente assim que ele fica desatualizado, sem esperar pelo F5.",
-    "constructionModeSection": "Modo construção",
-    "constructionMode": "Ativar o modo construção",
-    "constructionModeHint": "Novos projetos recebem um calendário de obra com feriados holandeses, férias coletivas da construção e modelos de fases; os projetos existentes não mudam.",
     "scrollMode": "Rolagem e zoom",
     "scrollModePosition": "Posição",
     "scrollModeModifier": "Teclas",
@@ -830,7 +827,6 @@
       "documentChrome": "abas, documentos, projetos, alternar, trocar, tabs, pílula",
       "ribbonWheel": "faixa de opções, roda do mouse, aba, ribbon",
       "autoFitColumns": "coluna, largura da coluna, tabela, grade de tarefas, largura",
-      "constructionMode": "obra, construção, calendário de obra, feriados, férias coletivas, modelos, fases",
       "autoCalc": "calcular, recalcular, F5, CPM, planejamento, cronograma, automático",
       "taskTypes": "tipo de tarefa, Task Type, Duration Type, duração, trabalho, unidades, MS Project, P6",
       "mixedDayHour": "horas, dias, unidade de duração, planejamento por horas",
@@ -1391,15 +1387,7 @@
       "region": "Região",
       "regionNone": "Nacional",
       "regionFederal": "Federal",
-      "bouwvakLabel": "Férias da construção",
-      "bouwvak": {
-        "none": "Nenhuma",
-        "noord": "Norte",
-        "midden": "Centro",
-        "zuid": "Sul"
-      },
       "preview": "{{n}} feriados, {{from}}–{{to}}",
-      "bouwvakHint": "Datas indicativas — confirme junto à Bouwend Nederland",
       "apply": "Gerar",
       "cancel": "Cancelar"
     },
@@ -1491,7 +1479,6 @@
       "shiftPreset": "Turno",
       "breakHint": "Um intervalo entre duas faixas é uma pausa — ajuste os horários conforme necessário."
     },
-    "defaultConstructionName": "Calendário de construção NL",
     "defaultStandardName": "Calendário padrão",
     "countryCalendarName": "Calendário {{country}}"
   },
@@ -1691,8 +1678,6 @@
     "step4Body": "A faixa do histograma mostra a carga de recursos abaixo do Gantt — útil para detectar superalocações.",
     "step5Title": "Relatórios",
     "step5Body": "Na aba Relatório, você cria resumos imprimíveis do seu planejamento.",
-    "step6Title": "Projetos de exemplo",
-    "step6Body": "Em Arquivo → Exemplos, você encontra cronogramas prontos para começar ou aprender.",
     "previous": "Anterior",
     "next": "Próximo",
     "skip": "Pular",

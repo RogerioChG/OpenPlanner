@@ -59,7 +59,7 @@ await assert.rejects(readIfcBytesDetailed(bytes, {}, {
 }), error => error instanceof IfcParseError && error.reason === 'building-model');
 console.log('OK afwijkende bronbytes, hash, schema, indeling en leesselectie leveren geen herbruikbaar openingsbewijs');
 
-const ordinary = read('../../public/examples/03-kantoorgebouw-zuidas.ifc');
+const ordinary = read('../../tests/fixtures/planningen/plan-03.ifc');
 assert.equal((await readIfcBytesDetailed(ordinary, {}, { withMergeIndex: true })).openingReceipt, undefined);
 assert.equal((await readIfcBytesDetailed(bytes)).openingReceipt, undefined);
 console.log('OK gewoon IFC en openen zonder aanvraag leveren geen uitgebreide openingsindex');

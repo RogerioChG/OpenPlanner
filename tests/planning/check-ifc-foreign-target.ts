@@ -60,6 +60,7 @@ import { brokenNameFiles, commentFile, dataKopBestanden, paramDataFile, solFile,
 import { checkVoltooid } from './checkKit';
 import { oudeKop } from './ifcOudeKop';
 import { settledAfterOpen, until } from './scanNaOpenen';
+import { seedTestLibrary } from './proefBibliotheek';
 
 async function main(): Promise<void> {
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -105,7 +106,7 @@ async function main(): Promise<void> {
   const dec = (b: Uint8Array) => new TextDecoder('utf-8').decode(b);
   const bonsai = fileBytes('tests/fixtures/ifc-foreign/bonsai-4d.ifc');
   const eigenPlus = fileBytes('tests/fixtures/ifc-foreign/eigen-plus-model.ifc');
-  const showcase = fileBytes('public/examples/showcase-verbouwing-eengezinswoning.ifc');
+  const showcase = fileBytes('tests/fixtures/planningen/showcase-klein.ifc');
   // Gesloten bron: alleen een externe pset en haar property, zonder gebouwmodel.
   const externalPset = enc.encode(dec(showcase).replace('ENDSEC;\nEND-ISO-10303-21;',
     "#99001=IFCPROPERTYSINGLEVALUE('ExternVeld',$,IFCTEXT('behouden'),$);\n" +
@@ -1958,7 +1959,7 @@ async function main(): Promise<void> {
       // bestand van een ander programma. Op a026bed zei de grammatica 'valid' en schreven alle routes over het model heen.
       ...verstopteWandBestanden(ownText).map(([name, text]) => ({ name: `vreemd-${name}`, bytes: enc.encode(text), refuse: 'unreadable' as const })),
       ...['ohara', 'data'].map(naam => ({ name: `eigen-naam-v2026.7.12-${naam}`, refuse: null,
-        bytes: new Uint8Array(readFileSync(join(ROOT, `tests/planning/fixtures/oude-tags/v2026.7.12-${naam}-showcase-verbouwing-eengezinswoning.ifc`))) })),
+        bytes: new Uint8Array(readFileSync(join(ROOT, `tests/planning/fixtures/oude-tags/v2026.7.12-${naam}-showcase-klein.ifc`))) })),
     ];
     const cancelled = { ok: true, warnings: [], cancelled: true };
     // 9a. Handle-route (browser): Opslaan als, CSV-export en AutoSave, de doelen als stroom in stukken van 64 KiB.
@@ -2187,7 +2188,7 @@ async function main(): Promise<void> {
         ['geen Worker', () => null],
       ] as const;
       const csv = enc.encode('Naam;Duur\nFundering;5\n');
-      const ops01 = fileBytes('tests/planning/fixtures/tekstcodering/v2026.9.0-voorbeeld-10-villa-wassenaar.ifc');
+      const ops01 = fileBytes('tests/planning/fixtures/tekstcodering/v2026.9.0-voorbeeld-plan-10.ifc');
       const startsWithBom = (bytes: Uint8Array) => bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
       const cases: Array<{ name: string; bytes: Uint8Array; want?: Scan }> = [
         { name: 'eigen planning', bytes: showcase, want: 'no-model' },
@@ -2475,7 +2476,7 @@ async function main(): Promise<void> {
       ok('1c: de pset is volgens de open-scanner vreemd', scan.ok && scan.counts.V > 0);
       const oudFixture = readFileSync(join(ROOT, 'tests/fixtures/ifc-foreign/oud-eigen-0.1-plus-model.ifc'), 'utf8');
       const oudModel = new TextEncoder().encode(oudeKop('Villa') + oudFixture.slice(oudFixture.indexOf('\nDATA;\n') + 7)
-        .replace("'Set up site'", "'Pad C:\\S\\'"));
+        .replace("'Task 0002'", "'Pad C:\\S\\'"));
       eq('1c oud-model: oude kop, letterlijk pad op \\S\\ en een wand; de lezer weigert het als gebouwmodel',
         (() => { try { readIFC(new TextDecoder().decode(oudModel)); return 'opent'; } catch (e) { return (e as { reason?: string }).reason; } })(), 'building-model');
       const oudModelCrlf = new TextEncoder().encode(new TextDecoder().decode(oudModel).replace(/\n/g, '\r\n'));
@@ -2492,7 +2493,7 @@ async function main(): Promise<void> {
           const store = await open('eigen.ifc', showcase, null);
           const S = () => store.getState();
           S().addTask({ name: 'Wijziging voor export' });
-          const companyId = S().seedDemoLibrary();
+          const companyId = seedTestLibrary(store);
           S().setProject({ companyId, companyName: 'Proefbedrijf' });
           const projectPath = join(dir, `${name}-${route}-nieuw.ifc`);
           // De kiezer normaliseert de extensie; ook de CSV-route moet de bestaande IFC-bytes raken.
@@ -2523,7 +2524,7 @@ async function main(): Promise<void> {
       }
       // Ook een bestaand eigen bibliotheekbestand blijft een gewoon doel; geen vrijbrief op bestandsnaam.
       const libraryStore = await open('eigen.ifc', showcase, null);
-      const libraryId = libraryStore.getState().seedDemoLibrary();
+      const libraryId = seedTestLibrary(libraryStore);
       const library = libraryStore.getState().exportPoolIFC(libraryId)!;
       const libraryPath = join(dir, 'eigen-bibliotheek.ifc');
       writeFileSync(libraryPath, library);

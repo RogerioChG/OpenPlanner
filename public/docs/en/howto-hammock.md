@@ -38,4 +38,3 @@ Example: *Site cabin* gets SS from *Groundwork* (Monday 7 June 2027) and FF from
 
 - [Adding relations](docs://howto-relaties-leggen): the steps to add a relation of type SS or FF.
 - [Calculation options and conventions](docs://ref-rekenopties-en-conventies): what critical means and how float works.
-- [De Vaart Apartment Complex](examples://showcase-appartementencomplex.ifc): contains the hammock *Structural works tower A (LOE)*.

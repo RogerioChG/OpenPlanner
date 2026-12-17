@@ -30,7 +30,7 @@ const NOT_IN_KERN_PROJECT_FIELDS = [
 ];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const base = readIFC(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'), 'utf8'));
+const base = readIFC(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8'));
 
 function task(id: string, start: string, finish: string): Task {
   return {

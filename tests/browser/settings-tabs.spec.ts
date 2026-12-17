@@ -27,7 +27,7 @@ const GROUP_SETTINGS: Record<string, string[]> = {
   notation: ['dateNotation', 'timeNotation', 'dateMarkers', 'durationDisplay', 'weekStartDay'],
   timeline: ['compressNonWorkdays', 'quarterHourZoom', 'barSplitMode', 'scrollMode'],
   workspace: ['documentChrome', 'ribbonWheel', 'autoFitColumns'],
-  planning: ['constructionMode', 'autoCalc', 'taskTypes', 'mixedDayHour', 'dissolveSummaryMode'],
+  planning: ['autoCalc', 'taskTypes', 'mixedDayHour', 'dissolveSummaryMode'],
   notices: ['formatNotices'],
   advanced: ['aiMode', 'aiAutostart', 'debugTerminal', 'classicViewControls'],
   about: ['version', 'tour', 'stats', 'benchmark'],
@@ -646,7 +646,7 @@ test('de drie instellingen-ingangen delen groepen, zoeken en verborgen, bewaarde
   for (const fixture of [
     { path: 'tests/fixtures/ifc-foreign/bonsai-4d.ifc', foreign: true },
     { path: 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc', foreign: true },
-    { path: 'public/examples/03-kantoorgebouw-zuidas.ifc', foreign: false },
+    { path: 'tests/fixtures/planningen/plan-03.ifc', foreign: false },
   ]) {
     const text = await readFile(fixture.path, 'utf8');
     const before = await page.evaluate(async ({ text, name }) => {

@@ -4,11 +4,11 @@ Gereedschap voor de controle van nieuwe onderdelen, geen functie voor gebruikers
 browser op de dev-server (`npm run dev`), niet in Tauri-dev.
 
 ```
-http://<host>:<poort>/?open=examples/03-kantoorgebouw-zuidas.ifc&theme=dark
+http://<host>:<poort>/?open=tests/fixtures/planningen/plan-03.ifc&theme=dark
 ```
 
 - `open=<pad>` opent een bestand uit de repo; het pad begint bij de root. Meestal is dat een van de
-  voorbeeldprojecten in `examples/`. `..`, een absoluut pad en een backslash worden geweigerd. Codeer
+  testplanningen in `tests/fixtures/planningen/`. `..`, een absoluut pad en een backslash worden geweigerd. Codeer
   bijzondere tekens in de URL (`%20` voor een spatie).
 - `progressSheet=<pad>` werkt samen met `open=`: na het openen start de voortgangsimport met dat blad al
   ingelezen, zonder bestandskiezer.
@@ -31,7 +31,7 @@ http://<host>:<poort>/?open=examples/03-kantoorgebouw-zuidas.ifc&theme=dark
   gaat het welkomstvenster voor deze keer dicht.
 - `flag=<id>` zet een feature flag aan voor deze paginalading, bijv. `flag=ifcForeignContent`. Meer flags
   scheid je met een komma. De bewaarde keuze (`ops-featureFlags`) blijft staan; een onbekende id valt stil
-  weg. Voorbeeld: `?open=examples/03-kantoorgebouw-zuidas.ifc&flag=ifcForeignContent&theme=light`.
+  weg. Voorbeeld: `?open=tests/fixtures/planningen/plan-03.ifc&flag=ifcForeignContent&theme=light`.
 
 ## Hoe het werkt
 
@@ -50,11 +50,9 @@ Code: `src/utils/devOpenLink.ts` (ophalen en openen), het effect in `src/App.tsx
 
 ## Waar testbestanden staan
 
-In `examples/`: de voorbeeldprojecten die ook in de app zitten. Er is geen aparte map. De Vite-dev-server
-serveert elk bestand onder de projectroot, dus `examples/` is er zonder extra instelling. Een selectie
-staat ook in `public/examples/` (`npm run gen:examples`); die kopieën zijn gelijk aan de bron, dus het
-maakt niet uit welke de dev-server levert. Een build neemt `examples/` niet mee: `vite build` kopieert
-alleen `public/` en wat de code importeert, en de Tauri-app pakt alleen `dist/` in. Een eigen testbestand
+In `tests/fixtures/planningen/`: neutrale testplanningen (de app levert geen voorbeeldprojecten meer). De Vite-dev-server
+serveert elk bestand onder de projectroot, dus die map is er zonder extra instelling. Een build neemt hem niet mee:
+`vite build` kopieert alleen `public/` en wat de code importeert. Een eigen testbestand
 mag ook elders in de repo staan; zet er geen klantdata in, want de repo is openbaar.
 
 ## Niet in een productiebouw

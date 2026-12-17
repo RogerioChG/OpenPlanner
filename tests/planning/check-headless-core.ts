@@ -44,8 +44,7 @@ async function main(): Promise<void> {
   }
 
   const files = [
-    ...readdirSync(join(root, 'examples')).filter(f => f.endsWith('.ifc')).map(f => join(root, 'examples', f)),
-    ...readdirSync(join(root, 'public/examples')).filter(f => f.endsWith('.ifc')).map(f => join(root, 'public/examples', f)),
+    ...readdirSync(join(root, 'tests/fixtures/planningen')).filter(f => f.endsWith('.ifc')).map(f => join(root, 'tests/fixtures/planningen', f)),
   ];
   ok('0 er zijn voorbeeldbestanden', files.length >= 20, `${files.length}`);
 
@@ -417,7 +416,7 @@ async function main(): Promise<void> {
 
   // De blokkade op de historische eigen kop (1132) is weg, ook voor echte kernuitvoer.
   for (const name of ['ohara', 'data']) {
-    const text = readFileSync(join(root, `tests/planning/fixtures/oude-tags/v2026.7.12-${name}-showcase-verbouwing-eengezinswoning.ifc`), 'utf8');
+    const text = readFileSync(join(root, `tests/planning/fixtures/oude-tags/v2026.7.12-${name}-showcase-klein.ifc`), 'utf8');
     const doc = await openIfc(text);
     const written = doc.toIfc();
     ok(`8 ${name}: oude eigen planning schrijft en heropent met alle twintig taken`,
@@ -444,8 +443,8 @@ async function main(): Promise<void> {
   {
     const reference = JSON.parse(readFileSync(join(root, 'headless/server/main-reference.json'), 'utf8')) as
       { main: string; cases: Record<string, { ifc?: { status: number; sha256?: string } }> };
-    const oldOwn = ['v2026.7.7-urentaak-10-villa-wassenaar.ifc', 'v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc',
-      'v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'];
+    const oldOwn = ['v2026.7.7-urentaak-plan-10.ifc', 'v2026.7.12-data-showcase-klein.ifc',
+      'v2026.7.12-ohara-showcase-klein.ifc'];
     for (const file of oldOwn) {
       const source = readFileSync(join(root, 'tests/planning/fixtures/oude-tags', file));
       ok(`20 ${file}: het lopende werkschema heet nog Bouwplanning v1.0`, source.includes("'Bouwplanning v1.0'"));
@@ -626,7 +625,7 @@ async function main(): Promise<void> {
   const modelFixture = new Uint8Array(readFileSync(join(root, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
   const modelLines = (() => {
     const idOf = (line: string) => Number(/^#(\d+)=/.exec(line)?.[1] ?? NaN);
-    const own = readFileSync(join(root, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8').split('\n');
+    const own = readFileSync(join(root, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8').split('\n');
     const highestOwnId = Math.max(...own.map(idOf).filter(Number.isFinite));
     return utf8(modelFixture).split('\n').filter(line => idOf(line) > highestOwnId);
   })();
@@ -748,7 +747,7 @@ async function main(): Promise<void> {
   }
 
   {
-    const oldOps = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc'));
+    const oldOps = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc'));
     const own = readFileSync(files[0]);
     const nbsp = encoded('\u00a0');
     const leads: Array<[string, Uint8Array]> = [
@@ -873,7 +872,7 @@ async function main(): Promise<void> {
     }
     ok('18 de bytes-route bewaart alleen bij de twee oude woongebouw-bestanden, waar de scan een vreemd deel ziet (dus gemengd, besluit 5) en main het schrijven weigert, in elke vorm',
       kept === 2 * forms.length, String(kept));
-    ok('18 de regel is gepind op het hele corpus', pinned === corpus.length * forms.length && pinned >= 130, String(pinned));
+    ok('18 de regel is gepind op het hele corpus', pinned === corpus.length * forms.length && pinned >= 100, String(pinned));
   }
 
 

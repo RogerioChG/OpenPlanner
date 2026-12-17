@@ -12,7 +12,6 @@ import type { ExtensionImporter } from '@/state/slices/extensionSlice';
 import { supportsRecentFiles } from '@/services/fileAccess';
 import { siteStorageAvailable } from '@/services/fileAccess/siteHost';
 import { importWithExtension } from '@/extensions/retainActiveDocument';
-import { applyDemoLibraryToShowcaseProject } from '@/state/demoLibraryShowcase';
 import { buildImportLabels } from '@/i18n/importLabels';
 import type { ImportLabels } from '@/services/importTypes';
 import { isAnyDialogOpen } from '@/hooks/useDialogKeys';
@@ -117,7 +116,6 @@ export function Backstage() {
         <ActionItem disabled={startQuestionOpen} icon={<Icon id="file.new" size={14} />} label={tMenu('ribbon.new')} onClick={() => leave(() => { handleNewProject(); closeBackstage(); })} />
         <ActionItem disabled={startQuestionOpen} icon={<Icon id="file.open" size={14} />} label={tMenu('ribbon.open')} onClick={() => leave(() => { handleOpen(buildImportLabels(tCommon)); closeBackstage(); })} />
         <NavItem icon={<Icon id="project.recent" size={14} />} label={tMenu('backstage.recent')} active={section === 'recent'} onClick={() => goTo('recent')} />
-        <NavItem icon={<Icon id="file.examples" size={14} />} label={tMenu('backstage.examples')} active={section === 'examples'} onClick={() => goTo('examples')} tourAnchor="backstage-examples" />
         <ActionItem disabled={startQuestionOpen} icon={<Icon id="file.save" size={14} />} label={tMenu('ribbon.save')} onClick={() => leave(() => { handleSave(); closeBackstage(); })} />
         <ActionItem disabled={startQuestionOpen} icon={<Icon id="file.save-as" size={14} />} label={tMenu('backstage.saveAs')} onClick={() => leave(() => { handleSaveAs(); closeBackstage(); })} />
 
@@ -156,7 +154,6 @@ export function Backstage() {
 
       <main className="backstage-main">
         {section === 'recent' && <RecentSection />}
-        {section === 'examples' && <ExamplesSection />}
         {section === 'export' && <ExportSection />}
         {section === 'import' && <ImportSection />}
         {section === 'print' && (
@@ -239,6 +236,7 @@ function RecentSection() {
   const allRecentFiles = useAppStore(s => s.recentFiles);
   const recentFilesLoaded = useAppStore(s => s.recentFilesLoaded);
   const openRecentFile = useAppStore(s => s.openRecentFile);
+  const removeRecentFiles = useAppStore(s => s.removeRecentFiles);
   const setUI = useAppStore(s => s.setUI);
 
   const supported = supportsRecentFiles();
@@ -247,7 +245,19 @@ function RecentSection() {
 
   return (
     <>
-      <h2 className="backstage-title">{tMenu('backstage.recentTitle')}</h2>
+      <div className="backstage-recent-header">
+        <h2 className="backstage-title">{tMenu('backstage.recentTitle')}</h2>
+        {supported && recentFiles.length > 0 && (
+          <button
+            type="button"
+            className="backstage-recent-clear"
+            data-ops-recent-clear
+            onClick={() => void removeRecentFiles(recentFiles.map(e => e.id))}
+          >
+            <Icon id="edit.delete" size={13} /> {tMenu('backstage.recentClear')}
+          </button>
+        )}
+      </div>
       {supported && <p className="backstage-subtitle">{tMenu('backstage.recentSubtitle')}</p>}
       {!supported ? (
         <div className="backstage-empty" data-ops-recent-unavailable>{tMenu('backstage.recentUnavailable')}</div>
@@ -258,8 +268,8 @@ function RecentSection() {
       ) : (
         <div className="backstage-recent-list">
           {recentFiles.map(e => (
+            <div key={e.id} className="backstage-recent-row">
             <button
-              key={e.id}
               className="backstage-recent-item"
               onClick={() => {
                 void openRecentFile(e.id, buildImportLabels(tCommon));
@@ -274,122 +284,19 @@ function RecentSection() {
                 </span>
               </span>
             </button>
+            <button
+              type="button"
+              className="backstage-recent-remove"
+              data-ops-recent-remove={e.id}
+              aria-label={tMenu('backstage.recentRemove', { name: e.name })}
+              title={tMenu('backstage.recentRemove', { name: e.name })}
+              onClick={() => void removeRecentFiles([e.id])}
+            >
+              <Icon id="ui.close" size={14} />
+            </button>
+            </div>
           ))}
         </div>
-      )}
-    </>
-  );
-}
-
-interface ExampleEntry {
-  file: string;
-  name: string;
-  description: string;
-  category?: 'showcase' | 'basic';
-  tags?: string[];
-}
-
-function ExamplesSection() {
-  const { t: tMenu } = useTranslation('menu');
-  const { t: tCommon } = useTranslation('common');
-  const openExampleFromString = useAppStore(s => s.openExampleFromString);
-  const setUI = useAppStore(s => s.setUI);
-
-  const [examples, setExamples] = useState<ExampleEntry[] | null>(null);
-  const [error, setError] = useState(false);
-  const [loading, setLoading] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`${import.meta.env.BASE_URL}examples/manifest.json`)
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((data: { examples?: ExampleEntry[] }) => {
-        if (!cancelled) setExamples(Array.isArray(data.examples) ? data.examples : []);
-      })
-      .catch(err => {
-        console.error('[Voorbeelden] Manifest laden mislukt:', err);
-        if (!cancelled) setError(true);
-      });
-    return () => { cancelled = true; };
-  }, []);
-
-  const handleOpen = async (ex: ExampleEntry) => {
-    setLoading(ex.file);
-    try {
-      const res = await fetch(`${import.meta.env.BASE_URL}examples/${ex.file}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const content = await res.text();
-      await openExampleFromString(content, ex.name, buildImportLabels(tCommon));
-      if (ex.category === 'showcase') applyDemoLibraryToShowcaseProject();
-      setUI({ activeRibbonTab: 'start' });
-    } catch (err) {
-      console.error(`[Voorbeelden] Openen van "${ex.file}" mislukt:`, err);
-    } finally {
-      setLoading(null);
-    }
-  };
-
-  return (
-    <>
-      <h2 className="backstage-title">{tMenu('backstage.examplesTitle')}</h2>
-      <p className="backstage-subtitle">{tMenu('backstage.examplesSubtitle')}</p>
-      {error ? (
-        <div className="backstage-empty">{tMenu('backstage.examplesError')}</div>
-      ) : examples === null ? (
-        <div className="backstage-empty">{tMenu('backstage.examplesLoading')}</div>
-      ) : examples.length === 0 ? (
-        <div className="backstage-empty">{tMenu('backstage.examplesEmpty')}</div>
-      ) : (
-        <>
-          {(() => {
-            const showcases = examples.filter(e => e.category === 'showcase');
-            const basics = examples.filter(e => e.category !== 'showcase');
-            const card = (ex: ExampleEntry, showcase: boolean) => (
-              <button
-                key={ex.file}
-                className={`backstage-export-card${showcase ? ' backstage-example-card-showcase' : ''}`}
-                disabled={loading !== null}
-                onClick={() => void handleOpen(ex)}
-              >
-                <span className="backstage-export-icon"><Icon id="file.examples" size={20} /></span>
-                <span className="backstage-export-info">
-                  <h4>
-                    {ex.name}
-                    {showcase && <span className="backstage-example-badge">{tMenu('backstage.examplesShowcaseBadge')}</span>}
-                  </h4>
-                  <p>{ex.description}</p>
-                  {ex.tags && ex.tags.length > 0 && (
-                    <span className="backstage-example-tags">
-                      {ex.tags.map(tag => (
-                        <span key={tag} className="backstage-example-tag">{tag}</span>
-                      ))}
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-            return (
-              <>
-                {showcases.length > 0 && (
-                  <>
-                    <h3 className="backstage-example-heading">{tMenu('backstage.examplesShowcaseHeading')}</h3>
-                    <div className="backstage-export-grid backstage-example-grid-showcase">
-                      {showcases.map(ex => card(ex, true))}
-                    </div>
-                  </>
-                )}
-                {basics.length > 0 && (
-                  <>
-                    <h3 className="backstage-example-heading">{tMenu('backstage.examplesBasicHeading')}</h3>
-                    <div className="backstage-export-grid">
-                      {basics.map(ex => card(ex, false))}
-                    </div>
-                  </>
-                )}
-              </>
-            );
-          })()}
-        </>
       )}
     </>
   );

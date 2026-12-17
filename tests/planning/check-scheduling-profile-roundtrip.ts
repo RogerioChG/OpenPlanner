@@ -120,7 +120,7 @@ const CUSTOM: SchedulingProfile = {
   eq('11a alle vier klokplekken gevonden (anders vergelijkt 11 te veel weg of te weinig)', withoutClock(bare).split('<klok>').length - 1, 4);
   eq('11 standaardprofiel schrijft byte-identiek aan geen profiel',
     withoutClock(writeWithProfile(fixture({ schedulingProfile: builtInProfile('ops') }))), withoutClock(bare));
-  const dir = join(ROOT, 'public', 'examples');
+  const dir = join(ROOT, 'tests', 'fixtures', 'planningen');
   const files = readdirSync(dir).filter(f => f.endsWith('.ifc'));
   ok('12 er zijn voorbeeldbestanden om tegen te meten', files.length > 0);
   for (const f of files) {

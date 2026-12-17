@@ -111,16 +111,15 @@ async function main(): Promise<void> {
     };
   }
 
-  const s1Host = fakeHost({ 'ops-constructionMode': 'false', 'ops-showFloatBand': 'true' });
+  const s1Host = fakeHost({ 'ops-autoCalcCPM': 'false', 'ops-showFloatBand': 'true' });
   {
     browserStorage.clear();
     setHosts({ thema: 'light', settings: s1Host.settings });
     eq('S1 hydrateSiteHostSettings', await hydrateSiteHostSettings(200), 'geladen');
-    eq('S1 bouwmodus van de host staat in localStorage', browserStorage.getItem('ops-constructionMode'), 'false');
+    eq('S1 Automatisch berekenen van de host staat in localStorage', browserStorage.getItem('ops-autoCalcCPM'), 'false');
     check('S1 pagehide-haak geïnstalleerd', (winListeners.pagehide ?? []).length === 1);
     const { useAppStore } = await import('@/state/appStore');
-    const calendar = useAppStore.getState().calendar;
-    eq('S1 de startkalender volgt de bouwmodus van de host', [calendar.name, calendar.holidays.length], ['Standaardkalender', 0]);
+    eq('S1 de instelling van de host staat in de store', useAppStore.getState().ui.autoCalcCPM, false);
     eq('S1 en het thema van de host', useAppStore.getState().ui.uiTheme, 'light');
   }
 

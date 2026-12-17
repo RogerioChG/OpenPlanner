@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ESBUILD = join(ROOT, 'node_modules/.bin/esbuild');
-const EXAMPLE = join(ROOT, 'public/examples/showcase-appartementencomplex.ifc');
+const EXAMPLE = join(ROOT, 'tests/fixtures/planningen/showcase-groot.ifc');
 
 const opts = Object.fromEntries(process.argv.slice(2).map(a => {
   const m = /^--([^=]+)(?:=(.*))?$/.exec(a);
@@ -339,7 +339,7 @@ async function measureBrowser(name, file, fn = '__meet') {
   }
 }
 
-if (opts.out) writeFileSync(opts.out, `${JSON.stringify({ base: 'public/examples/showcase-appartementencomplex.ifc', settled: true, node: process.version, mergeRefusal, results }, null, 2)}\n`);
+if (opts.out) writeFileSync(opts.out, `${JSON.stringify({ base: 'tests/fixtures/planningen/showcase-groot.ifc', settled: true, node: process.version, mergeRefusal, results }, null, 2)}\n`);
 rmSync(work, { recursive: true, force: true });
 
 const failed = [

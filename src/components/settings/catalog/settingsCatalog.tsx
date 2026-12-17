@@ -6,7 +6,7 @@ import {
 } from '@/state/slices/types';
 import {
   saveAiAutostart, saveAllowMixedDayHour, saveAutoFitColumns, saveBarSplitMode, saveCompressNonWorkdays,
-  saveConstructionMode, saveCurrency, saveDateMarkers, saveDateNotation, saveDebugTerminalEnabled, saveDissolveSummaryMode, saveDocumentChromeStyle, saveDurationDisplay,
+  saveCurrency, saveDateMarkers, saveDateNotation, saveDebugTerminalEnabled, saveDissolveSummaryMode, saveDocumentChromeStyle, saveDurationDisplay,
   saveForeignChangesQuestion, saveFormatNoticeHidden, saveRibbonWheelSwitchesTabs, saveShowClassicViewControls, saveShowTaskTypes,
   saveTimeNotation, saveUIFontFamily, saveUIFontScale, saveZoomSettings, startTheme,
 } from '@/utils/settingsStore';
@@ -20,6 +20,7 @@ import { localTodayIso } from '@/utils/dateUtils';
 import { FORMAT_NOTICE_KINDS } from '@/services/formatNoticeKinds';
 import { ifcForeignContentEnabled } from '@/utils/featureFlags';
 import { applyAutoCalcCPM, applySetting, applyTheme } from '../applySetting';
+import { AUTO_CALC_CPM_DEFAULT } from '@/utils/settingsRegistry';
 import { LANGUAGE_OPTIONS, LanguageSelect } from '../settingControls';
 import {
   BarSplitVisual, CompressNonWorkdaysVisual, DocumentChromeVisual, DurationDisplayVisual, PositionDivisionVisual,
@@ -178,14 +179,9 @@ const ENTRIES: readonly SettingEntry[] = [
   },
 
   {
-    kind: 'toggle', id: 'constructionMode', group: 'planning', labelKey: 'settings.constructionMode',
-    hintKey: 'settings.constructionModeHint', keywordsKey: 'settings.keywords.constructionMode',
-    binding: bind('constructionMode', saveConstructionMode),
-  },
-  {
     kind: 'toggle', id: 'autoCalc', group: 'planning', labelKey: 'settings.autoCalcCPM', hintKey: 'settings.autoCalcCPMHint',
     keywordsKey: 'settings.keywords.autoCalc',
-    binding: { field: 'autoCalcCPM', apply: value => applyAutoCalcCPM(value as boolean) },
+    binding: { field: 'autoCalcCPM', apply: value => applyAutoCalcCPM(value as boolean), defaultValue: () => AUTO_CALC_CPM_DEFAULT },
   },
   {
     kind: 'toggle', id: 'taskTypes', group: 'planning', labelKey: 'settings.showTaskTypes', hintKey: 'settings.showTaskTypesHint',

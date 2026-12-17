@@ -52,7 +52,7 @@ async function main(): Promise<void> {
   const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
   const bytes = (s: string) => new TextEncoder().encode(s);
-  const IFC = readFileSync(join(process.cwd(), 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
+  const IFC = readFileSync(join(process.cwd(), 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
   const ASSETS: Record<string, Uint8Array> = {
     'img/nl/stap.webp': bytes('RIFF-nl'),
     'img/en/stap.webp': bytes('RIFF-en'),

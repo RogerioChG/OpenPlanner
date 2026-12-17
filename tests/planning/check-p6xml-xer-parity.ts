@@ -252,7 +252,7 @@ for (const variant of VARIANTS) {
 
 // ── Voorbeeldprojecten, met het P6-profiel ───────────────────────────────────────────────────────
 {
-  const dir = join(ROOT, 'public/examples');
+  const dir = join(ROOT, 'tests/fixtures/planningen');
   const files = readdirSync(dir).filter(f => f.endsWith('.ifc')).sort();
   eq('P0 voorbeeldprojecten gevonden', files.length >= 5, true);
   for (const file of files) {

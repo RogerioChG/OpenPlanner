@@ -71,7 +71,7 @@ async function outcome(input: WriteIFCInput, source: IfcSource) {
 
 try {
   const own = new Uint8Array(readFileSync(join(root, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')));
-  const office = readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc'), 'utf8');
+  const office = readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc'), 'utf8');
   const wall = [
     "#90001=IFCORGANIZATION($,'Arch',$,$,$);", "#90002=IFCAPPLICATION(#90001,'1','Revit','RVT');",
     "#90003=IFCPERSON($,'Ontwerper',$,$,$,$,$,$);", '#90004=IFCPERSONANDORGANIZATION(#90003,#90001,$);',
@@ -131,7 +131,7 @@ try {
   }
 
   await check('drie opslagscenario\'s schrijven en heropenen echt (modifiedAt, lege planstart, baseline zonder datum)', async () => {
-    const zorg = readFileSync(join(root, 'public/examples/08-zorgcentrum-de-linde.ifc'), 'utf8');
+    const zorg = readFileSync(join(root, 'tests/fixtures/planningen/plan-08.ifc'), 'utf8');
     const atZ = zorg.lastIndexOf('ENDSEC;');
     const zorgWand = new TextEncoder().encode(`${zorg.slice(0, atZ)}${wall}\n${zorg.slice(atZ)}`);
     const latin1 = new Uint8Array(readFileSync(join(root, 'tests/fixtures/ifc-foreign/latin1.ifc')));
@@ -260,17 +260,17 @@ try {
   // klok BASE, TZ=Europe/Amsterdam en seed 0x804. Referentie wordt nooit tijdens de check gemaakt.
   const writerReference: { name: string; bytes: number; sha256: string }[] = [
   {
-    "name": "03-kantoorgebouw-zuidas.ifc",
+    "name": "plan-03.ifc",
     "bytes": 86375,
     "sha256": "730410007944b6f0d10a82ac8a5c81ee013958b4879f4f64f999520f78cd8718"
   },
   {
-    "name": "10-villa-wassenaar.ifc",
+    "name": "plan-10.ifc",
     "bytes": 59137,
     "sha256": "5a2c4c53997e172af8a71d2e70aed83c04fa66d048ee848aad6e94f5c16cbf09"
   },
   {
-    "name": "showcase-verbouwing-eengezinswoning.ifc",
+    "name": "showcase-klein.ifc",
     "bytes": 32622,
     "sha256": "62b90d8aaade89669c2a4f75f47dcf280be241b81c2e3980a2609d120c33ebb8"
   }
@@ -279,7 +279,7 @@ try {
     const zone = process.env.TZ; process.env.TZ = 'Europe/Amsterdam';
     try {
       clock(); reseed(0x804);
-      const input = readIFC(readFileSync(join(root, 'public/examples', row.name), 'utf8'));
+      const input = readIFC(readFileSync(join(root, 'tests/fixtures/planningen', row.name), 'utf8'));
       const output = writeIFC(input);
       assert.equal(Buffer.byteLength(output), row.bytes);
       assert.equal(sha(output), row.sha256);

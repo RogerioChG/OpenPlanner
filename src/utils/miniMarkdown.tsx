@@ -9,7 +9,6 @@ function defaultResolveImage(src: string): string {
 
 interface MiniMarkdownHandlers {
   onNavigate: (target: string) => void;
-  onOpenExample?: (file: string) => void;
   onOpenProject?: (assetName: string) => void;
   onOpenSetting?: (settingId: string) => void;
   resolveImage?: (src: string) => string;
@@ -78,15 +77,7 @@ function renderLink(label: ReactNode, href: string, handlers: MiniMarkdownHandle
       </button>
     );
   }
-  const { onOpenExample, onOpenProject, onOpenSetting } = handlers;
-  if (href.startsWith('examples://') && onOpenExample) {
-    const file = href.slice('examples://'.length);
-    return (
-      <button key={key} type="button" className="help-link help-link-example" onClick={() => onOpenExample(file)}>
-        {label}
-      </button>
-    );
-  }
+  const { onOpenProject, onOpenSetting } = handlers;
   if (href.startsWith('project://') && onOpenProject) {
     const asset = href.slice('project://'.length);
     return (

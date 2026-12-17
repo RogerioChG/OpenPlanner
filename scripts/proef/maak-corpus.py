@@ -283,9 +283,9 @@ def maak(map_):
     model_bestand(map_, 'model-ifc2x3.ifc', 'IFC2X3')
     bonsai_4d(map_)
     twee_werkplannen(map_)
-    eigen_plus_model(map_, os.path.join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'),
+    eigen_plus_model(map_, os.path.join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'),
                      'eigen-plus-model.ifc')
-    eigen_plus_model(map_, os.path.join(ROOT, 'tests/planning/fixtures/oude-tags/v2026.9.0-10-villa-wassenaar.ifc'),
+    eigen_plus_model(map_, os.path.join(ROOT, 'tests/planning/fixtures/oude-tags/v2026.9.0-plan-10.ifc'),
                      'oud-eigen-0.1-plus-model.ifc')
     tekstbewerking(map_, 'bonsai-4d.ifc', 'crlf-commentaar.ifc', crlf_commentaar)
     tekstbewerking(map_, 'bonsai-4d.ifc', 'latin1.ifc', latin1)

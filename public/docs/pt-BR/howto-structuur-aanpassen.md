@@ -74,4 +74,3 @@ Enquanto a janela estiver aberta, nenhum atalho fora dela funciona, incluindo *D
 - [Salvando e inserindo modelos de EAP](docs://howto-wbs-sjablonen): reutilize uma fase inteira.
 - [Adicionando relações](docs://howto-relaties-leggen): vincule tarefas entre si.
 - [Selecionando, excluindo e desfazendo tarefas](docs://howto-taken-selecteren-verwijderen): reverta um movimento.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): quatro fases com suas subtarefas, do jeito que você as monta ao recuar.

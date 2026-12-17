@@ -271,7 +271,7 @@ test('desktopherstel: tweede herstart bij commitfout en opnieuw verwerpen bij wi
     sessionStorage.setItem(snapshot, ifc);
     sessionStorage.setItem('test-deny-desktop-commit', 'yes');
     return { manifest, snapshot };
-  }, readFileSync('public/examples/10-villa-wassenaar.ifc', 'utf8'));
+  }, readFileSync('tests/fixtures/planningen/plan-10.ifc', 'utf8'));
   const durable = () => page.evaluate(({ manifest, snapshot }) =>
     [sessionStorage.getItem(manifest), sessionStorage.getItem(snapshot)], keys);
   const before = await durable();

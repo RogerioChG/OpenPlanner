@@ -27,7 +27,6 @@ import type {
 import {
   getSetting,
   initTheme,
-  loadConstructionMode,
   loadFeatureFlags,
   TASK_TABLE_MIN_WIDTH,
   TASK_TABLE_MAX_WIDTH,
@@ -66,6 +65,8 @@ const SCROLL_MODES: ScrollMode[] = ['position', 'modifier', 'drag'];
 const POSITION_DIVISIONS: PositionDivision[] = ['left-right', 'top-bottom', 'corner'];
 const WEEK_START_DAYS: WeekStartDay[] = ['monday', 'sunday'];
 const DOCUMENT_CHROME_STYLES: DocumentChromeStyle[] = ['tabs', 'rail', 'switcher'];
+
+export const AUTO_CALC_CPM_DEFAULT = true;
 
 interface SettingDescriptor<K extends keyof UIState = keyof UIState> {
   key: string;
@@ -118,7 +119,7 @@ export const SETTINGS: SettingDescriptor[] = [
   setting({ key: 'showMiniMap', field: 'showMiniMap', parse: parseBoolean }),
   setting({ key: 'showClassicViewControls', field: 'showClassicViewControls', parse: parseBoolean }),
 
-  setting({ key: 'autoCalcCPM', field: 'autoCalcCPM', parse: parseBoolean }),
+  setting({ key: 'autoCalcCPM', field: 'autoCalcCPM', parse: raw => parseBoolean(raw) ?? AUTO_CALC_CPM_DEFAULT }),
 
   setting({ key: 'autoFitColumns', field: 'autoFitColumns', parse: parseBoolean }),
 
@@ -151,8 +152,6 @@ export async function loadAllSettings(): Promise<Partial<UIState>> {
 
   patch.uiTheme = await initTheme();
 
-  patch.constructionMode = loadConstructionMode();
-
   patch.barColorSelection = await loadBarColorSelection();
 
   for (const d of SETTINGS) {
@@ -169,7 +168,6 @@ export async function loadAllSettings(): Promise<Partial<UIState>> {
 export function settingFieldsByStorageKey(): ReadonlyMap<string, keyof UIState> {
   const map = new Map<string, keyof UIState>([
     ['ops-theme', 'uiTheme'],
-    ['ops-constructionMode', 'constructionMode'],
     ['ops-barColorSelection', 'barColorSelection'],
   ]);
   for (const d of SETTINGS) map.set(`ops-${d.key}`, d.field);

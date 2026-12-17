@@ -59,7 +59,7 @@ async function sourceProof(result: PreparedIfcWrite, input: WriteIFCInput) {
 }
 
 for (const [label, bytes] of [
-  ['kantoor', withModel('public/examples/03-kantoorgebouw-zuidas.ifc')],
+  ['kantoor', withModel('tests/fixtures/planningen/plan-03.ifc')],
   ['eigen-plus-model', read('tests/fixtures/ifc-foreign/eigen-plus-model.ifc')],
   ['oude-villa', withModel(TRIAS_FILES[3])],
 ] as const) {
@@ -316,7 +316,7 @@ await check('de nieuwe bron houdt de schrijfmomentopname vast bij later doorwerk
 });
 
 await check('zonder vreemd deel: gewone writer met en zonder bewerking, ook op oud bestand', async () => {
-  for (const file of ['public/examples/03-kantoorgebouw-zuidas.ifc', TRIAS_FILES[3]]) {
+  for (const file of ['tests/fixtures/planningen/plan-03.ifc', TRIAS_FILES[3]]) {
     const bytes = read(file), opened = await openForeign(bytes), source = (await openForeignRaw(bytes)).ifcSource!;
     assert.equal(opened.ifcSource, undefined, 'de app houdt van een gewone planning geen bron vast');
     assert.equal(source.foreign, false);

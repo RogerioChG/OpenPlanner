@@ -80,7 +80,7 @@ const RealDecoder = globalThis.TextDecoder;
 globalThis.TextDecoder = class extends RealDecoder {
   override decode(...args: Parameters<TextDecoder['decode']>) { events.push('hoofdthread decodeert'); return super.decode(...args); }
 } as typeof TextDecoder;
-const smallIfc = new Uint8Array(readFileSync(join(repo, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+const smallIfc = new Uint8Array(readFileSync(join(repo, 'tests/fixtures/planningen/plan-03.ifc')));
 
 events.length = 0;
 await readIfcBytesDetailed(smallIfc, {}, { createWorker: () => scriptedWorker(15) });
@@ -192,7 +192,7 @@ let rereads = 0;
 let literalWaits = 0;
 
 const deferralMismatches: string[] = [];
-const files = [join(repo, 'public/examples'), join(repo, 'tests')].flatMap(ifcFiles).sort();
+const files = [join(repo, 'tests/fixtures/planningen'), join(repo, 'tests')].flatMap(ifcFiles).sort();
 let proven = 0, unknown = 0, notScanned = 0;
 const mismatches: string[] = [];
 for (const path of files) {
@@ -226,7 +226,7 @@ check(`openen zonder op de scan te wachten geeft dezelfde lezing en na de scan d
 check(`een 0.1-bestand leest vooruit en wacht bij uitgesteld openen toch op de scan, met de lezing en bron van de wachtende route (${literalWaits} bestanden)`,
   deferralMismatches.length === 0 && literalWaits >= 10, `${literalWaits} bestanden`);
 
-const example = new Uint8Array(readFileSync(join(repo, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+const example = new Uint8Array(readFileSync(join(repo, 'tests/fixtures/planningen/plan-03.ifc')));
 const exampleText = new TextDecoder().decode(example);
 const encode = (text: string) => new TextEncoder().encode(text);
 {
@@ -246,7 +246,7 @@ const fallbacks: [string, Uint8Array][] = [
   ['een gebouwmodel (grammatica gestopt)', new Uint8Array(readFileSync(join(repo, 'tests/fixtures/ifc-foreign/model-ifc4.ifc')))],
   ['een eigen bestand plus model', new Uint8Array(readFileSync(join(repo, 'tests/fixtures/ifc-foreign/eigen-plus-model.ifc')))],
   ['een mislukte grammatica', encode(exampleText.replace('DATA;', 'DATA;\n#1=IFCX(\'open;'))],
-  ['projectgegevens in de instellingen', new Uint8Array(readFileSync(join(repo, 'tests/planning/fixtures/projectnaam-in-settings/03-kantoorgebouw-zuidas.ifc')))],
+  ['projectgegevens in de instellingen', new Uint8Array(readFileSync(join(repo, 'tests/planning/fixtures/projectnaam-in-settings/plan-03.ifc')))],
   ['een gemengd 0.1-bestand', encode(exampleText.replace("IFCAPPLICATION(#4,'0.2',", "IFCAPPLICATION(#4,'0.1',")
     .replace(/ENDSEC;\s*END-ISO-10303-21;\s*$/, "#90003=IFCAPPLICATION(#4,'2026','Revit','REVIT');\nENDSEC;\nEND-ISO-10303-21;\n"))],
 ];
@@ -255,7 +255,7 @@ for (const [label, bytes] of fallbacks) {
   check(`geen lezing vóór de scan bij ${label}`, read === undefined);
 }
 const ownOld = exampleText.replace("IFCAPPLICATION(#4,'0.2',", "IFCAPPLICATION(#4,'0.1',")
-  .replace("'Set up site'", "'Pad C:\\map\\bestand'");
+  .replace("'Task 0002'", "'Pad C:\\map\\bestand'");
 {
   const bytes = encode(ownOld);
   const factsOut: { value?: () => { planningTaskStepIds: ReadonlySet<string> } } = {};
@@ -288,7 +288,7 @@ const ownOld = exampleText.replace("IFCAPPLICATION(#4,'0.2',", "IFCAPPLICATION(#
       && requests.join() === 'letterlijk,gewoon' && opened.result.ifcSource?.foreign === true && names.includes('\\server\\map'),
     `${requests.join()} vreemd=${opened.result.ifcSource?.foreign} namen=${names.filter(name => name.includes('server')).join()}`);
 }
-const projectData = new TextDecoder().decode(readFileSync(join(repo, 'tests/planning/fixtures/projectnaam-in-settings/03-kantoorgebouw-zuidas.ifc')));
+const projectData = new TextDecoder().decode(readFileSync(join(repo, 'tests/planning/fixtures/projectnaam-in-settings/plan-03.ifc')));
 const projectDataFacts = await readIFCWithXerReconstruction(projectData, {}, { scanFactsOut: {} }).then(() => 'gelezen', (error: unknown) => error);
 check('de lezer leidt de planningstaken niet zelf af met projectgegevens in de instellingen',
   projectDataFacts instanceof ReaderScanFactsUnknown, String(projectDataFacts));
@@ -341,7 +341,7 @@ else {
   check('een scan met V-delen past niet', !readFitsScan(exampleRead, { ...exampleScan, counts: { ...exampleScan.counts, V: 1 } }));
   const fewer = { ...exampleScan, selection: { ...exampleScan.selection, tasks: exampleScan.selection.tasks.slice(1) } };
   check('een scan met een andere selectie van taken past niet', !readFitsScan(exampleRead, fewer));
-  const shifted = encode(exampleText.replace("'Set up site'", "'Pad C:\\S\\'"));
+  const shifted = encode(exampleText.replace("'Task 0002'", "'Pad C:\\S\\'"));
   const shiftedText = new TextDecoder().decode(shifted);
   const { early: shiftedEarly } = await early(shifted);
   const shiftedScan = scanForeign(shifted);

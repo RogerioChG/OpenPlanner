@@ -7,7 +7,7 @@ import { slotTableOf, type IfcSlotTable } from '@/services/ifc/ifcSlotTables';
 import { IFC_SCHEMA_TABLES } from './ifcSchemaTable';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const PIN_FILE = 'public/examples/showcase-verbouwing-eengezinswoning.ifc';
+export const PIN_FILE = 'tests/fixtures/planningen/showcase-klein.ifc';
 
 export const soort = (table: IfcSlotTable, k: number) => table.slots[k].soortVreemd ?? table.slots[k].soort;
 export function groupOf(table: IfcSlotTable, k: number): number[] | undefined {

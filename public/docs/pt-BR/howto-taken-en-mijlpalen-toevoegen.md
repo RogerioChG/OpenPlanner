@@ -45,11 +45,12 @@ Clique com o botão direito na tarefa e escolha *Adicionar subtarefa*. A nova ta
 
 ### Adicionar um marco
 
-1. Escolha *Página Inicial › Tarefas › Marco ▾* e depois *Marco de início*, *Marco de término* ou *Ponto de inspeção (obrigatório)*.
+1. Escolha *Página Inicial › Tarefas › Marco ▾* e depois *Marco*, *Marco de início*, *Marco de término* ou *Ponto de inspeção (obrigatório)*.
 2. Digite o nome e pressione Enter. A colocação segue a mesma regra de *Tarefa*.
 
-Os três tipos diferem assim:
+As quatro opções diferem assim:
 
+- Um *Marco* comum tem o tipo *Automático*: o aplicativo deduz pelos vínculos se ele pertence ao início ou ao fim do dia, como faz o MS Project. Com uma predecessora, ele fica onde essa predecessora termina. Escolha este quando não souber qual tipo usar.
 - Um *Marco de início* fica no início do dia, um *Marco de término* no final do dia. No Gantt, o losango fica à esquerda ou à direita da coluna do dia, respectivamente. Isso também importa para a sucessora. Suponha que um marco caia na terça-feira, 29 de setembro de 2026, e uma tarefa o siga com uma relação término-início: depois de um marco de início, essa tarefa começa na mesma terça-feira; depois de um marco de término, na quarta-feira, 30 de setembro.
 - Um *Ponto de inspeção (obrigatório)* é um marco de término com a categoria de trabalho *Inspeção* e a marcação *Obrigatório (contratual)*.
 
@@ -61,8 +62,8 @@ Se você desligá-lo novamente, a tarefa continua sendo uma tarefa comum com dur
 
 ### Outras formas
 
-- Ctrl+M (⌘+M em um Mac) cria um marco de término comum, usando a mesma rota de inserção da faixa de opções: abaixo da seleção na visualização em árvore, caso contrário no final. O novo marco fica selecionado e o painel *Propriedades* abre com o nome pronto para digitar.
-- Marcos comuns criados pela faixa de opções, por Ctrl+M ou pelo menu do botão direito recebem a categoria de trabalho *Outro*. Ctrl+M e o menu do botão direito criam um marco de término. Somente a escolha explícita de ponto de inspeção cria um marco obrigatório com a categoria de trabalho *Inspeção*.
+- Ctrl+M (⌘+M em um Mac) cria um marco comum (tipo *Automático*), usando a mesma rota de inserção da faixa de opções: abaixo da seleção na visualização em árvore, caso contrário no final. O novo marco fica selecionado e o painel *Propriedades* abre com o nome pronto para digitar.
+- Marcos comuns criados pela faixa de opções, por Ctrl+M ou pelo menu do botão direito recebem a categoria de trabalho *Outro*. Ctrl+M e o menu do botão direito criam um marco do tipo *Automático*. Somente a escolha explícita de ponto de inspeção cria um marco obrigatório com a categoria de trabalho *Inspeção*.
 - *Adicionar marco* no menu do botão direito de uma tarefa torna o marco uma subtarefa dessa tarefa, não uma tarefa irmã.
 
 ### Copiar uma tarefa ou um ramo inteiro
@@ -101,4 +102,3 @@ Uma nova tarefa ainda não altera as outras datas. A barra de status diz *Desatu
 - [Diálogo de tarefa e painel de propriedades](docs://ref-taak-eigenschappen): todos os campos de uma tarefa.
 - [Novo projeto e Configurações do projeto](docs://ref-projectinfo): começar com um modelo de fases.
 - [Menus de botão direito](docs://ref-contextmenus): todos os itens do menu de uma tarefa.
-- [Refurbishment & Extension of a Family Home](examples://showcase-verbouwing-eengezinswoning.ifc): um pequeno projeto de exemplo (*Arquivo › Exemplos*) com quatro fases, um marco de início e um marco de entrega obrigatório.

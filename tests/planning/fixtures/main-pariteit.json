@@ -6,9 +6,9 @@
  ],
  "bestanden": [
   {
-   "pad": "public/examples/03-kantoorgebouw-zuidas.ifc",
+   "pad": "tests/fixtures/planningen/plan-03.ifc",
    "invoerSha256": "84067e080b9bc4153b7205480f7df5af60168937c2b19e2369da3845ddbd05b5",
-   "filePath": "03-kantoorgebouw-zuidas.ifc",
+   "filePath": "plan-03.ifc",
    "opslaanSha256": "ffca9997404b93a0c84592819dd0eb2b43c51eafe240b25875b2b06ded05f681",
    "opslaanLengte": 86375,
    "meldingen": [],
@@ -23,14 +23,14 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [
       {
        "severity": "info",
        "messageKey": "notifications.browserCannotOverwrite",
        "params": {
-        "name": "03-kantoorgebouw-zuidas.ifc"
+        "name": "plan-03.ifc"
        },
        "helpArticleId": "uitleg-bestanden",
        "durationMs": 15000,
@@ -48,7 +48,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "kopie-03-kantoorgebouw-zuidas.ifc",
+     "filePath": "kopie-plan-03.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -63,7 +63,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -80,7 +80,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "<map>/03-kantoorgebouw-zuidas.ifc",
+     "filePath": "<map>/plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -98,7 +98,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -108,9 +108,9 @@
    ]
   },
   {
-   "pad": "public/examples/05-brugvervanging-n279.ifc",
+   "pad": "tests/fixtures/planningen/plan-05.ifc",
    "invoerSha256": "4c947b70d602b134c2e4851f5de1c3b13d371b1c218faa37c8caacf091b27680",
-   "filePath": "05-brugvervanging-n279.ifc",
+   "filePath": "plan-05.ifc",
    "opslaanSha256": "ac867de814f110bf3ff9fa998ac55e9e2cd0c37da1596d63b71fd4d9e7ca7dfc",
    "opslaanLengte": 52233,
    "meldingen": [],
@@ -125,7 +125,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "05-brugvervanging-n279.ifc",
+     "filePath": "plan-05.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -139,7 +139,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "kopie-05-brugvervanging-n279.ifc",
+     "filePath": "kopie-plan-05.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -154,7 +154,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "05-brugvervanging-n279.ifc",
+     "filePath": "plan-05.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -171,7 +171,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "<map>/05-brugvervanging-n279.ifc",
+     "filePath": "<map>/plan-05.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -189,7 +189,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "05-brugvervanging-n279.ifc",
+     "filePath": "plan-05.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -199,9 +199,9 @@
    ]
   },
   {
-   "pad": "public/examples/08-zorgcentrum-de-linde.ifc",
+   "pad": "tests/fixtures/planningen/plan-08.ifc",
    "invoerSha256": "adbddc0b8c5368791a7e0e1158216ca629129814dd161aefdb88d23299fe0eae",
-   "filePath": "08-zorgcentrum-de-linde.ifc",
+   "filePath": "plan-08.ifc",
    "opslaanSha256": "bf73243dacc2104141b50c8605e3778ed200c32a412d32303c5d9b4b22323273",
    "opslaanLengte": 70190,
    "meldingen": [],
@@ -216,7 +216,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "08-zorgcentrum-de-linde.ifc",
+     "filePath": "plan-08.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -230,7 +230,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "kopie-08-zorgcentrum-de-linde.ifc",
+     "filePath": "kopie-plan-08.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -245,7 +245,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "08-zorgcentrum-de-linde.ifc",
+     "filePath": "plan-08.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -262,7 +262,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "<map>/08-zorgcentrum-de-linde.ifc",
+     "filePath": "<map>/plan-08.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -280,7 +280,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "08-zorgcentrum-de-linde.ifc",
+     "filePath": "plan-08.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -290,9 +290,9 @@
    ]
   },
   {
-   "pad": "public/examples/10-villa-wassenaar.ifc",
+   "pad": "tests/fixtures/planningen/plan-10.ifc",
    "invoerSha256": "a850b09c6e31445ce545091e1fcbd6e0c8968ac9e9baebc96d850cfc62543d22",
-   "filePath": "10-villa-wassenaar.ifc",
+   "filePath": "plan-10.ifc",
    "opslaanSha256": "55c873489891f4a24822d41f90a0e6bb2dff93555bfb36fbac3e23fa249105a5",
    "opslaanLengte": 59137,
    "meldingen": [],
@@ -307,7 +307,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -321,7 +321,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "kopie-10-villa-wassenaar.ifc",
+     "filePath": "kopie-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -336,7 +336,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -353,7 +353,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "<map>/10-villa-wassenaar.ifc",
+     "filePath": "<map>/plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -371,7 +371,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -381,9 +381,9 @@
    ]
   },
   {
-   "pad": "public/examples/15-datacentrum-agriport.ifc",
+   "pad": "tests/fixtures/planningen/plan-15.ifc",
    "invoerSha256": "a3c0b602fbe3c4d0b72ddf31f8d212e9aa62d20ef580e50f4686362f21cb80ef",
-   "filePath": "15-datacentrum-agriport.ifc",
+   "filePath": "plan-15.ifc",
    "opslaanSha256": "d4fdf61532436ad2ef4dd37b68394124d8624418eb6a7d685c410c390d847621",
    "opslaanLengte": 56905,
    "meldingen": [],
@@ -398,7 +398,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "15-datacentrum-agriport.ifc",
+     "filePath": "plan-15.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -412,7 +412,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "kopie-15-datacentrum-agriport.ifc",
+     "filePath": "kopie-plan-15.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -427,7 +427,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "15-datacentrum-agriport.ifc",
+     "filePath": "plan-15.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -444,7 +444,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "<map>/15-datacentrum-agriport.ifc",
+     "filePath": "<map>/plan-15.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -462,7 +462,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "15-datacentrum-agriport.ifc",
+     "filePath": "plan-15.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -472,9 +472,9 @@
    ]
   },
   {
-   "pad": "public/examples/showcase-appartementencomplex.ifc",
+   "pad": "tests/fixtures/planningen/showcase-groot.ifc",
    "invoerSha256": "640148841af8121592aefa4f77d487516d1611b1f8276975f4e3d649939d26ca",
-   "filePath": "showcase-appartementencomplex.ifc",
+   "filePath": "showcase-groot.ifc",
    "opslaanSha256": "a69efe334de22ee7b6bf5cc7944fbaa0d2400dd6578f521089472e92d7b40405",
    "opslaanLengte": 481752,
    "meldingen": [],
@@ -489,7 +489,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "showcase-appartementencomplex.ifc",
+     "filePath": "showcase-groot.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -503,7 +503,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "kopie-showcase-appartementencomplex.ifc",
+     "filePath": "kopie-showcase-groot.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -518,7 +518,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "showcase-appartementencomplex.ifc",
+     "filePath": "showcase-groot.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -535,7 +535,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "<map>/showcase-appartementencomplex.ifc",
+     "filePath": "<map>/showcase-groot.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -553,7 +553,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "showcase-appartementencomplex.ifc",
+     "filePath": "showcase-groot.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -563,9 +563,9 @@
    ]
   },
   {
-   "pad": "public/examples/showcase-rijwoningen-de-akkers.ifc",
+   "pad": "tests/fixtures/planningen/showcase-middel.ifc",
    "invoerSha256": "535d01317fbb056da6f3d0870a8bd655dc445635b603ae1e4f46e3f6e9368b34",
-   "filePath": "showcase-rijwoningen-de-akkers.ifc",
+   "filePath": "showcase-middel.ifc",
    "opslaanSha256": "98c45ac140bf40a548b1dc77761851207c6c1fc96a3354d0180fe9ffb0dbdd75",
    "opslaanLengte": 169883,
    "meldingen": [],
@@ -580,7 +580,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "showcase-middel.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -594,7 +594,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "kopie-showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "kopie-showcase-middel.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -609,7 +609,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "showcase-middel.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -626,7 +626,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "<map>/showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "<map>/showcase-middel.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -644,7 +644,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "showcase-middel.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -654,9 +654,9 @@
    ]
   },
   {
-   "pad": "public/examples/showcase-verbouwing-eengezinswoning.ifc",
+   "pad": "tests/fixtures/planningen/showcase-klein.ifc",
    "invoerSha256": "3e2cd726595dafe9e36f22a3818d1f4c960324f27667e14e827bd249804d9660",
-   "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+   "filePath": "showcase-klein.ifc",
    "opslaanSha256": "62f296b5b02bd6fdd40f9ee0373822a783562da90e3564ab2022c7aa226d03df",
    "opslaanLengte": 32622,
    "meldingen": [],
@@ -671,7 +671,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -685,7 +685,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "kopie-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "kopie-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -700,7 +700,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -717,7 +717,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "<map>/showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "<map>/showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -735,7 +735,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -745,9 +745,9 @@
    ]
   },
   {
-   "pad": "examples/01-grachtenpand-amsterdam.ifc",
+   "pad": "tests/fixtures/planningen/plan-01.ifc",
    "invoerSha256": "b8df7c669c793759d613880531f4fc90a4a2b941c7eec43667abff160af62f7c",
-   "filePath": "01-grachtenpand-amsterdam.ifc",
+   "filePath": "plan-01.ifc",
    "opslaanSha256": "9cf4a88992f69ac6b7080bb51c07346aee6b216d7c97e4fcb118fae239972097",
    "opslaanLengte": 62158,
    "meldingen": [],
@@ -762,7 +762,7 @@
        "lengte": 62158
       }
      ],
-     "filePath": "01-grachtenpand-amsterdam.ifc",
+     "filePath": "plan-01.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -776,7 +776,7 @@
        "lengte": 62158
       }
      ],
-     "filePath": "kopie-01-grachtenpand-amsterdam.ifc",
+     "filePath": "kopie-plan-01.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -791,7 +791,7 @@
        "lengte": 62158
       }
      ],
-     "filePath": "01-grachtenpand-amsterdam.ifc",
+     "filePath": "plan-01.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -808,7 +808,7 @@
        "lengte": 62158
       }
      ],
-     "filePath": "<map>/01-grachtenpand-amsterdam.ifc",
+     "filePath": "<map>/plan-01.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -826,7 +826,7 @@
        "lengte": 62158
       }
      ],
-     "filePath": "01-grachtenpand-amsterdam.ifc",
+     "filePath": "plan-01.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -836,9 +836,9 @@
    ]
   },
   {
-   "pad": "examples/02-renovatie-basisschool.ifc",
+   "pad": "tests/fixtures/planningen/plan-02.ifc",
    "invoerSha256": "bdc7e72f8f16f51a6c137101acc2ba1697966bb5b573360f5472fb5978d6700e",
-   "filePath": "02-renovatie-basisschool.ifc",
+   "filePath": "plan-02.ifc",
    "opslaanSha256": "a0f42e5b2384ffeb0085180f00a803a7ec2dd7debc6f3229fc96cc52cb948c34",
    "opslaanLengte": 40443,
    "meldingen": [],
@@ -853,7 +853,7 @@
        "lengte": 40443
       }
      ],
-     "filePath": "02-renovatie-basisschool.ifc",
+     "filePath": "plan-02.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -867,7 +867,7 @@
        "lengte": 40443
       }
      ],
-     "filePath": "kopie-02-renovatie-basisschool.ifc",
+     "filePath": "kopie-plan-02.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -882,7 +882,7 @@
        "lengte": 40443
       }
      ],
-     "filePath": "02-renovatie-basisschool.ifc",
+     "filePath": "plan-02.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -899,7 +899,7 @@
        "lengte": 40443
       }
      ],
-     "filePath": "<map>/02-renovatie-basisschool.ifc",
+     "filePath": "<map>/plan-02.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -917,7 +917,7 @@
        "lengte": 40443
       }
      ],
-     "filePath": "02-renovatie-basisschool.ifc",
+     "filePath": "plan-02.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -927,9 +927,9 @@
    ]
   },
   {
-   "pad": "examples/03-kantoorgebouw-zuidas.ifc",
+   "pad": "tests/fixtures/planningen/plan-03.ifc",
    "invoerSha256": "84067e080b9bc4153b7205480f7df5af60168937c2b19e2369da3845ddbd05b5",
-   "filePath": "03-kantoorgebouw-zuidas.ifc",
+   "filePath": "plan-03.ifc",
    "opslaanSha256": "ffca9997404b93a0c84592819dd0eb2b43c51eafe240b25875b2b06ded05f681",
    "opslaanLengte": 86375,
    "meldingen": [],
@@ -944,7 +944,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -958,7 +958,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "kopie-03-kantoorgebouw-zuidas.ifc",
+     "filePath": "kopie-plan-03.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -973,7 +973,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -990,7 +990,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "<map>/03-kantoorgebouw-zuidas.ifc",
+     "filePath": "<map>/plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1008,7 +1008,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1018,9 +1018,9 @@
    ]
   },
   {
-   "pad": "examples/04-appartementen-eindhoven.ifc",
+   "pad": "tests/fixtures/planningen/plan-04.ifc",
    "invoerSha256": "7420e39b7e8a45c4667f2c558ae864af84fee9333b6a0841d10b3bd25dff304b",
-   "filePath": "04-appartementen-eindhoven.ifc",
+   "filePath": "plan-04.ifc",
    "opslaanSha256": "0c28eca5d25bd0070c218da639a175c078dbef4c7ba6fbadee00c1eb69095a1b",
    "opslaanLengte": 53781,
    "meldingen": [],
@@ -1035,7 +1035,7 @@
        "lengte": 53781
       }
      ],
-     "filePath": "04-appartementen-eindhoven.ifc",
+     "filePath": "plan-04.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1049,7 +1049,7 @@
        "lengte": 53781
       }
      ],
-     "filePath": "kopie-04-appartementen-eindhoven.ifc",
+     "filePath": "kopie-plan-04.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1064,7 +1064,7 @@
        "lengte": 53781
       }
      ],
-     "filePath": "04-appartementen-eindhoven.ifc",
+     "filePath": "plan-04.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1081,7 +1081,7 @@
        "lengte": 53781
       }
      ],
-     "filePath": "<map>/04-appartementen-eindhoven.ifc",
+     "filePath": "<map>/plan-04.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1099,7 +1099,7 @@
        "lengte": 53781
       }
      ],
-     "filePath": "04-appartementen-eindhoven.ifc",
+     "filePath": "plan-04.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1109,9 +1109,9 @@
    ]
   },
   {
-   "pad": "examples/05-brugvervanging-n279.ifc",
+   "pad": "tests/fixtures/planningen/plan-05.ifc",
    "invoerSha256": "4c947b70d602b134c2e4851f5de1c3b13d371b1c218faa37c8caacf091b27680",
-   "filePath": "05-brugvervanging-n279.ifc",
+   "filePath": "plan-05.ifc",
    "opslaanSha256": "ac867de814f110bf3ff9fa998ac55e9e2cd0c37da1596d63b71fd4d9e7ca7dfc",
    "opslaanLengte": 52233,
    "meldingen": [],
@@ -1126,7 +1126,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "05-brugvervanging-n279.ifc",
+     "filePath": "plan-05.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1140,7 +1140,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "kopie-05-brugvervanging-n279.ifc",
+     "filePath": "kopie-plan-05.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1155,7 +1155,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "05-brugvervanging-n279.ifc",
+     "filePath": "plan-05.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1172,7 +1172,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "<map>/05-brugvervanging-n279.ifc",
+     "filePath": "<map>/plan-05.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1190,7 +1190,7 @@
        "lengte": 52233
       }
      ],
-     "filePath": "05-brugvervanging-n279.ifc",
+     "filePath": "plan-05.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1200,9 +1200,9 @@
    ]
   },
   {
-   "pad": "examples/06-parkeergarage-utrecht.ifc",
+   "pad": "tests/fixtures/planningen/plan-06.ifc",
    "invoerSha256": "3f51af0bd42404527ab3f4cc37f9a556413206c20122aa92e323c5f7bc0fa8f3",
-   "filePath": "06-parkeergarage-utrecht.ifc",
+   "filePath": "plan-06.ifc",
    "opslaanSha256": "6113f8fba34d0a2c879890ad964c6453db98bc1e20abf0c64fdecba42319ce49",
    "opslaanLengte": 47626,
    "meldingen": [],
@@ -1217,7 +1217,7 @@
        "lengte": 47626
       }
      ],
-     "filePath": "06-parkeergarage-utrecht.ifc",
+     "filePath": "plan-06.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1231,7 +1231,7 @@
        "lengte": 47626
       }
      ],
-     "filePath": "kopie-06-parkeergarage-utrecht.ifc",
+     "filePath": "kopie-plan-06.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1246,7 +1246,7 @@
        "lengte": 47626
       }
      ],
-     "filePath": "06-parkeergarage-utrecht.ifc",
+     "filePath": "plan-06.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1263,7 +1263,7 @@
        "lengte": 47626
       }
      ],
-     "filePath": "<map>/06-parkeergarage-utrecht.ifc",
+     "filePath": "<map>/plan-06.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1281,7 +1281,7 @@
        "lengte": 47626
       }
      ],
-     "filePath": "06-parkeergarage-utrecht.ifc",
+     "filePath": "plan-06.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1291,9 +1291,9 @@
    ]
   },
   {
-   "pad": "examples/07-industriehal-venlo.ifc",
+   "pad": "tests/fixtures/planningen/plan-07.ifc",
    "invoerSha256": "05d7b1cd39f1ad09d1812df137a84971cfa4fc5cc2493739f30fdee82d8fd012",
-   "filePath": "07-industriehal-venlo.ifc",
+   "filePath": "plan-07.ifc",
    "opslaanSha256": "e43f82bf50201178026a829722867b2ff0354e94721b2e43e1f1bbaf5120b4fb",
    "opslaanLengte": 39656,
    "meldingen": [],
@@ -1308,7 +1308,7 @@
        "lengte": 39656
       }
      ],
-     "filePath": "07-industriehal-venlo.ifc",
+     "filePath": "plan-07.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1322,7 +1322,7 @@
        "lengte": 39656
       }
      ],
-     "filePath": "kopie-07-industriehal-venlo.ifc",
+     "filePath": "kopie-plan-07.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1337,7 +1337,7 @@
        "lengte": 39656
       }
      ],
-     "filePath": "07-industriehal-venlo.ifc",
+     "filePath": "plan-07.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1354,7 +1354,7 @@
        "lengte": 39656
       }
      ],
-     "filePath": "<map>/07-industriehal-venlo.ifc",
+     "filePath": "<map>/plan-07.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1372,7 +1372,7 @@
        "lengte": 39656
       }
      ],
-     "filePath": "07-industriehal-venlo.ifc",
+     "filePath": "plan-07.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1382,9 +1382,9 @@
    ]
   },
   {
-   "pad": "examples/08-zorgcentrum-de-linde.ifc",
+   "pad": "tests/fixtures/planningen/plan-08.ifc",
    "invoerSha256": "adbddc0b8c5368791a7e0e1158216ca629129814dd161aefdb88d23299fe0eae",
-   "filePath": "08-zorgcentrum-de-linde.ifc",
+   "filePath": "plan-08.ifc",
    "opslaanSha256": "bf73243dacc2104141b50c8605e3778ed200c32a412d32303c5d9b4b22323273",
    "opslaanLengte": 70190,
    "meldingen": [],
@@ -1399,7 +1399,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "08-zorgcentrum-de-linde.ifc",
+     "filePath": "plan-08.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1413,7 +1413,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "kopie-08-zorgcentrum-de-linde.ifc",
+     "filePath": "kopie-plan-08.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1428,7 +1428,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "08-zorgcentrum-de-linde.ifc",
+     "filePath": "plan-08.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1445,7 +1445,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "<map>/08-zorgcentrum-de-linde.ifc",
+     "filePath": "<map>/plan-08.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1463,7 +1463,7 @@
        "lengte": 70190
       }
      ],
-     "filePath": "08-zorgcentrum-de-linde.ifc",
+     "filePath": "plan-08.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1473,9 +1473,9 @@
    ]
   },
   {
-   "pad": "examples/09-rioolvervanging-delft.ifc",
+   "pad": "tests/fixtures/planningen/plan-09.ifc",
    "invoerSha256": "3a10c85a56fb07db2e5f213950dd64e22d01acf4aedb867f1acbaf02dbb0f5ec",
-   "filePath": "09-rioolvervanging-delft.ifc",
+   "filePath": "plan-09.ifc",
    "opslaanSha256": "fc3cc493662fab1fe870560067c2615b75dd164a7b60d4f569a8d08be9706aad",
    "opslaanLengte": 29860,
    "meldingen": [],
@@ -1490,7 +1490,7 @@
        "lengte": 29860
       }
      ],
-     "filePath": "09-rioolvervanging-delft.ifc",
+     "filePath": "plan-09.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1504,7 +1504,7 @@
        "lengte": 29860
       }
      ],
-     "filePath": "kopie-09-rioolvervanging-delft.ifc",
+     "filePath": "kopie-plan-09.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1519,7 +1519,7 @@
        "lengte": 29860
       }
      ],
-     "filePath": "09-rioolvervanging-delft.ifc",
+     "filePath": "plan-09.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1536,7 +1536,7 @@
        "lengte": 29860
       }
      ],
-     "filePath": "<map>/09-rioolvervanging-delft.ifc",
+     "filePath": "<map>/plan-09.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1554,7 +1554,7 @@
        "lengte": 29860
       }
      ],
-     "filePath": "09-rioolvervanging-delft.ifc",
+     "filePath": "plan-09.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1564,9 +1564,9 @@
    ]
   },
   {
-   "pad": "examples/10-villa-wassenaar.ifc",
+   "pad": "tests/fixtures/planningen/plan-10.ifc",
    "invoerSha256": "a850b09c6e31445ce545091e1fcbd6e0c8968ac9e9baebc96d850cfc62543d22",
-   "filePath": "10-villa-wassenaar.ifc",
+   "filePath": "plan-10.ifc",
    "opslaanSha256": "55c873489891f4a24822d41f90a0e6bb2dff93555bfb36fbac3e23fa249105a5",
    "opslaanLengte": 59137,
    "meldingen": [],
@@ -1581,7 +1581,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1595,7 +1595,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "kopie-10-villa-wassenaar.ifc",
+     "filePath": "kopie-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1610,7 +1610,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1627,7 +1627,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "<map>/10-villa-wassenaar.ifc",
+     "filePath": "<map>/plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1645,7 +1645,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1655,9 +1655,9 @@
    ]
   },
   {
-   "pad": "examples/11-sporthal-amstelveen.ifc",
+   "pad": "tests/fixtures/planningen/plan-11.ifc",
    "invoerSha256": "807858f1197e224ac5109d5c786b6029a0b65c7e55b81bfc18bd416af92f19a6",
-   "filePath": "11-sporthal-amstelveen.ifc",
+   "filePath": "plan-11.ifc",
    "opslaanSha256": "8fd568697aa0602332e339290973aa516429c1738f8808dc57c8ac50b5268853",
    "opslaanLengte": 38718,
    "meldingen": [],
@@ -1672,7 +1672,7 @@
        "lengte": 38718
       }
      ],
-     "filePath": "11-sporthal-amstelveen.ifc",
+     "filePath": "plan-11.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1686,7 +1686,7 @@
        "lengte": 38718
       }
      ],
-     "filePath": "kopie-11-sporthal-amstelveen.ifc",
+     "filePath": "kopie-plan-11.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1701,7 +1701,7 @@
        "lengte": 38718
       }
      ],
-     "filePath": "11-sporthal-amstelveen.ifc",
+     "filePath": "plan-11.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1718,7 +1718,7 @@
        "lengte": 38718
       }
      ],
-     "filePath": "<map>/11-sporthal-amstelveen.ifc",
+     "filePath": "<map>/plan-11.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1736,7 +1736,7 @@
        "lengte": 38718
       }
      ],
-     "filePath": "11-sporthal-amstelveen.ifc",
+     "filePath": "plan-11.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1746,9 +1746,9 @@
    ]
   },
   {
-   "pad": "examples/12-windturbine-offshore.ifc",
+   "pad": "tests/fixtures/planningen/plan-12.ifc",
    "invoerSha256": "cb700b2fdac4dd424ba3f4fd3d62ae8db8977660c824eb3c088ba8cffeb0ffd1",
-   "filePath": "12-windturbine-offshore.ifc",
+   "filePath": "plan-12.ifc",
    "opslaanSha256": "6cb09ad46294d06456bcb32e4e670e2f0ace3932a6a7d78f9498a07681edd1d2",
    "opslaanLengte": 44065,
    "meldingen": [],
@@ -1763,7 +1763,7 @@
        "lengte": 44065
       }
      ],
-     "filePath": "12-windturbine-offshore.ifc",
+     "filePath": "plan-12.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1777,7 +1777,7 @@
        "lengte": 44065
       }
      ],
-     "filePath": "kopie-12-windturbine-offshore.ifc",
+     "filePath": "kopie-plan-12.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1792,7 +1792,7 @@
        "lengte": 44065
       }
      ],
-     "filePath": "12-windturbine-offshore.ifc",
+     "filePath": "plan-12.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1809,7 +1809,7 @@
        "lengte": 44065
       }
      ],
-     "filePath": "<map>/12-windturbine-offshore.ifc",
+     "filePath": "<map>/plan-12.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1827,7 +1827,7 @@
        "lengte": 44065
       }
      ],
-     "filePath": "12-windturbine-offshore.ifc",
+     "filePath": "plan-12.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1837,9 +1837,9 @@
    ]
   },
   {
-   "pad": "examples/13-supermarkt-albert-heijn.ifc",
+   "pad": "tests/fixtures/planningen/plan-13.ifc",
    "invoerSha256": "a572ba070f4f501f291e4eb927220c1e5abc98ae688d20e14c08fbd4b4951e7e",
-   "filePath": "13-supermarkt-albert-heijn.ifc",
+   "filePath": "plan-13.ifc",
    "opslaanSha256": "17fdcae5c6747ead8e60981e631f15a75f6f290fd0f44ead02c252da13b54ac9",
    "opslaanLengte": 28634,
    "meldingen": [],
@@ -1854,7 +1854,7 @@
        "lengte": 28634
       }
      ],
-     "filePath": "13-supermarkt-albert-heijn.ifc",
+     "filePath": "plan-13.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1868,7 +1868,7 @@
        "lengte": 28634
       }
      ],
-     "filePath": "kopie-13-supermarkt-albert-heijn.ifc",
+     "filePath": "kopie-plan-13.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1883,7 +1883,7 @@
        "lengte": 28634
       }
      ],
-     "filePath": "13-supermarkt-albert-heijn.ifc",
+     "filePath": "plan-13.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1900,7 +1900,7 @@
        "lengte": 28634
       }
      ],
-     "filePath": "<map>/13-supermarkt-albert-heijn.ifc",
+     "filePath": "<map>/plan-13.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1918,7 +1918,7 @@
        "lengte": 28634
       }
      ],
-     "filePath": "13-supermarkt-albert-heijn.ifc",
+     "filePath": "plan-13.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1928,9 +1928,9 @@
    ]
   },
   {
-   "pad": "examples/14-fietstunnel-arnhem.ifc",
+   "pad": "tests/fixtures/planningen/plan-14.ifc",
    "invoerSha256": "53d27ad83bc574e84ba4dc218b1cb3484bee2a5bc06162e3bad04fe85606e0af",
-   "filePath": "14-fietstunnel-arnhem.ifc",
+   "filePath": "plan-14.ifc",
    "opslaanSha256": "d9d41338a76c0b785672fbee9ea47808e024e0c50f00615f2a73b466da989339",
    "opslaanLengte": 36078,
    "meldingen": [],
@@ -1945,7 +1945,7 @@
        "lengte": 36078
       }
      ],
-     "filePath": "14-fietstunnel-arnhem.ifc",
+     "filePath": "plan-14.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -1959,7 +1959,7 @@
        "lengte": 36078
       }
      ],
-     "filePath": "kopie-14-fietstunnel-arnhem.ifc",
+     "filePath": "kopie-plan-14.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -1974,7 +1974,7 @@
        "lengte": 36078
       }
      ],
-     "filePath": "14-fietstunnel-arnhem.ifc",
+     "filePath": "plan-14.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -1991,7 +1991,7 @@
        "lengte": 36078
       }
      ],
-     "filePath": "<map>/14-fietstunnel-arnhem.ifc",
+     "filePath": "<map>/plan-14.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2009,7 +2009,7 @@
        "lengte": 36078
       }
      ],
-     "filePath": "14-fietstunnel-arnhem.ifc",
+     "filePath": "plan-14.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2019,9 +2019,9 @@
    ]
   },
   {
-   "pad": "examples/15-datacentrum-agriport.ifc",
+   "pad": "tests/fixtures/planningen/plan-15.ifc",
    "invoerSha256": "a3c0b602fbe3c4d0b72ddf31f8d212e9aa62d20ef580e50f4686362f21cb80ef",
-   "filePath": "15-datacentrum-agriport.ifc",
+   "filePath": "plan-15.ifc",
    "opslaanSha256": "d4fdf61532436ad2ef4dd37b68394124d8624418eb6a7d685c410c390d847621",
    "opslaanLengte": 56905,
    "meldingen": [],
@@ -2036,7 +2036,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "15-datacentrum-agriport.ifc",
+     "filePath": "plan-15.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2050,7 +2050,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "kopie-15-datacentrum-agriport.ifc",
+     "filePath": "kopie-plan-15.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2065,7 +2065,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "15-datacentrum-agriport.ifc",
+     "filePath": "plan-15.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2082,7 +2082,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "<map>/15-datacentrum-agriport.ifc",
+     "filePath": "<map>/plan-15.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2100,7 +2100,7 @@
        "lengte": 56905
       }
      ],
-     "filePath": "15-datacentrum-agriport.ifc",
+     "filePath": "plan-15.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2110,9 +2110,9 @@
    ]
   },
   {
-   "pad": "examples/16-dijkversterking-markermeerdijk.ifc",
+   "pad": "tests/fixtures/planningen/plan-16.ifc",
    "invoerSha256": "41f0bfbd1650b18a1ffa9098b8fc753a62893430925b9b9a90b0aec5101a9376",
-   "filePath": "16-dijkversterking-markermeerdijk.ifc",
+   "filePath": "plan-16.ifc",
    "opslaanSha256": "fb7d880cb1f1f27459df6ddb167d5bd20ecdfa9315803ccac6111f5ca4e732cd",
    "opslaanLengte": 40328,
    "meldingen": [],
@@ -2127,7 +2127,7 @@
        "lengte": 40328
       }
      ],
-     "filePath": "16-dijkversterking-markermeerdijk.ifc",
+     "filePath": "plan-16.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2141,7 +2141,7 @@
        "lengte": 40328
       }
      ],
-     "filePath": "kopie-16-dijkversterking-markermeerdijk.ifc",
+     "filePath": "kopie-plan-16.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2156,7 +2156,7 @@
        "lengte": 40328
       }
      ],
-     "filePath": "16-dijkversterking-markermeerdijk.ifc",
+     "filePath": "plan-16.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2173,7 +2173,7 @@
        "lengte": 40328
       }
      ],
-     "filePath": "<map>/16-dijkversterking-markermeerdijk.ifc",
+     "filePath": "<map>/plan-16.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2191,7 +2191,7 @@
        "lengte": 40328
       }
      ],
-     "filePath": "16-dijkversterking-markermeerdijk.ifc",
+     "filePath": "plan-16.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2201,9 +2201,9 @@
    ]
   },
   {
-   "pad": "examples/17-hotel-scheveningen.ifc",
+   "pad": "tests/fixtures/planningen/plan-17.ifc",
    "invoerSha256": "0bc9328b237bded4eb6964d14fade792bd6d0b7a88af00d4e1d1f46e54cb92f1",
-   "filePath": "17-hotel-scheveningen.ifc",
+   "filePath": "plan-17.ifc",
    "opslaanSha256": "87416a44df7b2994fe4b94d9c84f6d887e31aacd4ab6070be14df4d77fdab852",
    "opslaanLengte": 51902,
    "meldingen": [],
@@ -2218,7 +2218,7 @@
        "lengte": 51902
       }
      ],
-     "filePath": "17-hotel-scheveningen.ifc",
+     "filePath": "plan-17.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2232,7 +2232,7 @@
        "lengte": 51902
       }
      ],
-     "filePath": "kopie-17-hotel-scheveningen.ifc",
+     "filePath": "kopie-plan-17.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2247,7 +2247,7 @@
        "lengte": 51902
       }
      ],
-     "filePath": "17-hotel-scheveningen.ifc",
+     "filePath": "plan-17.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2264,7 +2264,7 @@
        "lengte": 51902
       }
      ],
-     "filePath": "<map>/17-hotel-scheveningen.ifc",
+     "filePath": "<map>/plan-17.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2282,7 +2282,7 @@
        "lengte": 51902
       }
      ],
-     "filePath": "17-hotel-scheveningen.ifc",
+     "filePath": "plan-17.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2292,9 +2292,9 @@
    ]
   },
   {
-   "pad": "examples/18-station-uitbreiding-breda.ifc",
+   "pad": "tests/fixtures/planningen/plan-18.ifc",
    "invoerSha256": "1e11f8d03223cc478983458d1e805c7f66b4e0aa6e296404732348cbdffe7a59",
-   "filePath": "18-station-uitbreiding-breda.ifc",
+   "filePath": "plan-18.ifc",
    "opslaanSha256": "64ee61ee51711aa3caa52e8c3682db55ff5802296ea695e37400a77d9a3a2bd0",
    "opslaanLengte": 47607,
    "meldingen": [],
@@ -2309,7 +2309,7 @@
        "lengte": 47607
       }
      ],
-     "filePath": "18-station-uitbreiding-breda.ifc",
+     "filePath": "plan-18.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2323,7 +2323,7 @@
        "lengte": 47607
       }
      ],
-     "filePath": "kopie-18-station-uitbreiding-breda.ifc",
+     "filePath": "kopie-plan-18.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2338,7 +2338,7 @@
        "lengte": 47607
       }
      ],
-     "filePath": "18-station-uitbreiding-breda.ifc",
+     "filePath": "plan-18.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2355,7 +2355,7 @@
        "lengte": 47607
       }
      ],
-     "filePath": "<map>/18-station-uitbreiding-breda.ifc",
+     "filePath": "<map>/plan-18.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2373,7 +2373,7 @@
        "lengte": 47607
       }
      ],
-     "filePath": "18-station-uitbreiding-breda.ifc",
+     "filePath": "plan-18.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2383,9 +2383,9 @@
    ]
   },
   {
-   "pad": "examples/19-basisschool-ikc.ifc",
+   "pad": "tests/fixtures/planningen/plan-19.ifc",
    "invoerSha256": "513d448b789ef97b674f72c8828efabba78d8779fdb8d890fe58976ac8cc0d97",
-   "filePath": "19-basisschool-ikc.ifc",
+   "filePath": "plan-19.ifc",
    "opslaanSha256": "6b8678bba49622aa85378b12a40ed976333a551327a42020fdb28331a463bb24",
    "opslaanLengte": 45500,
    "meldingen": [],
@@ -2400,7 +2400,7 @@
        "lengte": 45500
       }
      ],
-     "filePath": "19-basisschool-ikc.ifc",
+     "filePath": "plan-19.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2414,7 +2414,7 @@
        "lengte": 45500
       }
      ],
-     "filePath": "kopie-19-basisschool-ikc.ifc",
+     "filePath": "kopie-plan-19.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2429,7 +2429,7 @@
        "lengte": 45500
       }
      ],
-     "filePath": "19-basisschool-ikc.ifc",
+     "filePath": "plan-19.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2446,7 +2446,7 @@
        "lengte": 45500
       }
      ],
-     "filePath": "<map>/19-basisschool-ikc.ifc",
+     "filePath": "<map>/plan-19.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2464,7 +2464,7 @@
        "lengte": 45500
       }
      ],
-     "filePath": "19-basisschool-ikc.ifc",
+     "filePath": "plan-19.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2474,9 +2474,9 @@
    ]
   },
   {
-   "pad": "examples/20-woonwijk-almere.ifc",
+   "pad": "tests/fixtures/planningen/plan-20.ifc",
    "invoerSha256": "98d0aa2e8a081088917be81bbe4ff44476fe1780797a0cb26575b433dbed615b",
-   "filePath": "20-woonwijk-almere.ifc",
+   "filePath": "plan-20.ifc",
    "opslaanSha256": "df2142ac39f62e3008d7a7403bebd628a30e5baf061280f59aa74e3f0614be87",
    "opslaanLengte": 87152,
    "meldingen": [],
@@ -2491,7 +2491,7 @@
        "lengte": 87152
       }
      ],
-     "filePath": "20-woonwijk-almere.ifc",
+     "filePath": "plan-20.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2505,7 +2505,7 @@
        "lengte": 87152
       }
      ],
-     "filePath": "kopie-20-woonwijk-almere.ifc",
+     "filePath": "kopie-plan-20.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2520,7 +2520,7 @@
        "lengte": 87152
       }
      ],
-     "filePath": "20-woonwijk-almere.ifc",
+     "filePath": "plan-20.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2537,7 +2537,7 @@
        "lengte": 87152
       }
      ],
-     "filePath": "<map>/20-woonwijk-almere.ifc",
+     "filePath": "<map>/plan-20.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2555,7 +2555,7 @@
        "lengte": 87152
       }
      ],
-     "filePath": "20-woonwijk-almere.ifc",
+     "filePath": "plan-20.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2565,9 +2565,9 @@
    ]
   },
   {
-   "pad": "examples/showcase-appartementencomplex.ifc",
+   "pad": "tests/fixtures/planningen/showcase-groot.ifc",
    "invoerSha256": "640148841af8121592aefa4f77d487516d1611b1f8276975f4e3d649939d26ca",
-   "filePath": "showcase-appartementencomplex.ifc",
+   "filePath": "showcase-groot.ifc",
    "opslaanSha256": "a69efe334de22ee7b6bf5cc7944fbaa0d2400dd6578f521089472e92d7b40405",
    "opslaanLengte": 481752,
    "meldingen": [],
@@ -2582,7 +2582,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "showcase-appartementencomplex.ifc",
+     "filePath": "showcase-groot.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2596,7 +2596,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "kopie-showcase-appartementencomplex.ifc",
+     "filePath": "kopie-showcase-groot.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2611,7 +2611,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "showcase-appartementencomplex.ifc",
+     "filePath": "showcase-groot.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2628,7 +2628,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "<map>/showcase-appartementencomplex.ifc",
+     "filePath": "<map>/showcase-groot.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2646,7 +2646,7 @@
        "lengte": 481752
       }
      ],
-     "filePath": "showcase-appartementencomplex.ifc",
+     "filePath": "showcase-groot.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2656,9 +2656,9 @@
    ]
   },
   {
-   "pad": "examples/showcase-groot-terrein-onderaannemer.ifc",
+   "pad": "tests/fixtures/planningen/showcase-groot-bron.ifc",
    "invoerSha256": "70ea39258e478a5f4f21ca2df65ace0500a597473e124c73bfa68c3c0138d11c",
-   "filePath": "showcase-groot-terrein-onderaannemer.ifc",
+   "filePath": "showcase-groot-bron.ifc",
    "opslaanSha256": "2bf514be3f493b78aaf31ca11080e44736cec896b0919fdca4bb617d61c8609a",
    "opslaanLengte": 12804,
    "meldingen": [],
@@ -2673,7 +2673,7 @@
        "lengte": 12804
       }
      ],
-     "filePath": "showcase-groot-terrein-onderaannemer.ifc",
+     "filePath": "showcase-groot-bron.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2687,7 +2687,7 @@
        "lengte": 12804
       }
      ],
-     "filePath": "kopie-showcase-groot-terrein-onderaannemer.ifc",
+     "filePath": "kopie-showcase-groot-bron.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2702,7 +2702,7 @@
        "lengte": 12804
       }
      ],
-     "filePath": "showcase-groot-terrein-onderaannemer.ifc",
+     "filePath": "showcase-groot-bron.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2719,7 +2719,7 @@
        "lengte": 12804
       }
      ],
-     "filePath": "<map>/showcase-groot-terrein-onderaannemer.ifc",
+     "filePath": "<map>/showcase-groot-bron.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2737,7 +2737,7 @@
        "lengte": 12804
       }
      ],
-     "filePath": "showcase-groot-terrein-onderaannemer.ifc",
+     "filePath": "showcase-groot-bron.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2747,9 +2747,9 @@
    ]
   },
   {
-   "pad": "examples/showcase-rijwoningen-de-akkers.ifc",
+   "pad": "tests/fixtures/planningen/showcase-middel.ifc",
    "invoerSha256": "535d01317fbb056da6f3d0870a8bd655dc445635b603ae1e4f46e3f6e9368b34",
-   "filePath": "showcase-rijwoningen-de-akkers.ifc",
+   "filePath": "showcase-middel.ifc",
    "opslaanSha256": "98c45ac140bf40a548b1dc77761851207c6c1fc96a3354d0180fe9ffb0dbdd75",
    "opslaanLengte": 169883,
    "meldingen": [],
@@ -2764,7 +2764,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "showcase-middel.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2778,7 +2778,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "kopie-showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "kopie-showcase-middel.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2793,7 +2793,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "showcase-middel.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2810,7 +2810,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "<map>/showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "<map>/showcase-middel.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2828,7 +2828,7 @@
        "lengte": 169883
       }
      ],
-     "filePath": "showcase-rijwoningen-de-akkers.ifc",
+     "filePath": "showcase-middel.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2838,9 +2838,9 @@
    ]
   },
   {
-   "pad": "examples/showcase-verbouwing-eengezinswoning.ifc",
+   "pad": "tests/fixtures/planningen/showcase-klein.ifc",
    "invoerSha256": "3e2cd726595dafe9e36f22a3818d1f4c960324f27667e14e827bd249804d9660",
-   "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+   "filePath": "showcase-klein.ifc",
    "opslaanSha256": "62f296b5b02bd6fdd40f9ee0373822a783562da90e3564ab2022c7aa226d03df",
    "opslaanLengte": 32622,
    "meldingen": [],
@@ -2855,7 +2855,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -2869,7 +2869,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "kopie-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "kopie-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -2884,7 +2884,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2901,7 +2901,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "<map>/showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "<map>/showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -2919,7 +2919,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3014,9 +3014,9 @@
    "kenmerk": true
   },
   {
-   "pad": "tests/planning/fixtures/projectnaam-in-settings/03-kantoorgebouw-zuidas.ifc",
+   "pad": "tests/planning/fixtures/projectnaam-in-settings/plan-03.ifc",
    "invoerSha256": "ae6bab984839d16e0eff091373d1521eb7b8397626fae9c078b8a7727593d67e",
-   "filePath": "03-kantoorgebouw-zuidas.ifc",
+   "filePath": "plan-03.ifc",
    "opslaanSha256": "ffca9997404b93a0c84592819dd0eb2b43c51eafe240b25875b2b06ded05f681",
    "opslaanLengte": 86375,
    "meldingen": [],
@@ -3031,7 +3031,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3045,7 +3045,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "kopie-03-kantoorgebouw-zuidas.ifc",
+     "filePath": "kopie-plan-03.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3060,7 +3060,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3077,7 +3077,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "<map>/03-kantoorgebouw-zuidas.ifc",
+     "filePath": "<map>/plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3095,7 +3095,7 @@
        "lengte": 86375
       }
      ],
-     "filePath": "03-kantoorgebouw-zuidas.ifc",
+     "filePath": "plan-03.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3105,9 +3105,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/projectnaam-in-settings/showcase-verbouwing-eengezinswoning.ifc",
+   "pad": "tests/planning/fixtures/projectnaam-in-settings/showcase-klein.ifc",
    "invoerSha256": "20a13b148c25fcbf22b4c7e29ef557b71d5418f64c1601695a1598191d3bb0d7",
-   "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+   "filePath": "showcase-klein.ifc",
    "opslaanSha256": "62f296b5b02bd6fdd40f9ee0373822a783562da90e3564ab2022c7aa226d03df",
    "opslaanLengte": 32622,
    "meldingen": [],
@@ -3122,7 +3122,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3136,7 +3136,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "kopie-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "kopie-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3151,7 +3151,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3168,7 +3168,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "<map>/showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "<map>/showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3186,7 +3186,7 @@
        "lengte": 32622
       }
      ],
-     "filePath": "showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3392,9 +3392,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.43.0-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.43.0-plan-10.ifc",
    "invoerSha256": "ccaeef426595e4ecddcad3a3b639d0fed28dc558e7cab392077e4aee3a96c8c1",
-   "filePath": "v2026.43.0-10-villa-wassenaar.ifc",
+   "filePath": "v2026.43.0-plan-10.ifc",
    "opslaanSha256": "7e5283cff69afeb6bbac1fa3643184eda50fdd6b214796b5659d0eaff76497e7",
    "opslaanLengte": 59137,
    "meldingen": [
@@ -3403,7 +3403,7 @@
      "messageKey": "notifications.minuteModelConverted",
      "params": {
       "count": 37,
-      "document": "New-Build Villa, Wassenaar"
+      "document": "Plan 10"
      },
      "numberParams": {
       "days": 1
@@ -3423,7 +3423,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "v2026.43.0-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3437,7 +3437,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "kopie-v2026.43.0-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.43.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3452,7 +3452,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "v2026.43.0-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3469,7 +3469,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "<map>/v2026.43.0-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.43.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3487,7 +3487,7 @@
        "lengte": 59137
       }
      ],
-     "filePath": "v2026.43.0-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3497,9 +3497,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.43.0-halve-dag-plan-10.ifc",
    "invoerSha256": "9e35fff740cfa35fa4aea51cc1789bdc60f72a356329625a32273e299e45ac7b",
-   "filePath": "v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+   "filePath": "v2026.43.0-halve-dag-plan-10.ifc",
    "opslaanSha256": "85222d81487df1a687d855a844606605ceb51a797fc787881d5fa9fb1606c486",
    "opslaanLengte": 59429,
    "meldingen": [
@@ -3508,7 +3508,7 @@
      "messageKey": "notifications.minuteModelConverted",
      "params": {
       "count": 40,
-      "document": "New-Build Villa, Wassenaar"
+      "document": "Plan 10"
      },
      "numberParams": {
       "days": 3.5
@@ -3528,7 +3528,7 @@
        "lengte": 59429
       }
      ],
-     "filePath": "v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-halve-dag-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3542,7 +3542,7 @@
        "lengte": 59429
       }
      ],
-     "filePath": "kopie-v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.43.0-halve-dag-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3557,7 +3557,7 @@
        "lengte": 59429
       }
      ],
-     "filePath": "v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-halve-dag-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3574,7 +3574,7 @@
        "lengte": 59429
       }
      ],
-     "filePath": "<map>/v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.43.0-halve-dag-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3592,7 +3592,7 @@
        "lengte": 59429
       }
      ],
-     "filePath": "v2026.43.0-halve-dag-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-halve-dag-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3602,9 +3602,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.43.0-urentaak-plan-10.ifc",
    "invoerSha256": "198478f47a91019ebea69674f3b8cda3d03df84f268421e87810fd461e57928f",
-   "filePath": "v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+   "filePath": "v2026.43.0-urentaak-plan-10.ifc",
    "opslaanSha256": "95ec9a170555492060a79314dd5e3fdf7bd456fd7587e7991648dbea71a68101",
    "opslaanLengte": 59400,
    "meldingen": [
@@ -3613,7 +3613,7 @@
      "messageKey": "notifications.minuteModelConverted",
      "params": {
       "count": 39,
-      "document": "New-Build Villa, Wassenaar"
+      "document": "Plan 10"
      },
      "numberParams": {
       "days": 3.5
@@ -3633,7 +3633,7 @@
        "lengte": 59400
       }
      ],
-     "filePath": "v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3647,7 +3647,7 @@
        "lengte": 59400
       }
      ],
-     "filePath": "kopie-v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.43.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3662,7 +3662,7 @@
        "lengte": 59400
       }
      ],
-     "filePath": "v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3679,7 +3679,7 @@
        "lengte": 59400
       }
      ],
-     "filePath": "<map>/v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.43.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3697,7 +3697,7 @@
        "lengte": 59400
       }
      ],
-     "filePath": "v2026.43.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.43.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3707,9 +3707,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.7.12-data-showcase-klein.ifc",
    "invoerSha256": "8f6e0d40ad82a46269fcf0e80de0842055a6738ee6545e4164458156f10454ef",
-   "filePath": "v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+   "filePath": "v2026.7.12-data-showcase-klein.ifc",
    "opslaanSha256": "820830ce66a522c8c9e3c79e4c4dd7ee64f6f33754f83419314aa81ef654eac8",
    "opslaanLengte": 27806,
    "meldingen": [],
@@ -3724,7 +3724,7 @@
        "lengte": 27801
       }
      ],
-     "filePath": "v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "v2026.7.12-data-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3738,7 +3738,7 @@
        "lengte": 27801
       }
      ],
-     "filePath": "kopie-v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "kopie-v2026.7.12-data-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3753,7 +3753,7 @@
        "lengte": 27801
       }
      ],
-     "filePath": "v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "v2026.7.12-data-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3770,7 +3770,7 @@
        "lengte": 27801
       }
      ],
-     "filePath": "<map>/v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "<map>/v2026.7.12-data-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3788,7 +3788,7 @@
        "lengte": 27801
       }
      ],
-     "filePath": "v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "v2026.7.12-data-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3798,9 +3798,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc",
    "invoerSha256": "7c766b1da4bf1f50e5dc38936ff71c0a3747b1686c14b9f8ab8b69e8a5a8d029",
-   "filePath": "v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+   "filePath": "v2026.7.12-ohara-showcase-klein.ifc",
    "opslaanSha256": "329d2efe4a50905be65d9411108ef642576761662acc12c3f9e99c9e6a9702f6",
    "opslaanLengte": 27797,
    "meldingen": [],
@@ -3815,7 +3815,7 @@
        "lengte": 27792
       }
      ],
-     "filePath": "v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "v2026.7.12-ohara-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -3829,7 +3829,7 @@
        "lengte": 27792
       }
      ],
-     "filePath": "kopie-v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "kopie-v2026.7.12-ohara-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -3844,7 +3844,7 @@
        "lengte": 27792
       }
      ],
-     "filePath": "v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "v2026.7.12-ohara-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3861,7 +3861,7 @@
        "lengte": 27792
       }
      ],
-     "filePath": "<map>/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "<map>/v2026.7.12-ohara-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3879,7 +3879,7 @@
        "lengte": 27792
       }
      ],
-     "filePath": "v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc",
+     "filePath": "v2026.7.12-ohara-showcase-klein.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -3994,9 +3994,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.7.7-urentaak-plan-10.ifc",
    "invoerSha256": "bc1ecf64de9e055201426ca07012d584f189ea69ff993690e5ec0a36d3e9b222",
-   "filePath": "v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+   "filePath": "v2026.7.7-urentaak-plan-10.ifc",
    "opslaanSha256": "3510b91fa0afc7280961402041790dcd7d9d62f6d2774dd841a04489fb9e5a14",
    "opslaanLengte": 50320,
    "meldingen": [
@@ -4025,7 +4025,7 @@
        "lengte": 50315
       }
      ],
-     "filePath": "v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.7.7-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -4039,7 +4039,7 @@
        "lengte": 50315
       }
      ],
-     "filePath": "kopie-v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.7.7-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -4054,7 +4054,7 @@
        "lengte": 50315
       }
      ],
-     "filePath": "v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.7.7-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4071,7 +4071,7 @@
        "lengte": 50315
       }
      ],
-     "filePath": "<map>/v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.7.7-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4089,7 +4089,7 @@
        "lengte": 50315
       }
      ],
-     "filePath": "v2026.7.7-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.7.7-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4099,9 +4099,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.9.0-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.9.0-plan-10.ifc",
    "invoerSha256": "a8182db63dacb6a3198fdcb3970538925865b99acf7aff5ead34be3a008e8b31",
-   "filePath": "v2026.9.0-10-villa-wassenaar.ifc",
+   "filePath": "v2026.9.0-plan-10.ifc",
    "opslaanSha256": "c1f4e6150c91446c92f36813bd5ed3edfd2a70e6b308c7fb04689593d90dfb72",
    "opslaanLengte": 58948,
    "meldingen": [
@@ -4110,7 +4110,7 @@
      "messageKey": "notifications.minuteModelConverted",
      "params": {
       "count": 37,
-      "document": "New-Build Villa, Wassenaar"
+      "document": "Plan 10"
      },
      "numberParams": {
       "days": 1
@@ -4130,7 +4130,7 @@
        "lengte": 58943
       }
      ],
-     "filePath": "v2026.9.0-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -4144,7 +4144,7 @@
        "lengte": 58943
       }
      ],
-     "filePath": "kopie-v2026.9.0-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.9.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -4159,7 +4159,7 @@
        "lengte": 58943
       }
      ],
-     "filePath": "v2026.9.0-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4176,7 +4176,7 @@
        "lengte": 58943
       }
      ],
-     "filePath": "<map>/v2026.9.0-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.9.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4194,7 +4194,7 @@
        "lengte": 58943
       }
      ],
-     "filePath": "v2026.9.0-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4204,9 +4204,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-plan-10.ifc",
    "invoerSha256": "b7a7174bd81ec04cd59b8bd7c88cb3c9a464ca74773fd9fac8aa79ff6c081d06",
-   "filePath": "v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+   "filePath": "v2026.9.0-17-cijfers-plan-10.ifc",
    "opslaanSha256": "44c7729d7041c4215b77a34cff0ddbf2693fce114aa40615f1a9731c7f396075",
    "opslaanLengte": 59937,
    "meldingen": [
@@ -4215,7 +4215,7 @@
      "messageKey": "notifications.minuteModelConverted",
      "params": {
       "count": 41,
-      "document": "New-Build Villa, Wassenaar"
+      "document": "Plan 10"
      },
      "numberParams": {
       "days": 3
@@ -4235,7 +4235,7 @@
        "lengte": 59932
       }
      ],
-     "filePath": "v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-17-cijfers-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -4249,7 +4249,7 @@
        "lengte": 59932
       }
      ],
-     "filePath": "kopie-v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.9.0-17-cijfers-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -4264,7 +4264,7 @@
        "lengte": 59932
       }
      ],
-     "filePath": "v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-17-cijfers-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4281,7 +4281,7 @@
        "lengte": 59932
       }
      ],
-     "filePath": "<map>/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.9.0-17-cijfers-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4299,7 +4299,7 @@
        "lengte": 59932
       }
      ],
-     "filePath": "v2026.9.0-17-cijfers-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-17-cijfers-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4309,9 +4309,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/oude-tags/v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/oude-tags/v2026.9.0-urentaak-plan-10.ifc",
    "invoerSha256": "f1eb46debd0823eaf3e605dc538f0e77215e6aab22effdaf880f25954702efa3",
-   "filePath": "v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+   "filePath": "v2026.9.0-urentaak-plan-10.ifc",
    "opslaanSha256": "d61e37c3692193678ba10ba7cf9ec64ad57d62186cca51717db58cf1192cb86b",
    "opslaanLengte": 59239,
    "meldingen": [
@@ -4320,7 +4320,7 @@
      "messageKey": "notifications.minuteModelConverted",
      "params": {
       "count": 46,
-      "document": "New-Build Villa, Wassenaar"
+      "document": "Plan 10"
      },
      "numberParams": {
       "days": 2.6
@@ -4340,7 +4340,7 @@
        "lengte": 59234
       }
      ],
-     "filePath": "v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -4354,7 +4354,7 @@
        "lengte": 59234
       }
      ],
-     "filePath": "kopie-v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "kopie-v2026.9.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -4369,7 +4369,7 @@
        "lengte": 59234
       }
      ],
-     "filePath": "v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4386,7 +4386,7 @@
        "lengte": 59234
       }
      ],
-     "filePath": "<map>/v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "<map>/v2026.9.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4404,7 +4404,7 @@
        "lengte": 59234
       }
      ],
-     "filePath": "v2026.9.0-urentaak-10-villa-wassenaar.ifc",
+     "filePath": "v2026.9.0-urentaak-plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4414,9 +4414,9 @@
    ]
   },
   {
-   "pad": "tests/planning/fixtures/ankers-uit-open-documenten/10-villa-wassenaar.ifc",
+   "pad": "tests/planning/fixtures/ankers-uit-open-documenten/plan-10.ifc",
    "invoerSha256": "436d265e8049ef919b82959e76fb4a31173a83c8d6b23ee92bdc946fbf4c92da",
-   "filePath": "10-villa-wassenaar.ifc",
+   "filePath": "plan-10.ifc",
    "opslaanSha256": "f6d3dbd76aa009cb19adae53a18df7a2eba0c1ebb25705c18a2613f9fcbd9b3e",
    "opslaanLengte": 59219,
    "meldingen": [],
@@ -4431,7 +4431,7 @@
        "lengte": 59219
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     },
@@ -4445,7 +4445,7 @@
        "lengte": 59219
       }
      ],
-     "filePath": "kopie-10-villa-wassenaar.ifc",
+     "filePath": "kopie-plan-10.ifc",
      "isDirty": false,
      "meldingen": []
     }
@@ -4460,7 +4460,7 @@
        "lengte": 59219
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4477,7 +4477,7 @@
        "lengte": 59219
       }
      ],
-     "filePath": "<map>/10-villa-wassenaar.ifc",
+     "filePath": "<map>/plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [
@@ -4495,7 +4495,7 @@
        "lengte": 59219
       }
      ],
-     "filePath": "10-villa-wassenaar.ifc",
+     "filePath": "plan-10.ifc",
      "isDirty": false,
      "meldingen": [],
      "aanroepen": [

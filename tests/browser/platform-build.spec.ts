@@ -325,8 +325,8 @@ interface WorkplaceHostCall {
   assistant?: string;
 }
 
-const WORKPLACE_IFC = readFileSync(join(ROOT, 'public/examples/showcase-verbouwing-eengezinswoning.ifc'), 'utf8');
-const WORKPLACE_TASK = 'Set up site';
+const WORKPLACE_IFC = readFileSync(join(ROOT, 'tests/fixtures/planningen/showcase-klein.ifc'), 'utf8');
+const WORKPLACE_TASK = 'Task 0002';
 const FLOAT_BAND = (JSON.parse(readFileSync(join(ROOT, 'src/i18n/locales/en/menu.json'), 'utf8')) as {
   ribbon: { toggleFloatBand: string };
 }).ribbon.toggleFloatBand;
@@ -368,7 +368,7 @@ async function installWorkplaceHost(page: Page): Promise<void> {
     interface HostFile { id: string; name: string; version: number; bytes: Uint8Array }
     const files = new Map<string, HostFile>([['f1', { id: 'f1', name: 'Verbouwing.ifc', version: 7, bytes: new TextEncoder().encode(ifc) }]]);
     let seq = 0;
-    const hostSettings = new Map<string, unknown>([['ops-constructionMode', 'false']]);
+    const hostSettings = new Map<string, unknown>([['ops-autoCalcCPM', 'false']]);
     const modified = '2026-11-06T10:00:00Z';
     (window as unknown as { openaecHost: unknown }).openaecHost = {
       taal: 'en',
@@ -466,15 +466,15 @@ test('werkplek: in een sandbox-frame met CSP openen, opslaan, instellingen en de
     expect(Math.max(...gets)).toBeLessThan(firstOpen);
     expect(calls[firstOpen]).toEqual({ fn: 'open', id: 'f1', version: null, assistant: 'object' });
     expect(calls.filter((call) => (call.fn === 'settings.set' || call.fn === 'settings.delete')
-      && (call.key === 'ops-constructionMode' || call.key === FLOAT_BAND_KEY))).toEqual([]);
+      && (call.key === 'ops-autoCalcCPM' || call.key === FLOAT_BAND_KEY))).toEqual([]);
   }
   const startCalendar = await frame.evaluate(async () => {
     const app = (window as unknown as { __OPDS_APP__: { run(name: string, args?: object): Promise<unknown> } }).__OPDS_APP__;
     const result = await app.run('planner_get_calendars', {}) as { data: { calendars: { name: string; holidays?: unknown[]; isProjectDefault?: boolean }[] } };
     const calendar = result.data.calendars.find((candidate) => candidate.isProjectDefault);
-    return calendar ? [calendar.name, calendar.holidays?.length ?? 0] : null;
+    return calendar ? [calendar.name, (calendar.holidays?.length ?? 0) > 0] : null;
   });
-  expect(startCalendar).toEqual(['Calendário padrão', 0]);
+  expect(startCalendar).toEqual(['Calendário Brasil', true]);
   await frame.evaluate(() => (window as unknown as { __werkplek: { release(what: string): void } }).__werkplek.release('open'));
   await expect(frame.locator('.title-bar')).toBeVisible({ timeout: 20_000 });
 

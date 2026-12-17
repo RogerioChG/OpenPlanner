@@ -67,6 +67,7 @@ export interface FileSlice {
   recentFilesLoaded: boolean;
   hydrateRecentFiles: () => Promise<void>;
   openRecentFile: (id: string, labels?: ImportLabels) => Promise<void>;
+  removeRecentFiles: (ids: readonly string[]) => Promise<void>;
   openFromSite: (id: string, labels?: ImportLabels) => Promise<boolean>;
   markChangedOnDisk: (documentId: string) => void;
   forgetChangedOnDisk: (documentId: string) => void;

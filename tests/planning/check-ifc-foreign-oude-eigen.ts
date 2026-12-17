@@ -267,7 +267,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // Review #898, fixronde 1: de bewerking van een ander veld mag exacte duur/rest niet afronden.
 {
   const precise = 2.3333333333333335;
-  const base = walled(`${OLD}/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc`);
+  const base = walled(`${OLD}/v2026.9.0-17-cijfers-plan-10.ifc`);
   const otherRest = 1.2345678901234567;
   const variants = [
     { name: 'bestaande precieze rest', src: base, remaining: precise },
@@ -277,7 +277,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
     for (const edit of ['completion', 'actualStart'] as const) {
       const label = `1109 behoud · ${name} · ${edit}`;
       const { store, snapshot } = await openInStore(latin1(src));
-      const task = store.getState().tasks.find(t => t.name === 'Set up site')!;
+      const task = store.getState().tasks.find(t => t.name === 'Task 0002')!;
       ok(`${label}: duur vóór actie exact`, task.time.scheduleDuration === precise);
       ok(`${label}: rest vóór actie exact`, task.time.remainingTime === remaining);
       const value = edit === 'completion' ? 0.5 : task.time.scheduleStart;
@@ -322,7 +322,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // De bron: de villa van v2026.43.0 met een wand, en de duur van één taak een halve dag (zoals OPS die tot `cbde9d4e7`
 // schreef). Zonder wijziging van de duur blijft de bronduur staan, en maakt die taak de kalender niet letterlijk.
 {
-  const villa = walled(`${OLD}/v2026.43.0-10-villa-wassenaar.ifc`);
+  const villa = walled(`${OLD}/v2026.43.0-plan-10.ifc`);
   const m = /#\d+=IFCTASKTIME\('([^']*) Time',\.PREDICTED\.,\$,\.WORKTIME\.,'P0Y0M5D'/.exec(villa)!;
   const name = m[1];
   const half = villa.replace(m[0], m[0].replace("'P0Y0M5D'", "'P0Y0M0.5D'"));
@@ -338,7 +338,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
   await proof('BLOKKEERT 1', 'halve dag, de duur zelf op 1,5 dag (kalender letterlijk)', half, 'schrijft', (d) => { taskNamed(d, name).time.scheduleDuration = 1.5; },
     has('LiteralTimes'));
   // Het bestand dat de writer van v2026.43.0 zelf maakte, met een taak van een halve dag.
-  const own = walled(`${OLD}/v2026.43.0-halve-dag-10-villa-wassenaar.ifc`);
+  const own = walled(`${OLD}/v2026.43.0-halve-dag-plan-10.ifc`);
   ok('BLOKKEERT 1: v2026.43.0-halve-dag heeft een halve dag', own.includes("'P0Y0M0.5D'"));
   await proof('BLOKKEERT 1', 'v2026.43.0-halve-dag, zonder bewerking', own, 'schrijft', undefined, both(has("'P0Y0M0.5D'"), hasNot('LiteralTimes')));
   await proof('BLOKKEERT 1', 'v2026.43.0-halve-dag, een taak hernoemd', own, 'schrijft', (d) => { leaves(d)[0].name = 'Hernoemd'; }, has("'P0Y0M0.5D'"));
@@ -348,7 +348,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // OPS tot `4f5008614` (v2026.9.0 en ouder) schreef `(GlobalId,OwnerHistory,Name,Description,$,$,$,$,.USERDEFINED.)`.
 {
   const RES9 = /^#\d+=IFC(?:LABOR|CONSTRUCTIONEQUIPMENT|CONSTRUCTIONMATERIAL|SUBCONTRACT|CREW)RESOURCE\((?:'[^']*'|[^,'])*(?:,(?:'[^']*'|[^,'])*){8}\);$/m;
-  const v9 = walled(`${OLD}/v2026.9.0-10-villa-wassenaar.ifc`);
+  const v9 = walled(`${OLD}/v2026.9.0-plan-10.ifc`);
   const v72 = readText(`${OLD}/v2026.7.2-woongebouw-nieuwbouw.ifc`);
   const df9 = readText(`${OLD}/main-df9eafc7d-woongebouw-nieuwbouw.ifc`);
   for (const [n, src] of [['v2026.9.0', v9], ['v2026.7.2', v72], ['main-df9', df9]] as const) ok(`BLOKKEERT 2: ${n} heeft een resource met 9 argumenten`, RES9.test(src));
@@ -414,21 +414,21 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // de bronwaarde letterlijk, zonder record (`DayMeasureDurations`, `ExactFloat`, `DayMeasureLags`) dat de planning
 // anders zou maken. De herlezing toetst de getallen exact.
 {
-  const d17 = walled(`${OLD}/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc`);
+  const d17 = walled(`${OLD}/v2026.9.0-17-cijfers-plan-10.ifc`);
   const SOURCE = ["'P0Y0M2.3333333333333335D'", "'P0Y0M1e-7D'", "'P0Y0M0.30000000000000004D'", "IFCDURATION('P0.30000000000000004D')"];
   for (const v of SOURCE) ok(`BLOKKEERT 4: de bron heeft ${v}`, d17.includes(v));
   const kept = both(has(...SOURCE), hasNot('ExactFloat', 'DayMeasureDurations', 'DayMeasureLags'));
   await proof('BLOKKEERT 4', 'zonder bewerking', d17, 'schrijft', undefined, kept);
-  await proof('BLOKKEERT 4', 'een andere taak hernoemd', d17, 'schrijft', renameOther('Set up site'), kept);
+  await proof('BLOKKEERT 4', 'een andere taak hernoemd', d17, 'schrijft', renameOther('Task 0002'), kept);
   // Het veld zelf gewijzigd: dan geldt de writer, en de bronwaarde verdwijnt.
   await proof('BLOKKEERT 4', 'duur: de planner zet 3 dagen', d17, 'schrijft', (d) => {
-    const t = taskNamed(d, 'Set up site').time; t.scheduleDuration = 3; t.remainingTime = 3;
+    const t = taskNamed(d, 'Task 0002').time; t.scheduleDuration = 3; t.remainingTime = 3;
   }, both(has("IFCTASKTIME('Set up site Time',.PREDICTED.,$,.WORKTIME.,'P0Y0M3D'"), hasNot("'P0Y0M2.3333333333333335D'")));
   await proof('BLOKKEERT 4', 'speling: de planner zet de totale speling op 2 dagen', d17, 'schrijft', (d) => {
-    taskNamed(d, 'Protect trees').time.totalFloat = 2;
+    taskNamed(d, 'Task 0304').time.totalFloat = 2;
   }, hasNot("'P0Y0M0.30000000000000004D',.F."));
   await proof('BLOKKEERT 4', 'werkelijk: de planner zet 1 dag', d17, 'schrijft', (d) => {
-    taskNamed(d, 'Excavate swimming pool').time.actualDuration = 1;
+    taskNamed(d, 'Task 0305').time.actualDuration = 1;
   });
   await proof('BLOKKEERT 4', 'lag: de planner zet 1 dag', d17, 'schrijft', (d) => {
     d.sequences.find(q => q.lagDays !== undefined && !Number.isInteger(q.lagDays))!.lagDays = 1;
@@ -436,17 +436,17 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
   // Dezelfde vormen in de andere slots: 1e-7 in duur, rest, werkelijke duur en lag; 17 cijfers in de vrije speling.
   const TT = (name: string) => new RegExp(`IFCTASKTIME\\('${name} Time'`);
   const variants: [string, string, string][] = [
-    ['duur 1e-7', patchArg(d17, TT('Set up site'), 4, "'P0Y0M1e-7D'"), "'P0Y0M1e-7D','2027-03-01T07:00:00'"],
-    ['rest 1e-7', patchArg(d17, TT('Set up site'), 18, "'P0Y0M1e-7D'"), "'P0Y0M1e-7D'"],
-    ['werkelijk 1e-7', patchArg(d17, TT('Excavate swimming pool'), 15, "'P0Y0M1e-7D'"), "'P0Y0M1e-7D'"],
-    ['vrije speling 17 cijfers, totale 1e-7', patchArg(patchArg(d17, TT('Protect trees'), 11, "'P0Y0M0.30000000000000004D'"), TT('Protect trees'), 12, "'P0Y0M1e-7D'"),
+    ['duur 1e-7', patchArg(d17, TT('Task 0002'), 4, "'P0Y0M1e-7D'"), "'P0Y0M1e-7D','2027-03-01T07:00:00'"],
+    ['rest 1e-7', patchArg(d17, TT('Task 0002'), 18, "'P0Y0M1e-7D'"), "'P0Y0M1e-7D'"],
+    ['werkelijk 1e-7', patchArg(d17, TT('Task 0305'), 15, "'P0Y0M1e-7D'"), "'P0Y0M1e-7D'"],
+    ['vrije speling 17 cijfers, totale 1e-7', patchArg(patchArg(d17, TT('Task 0304'), 11, "'P0Y0M0.30000000000000004D'"), TT('Task 0304'), 12, "'P0Y0M1e-7D'"),
       "'P0Y0M0.30000000000000004D','P0Y0M1e-7D'"],
     ['lag 1e-7', d17.replace("IFCDURATION('P0.30000000000000004D')", "IFCDURATION('P1e-7D')"), "IFCDURATION('P1e-7D')"],
   ];
   for (const [label, src, needle] of variants) {
     ok(`BLOKKEERT 4: ${label} staat in de bron`, src !== d17 && src.includes(needle));
     await proof('BLOKKEERT 4', `${label}, zonder bewerking`, src, 'schrijft', undefined, both(has(needle), hasNot('ExactFloat', 'DayMeasureDurations', 'DayMeasureLags')));
-    await proof('BLOKKEERT 4', `${label}, een andere taak hernoemd`, src, 'schrijft', renameOther('Set up site'), has(needle));
+    await proof('BLOKKEERT 4', `${label}, een andere taak hernoemd`, src, 'schrijft', renameOther('Task 0002'), has(needle));
   }
 }
 
@@ -457,13 +457,13 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // de urentaak als halve dag.
 {
   for (const tag of ['v2026.7.7', 'v2026.9.0', 'v2026.43.0']) {
-    const src = walled(`${OLD}/${tag}-urentaak-10-villa-wassenaar.ifc`);
+    const src = walled(`${OLD}/${tag}-urentaak-plan-10.ifc`);
     await proof('bevinding 6', `${tag} urentaak, zonder bewerking`, src, 'schrijft');
     await proof('bevinding 6', `${tag} urentaak, een andere taak hernoemd`, src, 'schrijft', (d) => {
       leaves(d).find(t => t.time.durationUnit !== 'hours' && !/^Set up site|^Bouwplaats/.test(t.name))!.name = 'Hernoemd';
     });
   }
-  const src = walled(`${OLD}/v2026.43.0-urentaak-10-villa-wassenaar.ifc`);
+  const src = walled(`${OLD}/v2026.43.0-urentaak-plan-10.ifc`);
   ok('bevinding 6: de bron van v2026.43.0 heeft blokken en IsHourCalendar .F., zonder LiteralTimes',
     src.includes("IFCTIMEPERIOD('13:00:00','16:00:00')") && src.includes("'IsHourCalendar',$,IFCBOOLEAN(.F.)") && !src.includes('LiteralTimes'));
   const calendar = both(has("IFCTIMEPERIOD('07:00:00','12:00:00')", "IFCTIMEPERIOD('13:00:00','16:00:00')", "'IsHourCalendar',$,IFCBOOLEAN(.F.)"), hasNot('LiteralTimes'));
@@ -491,7 +491,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // OPS tot en met v2026.9.x gaf de kop van een baseline het GlobalId `ifcGuid('baseline_ws_' + id)`, zonder zout. De writer
 // geeft die kop het GlobalId van de bron terug (`sourceBaselineHeadGuids`); anders weigerde het bestand zonder bewerking.
 {
-  const src = walled(`${OLD}/v2026.7.12-data-showcase-verbouwing-eengezinswoning.ifc`);
+  const src = walled(`${OLD}/v2026.7.12-data-showcase-klein.ifc`);
   const head = has("=IFCWORKSCHEDULE('fZpd3PzHHVE7QnlVVp6Jo9',");
   await proof('v2026.7.12', 'data, zonder bewerking (de baselinekop houdt zijn GlobalId)', src, 'schrijft', undefined, head);
   await proof('v2026.7.12', 'data, een taak hernoemd', src, 'schrijft', (d) => { leaves(d)[1].name = 'Hernoemd'; }, head);
@@ -500,10 +500,10 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
   // taak (`orphanRowsWithoutId`). De bron-JSON blijft staan.
   await proof('v2026.7.12', 'data, een taak uit de baseline gewist (#886)', src, 'schrijft', (d, o) => applyEdit(plannerEdits(o, 1).find(e => e.kind === 'taak-wissen')!, d), head);
   // 1103: de gedeelde kopherkenning laat nu ook deze bron met wand door; kop/model blijven bytegelijk.
-  const ohara = readText(`${OLD}/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc`);
+  const ohara = readText(`${OLD}/v2026.7.12-ohara-showcase-klein.ifc`);
   ok('v2026.7.12: ohara zonder wand opent', await openForeign(latin1(ohara)).then(() => true, () => false));
   await proof('v2026.7.12', 'ohara met wand, zonder bewerking (1103)',
-    walled(`${OLD}/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc`), 'schrijft');
+    walled(`${OLD}/v2026.7.12-ohara-showcase-klein.ifc`), 'schrijft');
 }
 
 // ── Een werkende uitzondering in een kalender (`WorkingExceptionIds`) ──
@@ -572,7 +572,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
     // E22/1119: vergelijk daarnaast rechtstreeks, zonder een tweede writer die getallen afrondt.
     // Alleen deze concrete gewone-writerafronding (1113) mag verschillen, op dit taskId en dit veld.
     const expected = cloneDomain(plainDomain);
-    if (rel === `${OLD}/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc`) {
+    if (rel === `${OLD}/v2026.9.0-17-cijfers-plan-10.ifc`) {
       const id = 'task-ifc-Vzqp3P3HBfgnTr614dGNUJ'; // Excavate swimming pool.
       const exact = viaBytes.tasks.find(t => t.id === id)!.time.actualDuration;
       const rounded = expected.tasks.find(t => t.id === id)!.time.actualDuration;
@@ -611,7 +611,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // datum-tijd die de lezer deels leest (met een tijdzone), weigert, ook als de kalender letterlijk wordt. Een kalender die
 // niet letterlijk wordt, houdt de bronvorm: zie BLOKKEERT 1 hierboven ("een andere taak hernoemd").
 {
-  const villa = walled(`${OLD}/v2026.43.0-10-villa-wassenaar.ifc`);
+  const villa = walled(`${OLD}/v2026.43.0-plan-10.ifc`);
   const f5 = async (d: Domain, o: Opened) => {
     const edit = ordinaryEdits(o).find(e => e.kind === 'doorrekenen')!;
     return applyEdit(edit, d);
@@ -691,7 +691,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // invoer. Op `1cb0b0057` was deze proef al groen.
 {
   const taskTimes = (s: string) => new Map([...s.matchAll(/^#\d+=IFCTASKTIME\('([^']*)',.*$/gm)].map(m => [m[1], m[0].slice(m[0].indexOf('('))]));
-  for (const [file, src] of [['v2026.43.0', walled(`${OLD}/v2026.43.0-10-villa-wassenaar.ifc`)],
+  for (const [file, src] of [['v2026.43.0', walled(`${OLD}/v2026.43.0-plan-10.ifc`)],
     ['eigen-plus-model', readText('tests/fixtures/ifc-foreign/eigen-plus-model.ifc')]] as const) {
     const o = await openForeign(latin1(src));
     for (const [label, edit] of [
@@ -724,7 +724,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 // in een andere vorm dan de writer. Een ander veld van de taak telt niet als wijziging van haar datums: de bronwaarden
 // blijven staan, of de merge weigert.
 {
-  const src = walled(`${OLD}/v2026.7.7-urentaak-10-villa-wassenaar.ifc`);
+  const src = walled(`${OLD}/v2026.7.7-urentaak-plan-10.ifc`);
   const o = await openForeign(latin1(src));
   const d = cloneDomain(o);
   const t = d.tasks.find(x => x.name === 'Bouwplaats inrichten')!;
@@ -764,7 +764,7 @@ const taskNamed = (d: Domain, name: string) => d.tasks.find(t => t.name === name
 }
 
 {
-  const villa = walled(`${OLD}/v2026.43.0-10-villa-wassenaar.ifc`);
+  const villa = walled(`${OLD}/v2026.43.0-plan-10.ifc`);
   const schemaLag = "#178=IFCLAGTIME('Lag',.PREDICTED.,$,IFCDURATION('P3D'),.WORKTIME.);";
   ok('oude lagvorm: de villa heeft een lag van drie dagen in de vorm van het schema', villa.includes(schemaLag));
   const src = villa.replace(schemaLag, "#178=IFCLAGTIME('Lag',.PREDICTED.,$,.WORKTIME.,'P0Y0M3D');");

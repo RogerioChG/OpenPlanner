@@ -262,7 +262,7 @@ async function main(): Promise<void> {
   await clearRecovery();
 
   // Proef 4: ook een oud kenmerk op een inmiddels gewone planning blokkeert nieuw herstel niet.
-  const plain = new Uint8Array(readFileSync(join(root, 'public/examples/03-kantoorgebouw-zuidas.ifc')));
+  const plain = new Uint8Array(readFileSync(join(root, 'tests/fixtures/planningen/plan-03.ifc')));
   const plainIpc = desktop(); let normal: Store;
   try { normal = await openAt(plain, { kind: 'path', path: join(dir, 'verplaatst.ifc') }); } finally { plainIpc.dispose(); }
   assert.equal(normal.getState().knownTargetFingerprint?.plainStep, true, 'openen bewees een gewone planning');

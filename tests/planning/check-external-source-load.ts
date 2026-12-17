@@ -22,15 +22,15 @@ const eq = (label: string, actual: unknown, expected: unknown) => {
 };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const sourcePath = resolve(root, 'examples/showcase-groot-terrein-onderaannemer.ifc');
+const sourcePath = resolve(root, 'tests/fixtures/planningen/showcase-groot-bron.ifc');
 const nodeIo: FormatIO = {
   readTextFile: async path => readFileSync(path, 'utf8'),
   readFile: async path => new Uint8Array(readFileSync(path)),
 };
 
 const source = await readExternalSource(sourcePath, nodeIo);
-const startMilestone = source.tasks.find(task => task.name === 'Start of subcontractor site works');
-const endMilestone = source.tasks.find(task => task.name === 'Site ready for main contractor paving');
+const startMilestone = source.tasks.find(task => task.name === 'Task 0908');
+const endMilestone = source.tasks.find(task => task.name === 'Task 0907');
 if (!startMilestone || !endMilestone) {
   console.error('XX external-source-load: de twee mijlpalen ontbreken in het bronvoorbeeld');
   process.exit(1);
@@ -76,14 +76,14 @@ eq('3c geen nieuwe undo-stap bij een actuele koppeling', applied(), before);
 eq('3d het document blijft rekenkundig actueel', S().scheduleStale, false);
 
 {
-  const grootPath = resolve(root, 'examples/showcase-appartementencomplex.ifc');
+  const grootPath = resolve(root, 'tests/fixtures/planningen/showcase-groot.ifc');
   const groot = createAppStoreContext().store;
   const parsedGroot = await readExternalSource(grootPath, nodeIo);
   const linked = parsedGroot.tasks.filter(task => (task.externalLinks?.length ?? 0) > 0);
-  eq('4a De Vaart heeft één taak met een externe koppeling', linked.map(task => task.name), ['Car park paving']);
+  eq('4a De Vaart heeft één taak met een externe koppeling', linked.map(task => task.name), ['Task 0889']);
   groot.setState({ parseExternalSource: async (filePath: string) => readExternalSource(filePath, nodeIo) });
   groot.getState().newProject();
-  const own = groot.getState().addTask({ name: 'Car park paving' });
+  const own = groot.getState().addTask({ name: 'Task 0889' });
   const original = linked[0].externalLinks![0];
   groot.getState().updateTask(own, {
     externalLinks: [{ ...original, sourceRef: { ...original.sourceRef, filePath: sourcePath } }],

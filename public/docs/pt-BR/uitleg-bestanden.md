@@ -80,18 +80,18 @@ Em um navegador que consegue guardar arquivos onde você quiser (como Chrome e E
 
 Em um navegador sem essa capacidade (como o Firefox), o aplicativo abre um arquivo pelo seletor de arquivos e salva por meio de um download. Com *Salvar*, a mensagem *Salvo como download: 'name.ifc' está na sua pasta de downloads. …* explica isso uma vez por sessão; com *Salvar como* e exportações, você vê *Salvo como download: 'name.ifc' agora está na sua pasta de downloads. Este ambiente não permite que o aplicativo grave diretamente no local escolhido.* Se o navegador conseguir mostrar uma janela de salvamento, mas não conseguir gravar de volta no arquivo do projeto, *Salvar* pede um local novamente a cada vez. Uma mensagem também explica isso uma vez por sessão. *Arquivo › Recentes* existe, mas abre uma página vazia, e o salvamento automático não está disponível. Você recebe a mesma mensagem em qualquer ambiente que não permita ao aplicativo gravar no local escolhido.
 
-## Exemplo: exportar o projeto de exemplo
+## Exemplo: exportar um projeto
 
-Tome como exemplo o projeto *Refurbishment & Extension of a Family Home* (*Arquivo › Exemplos*). Ele tem 20 tarefas, sendo 4 fases e 2 marcos, e 16 relações. Há 6 recursos com 8 atribuições, 1 linha de base e um vínculo com a *Demo resource library*. A tarefa *Demolish existing extension* tem a restrição *Não iniciar antes de (SNET)* em 14 de maio de 2027, e *Handover inspection* tem um prazo em 29 de julho de 2027. O planejamento termina em 7 de julho de 2027.
+Tome um pequeno projeto para a parada de uma linha de produção. Ele tem 20 tarefas, sendo 4 fases e 2 marcos, e 16 relações. Há 6 recursos com 8 atribuições, 1 linha de base e um vínculo com uma biblioteca de recursos. A tarefa *Desmontar a esteira antiga* tem a restrição *Não iniciar antes de (SNET)*, porque a linha só para nesse dia, e o marco *Teste de partida* tem um prazo. Por causa dessa restrição, o planejamento termina mais tarde do que a lógica sozinha daria.
 
-Veja como o projeto volta de cada formato, medido depois de reabrir o arquivo exportado:
+Veja como o projeto volta de cada formato, depois que você reabre o arquivo exportado:
 
-- O arquivo IFC devolve tudo: 20 tarefas, 16 relações, 6 recursos, 8 atribuições, a linha de base, a restrição, o prazo e o vínculo com a biblioteca. O planejamento volta a terminar em 7 de julho de 2027.
-- O arquivo MS Project XML também devolve tudo, exceto o vínculo com a biblioteca. O planejamento termina em 7 de julho de 2027.
-- O arquivo P6 XML devolve as tarefas, relações, recursos, atribuições e a restrição. A linha de base e o prazo estão ausentes. O planejamento ainda termina em 7 de julho de 2027, porque a restrição continua nele.
-- O arquivo CSV devolve 20 tarefas e 16 relações. Recursos, atribuições, linha de base, restrição e prazo estão ausentes, e o projeto se chama *CSV Import*. Sem a restrição, o trabalho avança: o planejamento termina em 2 de julho de 2027, cinco dias corridos antes.
+- O arquivo IFC devolve tudo: tarefas, relações, recursos, atribuições, a linha de base, a restrição, o prazo e o vínculo com a biblioteca. A data de término continua a mesma.
+- O arquivo MS Project XML também devolve tudo, exceto o vínculo com a biblioteca. A data de término continua a mesma.
+- O arquivo P6 XML devolve as tarefas, relações, recursos, atribuições e a restrição. A linha de base e o prazo estão ausentes. A data de término continua a mesma, porque a restrição continua nele.
+- O arquivo CSV devolve apenas as tarefas e as relações. Recursos, atribuições, linha de base, restrição e prazo estão ausentes, e o projeto se chama *CSV Import*. Sem a restrição, o trabalho avança e o planejamento termina antes.
 
-Sem essa restrição, o próprio exemplo também termina em 2 de julho de 2027. Portanto, a diferença vem da restrição que o arquivo CSV não leva.
+Se você tirar a restrição do projeto original, ele termina na mesma data que o arquivo CSV. Portanto, a diferença vem da restrição que o arquivo CSV não leva.
 
 ## Consequências e mal-entendidos
 

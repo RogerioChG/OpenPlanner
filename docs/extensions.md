@@ -423,7 +423,7 @@ extensie-specifieke aanvullingen:
   de extensie … kon niet worden geopend"; een dubbelklik opent één document.
 
 **Meegeleverd project.** `openBundledProject('start.ifc')` opent een `.ifc` uit je assets als
-**nieuw document**, precies zoals een voorbeeld uit Bestand → Voorbeelden: zonder opslagdoel of
+**nieuw document**: zonder opslagdoel of
 bestandshandle (opslaan wordt Opslaan als), en het actieve document wordt nooit overschreven — alleen
 een leeg, ongewijzigd tabblad wordt hergebruikt. Vanuit Backstage springt de app daarna naar Start.
 De belofte wordt afgewezen als de asset ontbreekt, geen `.ifc` is of niet te lezen is (in dat laatste
@@ -490,7 +490,7 @@ meerdere delen bestaat, telt met alle zichtbare delen. Beschikbare ankers:
   hebben (nog) geen anker;
 - vaste ankers voor de hoofdpanelen: `ribbon-tabs`, `gantt-panel`, `properties-panel` (de
   rechterrail), `rail:properties`, `rail:resources`, `rail:warnings`, `histogram-strip`,
-  `report-panel`, `status-bar`, `backstage-examples`, `feedback-button`.
+  `report-panel`, `status-bar`, `feedback-button`.
 
 Ankernamen bestaan uit letters, cijfers en `: . _ -`. Een anker dat (nog) niet in beeld is, geeft
 geen markering en geen fout.

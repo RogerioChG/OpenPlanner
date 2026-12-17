@@ -262,10 +262,10 @@ console.log('OK herleestoets: verplichte naad, afwijkende herberekening van de u
 // Observatie van 1113 via de echte setter: de rest hoort vóór opslaan al 0 te zijn.
 {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-  const raw = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc'), 'utf8');
+  const raw = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-plan-10.ifc'), 'utf8');
   const o = await openForeign(generatedModel(root, raw, 0));
   const { store, buildWriteIFCInput } = await storeWith(cloneDomain(o));
-  const task = store.getState().tasks.find(t => t.name === 'Set up site')!;
+  const task = store.getState().tasks.find(t => t.name === 'Task 0002')!;
   const before = task.time.remainingTime;
   assert.equal(store.getState().setActualFinish(task.id, task.time.scheduleFinish), true);
   const input = buildWriteIFCInput(store.getState(), 'merge');
@@ -333,7 +333,7 @@ console.log('OK herleestoets: verplichte naad, afwijkende herberekening van de u
 // 1109: de vier oorspronkelijke gevallen, plus werkelijk einde en 100%, houden de duur letterlijk in het bron-slot.
 {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-  const base = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc'), 'utf8');
+  const base = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-plan-10.ifc'), 'utf8');
   const { splitStepArgs } = await import('@/services/ifc/foreign/stepScanner');
   const { openInStore } = await import('./ifcAppRoute');
   let written = 0;
@@ -344,7 +344,7 @@ console.log('OK herleestoets: verplichte naad, afwijkende herberekening van de u
     const raw = base.replace(line, line.slice(0, line.indexOf('(') + 1) + args.join(',') + ');');
     for (const edit of ['completion', 'actualStart', 'actualFinish', 'complete'] as const) {
       const { store, snapshot } = await openInStore(generatedModel(root, raw, 0));
-      const task = store.getState().tasks.find(t => t.name === 'Set up site')!;
+      const task = store.getState().tasks.find(t => t.name === 'Task 0002')!;
       const accepted = edit === 'completion' || edit === 'complete' ? store.getState().setTaskProgress(task.id, edit === 'complete' ? 1 : 0.5)
         : edit === 'actualStart' ? store.getState().setActualStart(task.id, task.time.scheduleStart)
         : store.getState().setActualFinish(task.id, task.time.scheduleFinish);
@@ -372,11 +372,11 @@ console.log('OK herleestoets: verplichte naad, afwijkende herberekening van de u
 // 1109: een echte naamswijziging laat ook een niet-lege precieze rest letterlijk staan.
 {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-  const raw = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-10-villa-wassenaar.ifc'), 'utf8');
+  const raw = readFileSync(join(root, 'tests/planning/fixtures/oude-tags/v2026.9.0-17-cijfers-plan-10.ifc'), 'utf8');
   const { openInStore } = await import('./ifcAppRoute');
   const { store, snapshot } = await openInStore(generatedModel(root, raw, 0));
   const before = snapshot(store);
-  const task = before.tasks.find(t => t.name === 'Set up site')!;
+  const task = before.tasks.find(t => t.name === 'Task 0002')!;
   store.getState().updateTask(task.id, { name: 'Nieuwe naam voor precieze taak' });
   const input = cloneDomain(snapshot(store));
   assert.equal(input.tasks.find(t => t.id === task.id)!.time.remainingTime, 2.3333333333333335);
@@ -396,7 +396,7 @@ console.log('OK herleestoets: verplichte naad, afwijkende herberekening van de u
 {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
   const { scanStep } = await import('@/services/ifc/foreign/stepScanner');
-  for (const file of ['public/examples/10-villa-wassenaar.ifc',
+  for (const file of ['tests/fixtures/planningen/plan-10.ifc',
     'tests/planning/fixtures/oude-tags/main-df9eafc7d-woongebouw-nieuwbouw.ifc']) {
     const raw = readFileSync(join(root, file), 'utf8');
     const bytes = generatedModel(root, raw, 0);
@@ -553,7 +553,7 @@ console.log('OK herleestoets: verplichte naad, afwijkende herberekening van de u
 
 // 1103: dezelfde echte v2026.7.12-kop met een wand; de gedeelde voorbewerking geldt ook vóór de merge-indeling.
 {
-  const original = readFileSync(new URL('./fixtures/oude-tags/v2026.7.12-ohara-showcase-verbouwing-eengezinswoning.ifc', import.meta.url), 'utf8');
+  const original = readFileSync(new URL('./fixtures/oude-tags/v2026.7.12-ohara-showcase-klein.ifc', import.meta.url), 'utf8');
   const wall = [
     "#90001=IFCORGANIZATION($,'Arch',$,$,$);", "#90002=IFCAPPLICATION(#90001,'1','Revit','RVT');",
     "#90003=IFCPERSON($,'Ontwerper',$,$,$,$,$,$);", '#90004=IFCPERSONANDORGANIZATION(#90003,#90001,$);',

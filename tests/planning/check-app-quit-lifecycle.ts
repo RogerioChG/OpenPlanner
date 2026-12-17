@@ -29,7 +29,7 @@ const deferred = () => {
 const dir = mkdtempSync(join(tmpdir(), 'ops-app-quit-lifecycle-'));
 const appDataDir = join(dir, 'data');
 mkdirSync(appDataDir);
-const projectFile = readFileSync('public/examples/03-kantoorgebouw-zuidas.ifc');
+const projectFile = readFileSync('tests/fixtures/planningen/plan-03.ifc');
 installBrowserStubs();
 const ipc = installNodeFileIpc();
 type Win = Record<string, unknown> & { __TAURI_INTERNALS__: Record<string, unknown> & { invoke: (...args: unknown[]) => Promise<unknown> } };

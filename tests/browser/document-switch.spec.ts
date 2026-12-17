@@ -185,7 +185,9 @@ test('IFC toepassen behoudt documentbinding en sluitwaarschuwing, met één undo
   ], 'IFC-editorproject');
   const otherId = await page.evaluate(() => {
     const s = () => window.__OPS__!.store.getState();
-    const companyId = s().seedDemoLibrary();
+    const companyId = s().addCompany('Proefbibliotheek');
+    s().addPoolResource(companyId, { name: 'Mechanics', type: 'LABOR', description: '', maxUnits: 4 });
+    s().addPoolCalendar(companyId, { name: 'Standard calendar NL', description: '', workDays: [1, 2, 3, 4, 5], workStartHour: 7, workEndHour: 16, hoursPerDay: 8, holidays: [] });
     s().bindProjectToCompany(companyId);
     const pool = s().pools[companyId];
     s().addLibraryResourceToProject(companyId, pool.resources[0].id);

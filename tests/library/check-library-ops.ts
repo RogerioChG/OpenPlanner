@@ -9,7 +9,6 @@ import {
   classifyPoolImportIdentityHint,
 } from '@/services/library/libraryOps';
 import { DEFAULT_COMPANY_ID } from '@/types/library';
-import { DEMO_COMPANY_ID } from '@/services/library/demoLibrary';
 import type { CompanyPool } from '@/types/library';
 import type { WorkCalendar } from '@/types/calendar';
 import type { Resource } from '@/types/resource';
@@ -513,7 +512,6 @@ for (const size of [1000, 5000]) {
 
 {
   assert(isReservedCompanyId(DEFAULT_COMPANY_ID) === true, 'isReservedCompanyId: DEFAULT_COMPANY_ID is reserved');
-  assert(isReservedCompanyId(DEMO_COMPANY_ID) === true, 'isReservedCompanyId: DEMO_COMPANY_ID is reserved');
   assert(isReservedCompanyId('company-abc123') === false, 'isReservedCompanyId: een gewoon gegenereerd id is NIET reserved');
   assert(isReservedCompanyId('') === false, 'isReservedCompanyId: lege string is niet reserved (geen valse positieve)');
 
@@ -545,11 +543,6 @@ for (const size of [1000, 5000]) {
     'resolvePoolImportPreselection [F1, DE FIX]: DEFAULT_COMPANY_ID selecteert ALTIJD "toevoegen" voor, ook al bestaat het lokaal',
   );
   assert(
-    resolvePoolImportPreselection(DEMO_COMPANY_ID, [{ id: DEMO_COMPANY_ID }]).action === 'add',
-    'resolvePoolImportPreselection [F1]: DEMO_COMPANY_ID selecteert ALTIJD "toevoegen" voor, ook al bestaat het lokaal',
-  );
-
-  assert(
     resolvePoolImportPreselection('__proto__', [{ id: '__proto__' }]).action === 'add',
     'resolvePoolImportPreselection [F2]: een onveilig bestand-id ("__proto__") matcht nooit, ook niet bij toevallige lokale gelijkenis',
   );
@@ -578,15 +571,6 @@ for (const size of [1000, 5000]) {
   assert(
     classifyPoolImportIdentityHint(DEFAULT_COMPANY_ID, localCompanies) === 'fresh-identity',
     'classifyPoolImportIdentityHint [DE FIX]: DEFAULT_COMPANY_ID ⇒ "fresh-identity", nooit "collision" — ook al bestaat het lokaal',
-  );
-
-  assert(
-    !localCompanies.some((c) => c.id === DEMO_COMPANY_ID),
-    'setup: de demo-bibliotheek bestaat in dit scenario lokaal nog niet',
-  );
-  assert(
-    classifyPoolImportIdentityHint(DEMO_COMPANY_ID, localCompanies) === 'fresh-identity',
-    'classifyPoolImportIdentityHint [DE FIX]: DEMO_COMPANY_ID zonder lokale demo-bibliotheek ⇒ "fresh-identity", NIET "collision" (die bewering zou onwaar zijn)',
   );
 
   assert(

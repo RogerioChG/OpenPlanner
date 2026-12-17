@@ -50,4 +50,3 @@ For the bar colour choose *View › Bars › Bar colors*, then *By category* and
 - [Moving a project](docs://howto-project-verplaatsen): what happens to dates when you move the project.
 - [Creating and using a layout](docs://howto-layouts-gebruiken): grouping and filtering on a code or custom field.
 - [Adjusting table columns](docs://howto-tabelkolommen-aanpassen): showing a code or custom field as a column.
-- [6 New Terraced Houses, De Akkers](examples://showcase-rijwoningen-de-akkers.ifc): the activity codes *House* and *Discipline*, the custom field *Cost estimate* and notes (open and completed).
